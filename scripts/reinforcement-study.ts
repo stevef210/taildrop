@@ -228,6 +228,10 @@ async function main() {
   md.push("## Reading it", "");
   md.push(`- For a $2,000 sale within 5 %, ${h.alreadyMet} of ${h.pools} pools already survive any single withdrawal; ${h.needCapital} need protected liquidity, median ${usd(h.costUsd.median)} (${pc(h.ofSideLiquidity.median, 1)} of the quote liquidity already on that side). Surviving any 3 withdrawals: ${h3.alreadyMet} already hold, the rest need a median ${usd(h3.costUsd.median)}.`);
   md.push(`- Placement matters: spreading the same protection evenly across the band costs a median ${pc(h.uniformPremium.median)} more (p90 ${pc(h.uniformPremium.p90)}) than the optimal bins. A single bin is optimal in ${h.singleBinIsOptimal} of ${h.needCapital} cases.`);
+  for (const eps of EPS) {
+    const inf = Math.max(...summary.filter((x) => x.eps === eps).map((x) => x.infeasible));
+    if (inf) md.push(`- At ε ${pc(eps)}, ${inf} pools cannot be helped by liquidity within the tolerance at all: the all-in cost of their best bin (pool fee, plus the transfer fee on Token-2022 tokens) already exceeds ${pc(eps)}. Shown as "impossible in band"; a wider tolerance or a lower-fee pool is the only fix.`);
+  }
   md.push(`- Pool size is a poor guide: ${pairs.length} pairs of pools whose sell-side liquidity is within 25 % of each other need at least 3× different capital for the same guarantee.`);
   md.push("");
   if (pairs.length) {
@@ -248,6 +252,8 @@ async function main() {
   nm.push(`Same ${results.length} pools and snapshots as the reinforcement study. For each owner address with attributed liquidity, the share of a pool's ${pc(NEXUS_EPS)} depth it removes by withdrawing alone: M = 1 − E({i}) / E(∅). An owner with a large M in many pools is a common point of failure: one decision moves many exits at once.`, "");
   nm.push(`- ${nexus.owners} owners remove at least 1 % of some pool's depth; ${nexus.sharedOwners} do so in two or more pools.`);
   nm.push(`- ${nexus.sharedOwnersAbove25In2Plus} owners each remove ≥ 25 % of the depth in two or more pools; ${nexus.poolsWithAShared25PctOwner} pools depend on such a shared owner for ≥ 25 % of their depth.`);
+  const sole = shared.filter((o) => o.pools.filter((p) => p.share >= 0.99).length >= 2);
+  if (sole.length) nm.push(`- ${sole.length} owner${sole.length === 1 ? " holds" : "s hold"} essentially all of the in-tolerance depth (≥ 99 %) in two or more pools at once, e.g. \`${sole[0].owner.slice(0, 4)}…${sole[0].owner.slice(-4)}\`: ${sole[0].pools.filter((p) => p.share >= 0.99).map((p) => p.name).join(", ")}. For those pools one address is the whole exit, and it is the same address.`);
   nm.push("", "| owner | program-owned | pools touched | pools ≥ 25 % | pools ≥ 50 % | depth removed (sum) | largest shares |", "|---|---|---|---|---|---|---|");
   for (const o of nexus.top.slice(0, 20)) nm.push(`| \`${o.owner.slice(0, 4)}…${o.owner.slice(-4)}\` | ${o.programOwned ? "yes" : "no"} | ${o.poolsTouched} | ${o.poolsAbove25} | ${o.poolsAbove50} | ${usd(o.removedUsd)} | ${o.pools.slice(0, 3).map((p) => `${p.name} ${pc(p.share)}`).join(", ")} |`);
   nm.push("", "Full addresses are in reports/nexus.json. Program-owned addresses are vaults or strategies acting for many depositors: one withdrawal decision still moves all of their liquidity.");

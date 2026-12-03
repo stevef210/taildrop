@@ -667,15 +667,15 @@ function StrengthenPanel({ address, a, q, sym }: { address: string; a: Analysis;
   return (
     <section className="panel architect">
       <h2>Strengthen: least locked liquidity to survive k exits</h2>
-      <p className="sub">The inverse question. How much protected liquidity, and in which bins, would let this {usd(sUsd(r?.size ?? null) ?? undefined)} {sym} sale stay within {pct(a.params.eps, 1)} after <i>any</i> k LPs withdraw? A linear program over the same dual breakpoints as the quorum; each answer is checked by recomputing the worst case on the reinforced pool.{r && r.bandBelowSpot !== null && ` Added liquidity goes only into the ${r.candidates} bins within the tolerance (0 to ${pct(r.bandBelowSpot, 1)} below spot).`}</p>
+      <p className="sub">The inverse question. How much protected liquidity, and in which bins, would let this {usd(sUsd(r?.size ?? null) ?? undefined)} {sym} sale stay within {pct(a.params.eps, 1)} after <i>any</i> k LPs withdraw? A linear program over the same dual breakpoints as the quorum; each answer is checked by recomputing the worst case on the reinforced pool.{r && r.bandBelowSpot !== null && ` Added liquidity goes only into the ${r.candidates} bins within the tolerance (net prices after fees 0 to ${pct(r.bandBelowSpot, 1)} below spot).`}</p>
       {busy && !r && <div className="busy"><span className="spinner" /> Solving the reinforcement program…</div>}
       {err && <div className="error">{err}</div>}
       {r && (
         <>
           <div className="table-card">
             <div className="table-wrap">
-              <table>
-                <thead><tr><th>Survive any</th><th className="r">Depth now after worst k</th><th className="r">Add (locked)</th><th className="r">vs pool's side liquidity</th><th className="r">Where</th><th className="r">Exit Quorum after</th><th className="r">Spread evenly in band</th></tr></thead>
+              <table className="vtable">
+                <thead><tr><th>Survive any</th><th className="r">Depth after worst k</th><th className="r">Add (locked)</th><th className="r" title="Added quote liquidity as a share of the quote liquidity already on the sale's side of the pool">Of side liquidity</th><th className="r" title="Net price after fees, relative to spot">Where (net, below spot)</th><th className="r">Q after</th><th className="r" title="Cost of reaching the same guarantee by spreading liquidity evenly over every in-band bin">Spread evenly</th></tr></thead>
                 <tbody>
                   {r.frontier.map((f) => (
                     <tr key={f.k} className={f.k === sel ? "current" : undefined} onClick={() => setSel(f.k)} style={{ cursor: "pointer" }}>
@@ -698,7 +698,7 @@ function StrengthenPanel({ address, a, q, sym }: { address: string; a: Analysis;
               <PerBinCost step={step} qUsd={qUsd} />
               <p className="faint">
                 Optimal: {step.allocation.map((x) => `${usd(qUsd(x.quote))} in bin ${x.binId} (${pct(x.belowSpot, 2)} below spot)`).join(" + ")}.
-                {" "}Checked: worst depth after any {step.k} exits on the reinforced pool is {usd(sUsd(step.after))} ≥ the sale {step.verified ? "✓" : "✕"}.
+                {" "}Checked: worst depth after any {step.k} exit{step.k === 1 ? "" : "s"} on the reinforced pool is {usd(sUsd(step.after))} ≥ the sale {step.verified ? "✓" : "✕"}.
                 {" "}{step.positionsNeeded > 0 && `${step.binSpan} bin${step.binSpan === 1 ? "" : "s"} wide: ${step.positionsNeeded} position${step.positionsNeeded === 1 ? "" : "s"}.`}
                 {" "}{step.constraints} constraints, {step.pivots} pivots, {step.ms} ms.
               </p>
@@ -728,7 +728,7 @@ function PerBinCost({ step, qUsd }: { step: ArchitectStep; qUsd: (x: number | nu
       <polyline className="line" stroke="var(--series-1)" points={pts.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} />
       {firstInfeasible && <g><line x1={X(firstInfeasible.belowSpot)} x2={X(firstInfeasible.belowSpot)} y1={P.t} y2={H - P.b} className="refline" /><text x={X(firstInfeasible.belowSpot) + 4} y={P.t + 12} className="axis">beyond here one bin can't do it</text></g>}
       {best && qUsd(best.quote) !== null && <circle cx={X(best.belowSpot)} cy={Y(Math.min(yMax, pts.find((p) => Math.abs(p.x - best.belowSpot) < 1e-9)?.y ?? qUsd(best.quote)!))} r={5} className="dot" fill="var(--series-2)" />}
-      <text x={(P.l + W - P.r) / 2} y={H - 6} textAnchor="middle" className="axis">bin price below spot → (0 to {pct(xMax, 1)})</text>
+      <text x={(P.l + W - P.r) / 2} y={H - 6} textAnchor="middle" className="axis">bin net price below spot, after fees → (0 to {pct(xMax, 1)})</text>
     </svg>
   );
 }
