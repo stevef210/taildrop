@@ -202,13 +202,67 @@ An external-style judge review asked for a real matched-market comparison with a
 | Snapshot slot integrity | Partly | Each read records its slots; the certificate checks that they span ≤ 150 slots (the reads checked so far span 1–4). Reads are not pinned to one slot (RPC `getProgramAccounts` cannot be), so the reconciliation check (§3) remains the consistency guarantee. |
 | Limit orders as cancellable | Already | Limit orders are attributed to their owner and removed in counterfactual SDK states (§11 T11). |
 | Uncertainty bounds | Already | Sale-size interval for Q, Q at ε ± 1 pt, scenario spread, greedy cross-check (§11). |
-| Lock-expiry curve | Not built | No panel pool has locked liquidity (§11 T11); a curve over lock expiry would be flat on every pool we can show. |
+| Lock-expiry curve | Yes (later, §13) | Built after this review as a schedule per pool (`src/locks.ts`). Still no panel pool has locked liquidity on the sale's side, so it is exercised only on synthetic locks in tests. |
 | Robust position capacity | Yes | R_k in USD for k = 0…5 in the pool view. |
 | Minimum withdrawn capital | Yes | `src/engine/capital.ts`, exact (knapsack per dual breakpoint, Pareto-front DP); equals exhaustive enumeration on 1,000 random markets (`tests/capital.test.ts`), exact on all four fixtures. A first depth-first branch-and-bound version could not close the gap on ZEC/USDC in 200 M nodes (strongly correlated costs and weights) and its best answers were 0.02–0.45 % too high; the DP solves it with 2.7 M states. In certificates; the verifier checks feasibility and cost, not optimality. |
 | Redundancy premium | Yes | Token view: worst-case depth after the worst 1, 2, 3 exits per scope and the difference to the pool alone; LPs tracked across DLMM pools. |
 | Quorum surface | Already | The quorum map (10 tolerances × 16 sizes). |
-| Cohort study | Not built | Out of scope before Dec 15. |
+| Cohort study | Partly (later, §13) | Panel method study (`reports/panel-study.md`) and the panel reinforcement and Nexus study (`reports/reinforcement-study.md`, `reports/nexus.md`). |
 
 **Matched pairs move with the market.** The pairs above are as of the 04:00 UTC cycle ([snapshot](../reports/matched-markets-2026-12-03T0400.md)). Re-run at 14:30 UTC, ANT/SOL had lost a third of its depth and BTC/SOL and baton/SOL had drifted apart, so neither pair qualified any more; 18 other pairs did, over 10 cycles (top BMT/USDC Q = 1 vs FLOAT/SOL Q = 23). The landing page shows the current report and states its cycle. Findings are therefore quoted with their cycle, never as standing facts about a pool.
 
 **Collector gap.** The collector stopped after the 04:00 UTC cycle on Dec 3 (the host slept, then rebooted) and was restarted at 14:54 UTC; cycles 04:30–14:00 UTC are missing. T1 uses whatever cycles exist and will report the gap.
+
+## 13. Strengthen, lock expiry, market run, Nexus (2026-12-03, later)
+
+Added after §12: TailDrop Architect (least locked liquidity so a sale survives any k withdrawals, METHOD §4c), a lock-expiry schedule, market run (share of supply that can leave), a panel reinforcement study and Nexus (owners shared across pools). This section records what each establishes and what it does not, in the same terms as §2–§4.
+
+### Verified
+
+| Claim | Evidence | Status |
+|---|---|---|
+| The reinforcement program is exact for the model, not a relaxation | Added liquidity is fixed capacity, so R_k after reinforcement is a minimum of affine functions over the same breakpoints (candidate bins have net price ≥ τ and add none); R_k ≥ q iff every constraint holds. METHOD §4c | Derivation; checked below |
+| The LP solver returns optimal, certified answers | 300 random covering programs: primal and dual objectives match and the dual is feasible (`tests/architect.test.ts`); infeasible and degenerate cases handled | Verified |
+| Each answer actually works | Every optimum is re-checked by recomputing R_k on the reinforced market; on 400 random markets also by exhaustive enumeration; 0.1 % less capital in the same proportions fails | Verified (tests) |
+| Each answer works on live pools | Panel study: all **2,685** answers that needed capital (189 pools × 3 sizes × 3 ε × k = 1…3) re-checked on the reinforced pool; live API on BTC/SOL, tOpenAI, BMT at several ε, sizes, references and ε bases | Verified |
+| Least cost, independently | Exit Certificates carry the LP's dual weights; `scripts/verify-certificate.ts` recomputes D_k(λ) without the engine and checks weak duality (no placement in the candidate bins costs less). Live BTC/SOL and tOpenAI certificates: 19/19 checks. Tests: an inflated cost, a smaller allocation and a candidate below τ each fail | Verified |
+| Lock schedule behaves as it must | Synthetic locks on the 4 largest positions of each fixture: releases ordered, R_0 unchanged, R_k (k ≥ 1) non-increasing, nothing locked after the last release (`tests/locks.test.ts`) | Verified on synthetic locks only |
+
+### Assumptions, not tested
+
+1. **The added liquidity stays.** Architect assumes the new position cannot be withdrawn before the sale (for example a Meteora position with a lock release point after it). Whether a provider would lock it, and for how long, is outside the model.
+2. **Deposit feasibility.** Cost is the quote inventory one unit of sale capacity needs at each bin's price and fee mode. A deposit into the active bin may also need the sold token in the bin's current ratio; a position spans at most 70 bins (`positionsNeeded` is reported). Neither is costed.
+3. **The provider's cost is not the inventory.** Price risk, impermanent loss and the opportunity cost of locked capital are not modeled. "$1.2K" is inventory placed, not what it costs anyone.
+4. **Band restriction is a design choice.** Only bins within the tolerance are candidates (floor = 1). Bins below τ would make some answers cheaper (surplus from better bins pays for them), and without a floor the program prefers near-worthless bins; the choice is stated with each answer.
+5. **Static world.** As for Exit Quorum: no re-entry, arbitrage or new orders during the sale; existing LPs stay unless they are among the k who withdraw.
+6. **Lock dates are approximate** for slot-based pools (0.4 s per slot), and everything except the lock state is held at the snapshot.
+7. **Market run** uses CoinGecko market cap (or FDV) to estimate circulating supply, and covers this pool only; it is a ratio, not a forecast of a run.
+8. **Nexus** uses address-level owners and each owner's *solo* withdrawal (M = 1 − E({i})/E(∅)); owners acting together, or one entity behind several addresses, would make it worse. Program-owned addresses are flagged: they act for many depositors.
+
+### Not established
+
+- That anyone wants, or would pay for, protected liquidity. The study shows what it would take, not that it is worth doing.
+- That a reinforced pool would behave as modeled in a real exit (no on-chain test was run, as for everything else here).
+- Whether the cheapest placement is also the most robust when prices move (the optimum is usually one bin, 86 of 94 cases at $2,000 / 5 %, which is the least diversified choice).
+
+### Defects found while building this, and fixed
+
+| Defect | Fix |
+|---|---|
+| With a candidate floor at 0.5 τ the program put liquidity in the farthest allowed bin: cheaper per unit, but it sells far below the reference | Candidates restricted to the tolerance band by default; the floor is reported and the assumption stated |
+| The Meteora SDK's "insufficient liquidity" answer was recorded as a missing quote, so a decisive state with depth 0 was "not confirmed" and the tOpenAI certificate failed one check | That SDK answer now counts as "cannot fill" (depth 0); any other SDK error still leaves the state unconfirmed |
+| The scan tab showed "Exit Quorum 0" before any scan, readable as Q = 0 | Shows "not scanned" until the scan runs, then progress |
+| Per-bin cost chart started its y-axis at 0, hiding differences between bins; Strengthen table clipped in the panel; "below spot" did not say it is net of fees | Fitted axis (labelled as not from zero), compact table, net-of-fees wording |
+
+### Dependency audit (`npm audit`, 2026-12-03)
+
+Every advisory is in the Solana / Meteora SDK dependency tree; none is in TailDrop's own code. `npm audit fix --force` would downgrade `@solana/spl-token` to 0.1.8 and break the SDK, so it was not used. After the changes below: **9 reported (3 moderate, 6 high)**, from three root causes:
+
+| Package (path) | Advisory | Reachable from TailDrop? | Action |
+|---|---|---|---|
+| `uuid` < 11.1.1 (`@solana/web3.js` → `jayson`) | missing bounds check in v3/v5/v6 with a caller buffer | No: jayson only calls `v4()` | **Fixed**: `overrides` pins jayson's `uuid` to ^11.1.1 (same CommonJS `v4` export); live RPC calls checked |
+| `stream-json` ≤ 3.5.0 (`@solana/web3.js` → `jayson`) | DoS on crafted nested JSON, prototype pollution in its Assembler | No: web3.js loads only `jayson/lib/client/browser`, which requires `uuid` and `generateRequest`; stream-json is used only by jayson's server-side stream parser | Not overridden: the fixed 3.x is ESM-only with different module paths, so forcing it would break jayson's `utils.js` if anything ever loaded it |
+| `toml` ≤ 5.0.0 (`@meteora-ag/dlmm` → `@coral-xyz/anchor`) | prototype pollution and DoS in `toml.parse` | No: only Anchor's workspace loader (`Anchor.toml`) parses TOML; TailDrop never touches it, and no outside input reaches it | No upstream fix. TailDrop's own unused direct dependency on `@coral-xyz/anchor` was removed |
+| `bigint-buffer` (`@solana/spl-token` → `@solana/buffer-layout-utils`) | buffer overflow in the native `toBigIntLE` | Only if the native addon builds; locally it does not and the pure-JS fallback runs. Its inputs are fixed-size slices of on-chain account data decoded by `buffer-layout` | No upstream fix. Low exposure; the server is read-only and holds no keys |
+
+The remaining moderates and highs are the dependents of these packages (`jayson`, `web3.js`, `spl-token`, `anchor`, `dlmm`, …), counted again by `npm audit`. The server takes only pool or mint addresses and a few numeric and enum parameters from users, parses addresses as Solana public keys, signs nothing, and holds no secrets other than the CoinGecko key (and the RPC URL, if it carries a provider key) in its environment.
