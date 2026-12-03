@@ -3,7 +3,7 @@
  * and the Exit Quorum engine.
  */
 import type { Connection } from "@solana/web3.js";
-import { createConnection, type RpcStats } from "./data/rpc.js";
+import { createConnection, withRpcPriority, type RpcStats } from "./data/rpc.js";
 import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, type Analysis } from "./analysis.js";
@@ -26,7 +26,7 @@ export class ExitQuorumService {
   readonly cg: CoinGecko;
   readonly conn: Connection;
   readonly rpcStats: RpcStats;
-  private snaps = new Map<string, { at: number; snap: Promise<PoolSnapshot> }>();
+  private snaps = new Map<string, { at: number; pending: boolean; snap: Promise<PoolSnapshot> }>();
   /** CoinGecko pool summaries already seen (discovery, venue lists) — avoids refetching per analysis. */
   private known = new Map<string, { at: number; pool: PoolSummary }>();
 
@@ -53,10 +53,15 @@ export class ExitQuorumService {
 
   snapshot(pool: string, fresh = false): Promise<PoolSnapshot> {
     const hit = this.snaps.get(pool);
-    if (!fresh && hit && Date.now() - hit.at < this.snapshotTtlMs) return hit.snap;
+    // share a load still in flight; TTL counts from when the load finished
+    if (!fresh && hit && (hit.pending || Date.now() - hit.at < this.snapshotTtlMs)) return hit.snap;
     const snap = loadPoolSnapshot(this.conn, pool);
-    this.snaps.set(pool, { at: Date.now(), snap });
-    snap.catch(() => this.snaps.delete(pool));
+    const entry = { at: Date.now(), pending: true, snap };
+    this.snaps.set(pool, entry);
+    snap.then(
+      () => { entry.at = Date.now(); entry.pending = false; },
+      () => { if (this.snaps.get(pool) === entry) this.snaps.delete(pool); },
+    );
     return snap;
   }
 
@@ -171,7 +176,8 @@ export class ExitQuorumService {
     for (const p of pools) {
       const address = typeof p === "string" ? p : p.address;
       try {
-        const r = await this.analyze({ pool: address, eps, sizeUsd });
+        // background priority: a pool page opened during a scan is served first
+        const r = await withRpcPriority("background", () => this.analyze({ pool: address, eps, sizeUsd }));
         rows.push(summarize(r));
       } catch (e) {
         rows.push({ pool: address, error: (e as Error).message.slice(0, 200) });

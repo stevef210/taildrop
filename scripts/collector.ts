@@ -204,7 +204,7 @@ async function main() {
     try {
       const res = await cycle(cg, conn, panel, cycleId);
       n++;
-      log(`cycle ${cycleId}: ok ${res.ok} failed ${res.failed} tokens refreshed ${res.tokens} in ${(res.ms / 1000).toFixed(0)}s; rpc requests ${stats.requests ?? "?"} retries ${stats.retries ?? "?"}; cg calls ${cg.calls}`);
+      log(`cycle ${cycleId}: ok ${res.ok} failed ${res.failed} tokens refreshed ${res.tokens} in ${(res.ms / 1000).toFixed(0)}s; rpc requests ${stats.requests} retries ${stats.retries} rate-limited ${stats.rateLimited} (gPA ${stats.byMethod.getProgramAccounts?.rateLimited ?? 0}) profile ${stats.profile}; cg calls ${cg.calls}`);
       writeStatus({ state: "idle", lastCycle: cycleId, lastOk: res.ok, lastFailed: res.failed, lastMs: res.ms, cycles: n, file: res.outFile, at: new Date().toISOString() });
     } catch (e) {
       log(`cycle ${cycleId} crashed: ${(e as Error).stack?.slice(0, 400)}`);
