@@ -1,0 +1,181 @@
+/**
+ * Token-level, multi-venue Exit Quorum (audit test T3).
+ *
+ * A seller of token T can split the sale across every pool T trades in. The token's
+ * executable depth is the same LP as for one pool, over the union of all venues'
+ * price levels valued in USD (CoinGecko quote-token prices), and the quorum counts
+ * controllers across venues: the same address providing liquidity in several pools
+ * is one controller. The dual reduction applies unchanged.
+ *
+ * Venues:
+ *  - Meteora DLMM pools (owner program checked on chain): exact, from chain state.
+ *  - Other AMMs (Raydium, Orca, PumpSwap, Meteora DAMM, …): approximated as constant-product
+ *    pools from CoinGecko's reported balances (include_composition) and fee. This is an
+ *    approximation: a concentrated-liquidity venue can be deeper or shallower near the
+ *    price than a constant-product pool holding the same balances. Their LP ownership is
+ *    not read, so each venue is either fixed (cannot leave) or one withdrawable
+ *    controller; both scenarios are reported.
+ *  - Launchpad bonding curves (pump.fun, LaunchLab, DBC, …) are excluded, and so are
+ *    proprietary oracle-priced AMMs (HumidiFi, ZeroFi, SolFi, …), whose quotes do not
+ *    follow from their balances.
+ */
+import type { CoinGecko, PoolSummary } from "./data/coingecko.js";
+import { poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
+import { buildMarket } from "./model/build.js";
+import { dualCurve, quorumFromCurve, type Market, type Controller } from "./engine/quorum.js";
+import type { Connection } from "@solana/web3.js";
+
+const LAUNCHPAD = /pump-fun|launchlab|dbc|letsbonk|stonkfun|moonshot|boop|bags/i;
+const PROP_AMM = /humidifi|zerofi|solfi|tessera|goonfi|obric|hadron/i;
+const DEFAULT_FEE = 0.0025;
+
+export interface Level { usdPrice: number; cap: number; owner: string | null; venue: string }
+
+export interface TokenQuorumOptions {
+  eps: number;
+  sizeUsd: number;
+  /** most DLMM pools to read from chain (by reserve) */
+  maxDlmm?: number;
+  /** DLMM pools to read whatever their rank (e.g. the pool the user is looking at) */
+  include?: string[];
+}
+
+/** A pool market's price levels in USD; controller ids are kept so they merge across pools. */
+export function marketLevels(m: Market, quoteUsd: number, venue: string): Level[] {
+  const levels: Level[] = [];
+  m.prices.forEach((px, j) => { if (m.fixed[j] > 0) levels.push({ usdPrice: px * quoteUsd, cap: m.fixed[j], owner: null, venue }); });
+  for (const ctl of m.controllers) {
+    const id = ctl.id === "UNATTRIBUTED" ? `unattributed:${venue}` : ctl.id;
+    ctl.alloc.bins.forEach((j, t) => levels.push({ usdPrice: m.prices[j] * quoteUsd, cap: ctl.alloc.caps[t], owner: id, venue }));
+  }
+  return levels;
+}
+
+export function cpmmLevels(venue: string, x: number, y: number, fee: number, quoteUsd: number, floorRatio = 0.4, steps = 300): Level[] {
+  // selling Δ of the token into reserves (x token, y quote), fee on input:
+  // out(Δ) = y·Δ(1−f) / (x + Δ(1−f)). Slice by marginal-price levels down to floorRatio of spot.
+  if (!(x > 0 && y > 0)) return [];
+  const out = (d: number) => (y * d * (1 - fee)) / (x + d * (1 - fee));
+  const levels: Level[] = [];
+  let prev = 0;
+  for (let i = 1; i <= steps; i++) {
+    const ratio = 1 - ((1 - floorRatio) * i) / steps; // marginal price / spot
+    const d = (x * (1 / Math.sqrt(ratio) - 1)) / (1 - fee);
+    const amount = d - prev;
+    if (amount > 0) levels.push({ usdPrice: ((out(d) - out(prev)) / amount) * quoteUsd, cap: amount, owner: null, venue });
+    prev = d;
+  }
+  return levels;
+}
+
+export function marketFrom(levels: Level[], venueMode: "fixed" | "withdrawable"): { market: Market; ids: string[] } {
+  const sorted = [...levels].sort((a, b) => b.usdPrice - a.usdPrice);
+  const prices = Float64Array.from(sorted.map((l) => l.usdPrice));
+  const fixed = new Float64Array(sorted.length);
+  const byOwner = new Map<string, Array<[number, number]>>();
+  sorted.forEach((l, j) => {
+    const owner = l.owner ?? (venueMode === "withdrawable" ? `venue:${l.venue}` : null);
+    if (owner === null) { fixed[j] += l.cap; return; }
+    (byOwner.get(owner) ?? byOwner.set(owner, []).get(owner)!).push([j, l.cap]);
+  });
+  const controllers: Controller[] = [...byOwner.entries()].map(([id, e]) => ({ id, alloc: { bins: Int32Array.from(e.map((x) => x[0])), caps: Float64Array.from(e.map((x) => x[1])) } }));
+  return { market: { prices, fixed, controllers }, ids: controllers.map((c) => c.id) };
+}
+
+export async function tokenQuorum(
+  cg: CoinGecko, conn: Connection, loadSnapshot: (pool: string) => Promise<PoolSnapshot>, mint: string, o: TokenQuorumOptions,
+) {
+  const maxDlmm = o.maxDlmm ?? 6;
+  const listed = (await cg.tokenPools(mint)).filter((p) => p.baseToken === mint || p.quoteToken === mint);
+  const owners = await poolPrograms(conn, listed.map((p) => p.address));
+  // CoinGecko composition (balances) for every venue, one batched call
+  const comp = new Map((await cg.poolsMulti(listed.map((p) => p.address))).map((p) => [p.address, p]));
+  const usdOf = (p: PoolSummary, tokenMint: string) => (p.baseToken === tokenMint ? p.baseTokenPriceUsd : p.quoteTokenPriceUsd);
+  const refUsd = listed.map((p) => usdOf(p, mint)).find((v) => v && v > 0) ?? null;
+  if (!refUsd) throw new Error("no CoinGecko USD price for token");
+  const size = o.sizeUsd / refUsd;
+  const tau = refUsd * (1 - o.eps);
+
+  const venues: any[] = [];
+  const dlmmLevels: Level[] = [];
+  const otherLevels: Level[] = [];
+  const perPool: any[] = [];
+  const dlmmPools = listed.filter((p) => owners.get(p.address) === DLMM_PROGRAM_ID).sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0));
+  const loadDlmm = new Set(dlmmPools.slice(0, maxDlmm).map((p) => p.address));
+  for (const a of o.include ?? []) if (dlmmPools.some((p) => p.address === a)) loadDlmm.add(a);
+
+  for (const p of listed) {
+    const c = comp.get(p.address) ?? p;
+    const isDlmm = owners.get(p.address) === DLMM_PROGRAM_ID;
+    const quoteMint = p.baseToken === mint ? p.quoteToken : p.baseToken;
+    const quoteUsd = usdOf(c, quoteMint);
+    const v = { pool: p.address, name: p.name, dex: p.dex, reserveUsd: c.reserveUsd ?? p.reserveUsd, model: "", note: "" as string | undefined };
+    if (LAUNCHPAD.test(p.dex)) { v.model = "excluded"; v.note = "launchpad bonding curve"; venues.push(v); continue; }
+    if (PROP_AMM.test(p.dex)) { v.model = "excluded"; v.note = "proprietary AMM, quotes not derivable from balances"; venues.push(v); continue; }
+    if (!quoteUsd) { v.model = "excluded"; v.note = "no quote USD price"; venues.push(v); continue; }
+    if (isDlmm && loadDlmm.has(p.address)) {
+      try {
+        const snap = await loadSnapshot(p.address);
+        const side = snap.tokenX.mint === mint ? "sellX" : "sellY";
+        const b = buildMarket(snap, { side, partition: "address", unknown: "fixed" });
+        const levels = marketLevels(b.market, quoteUsd, p.address);
+        dlmmLevels.push(...levels);
+        // the pool on its own, same USD reference and sale
+        const own = marketFrom(levels, "fixed");
+        const R = dualCurve(own.market, tau).worstDepth;
+        perPool.push({ pool: p.address, name: p.name, depthUsd: R[0] * refUsd, quorum: quorumFromCurve(R, size), controllers: own.market.controllers.length });
+        v.model = "dlmm-exact";
+      } catch (e) {
+        v.model = "excluded"; v.note = `snapshot failed: ${(e as Error).message.slice(0, 80)}`;
+      }
+      venues.push(v);
+      continue;
+    }
+    if (isDlmm) { v.model = "excluded"; v.note = `DLMM pool beyond the ${maxDlmm} largest read`; venues.push(v); continue; }
+    // constant-product approximation from CoinGecko balances
+    const e = c.ext;
+    const tokenBal = e ? (p.baseToken === mint ? e.baseBalance : e.quoteBalance) : null;
+    const quoteBal = e ? (p.baseToken === mint ? e.quoteBalance : e.baseBalance) : null;
+    if (!tokenBal || !quoteBal) { v.model = "excluded"; v.note = "no CoinGecko composition"; venues.push(v); continue; }
+    const fee = e?.poolFeePct != null ? e.poolFeePct / 100 : DEFAULT_FEE;
+    otherLevels.push(...cpmmLevels(p.address, tokenBal, quoteBal, fee, quoteUsd));
+    v.model = "cpmm-approx";
+    venues.push(v);
+  }
+
+  const summarize = (levels: Level[], mode: "fixed" | "withdrawable") => {
+    if (!levels.length) return null;
+    const { market } = marketFrom(levels, mode);
+    const d = dualCurve(market, tau);
+    const Q = quorumFromCurve(d.worstDepth, size);
+    const coalition = Q && Q > 0 && d.coalitions[Q] ? d.coalitions[Q].map((i) => market.controllers[i].id) : [];
+    return { depthUsd: d.worstDepth[0] * refUsd, worst1Usd: (d.worstDepth[1] ?? d.worstDepth[0]) * refUsd, quorum: Q, controllers: market.controllers.length, coalition: coalition.slice(0, 10) };
+  };
+
+  // controllers that provide liquidity in more than one DLMM pool
+  const poolsByOwner = new Map<string, Set<string>>();
+  for (const l of dlmmLevels) if (l.owner && !l.owner.startsWith("unattributed:")) (poolsByOwner.get(l.owner) ?? poolsByOwner.set(l.owner, new Set()).get(l.owner)!).add(l.venue);
+  const shared = [...poolsByOwner.values()].filter((s) => s.size > 1).length;
+
+  const totalReserve = venues.reduce((s, v) => s + (v.reserveUsd ?? 0), 0);
+  const share = (m: string) => venues.filter((v) => v.model === m).reduce((s, v) => s + (v.reserveUsd ?? 0), 0) / Math.max(1e-9, totalReserve);
+  const largest = perPool.slice().sort((a, b) => b.depthUsd - a.depthUsd)[0] ?? null;
+  return {
+    mint, refUsd, eps: o.eps, sizeUsd: o.sizeUsd,
+    perPool,
+    largestPool: largest,
+    sharedControllers: shared,
+    token: {
+      /** all DLMM pools read, exact, controllers merged across pools */
+      dlmm: summarize(dlmmLevels, "fixed"),
+      /** plus other AMMs (constant-product approximation) that cannot leave */
+      allVenuesFixed: summarize([...dlmmLevels, ...otherLevels], "fixed"),
+      /** plus other AMMs, each venue's liquidity withdrawable by one controller (pessimistic) */
+      allVenuesWithdrawable: summarize([...dlmmLevels, ...otherLevels], "withdrawable"),
+    },
+    coverage: { venues: venues.length, reserveShare: { dlmmExact: share("dlmm-exact"), cpmmApprox: share("cpmm-approx"), excluded: share("excluded") } },
+    venues,
+  };
+}
+
+export type TokenQuorum = Awaited<ReturnType<typeof tokenQuorum>>;

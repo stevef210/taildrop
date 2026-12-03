@@ -330,6 +330,12 @@ td.bad { color: var(--critical-ink); width: 24px; font-weight: 700; }
 .kvlist dt { color: var(--text-secondary); }
 .kvlist dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .kvlist dd small { display: block; font-weight: 500; color: var(--text-secondary); font-size: 12px; }
+.robust { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.robust > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; }
+.robust dt { color: var(--text-secondary); white-space: nowrap; }
+.robust dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.robust dd small { display: block; font-weight: 500; color: var(--text-secondary); font-size: 12px; }
+.robust dd small.warn-text { color: var(--text-primary); }
 .side-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--surface-1); display: flex; flex-direction: column; gap: 12px; }
 .side-card h3 { margin: 0; font-size: 15px; }
 .side-card .field select, .side-card .field input[type="number"] { width: 100%; }
@@ -430,3 +436,6 @@ td.bad { color: var(--critical-ink); width: 24px; font-weight: 700; }
 /* stat cards inside the pool page's main column (narrower than the scan page) */
 .panel .stat-cards { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .panel .stat-card { padding: 14px 16px; }
+
+/* token-level quorum panel */
+.tq-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 4px; }

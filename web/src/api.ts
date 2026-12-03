@@ -9,10 +9,17 @@ export interface Bucket { priceHigh: number; priceLow: number; total: number; wo
 export interface Analysis {
   pool: string; fetchedAt: string; slots: Record<string, number>; side: "sellX" | "sellY";
   soldToken: { mint: string; decimals: number }; quoteToken: { mint: string; decimals: number };
-  params: { eps: number; size: number | null; refPrice: number; spotPrice: number; tau: number; activeFee: number };
+  params: { eps: number; epsBasis?: "all-in" | "impact"; feeFactor?: number; size: number | null; refPrice: number; spotPrice: number; tau: number; activeFee: number };
   pair: { binStep: number; activeId: number; supportLimitOrder: boolean };
   baselineDepth: number; worstDepth: number[]; naiveDepth: number[]; quorum: number | null;
+  /** range of Q across the four attribution scenarios (named "bounds" for API compatibility) */
   bounds: { low: number | null; high: number | null } | null;
+  scenarioSpread?: { low: number | null; high: number | null; allAgree: boolean } | null;
+  /** sale-size interval (sold units) over which Q stays the same, relative margin to the nearest flip, and Q at ε ± 1 pt */
+  robustness?: { holdsFrom: number | null; holdsTo: number | null; margin: number | null; qEpsDown: number | null; qEpsUp: number | null; epsDown: number; epsUp: number } | null;
+  /** greedy "remove the most damaging LP" heuristic vs the exact quorum */
+  greedyCheck?: { quorum: number | null; agrees: boolean | null; worstGapAtK: number } | null;
+  greedyDepth?: number[];
   scenarios: Array<{ key: string; label: string; controllers: number; worstDepth: number[]; floorDepth: number; quorum: number | null | undefined }>;
   coalitions: Array<{ k: number; worstDepth: number; members: Member[] }>;
   quorumMap: { sizes: number[]; rows: Array<{ eps: number; baseline: number; row: Array<number | null> }> };
@@ -75,6 +82,17 @@ export interface MarketContext {
   > | null;
 }
 
+export interface TokenScenario { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[] }
+export interface TokenQuorum {
+  mint: string; refUsd: number; eps: number; sizeUsd: number;
+  perPool: Array<{ pool: string; name: string; depthUsd: number; quorum: number | null; controllers: number }>;
+  largestPool: { pool: string; name: string; depthUsd: number; quorum: number | null } | null;
+  sharedControllers: number;
+  token: { dlmm: TokenScenario | null; allVenuesFixed: TokenScenario | null; allVenuesWithdrawable: TokenScenario | null };
+  coverage: { venues: number; reserveShare: { dlmmExact: number; cpmmApprox: number; excluded: number } };
+  venues: Array<{ pool: string; name: string; dex: string; reserveUsd: number | null; model: string; note?: string }>;
+}
+
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(url);
   const j = await r.json();
@@ -91,6 +109,8 @@ export const api = {
   },
   context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
+  token: (mint: string, q: { eps: number; sizeUsd: number; pool?: string }) =>
+    get<TokenQuorum>(`/api/token/${mint}?eps=${q.eps}&sizeUsd=${q.sizeUsd}${q.pool ? `&pool=${q.pool}` : ""}`),
   compare: (q: { pools?: string; min?: number; max?: number; limit?: number; eps: number; sizeUsd: number }) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
     return get<{ eps: number; sizeUsd: number; rows: CompareRow[] }>(`/api/compare?${qs}`);

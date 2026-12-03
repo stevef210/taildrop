@@ -115,6 +115,26 @@ function limitOrderSide(bin: any, supportLimitOrder: boolean) {
  * bin's supply does not equal the sum of position shares (a sign that state
  * changed between reads).
  */
+/**
+ * Token program and Token-2022 transfer-fee terms for one pool token.
+ * `t` is the SDK's token record: { publicKey, owner (token program id), mint (unpacked Mint) }.
+ * The epoch selects the older or newer transfer-fee schedule, as the program does.
+ */
+export function tokenInfoFrom(t: { publicKey: PublicKey; owner: PublicKey; mint: any }, epoch: bigint): TokenInfo {
+  const prog = t.owner.toBase58();
+  const cfg = prog === TOKEN_2022 ? getTransferFeeConfig(t.mint) : null;
+  const fee = cfg ? getEpochFee(cfg, epoch) : null;
+  return {
+    mint: t.publicKey.toBase58(),
+    decimals: t.mint.decimals,
+    program: prog,
+    isToken2022: prog === TOKEN_2022,
+    hasTransferFee: !!fee && fee.transferFeeBasisPoints > 0,
+    transferFeeBps: fee ? fee.transferFeeBasisPoints : 0,
+    maxTransferFee: fee ? BigInt(fee.maximumFee.toString()) : 0n,
+  };
+}
+
 export const DLMM_PROGRAM_ID = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
 
 /**
@@ -204,20 +224,7 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     const decimalsX = dlmm.tokenX.mint.decimals;
     const decimalsY = dlmm.tokenY.mint.decimals;
     const epoch = BigInt(clock.epoch.toString());
-    const tokInfo = (t: any): TokenInfo => {
-      const prog = t.owner.toBase58();
-      const cfg = prog === TOKEN_2022 ? getTransferFeeConfig(t.mint) : null;
-      const fee = cfg ? getEpochFee(cfg, epoch) : null;
-      return {
-        mint: t.publicKey.toBase58(),
-        decimals: t.mint.decimals,
-        program: prog,
-        isToken2022: prog === TOKEN_2022,
-        hasTransferFee: !!fee && fee.transferFeeBasisPoints > 0,
-        transferFeeBps: fee ? fee.transferFeeBasisPoints : 0,
-        maxTransferFee: fee ? BigInt(fee.maximumFee.toString()) : 0n,
-      };
-    };
+    const tokInfo = (t: any): TokenInfo => tokenInfoFrom(t, epoch);
     last = {
       pool: poolAddress,
       fetchedAt: new Date().toISOString(),

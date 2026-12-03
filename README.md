@@ -25,11 +25,13 @@ npm start                     # http://localhost:8787
 |---|---|
 | `npm start` | API + web app on `PORT` (default 8787) |
 | `npm run dev:web` | Vite dev server for the UI on :5173 (proxies `/api`) |
-| `npm test` | Engine test suite (dual algorithm vs exhaustive enumeration, research counterexample, baselines) |
+| `npm test` | Test suite: dual algorithm vs exhaustive enumeration, model vs Meteora SDK quotes on captured live pools, token-level merge |
 | `npx tsx scripts/gate.ts [pool …]` | Real-world feasibility gate: reconciliation + SDK quote checks, writes `reports/` |
 | `npx tsx scripts/try-pool.ts <pool> [sellX\|sellY]` | One-pool console analysis |
 | `npx tsx scripts/collector.ts --panel 200 --cadence 30` | Time-series collector for the predictive test (frozen CoinGecko panel → `data/collector/*.jsonl`) |
 | `npx tsx scripts/collector-eval.ts` | Pre-registered T1/T2 analysis of collector data → `reports/` |
+| `npx tsx scripts/token-quorum.ts --n 25` | T3: pool-level vs token-level quorum on panel tokens → `reports/token-quorum.md` |
+| `npx tsx scripts/capture-fixture.ts name=<pool>` | Capture a live pool as an offline regression fixture (`tests/fixtures/`) |
 
 ### Deploy (Render)
 
@@ -59,13 +61,15 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 
 **Pool certificate** — for a chosen sale size, tolerance, direction and reference (pool active bin or CoinGecko market price):
 
-- Exit Quorum with attribution bounds (address-level vs operator/fee-owner-linked owners; unattributed liquidity fixed vs withdrawable)
+- Exit Quorum with its robustness: the sale-size interval over which it holds, Q at ε ± 1 pt, a greedy cross-check, and the spread across attribution scenarios (address-level vs operator/fee-owner-linked owners; unattributed liquidity fixed vs withdrawable)
+- ε measured all-in (price impact + fees) or on price impact only
 - Executable depth as controllers withdraw: exact worst case vs conventional stress test
 - Exit Quorum map: every sale size × tolerance
 - Who holds the exit: bin liquidity by price, colored by the worst coalitions
 - The worst coalitions themselves (program-owned addresses flagged), largest controllers
 - Data coverage: share reconciliation, attribution, locks, snapshot slot spread, Token-2022 flags, pool-vs-market price
 - Protocol verification: engine vs Meteora SDK `swapQuote`, live and with the worst coalitions removed
+- Across every venue (on demand): the same sale routed across all the token's pools: other Meteora DLMM pools exactly, with an LP present in several pools counted once, and other AMMs approximated from CoinGecko balances
 - Every other venue CoinGecko lists for the token, with the share this engine models
 
 ## How it works
@@ -102,7 +106,7 @@ The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth
 
 - **No probability of withdrawal.** Q is a structural property of the current state, not a forecast or a rug-pull score.
 - **Controllers are addresses, not identities.** The linked scenario merges owners sharing an operator or fee owner; true common ownership may be broader, which can only lower Q.
-- **One venue type.** Only Meteora DLMM pools are modeled. Other venues are shown from CoinGecko but not added to depth; cross-pool routing is out of scope.
+- **One venue type modeled exactly.** Pool views model one Meteora DLMM pool. The token-level view adds the token's other DLMM pools exactly, but other AMMs only as constant-product approximations from CoinGecko balances: their LPs are not read (reported as either unable to leave or one controller per venue), concentrated-liquidity shape is ignored, and launchpad curves and proprietary AMMs are excluded.
 - **Static snapshot.** No liquidity re-entry, arbitrage or new orders during the sale.
 - The dual reduction is exact for independent fixed-price bins; it does not generalize to arbitrary multi-hop AMM networks. Prior art: network interdiction (Wood 1993), optimal CFMM routing (Angeris et al. 2022), structural liquidity fragility in CLAMMs (Liu et al. 2026). No novelty claim beyond this application.
 
@@ -115,10 +119,11 @@ src/data/meteora.ts      Solana snapshot loader + share reconciliation
 src/data/coingecko.ts    CoinGecko onchain client (pro/demo/public, throttle, cache)
 src/data/rpc.ts          throttled, retrying Solana connection
 src/validate/sdk.ts      SDK quote checks, counterfactual bin arrays
-src/analysis.ts          scenarios, bounds, coalitions, maps
+src/analysis.ts          scenarios, robustness, coalitions, maps
+src/token.ts             token-level multi-venue quorum (T3)
 src/service.ts, server.ts  HTTP API
 web/                     React UI
-tests/                   vitest suite
+tests/                   vitest suite (engine; model regression on captured live pools; token merge)
 scripts/gate.ts          feasibility gate → reports/
 scripts/collector.ts     snapshot collector (T1/T2), collector-eval.ts analysis
 ```
@@ -129,8 +134,9 @@ scripts/collector.ts     snapshot collector (T1/T2), collector-eval.ts analysis
 |---|---|
 | `GET /api/status` | CoinGecko tier, RPC host, slot |
 | `GET /api/discover?min&max&limit` | CoinGecko long-tail DLMM cohort |
-| `GET /api/pool/:address?sizeUsd&size&eps&sell&ref=pool\|market&verify=1` | Full analysis |
+| `GET /api/pool/:address?sizeUsd&size&eps&sell&ref=pool\|market&basis=impact&verify=1` | Full analysis (robustness interval, greedy cross-check, attribution scenarios) |
 | `GET /api/venues/:mint` | All CoinGecko venues for a token |
+| `GET /api/token/:mint?sizeUsd&eps&pool` | Token-level Exit Quorum across venues: DLMM pools merged exactly (an LP in several pools counted once), other AMMs as constant-product approximations from CoinGecko balances, fixed or withdrawable |
 | `GET /api/context/:address` | CoinGecko context: GT score and holders, top holders vs executable depth, composition cross-check vs chain, recent sell sizes, OHLCV volatility, holder trend, CEX/DEX ±2 % depth from tickers |
 | `GET /api/trending` | CoinGecko trending Meteora pools |
 | `GET /api/compare?pools=a,b&sizeUsd&eps` | Cohort comparison rows |

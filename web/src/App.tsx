@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum } from "./api";
 import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -366,6 +366,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [eps, setEps] = useState(Number(query.get("eps") ?? 0.05));
   const [sell, setSell] = useState<string | undefined>(query.get("sell") ?? undefined);
   const [reference, setReference] = useState<"pool" | "market">("pool");
+  const [basis, setBasis] = useState<"all-in" | "impact">(query.get("basis") === "impact" ? "impact" : "all-in");
   const [verify, setVerify] = useState(true);
   const [a, setA] = useState<Analysis | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -379,13 +380,13 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
     let cancel = false;
     setLoading(true); setErr(null);
     const t = setTimeout(() => {
-      api.pool(address, { sizeUsd, eps, sell, ref: reference, verify: verify ? 1 : undefined })
+      api.pool(address, { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined, verify: verify ? 1 : undefined })
         .then((r) => { if (!cancel) { setA(r); if (!sell) setSell(r.tokens.sold.mint); } })
         .catch((e) => !cancel && setErr((e as Error).message))
         .finally(() => !cancel && setLoading(false));
     }, 250);
     return () => { cancel = true; clearTimeout(t); };
-  }, [address, sizeUsd, eps, sell, reference, verify]);
+  }, [address, sizeUsd, eps, sell, reference, basis, verify]);
 
   useEffect(() => { if (a?.tokens.sold.mint) api.venues(a.tokens.sold.mint).then(setVenues).catch(() => setVenues(null)); }, [a?.tokens.sold.mint]);
 
@@ -462,6 +463,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
               <select value={reference} onChange={(e) => setReference(e.target.value as "pool" | "market")}>
                 <option value="pool">Pool active bin</option>
                 <option value="market">CoinGecko market price</option>
+              </select>
+            </label>
+            <label className="field">Discount measures
+              <select value={basis} onChange={(e) => setBasis(e.target.value as "all-in" | "impact")}>
+                <option value="all-in">All-in (price impact + fees)</option>
+                <option value="impact">Price impact only (fees excluded)</option>
               </select>
             </label>
             <label className="field check"><input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} /> Verify against Meteora SDK</label>
@@ -568,6 +575,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
           {a && (
             <div id="sec-venues" style={{ scrollMarginTop: 120 }}>
+              <TokenQuorumPanel mint={a.tokens.sold.mint} pool={address} eps={eps} sizeUsd={sizeUsd} sym={sym} />
               {venues ? <Venues venues={venues} current={address} sym={sym} /> : <section className="panel"><h2>Where else {sym} trades</h2><div className="busy"><span className="spinner" />Loading venues from CoinGecko…</div></section>}
             </div>
           )}
@@ -716,17 +724,18 @@ function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => nu
     : q === null
       ? `No set of withdrawals can push a ${usd(sizeUsd)} ${sym} sale past ${pct(a.params.eps, 1)} — fixed liquidity covers it.`
       : `${q} controller${q === 1 ? "" : "s"} withdrawing ${q === 1 ? "is" : "are"} enough to make a ${usd(sizeUsd)} ${sym} sale impossible within ${pct(a.params.eps, 1)}.`;
+  const basisNote = a.params.epsBasis === "impact" ? " (price impact only)" : "";
   const kept = a.baselineDepth > 0 && exact1 !== undefined ? Math.max(0, Math.min(1, exact1 / a.baselineDepth)) : null;
   return (
     <>
       <div className="hero-block">
-        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}</div>
+        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}{basisNote}</div>
         <div className="hero-q">
           <span className={`hero-number q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</span>
           <QBadge q={q} lg />
         </div>
-        {a.bounds && a.bounds.low !== a.bounds.high && <div className="muted small">attribution bounds {quorumText(a.bounds.low)} – {quorumText(a.bounds.high)}</div>}
         <p className="headline">{headline}</p>
+        <Robustness a={a} toUsd={toUsd} />
         {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
       </div>
       {kept !== null && (
@@ -740,6 +749,46 @@ function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => nu
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * How much to trust the integer: the sale-size range over which Q stays the same, the
+ * margin to the nearest flip, Q one point of tolerance either side, whether a greedy
+ * heuristic agrees, and whether the attribution scenarios agree.
+ */
+function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
+  const r = a.robustness, g = a.greedyCheck, sp = a.scenarioSpread ?? (a.bounds ? { ...a.bounds, allAgree: a.bounds.low === a.bounds.high } : null);
+  if (!r) return null;
+  const range = r.holdsFrom === null && r.holdsTo !== null
+    ? `any sale up to ${usd(toUsd(r.holdsTo))}`
+    : r.holdsTo === null && r.holdsFrom !== null
+      ? `any sale above ${usd(toUsd(r.holdsFrom))}`
+      : r.holdsFrom !== null && r.holdsTo !== null ? `sales from ${usd(toUsd(r.holdsFrom))} to ${usd(toUsd(r.holdsTo))}` : "—";
+  const fragile = r.margin !== null && r.margin < 0.05;
+  return (
+    <dl className="robust">
+      <div title="Q = min{k : worst depth after k exits < sale}; it stays the same while the sale size stays between the two bracketing worst-case depths.">
+        <dt>Same quorum for</dt>
+        <dd>{range}{r.margin !== null && <small className={fragile ? "warn-text" : undefined}>{fragile ? "⚠ " : ""}{pct(r.margin, 1)} from flipping</small>}</dd>
+      </div>
+      <div title="Exit Quorum one percentage point of tolerance either side">
+        <dt>At {pct(r.epsDown, 1)} / {pct(r.epsUp, 1)}</dt>
+        <dd>{quorumText(r.qEpsDown)} / {quorumText(r.qEpsUp)}</dd>
+      </div>
+      {g && (
+        <div title="Greedy heuristic: repeatedly remove the controller whose exit hurts depth most. The exact curve is a guaranteed worst case; greedy is not.">
+          <dt>Greedy cross-check</dt>
+          <dd>{g.agrees === null ? "not computed this far" : g.agrees ? "finds the same quorum" : `finds ${quorumText(g.quorum)} — exact search finds a worse case`}</dd>
+        </div>
+      )}
+      {sp && (
+        <div title="Address-level vs operator/fee-owner-linked owners; unattributed liquidity fixed vs withdrawable">
+          <dt>Attribution scenarios</dt>
+          <dd>{sp.allAgree ? "all 4 agree" : `${quorumText(sp.low)} – ${quorumText(sp.high)} across 4`}</dd>
+        </div>
+      )}
+    </dl>
   );
 }
 
@@ -795,6 +844,7 @@ function Coverage({ a }: { a: Analysis }) {
         </tbody></table>
       </div>
       <h3>Attribution scenarios</h3>
+      <p className="sub">Not identity bounds: they only merge positions that share an on-chain operator or fee owner. Meteora LPs rarely set either, so the scenarios usually agree; true common ownership can only lower the quorum.</p>
       <div className="table-card">
         <table><thead><tr><th>Scenario</th><th className="r">Controllers</th><th className="r">Quorum</th></tr></thead>
           <tbody>{a.scenarios.map((s) => <tr key={s.key}><td>{s.label}</td><td className="r">{s.controllers}</td><td className="r">{quorumText(s.quorum)}</td></tr>)}</tbody>
@@ -830,12 +880,63 @@ function VRow({ label, c }: { label: string; c: QuoteCheck }) {
   return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r">{c.relError === null ? (c.note ?? "—") : c.relError.toExponential(1)}</td></tr>;
 }
 
+const fmtQ = (q: number | null | undefined) => (q === undefined ? "–" : q === null ? "∞" : String(q));
+
+/** T3: the same sale routed across every venue the token trades on (on demand: it reads several pools). */
+function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; pool: string; eps: number; sizeUsd: number; sym: string }) {
+  const [t, setT] = useState<TokenQuorum | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const key = `${mint}|${eps}|${sizeUsd}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const run = () => {
+    setBusy(true); setErr(null);
+    api.token(mint, { eps, sizeUsd, pool }).then((r) => { setT(r); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
+  };
+  const own = t?.perPool.find((p) => p.pool === pool);
+  const rows: Array<[string, string, { depthUsd: number; quorum: number | null } | null | undefined]> = t ? [
+    ["This pool", "exact", own],
+    [`All DLMM pools read (${t.perPool.length})`, `exact · ${t.sharedControllers} LPs in more than one pool counted once`, t.token.dlmm],
+    ["All venues, other AMMs can't leave", "other AMMs approximated as constant-product", t.token.allVenuesFixed],
+    ["All venues, each other AMM can leave", "each other venue = one controller", t.token.allVenuesWithdrawable],
+  ] : [];
+  return (
+    <section className="panel">
+      <h2>Across every venue</h2>
+      <p className="sub">A seller can split the sale across all pools {sym} trades in. This merges their price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once.</p>
+      {!t || loadedKey !== key ? (
+        <div className="tq-actions">
+          <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading pools…</> : t ? "Recompute for current sale" : "Compute token-level quorum"}</button>
+          {err && <div className="error">{err}</div>}
+        </div>
+      ) : null}
+      {t && (
+        <>
+          <div className="table-card">
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Scope</th><th className="r">Depth at −{(t.eps * 100).toFixed(0)}%</th><th className="r">Exit Quorum for {usd(t.sizeUsd)}</th><th>How</th></tr></thead>
+                <tbody>
+                  {rows.map(([label, how, s]) => (
+                    <tr key={label}><td><b>{label}</b></td><td className="r">{usd(s?.depthUsd)}</td><td className="r">{fmtQ(s?.quorum)}</td><td className="muted">{how}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read, so the two all-venue rows bracket them.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof api.venues>>; current: string; sym: string }) {
   const modeled = venues.pools.filter((p) => p.supported).reduce((s, p) => s + (p.reserveUsd ?? 0), 0);
   return (
     <section className="panel">
       <h2>Where else {sym} trades</h2>
-      <p className="sub">CoinGecko indexes {venues.pools.length} pools with {usd(venues.totalReserveUsd)} total reserves. {pct(venues.totalReserveUsd ? modeled / venues.totalReserveUsd : 0)} sits in Meteora DLMM pools this engine can model; other venues are listed, not modeled.</p>
+      <p className="sub">CoinGecko indexes {venues.pools.length} pools with {usd(venues.totalReserveUsd)} total reserves. {pct(venues.totalReserveUsd ? modeled / venues.totalReserveUsd : 0)} sits in Meteora DLMM pools this engine models exactly; the token-level view above approximates the other AMMs.</p>
       <div className="table-card">
         <div className="table-wrap">
           <table>
@@ -847,7 +948,7 @@ function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof ap
                   <td><div className="token-cell"><Avatar sym={p.baseSymbol ?? p.name} /><b>{p.name}</b></div></td>
                   <td><span className="pill">{p.dex}</span></td>
                   <td className="r">{usd(p.reserveUsd)}</td><td className="r">{pct(p.reserveShare)}</td><td className="r">{usd(p.volume24hUsd)}</td>
-                  <td className="r">{p.address === current ? <span className="muted">this pool</span> : p.supported ? <a className="link-pill" href={`#/pool/${p.address}`}>Analyze</a> : <span className="faint">not modeled</span>}</td>
+                  <td className="r">{p.address === current ? <span className="muted">this pool</span> : p.supported ? <a className="link-pill" href={`#/pool/${p.address}`}>Analyze</a> : <span className="faint">not modeled here</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -893,8 +994,8 @@ function Method() {
           <ul>
             <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>
             <li>Addresses are controllers, not identities. The "linked" scenario merges owners sharing an operator or fee owner; true common ownership may be broader.</li>
-            <li>Only Meteora DLMM pools are modeled. Other venues for the same token are listed from CoinGecko but not included in depth.</li>
-            <li>Static snapshot: no re-entry of liquidity, arbitrage or routing across pools during the sale.</li>
+            <li>Pool views model one Meteora DLMM pool exactly. The token-level view adds the token's other DLMM pools exactly and other AMMs as constant-product approximations from CoinGecko balances; their LP ownership is not read, and launchpad curves and proprietary AMMs are left out.</li>
+            <li>Static snapshot: no re-entry of liquidity or arbitrage during the sale; the token-level view assumes the seller routes optimally across pools.</li>
           </ul>
           <h2>Data sources</h2>
           <p>Pool discovery, reserves, volumes, prices and venue lists: <a href={CG_API} target="_blank" rel="noreferrer">CoinGecko API</a> (onchain endpoints). Positions, bins and fees: read directly from Solana via the Meteora DLMM program.</p>

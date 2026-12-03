@@ -162,3 +162,27 @@ Priority = information gain × hackathon impact ÷ effort. "Done" items were exe
 npx tsx scripts/collector.ts --panel 200 --cadence 30      # (re)start; resumes frozen panel
 npx tsx scripts/collector-eval.ts                           # T1/T2 report → reports/collector-eval-*.md
 ```
+
+## 11. Follow-up results (2026-12-03)
+
+### T11 — locked and limit-order-heavy pools
+
+- **Locks are unused on this panel.** None of the 191 DLMM panel pools has any locked liquidity, and none of the 320 positions in the four captured fixtures has `lockReleasePoint` set at all, expired or not. So the zero is real, not a detection failure. The lock path (locked → fixed capacity) stays unexercised on live data, and on this panel it has no effect on any result.
+- **Limit orders are common:** 66 of 191 panel pools have resting limit orders. The gate was run on the three with the most (ANSEM/SOL 25, xSOL/USDC 20, HYPE/USDC 17): **6/6 pass**, shares reconcile exactly, 100% attributed, 150 SDK quotes, max relative error **5.2 × 10⁻⁸** (`reports/gate-2026-12-03T02-40-38-199Z.md`). Together with the ZEC/USDC regression fixture, limit-order attribution is now checked against the protocol on four pools.
+
+### T3 — token-level vs pool-level quorum
+
+`scripts/token-quorum.ts` on 25 distinct panel tokens that trade on at least two modeled venues (ε = 5% all-in, CoinGecko USD reference; `reports/token-quorum.md`). Token Q merges every venue a seller can route to. Up to six DLMM pools are read exactly from chain, and an address providing liquidity in several pools counts once. Other AMMs are constant-product approximations from CoinGecko balances, either unable to leave or one withdrawable controller per venue. Launchpad curves and proprietary AMMs are excluded.
+
+- **The single pool understates resilience for most tokens.** At $2K, merging DLMM pools alone raises Q in **22/25** tokens; adding other venues raises it in **23/25**. At $10K: 20/25 and 21/25. The median all-venue depth is **4.15×** the panel pool's depth ($2K) and 3.95× ($10K). Q cannot fall by construction (more venues only add depth), so the zero "lower" cases are a consistency check, not a finding.
+- **Pool counts are not independent.** In **20/25** tokens at least one address provides liquidity in several of the token's DLMM pools (up to 27 for HYPE). Counting pools, or adding pool-level quorums, would double-count them.
+- **Where the pool is fragile, the token usually is too.** All four tokens whose panel pool has Q ≤ 1 at $2K (Jellykit, FIGHT, CTM, CLOUD) stay at Q ≤ 3 across every venue when each other venue can leave (Jellykit 1, FIGHT 1, CTM 1, CLOUD 3). Only if Jellykit's other AMMs cannot leave does it reach 7. FIGHT and CTM stay at 1 in every scenario: one controller breaks the exit wherever the sale is routed.
+- **Caveats.** The token view assumes optimal routing across pools in a static snapshot. Constant-product approximations ignore the shape of concentrated-liquidity venues and use CoinGecko balances, which lag the chain by a few percent (§11, composition). Non-DLMM LP ownership is unknown, so the two all-venue scenarios bracket it rather than measure it. Coverage depends on CoinGecko's top-20 venue list. For STONK only 3% of reserves are modeled, because its main venue is a launchpad curve.
+
+### Composition check (CoinGecko vs chain)
+
+The −18% SI composition gap was hypothesized to be withheld Token-2022 transfer fees. `scripts/composition-check.ts` found **0 withheld fees** in both Token-2022 reserves (SI, ANT), and the gap did not reproduce (CoinGecko +4.1% vs the reserve). Bins hold 1–2% less than the reserve accounts, most likely unclaimed fees. Details in [COINGECKO.md](COINGECKO.md).
+
+### Robustness and ε basis (from §3 items 3, 7, 8)
+
+Each pool analysis now reports the sale-size interval over which Q holds, Q at ε ± 1 pt, a greedy cross-check (greedy can only overstate depth; the exact curve is a lower bound on it at every k), and the min–max of Q across the four attribution scenarios. The UI no longer presents those scenarios as "bounds". ε can be measured on price impact only (fees excluded), which removes the "every ε ≤ fee gives Q = 0" artifact. All of this is covered by `tests/model.test.ts`, which pins the model to SDK quotes captured from four live pools (including a Token-2022 transfer-fee pool and a limit-order pool).

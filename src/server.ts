@@ -23,7 +23,7 @@ const usage = new Map<string, { start: number; used: number }>();
 setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
 app.use("/api", (req, res, next) => {
   if (!(API_PER_MIN > 0)) return next();
-  const cost = /^\/(compare|discover)/.test(req.path) ? 10 : 1;
+  const cost = /^\/(compare|discover|token)/.test(req.path) ? 10 : 1;
   const key = req.ip ?? "?";
   const now = Date.now();
   let u = usage.get(key);
@@ -59,10 +59,12 @@ app.get("/api/pool/:address", wrap((req) =>
     sizeUsd: n(req.query.sizeUsd),
     reference: req.query.ref === "market" ? "market" : "pool",
     verify: req.query.verify === "1",
+    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
   }),
 ));
 
 app.get("/api/venues/:mint", wrap((req) => svc.venues(String(req.params.mint))));
+app.get("/api/token/:mint", wrap((req) => svc.token(String(req.params.mint), n(req.query.eps, 0.05)!, n(req.query.sizeUsd, 2000)!, Math.min(5, n(req.query.maxDlmm, 5)!), req.query.pool ? String(req.query.pool) : undefined)));
 app.get("/api/context/:address", wrap((req) => svc.context(String(req.params.address), req.query.sell ? String(req.query.sell) : undefined)));
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 

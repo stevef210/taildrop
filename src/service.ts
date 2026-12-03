@@ -5,6 +5,7 @@
 import type { Connection } from "@solana/web3.js";
 import { createConnection, withRpcPriority, type RpcStats } from "./data/rpc.js";
 import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
+import { tokenQuorum } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, type Analysis } from "./analysis.js";
 import { buildMarket, type Side } from "./model/build.js";
@@ -20,6 +21,7 @@ export interface AnalyzeRequest {
   sizeUsd?: number;
   reference?: "pool" | "market";
   verify?: boolean;
+  epsBasis?: "all-in" | "impact";
 }
 
 export class ExitQuorumService {
@@ -105,7 +107,7 @@ export class ExitQuorumService {
     let size = req.size;
     if (size === undefined && req.sizeUsd !== undefined && soldUsd) size = req.sizeUsd / soldUsd;
 
-    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify });
+    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis });
     return {
       ...a,
       market: {
@@ -157,6 +159,11 @@ export class ExitQuorumService {
       totalReserveUsd: total,
       pools: pools.map((p) => ({ ...p, supported: p.dex === "meteora", reserveShare: total > 0 ? (p.reserveUsd ?? 0) / total : null })),
     };
+  }
+
+  /** Token-level Exit Quorum across every venue the token trades on (T3). */
+  async token(mint: string, eps: number, sizeUsd: number, maxDlmm = 5, include?: string) {
+    return tokenQuorum(this.cg, this.conn, (pool) => this.snapshot(pool), mint, { eps, sizeUsd, maxDlmm, include: include ? [include] : undefined });
   }
 
   /** CoinGecko cohort, restricted on chain to DLMM pools (CoinGecko's "meteora" id also covers Dynamic AMM pools). */

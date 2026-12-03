@@ -4,7 +4,7 @@
  */
 import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
-import { dualCurve, quorumFromCurve, largestByValueCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
+import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { baselineChecks, counterfactualChecks, type QuoteCheck } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
@@ -19,6 +19,12 @@ export interface AnalyzeParams {
   verify?: boolean;
   /** max k returned in curves */
   maxK?: number;
+  /**
+   * What ε measures. "all-in" (default): average proceeds vs the reference price, so pool
+   * and transfer fees count toward the discount. "impact": vs the reference price net of the
+   * active bin's fees, so ε measures price impact only.
+   */
+  epsBasis?: "all-in" | "impact";
 }
 
 const SCENARIOS = [
@@ -48,7 +54,11 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   ) as Record<(typeof SCENARIOS)[number]["key"], BuiltMarket>;
   const primary = builds["address/fixed"];
   const ref = p.refPrice ?? primary.spotPrice;
-  const tau = ref * (1 - p.eps);
+  // fee factor at the active bin (pool fee × transfer fees), for the price-impact-only basis
+  const feeFactor = primary.bins.length && primary.bins[0].grossPrice > 0 ? primary.bins[0].netPrice / primary.bins[0].grossPrice : 1 - primary.activeFee;
+  const epsBasis = p.epsBasis ?? "all-in";
+  const tauFor = (e: number) => ref * (epsBasis === "impact" ? feeFactor : 1) * (1 - e);
+  const tau = tauFor(p.eps);
 
   const scen = SCENARIOS.map((s) => {
     const b = builds[s.key];
@@ -62,9 +72,48 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
 
   const quorums = scen.map((s) => s.quorum).filter((q) => q !== undefined) as Array<number | null>;
   const asNum = (q: number | null) => (q === null ? Infinity : q);
+  // Range of Exit Quorum across the four attribution scenarios (kept as `bounds` for API compatibility).
   const bounds = p.size === undefined ? null : {
     low: Math.min(...quorums.map(asNum)),
     high: Math.max(...quorums.map(asNum)),
+  };
+  const scenarioSpread = bounds && { ...bounds, allAgree: bounds.low === bounds.high };
+
+  // How robust is Q? Q = min{k : R_k < q} holds for sale sizes in (R_Q, R_{Q-1}].
+  const R = prim.dual.worstDepth;
+  const Q = prim.quorum;
+  let robustness: null | { holdsFrom: number | null; holdsTo: number | null; margin: number | null; qEpsDown: number | null; qEpsUp: number | null; epsDown: number; epsUp: number } = null;
+  if (p.size !== undefined) {
+    const q = p.size;
+    const n = R.length - 1;
+    // Q = 0: sale infeasible even with everyone present, holds for sizes > R_0.
+    // Q = ∞ (null): every coalition leaves ≥ q, holds for sizes ≤ R_n.
+    // Q = k ≥ 1: holds for sizes in (R_k, R_{k-1}].
+    const holdsFrom = Q === 0 ? R[0] : Q === null || Q === undefined ? null : R[Q];
+    const holdsTo = Q === 0 ? null : Q === null || Q === undefined ? R[n] : R[Q - 1];
+    const gaps = [holdsTo === null ? Infinity : holdsTo - q, holdsFrom === null ? Infinity : q - holdsFrom];
+    const margin = Math.min(...gaps) / q;
+    const epsDown = Math.max(0.001, p.eps - 0.01), epsUp = p.eps + 0.01;
+    robustness = {
+      holdsFrom, holdsTo, margin: Number.isFinite(margin) ? margin : null, epsDown, epsUp,
+      qEpsDown: quorumFromCurve(dualCurve(primary.market, tauFor(epsDown)).worstDepth, q),
+      qEpsUp: quorumFromCurve(dualCurve(primary.market, tauFor(epsUp)).worstDepth, q),
+    };
+  }
+
+  // Greedy cross-check: does "repeatedly remove the most damaging controller" find the same quorum?
+  const greedy = Array.from(greedyCurve(primary.market, tau, maxK));
+  const greedyQ = p.size === undefined ? undefined : quorumFromCurve(Float64Array.from(greedy), p.size); // same tolerance as the exact quorum
+  const greedyCheck = p.size === undefined ? null : {
+    quorum: greedyQ ?? null,
+    /** null when Q exceeds the curve length computed (maxK) */
+    agrees: (() => {
+      const complete = greedy.length > primary.market.controllers.length; // greedy ran through every controller
+      if (Q === null || Q === undefined) return greedyQ === null ? (complete ? true : null) : false;
+      if (greedyQ === null) return complete ? false : Q > maxK ? null : false;
+      return greedyQ === Q;
+    })(),
+    worstGapAtK: greedy.map((g, k) => (R[k] > 0 ? g / R[k] - 1 : 0)).reduce((m, v) => Math.max(m, v), 0),
   };
 
   const metaById = new Map(primary.controllers.map((c) => [c.id, c]));
@@ -82,7 +131,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   const totalCap = cap.reduce((a, b) => a + b, 0);
   const sizeGrid = totalCap > 0 ? Array.from({ length: 16 }, (_, i) => totalCap * Math.exp(Math.log(0.0005) + (Math.log(0.6 / 0.0005) * i) / 15)) : [];
   const quorumMap = epsGrid.map((e) => {
-    const d = dualCurve(primary.market, ref * (1 - e)).worstDepth;
+    const d = dualCurve(primary.market, tauFor(e)).worstDepth;
     return { eps: e, baseline: d[0], row: sizeGrid.map((s) => quorumFromCurve(d, s)) };
   });
 
@@ -135,13 +184,17 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     side: p.side,
     soldToken: primary.soldToken,
     quoteToken: primary.quoteToken,
-    params: { eps: p.eps, size: p.size ?? null, refPrice: ref, spotPrice: primary.spotPrice, tau, activeFee: primary.activeFee },
+    params: { eps: p.eps, epsBasis, feeFactor, size: p.size ?? null, refPrice: ref, spotPrice: primary.spotPrice, tau, activeFee: primary.activeFee },
     pair: { binStep: snap.binStep, activeId: snap.activeId, supportLimitOrder: snap.supportLimitOrder },
     baselineDepth,
     worstDepth: prim.worstDepth,
     naiveDepth: naive,
+    greedyDepth: greedy,
     quorum: prim.quorum ?? null,
     bounds,
+    scenarioSpread,
+    robustness,
+    greedyCheck,
     scenarios: scen,
     coalitions,
     quorumMap: { sizes: sizeGrid, rows: quorumMap },

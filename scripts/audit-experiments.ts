@@ -18,7 +18,7 @@ import { loadPoolSnapshot, type PoolSnapshot } from "../src/data/meteora.js";
 import { CoinGecko, type PoolSummary } from "../src/data/coingecko.js";
 import { buildMarket, type BuiltMarket } from "../src/model/build.js";
 import {
-  dualCurve, largestByValueCurve, quorumFromCurve, totalCapacity, depth, proceeds, hhi, type Market,
+  dualCurve, largestByValueCurve, greedyCurve, quorumFromCurve, totalCapacity, proceeds, hhi,
 } from "../src/engine/quorum.js";
 import { baselineChecks } from "../src/validate/sdk.js";
 
@@ -27,32 +27,6 @@ const STABILITY = Number(process.argv[3] ?? 12);
 const EPS = [0.02, 0.05, 0.1];
 const REL_SIZES = [0.1, 0.25, 0.5, 0.75];
 const KMAX = 40;
-
-/** Greedy marginal removal: each step removes the controller whose exit lowers depth most. */
-function greedyCurve(m: Market, tau: number, kMax: number): number[] {
-  const cap = totalCapacity(m);
-  const removed = new Set<number>();
-  const out = [depth(cap, m.prices, tau)];
-  const tmp = new Float64Array(cap.length);
-  for (let k = 1; k <= Math.min(kMax, m.controllers.length); k++) {
-    let best = -1, bestD = Infinity;
-    for (let i = 0; i < m.controllers.length; i++) {
-      if (removed.has(i)) continue;
-      const a = m.controllers[i].alloc;
-      if (!a.bins.length) continue;
-      tmp.set(cap);
-      for (let t = 0; t < a.bins.length; t++) tmp[a.bins[t]] = Math.max(0, tmp[a.bins[t]] - a.caps[t]);
-      const d = depth(tmp, m.prices, tau);
-      if (d < bestD) { bestD = d; best = i; }
-    }
-    if (best < 0) break;
-    removed.add(best);
-    const a = m.controllers[best].alloc;
-    for (let t = 0; t < a.bins.length; t++) cap[a.bins[t]] = Math.max(0, cap[a.bins[t]] - a.caps[t]);
-    out.push(bestD);
-  }
-  return out;
-}
 
 function q(curve: ArrayLike<number>, size: number): number | null {
   return quorumFromCurve(Float64Array.from(curve as number[]), size);
