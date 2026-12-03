@@ -3,7 +3,7 @@ export interface QuoteCheck { amountIn: number; sdkOut: number | null; sdkConsum
 export interface PoolSummary {
   address: string; name: string; dex: string; baseToken: string; quoteToken: string; baseSymbol?: string; quoteSymbol?: string;
   reserveUsd: number | null; volume24hUsd: number | null; baseTokenPriceUsd: number | null; createdAt: string | null; transactions24h: number | null;
-  supported?: boolean; reserveShare?: number | null;
+  supported?: boolean; reserveShare?: number | null; marketCapUsd?: number | null; fdvUsd?: number | null;
 }
 export interface Bucket { priceHigh: number; priceLow: number; total: number; worst1: number; worst2: number; worst3: number; locked: number; unattributed: number; limitOrders: number; bins: number }
 export interface Analysis {
@@ -36,10 +36,31 @@ export interface Analysis {
   };
   breakpoints: number;
   verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }>; decisive?: DecisiveCheck[] };
+  lockSchedule?: LockSchedule | null;
   referenceSensitivity?: Array<{ label: string; refPrice: number; relToRef: number; quorum: number | null; worstAtQ: number | null; depth: number }> | null;
   market: { coingecko: PoolSummary | null; soldUsd: number | null; quoteUsd: number | null; marketReference: number | null; poolVsMarket: number | null; referenceUsed: string };
   tokens: { sold: { mint: string; symbol?: string }; quote: { mint: string; symbol?: string } };
   status?: { modelExact: boolean; sdkVerified: boolean | null; quotesChecked: number; maxQuoteRelError: number | null; roundingSafe: boolean | null; numericallyStable?: boolean | null; decisiveConfirmed?: boolean | null; protocolCertified: false };
+}
+export interface LockSchedule {
+  activation: "slot" | "timestamp"; lockedPositions: number; distinctReleases: number;
+  now: { lockedCapacityAfter: number; worstDepth: number[]; quorum: number | null };
+  events: Array<{ point: string; atSec: number; approximate: boolean; positionsReleased: number; lockedCapacityAfter: number; worstDepth: number[]; quorum: number | null }>;
+}
+export interface ArchitectStep {
+  k: number; status: "already-met" | "optimal" | "infeasible" | "iteration-limit";
+  before: number; after: number | null; quorumBefore: number | null; quorumAfter: number | null;
+  quote: number | null; verified: boolean;
+  allocation: Array<{ binId: number; netPrice: number; capacity: number; quote: number; belowSpot: number }>;
+  binSpan: number; positionsNeeded: number;
+  singleBin: { binId: number; quote: number } | null; uniformInBand: { quote: number; bins: number } | null;
+  perBin: Array<{ binId: number; netPrice: number; quote: number | null; belowSpot: number }>;
+  constraints: number; pivots: number; ms: number;
+}
+export interface ArchitectResult {
+  pool: string; side: string; eps: number; size: number; tau: number; refPrice: number;
+  soldUsd: number | null; quoteUsd: number | null; sideQuoteTotal: number; candidates: number; controllers: number; floor: number; bandBelowSpot: number | null;
+  frontier: ArchitectStep[]; assumptions: string[];
 }
 export interface DecisiveCheck { k: number; removed: string[]; modelDepth: number; sdkDepth: number | null; relDiff: number | null; sale: QuoteCheck; sdkFeasible: boolean | null; modelFeasible: boolean; agree: boolean | null }
 export interface CompareRow {
@@ -120,6 +141,10 @@ export const api = {
   certificateUrl: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return `/api/certificate/${address}?${qs}`;
+  },
+  architect: (address: string, q: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return get<ArchitectResult>(`/api/architect/${address}?${qs}`);
   },
   context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),

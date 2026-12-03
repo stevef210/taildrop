@@ -6,6 +6,7 @@ import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
+import { lockSchedule } from "./locks.js";
 import { baselineChecks, counterfactualChecks, decisiveChecks, type DecisiveCheck, type QuoteCheck } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
@@ -49,6 +50,13 @@ function curveSummary(built: BuiltMarket, tau: number, size: number | undefined,
     floorDepth: dual.worstDepth[n],
     quorum: size === undefined ? undefined : quorumFromCurve(dual.worstDepth, size),
   };
+}
+
+/** τ = reference × (1 − ε), with the active-bin fee factor when ε measures price impact only (same rule as analyzeSnapshot). */
+export function thresholdFor(built: BuiltMarket, p: { eps: number; refPrice?: number; epsBasis?: "all-in" | "impact" }): number {
+  const ref = p.refPrice ?? built.spotPrice;
+  const feeFactor = built.bins.length && built.bins[0].grossPrice > 0 ? built.bins[0].netPrice / built.bins[0].grossPrice : 1 - built.activeFee;
+  return ref * ((p.epsBasis ?? "all-in") === "impact" ? feeFactor : 1) * (1 - p.eps);
 }
 
 /** Sale sizes around the decision: the requested size, and just inside / outside this state's depth. */
@@ -268,6 +276,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     scenarioSpread,
     robustness,
     referenceSensitivity,
+    lockSchedule: primary.coverage.lockedPositions > 0 ? lockSchedule(snap, { side: p.side, tau, size: p.size, nowSec }) : null,
     capital,
     greedyCheck,
     scenarios: scen,

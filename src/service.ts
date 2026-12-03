@@ -8,7 +8,8 @@ import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
 import { Worker } from "node:worker_threads";
 import { tokenQuorum, type SolveArgs, type Summary } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
-import { analyzeSnapshot, type Analysis } from "./analysis.js";
+import { analyzeSnapshot, thresholdFor, type Analysis } from "./analysis.js";
+import { designReinforcement } from "./architect.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
@@ -98,6 +99,44 @@ export class ExitQuorumService {
       referenceUsed: a.market.referenceUsed as "pool" | "market",
       soldSymbol: a.tokens.sold.symbol, quoteSymbol: a.tokens.quote.symbol, poolName: out.cgName,
     });
+  }
+
+  /**
+   * Architect: the least protected liquidity to add so the sale survives any k withdrawals,
+   * for k = 1…kMax (the capital frontier), on the same model, threshold and sale as /api/pool.
+   */
+  async architect(req: AnalyzeRequest & { kMax?: number }) {
+    const r = await this.resolve(req);
+    const nowSec = Date.now() / 1000;
+    const built = buildMarket(r.snap, { side: r.side, partition: "address", unknown: "fixed", nowSec });
+    const tau = thresholdFor(built, { eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis });
+    if (r.size === undefined) throw new Error("architect needs a sale size (size or sizeUsd with a CoinGecko price)");
+    const t0 = Date.now();
+    const res = designReinforcement(built, tau, r.size, Math.max(1, Math.min(8, req.kMax ?? 5)));
+    console.log(`[architect] ${req.pool} ${Date.now() - t0}ms`);
+    return {
+      pool: req.pool, side: r.side, eps: req.eps, size: r.size, tau, refPrice: r.refPrice ?? built.spotPrice,
+      soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, sideQuoteTotal: built.coverage.quoteTotal,
+      tokens: { sold: r.sellMint, quote: r.quoteMint },
+      ...res,
+    };
+  }
+
+  private async resolve(req: AnalyzeRequest) {
+    const [snap, cgPool] = await Promise.all([this.snapshot(req.pool), this.cgPool(req.pool)]);
+    const sellMint = req.sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
+    if (sellMint !== snap.tokenX.mint && sellMint !== snap.tokenY.mint) throw new Error(`mint ${sellMint} is not in pool ${req.pool}`);
+    const side: Side = sellMint === snap.tokenX.mint ? "sellX" : "sellY";
+    const quoteMint = side === "sellX" ? snap.tokenY.mint : snap.tokenX.mint;
+    let prices: Record<string, number | null> = {};
+    if (cgPool) { prices[cgPool.baseToken] = cgPool.baseTokenPriceUsd; prices[cgPool.quoteToken] = cgPool.quoteTokenPriceUsd; }
+    if (prices[sellMint] == null || prices[quoteMint] == null) prices = { ...prices, ...(await this.cg.tokenPrices([sellMint, quoteMint]).catch(() => ({}))) };
+    const soldUsd = prices[sellMint] ?? null, quoteUsd = prices[quoteMint] ?? null;
+    const marketRef = soldUsd && quoteUsd ? soldUsd / quoteUsd : undefined;
+    const refPrice = req.reference === "market" ? marketRef : undefined;
+    let size = req.size;
+    if (size === undefined && req.sizeUsd !== undefined && soldUsd) size = req.sizeUsd / soldUsd;
+    return { snap, cgPool, sellMint, quoteMint, side, soldUsd, quoteUsd, marketRef, refPrice, size };
   }
 
   private async analyzeInner(req: AnalyzeRequest, nowSec?: number, out?: { snap?: PoolSnapshot; cgName?: string }) {

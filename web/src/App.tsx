@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep } from "./api";
 import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -402,7 +402,7 @@ function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { lo
 /* ---------------- Pool view ---------------- */
 
 const POOL_TABS: Array<[string, string]> = [
-  ["sec-overview", "Overview"], ["sec-context", "Market context"], ["sec-liquidity", "Who holds the exit"], ["sec-coalitions", "Coalitions"], ["sec-coverage", "Coverage & verification"], ["sec-venues", "Venues"],
+  ["sec-overview", "Overview"], ["sec-context", "Market context"], ["sec-liquidity", "Who holds the exit"], ["sec-coalitions", "Coalitions"], ["sec-strengthen", "Strengthen"], ["sec-coverage", "Coverage & verification"], ["sec-venues", "Venues"],
 ];
 
 function PoolView({ address, query }: { address: string; query: URLSearchParams }) {
@@ -553,6 +553,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
               <div className="chart-frame">
                 <QuorumMap sizes={a.quorumMap.sizes} rows={a.quorumMap.rows} toUsd={toUsd} current={{ eps: a.params.eps, size: a.params.size }} />
               </div>
+              <MarketRun a={a} sym={sym} />
             </section>
           )}
 
@@ -612,6 +613,13 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           )}
 
           {a && (
+            <div id="sec-strengthen" style={{ scrollMarginTop: 120 }}>
+              <StrengthenPanel address={address} a={a} q={{ sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined }} sym={sym} />
+              <LockSchedulePanel a={a} toUsd={toUsd} sym={sym} />
+            </div>
+          )}
+
+          {a && (
             <div className="grid2 panel-row" id="sec-coverage" style={{ scrollMarginTop: 120 }}>
               <Coverage a={a} />
               <Verification a={a} sym={sym} qsym={qsym} />
@@ -626,6 +634,162 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ---------------- Strengthen: Architect, lock expiry, market run ---------------- */
+
+/**
+ * Architect: the least protected (locked) liquidity to add so the sale survives ANY k withdrawals.
+ * A linear program over the same dual breakpoints as the quorum engine; every answer is checked by
+ * recomputing the worst case on the reinforced pool.
+ */
+function StrengthenPanel({ address, a, q, sym }: { address: string; a: Analysis; q: Record<string, string | number | undefined>; sym: string }) {
+  const [r, setR] = useState<ArchitectResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sel, setSel] = useState<number | null>(null);
+  const key = JSON.stringify({ address, q, at: a.fetchedAt });
+  useEffect(() => {
+    let cancel = false;
+    setBusy(true); setErr(null);
+    api.architect(address, { ...q, kMax: 5 })
+      .then((x) => { if (!cancel) { setR(x); const want = Math.max(1, Math.min(5, a.quorum ?? 1)); setSel(x.frontier.find((f) => f.k === want) ? want : x.frontier[0]?.k ?? null); } })
+      .catch((e) => { if (!cancel) setErr((e as Error).message); })
+      .finally(() => { if (!cancel) setBusy(false); });
+    return () => { cancel = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
+  const sUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
+  const step = r?.frontier.find((f) => f.k === sel) ?? null;
+  return (
+    <section className="panel architect">
+      <h2>Strengthen: least locked liquidity to survive k exits</h2>
+      <p className="sub">The inverse question. How much protected liquidity, and in which bins, would let this {usd(sUsd(r?.size ?? null) ?? undefined)} {sym} sale stay within {pct(a.params.eps, 1)} after <i>any</i> k LPs withdraw? A linear program over the same dual breakpoints as the quorum; each answer is checked by recomputing the worst case on the reinforced pool.{r && r.bandBelowSpot !== null && ` Added liquidity goes only into the ${r.candidates} bins within the tolerance (0 to ${pct(r.bandBelowSpot, 1)} below spot).`}</p>
+      {busy && !r && <div className="busy"><span className="spinner" /> Solving the reinforcement program…</div>}
+      {err && <div className="error">{err}</div>}
+      {r && (
+        <>
+          <div className="table-card">
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Survive any</th><th className="r">Depth now after worst k</th><th className="r">Add (locked)</th><th className="r">vs pool's side liquidity</th><th className="r">Where</th><th className="r">Exit Quorum after</th><th className="r">Spread evenly in band</th></tr></thead>
+                <tbody>
+                  {r.frontier.map((f) => (
+                    <tr key={f.k} className={f.k === sel ? "current" : undefined} onClick={() => setSel(f.k)} style={{ cursor: "pointer" }}>
+                      <td><b>{f.k} exit{f.k === 1 ? "" : "s"}</b></td>
+                      <td className="r">{usd(sUsd(f.before))}</td>
+                      <td className="r">{f.status === "already-met" ? <span className="qbadge good"><span className="ico" aria-hidden>✓</span> already holds</span> : f.status === "optimal" ? <b>{usd(qUsd(f.quote))}</b> : f.status}</td>
+                      <td className="r">{f.quote && r.sideQuoteTotal > 0 ? pct(f.quote / r.sideQuoteTotal, f.quote / r.sideQuoteTotal < 0.1 ? 1 : 0) : "—"}</td>
+                      <td className="r nowrap">{f.allocation.length ? (() => { const lo = Math.min(...f.allocation.map((x) => x.belowSpot)), hi = Math.max(...f.allocation.map((x) => x.belowSpot)); return `${f.allocation.length > 1 ? `${f.allocation.length} bins, ` : ""}${hi - lo < 1e-4 ? pct(lo, 1) : `${pct(lo, 1)}–${pct(hi, 1)}`} below spot`; })() : "—"}</td>
+                      <td className="r">{f.status === "already-met" ? quorumText(f.quorumBefore) : `${quorumText(f.quorumBefore)} → ${quorumText(f.quorumAfter)}`}</td>
+                      <td className="r">{f.uniformInBand ? `${usd(qUsd(f.uniformInBand.quote))} (+${pct(f.quote ? f.uniformInBand.quote / f.quote - 1 : 0, 0)})` : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {step && step.status === "optimal" && (
+            <div className="architect-detail">
+              <div className="label">Survive any {step.k}: cost if all of it goes into one bin, by distance below spot (axis not from zero; the optimum can mix bins and cost less: {usd(qUsd(step.quote))})</div>
+              <PerBinCost step={step} qUsd={qUsd} />
+              <p className="faint">
+                Optimal: {step.allocation.map((x) => `${usd(qUsd(x.quote))} in bin ${x.binId} (${pct(x.belowSpot, 2)} below spot)`).join(" + ")}.
+                {" "}Checked: worst depth after any {step.k} exits on the reinforced pool is {usd(sUsd(step.after))} ≥ the sale {step.verified ? "✓" : "✕"}.
+                {" "}{step.positionsNeeded > 0 && `${step.binSpan} bin${step.binSpan === 1 ? "" : "s"} wide: ${step.positionsNeeded} position${step.positionsNeeded === 1 ? "" : "s"}.`}
+                {" "}{step.constraints} constraints, {step.pivots} pivots, {step.ms} ms.
+              </p>
+            </div>
+          )}
+          <ul className="assumptions">{r.assumptions.map((x) => <li key={x}>{x}</li>)}</ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function PerBinCost({ step, qUsd }: { step: ArchitectStep; qUsd: (x: number | null | undefined) => number | null }) {
+  const pts = step.perBin.map((p) => ({ x: p.belowSpot, y: qUsd(p.quote) })).filter((p) => p.y !== null && Number.isFinite(p.y)) as Array<{ x: number; y: number }>;
+  if (pts.length < 2) return null;
+  const W = 640, H = 170, P = { l: 56, r: 12, t: 10, b: 28 };
+  const xMax = Math.max(...step.perBin.map((p) => p.belowSpot), 0.001);
+  // y range fitted to the data (not from zero), so differences between bins are visible
+  const lo = Math.min(...pts.map((p) => p.y)), hi = Math.max(...pts.map((p) => p.y)), pad = 0.12 * (hi - lo) + 0.03 * hi;
+  const yMin = Math.max(0, lo - pad), yMax = hi + pad;
+  const X = (x: number) => P.l + (x / xMax) * (W - P.l - P.r), Y = (y: number) => H - P.b - ((y - yMin) / (yMax - yMin)) * (H - P.t - P.b);
+  const best = step.allocation.length ? step.allocation.reduce((m, x) => (x.quote > m.quote ? x : m)) : null;
+  const firstInfeasible = step.perBin.find((p) => p.quote === null);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="arch-chart" role="img" aria-label="Cost of reaching the target with liquidity in a single bin, by distance below spot">
+      {[0, 0.5, 1].map((t) => { const v = yMin + (yMax - yMin) * t; return <g key={t}><line x1={P.l} x2={W - P.r} y1={Y(v)} y2={Y(v)} className="grid" /><text x={P.l - 6} y={Y(v) + 4} textAnchor="end" className="axis">{usd(v)}</text></g>; })}
+      <polyline className="line" stroke="var(--series-1)" points={pts.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} />
+      {firstInfeasible && <g><line x1={X(firstInfeasible.belowSpot)} x2={X(firstInfeasible.belowSpot)} y1={P.t} y2={H - P.b} className="refline" /><text x={X(firstInfeasible.belowSpot) + 4} y={P.t + 12} className="axis">beyond here one bin can't do it</text></g>}
+      {best && qUsd(best.quote) !== null && <circle cx={X(best.belowSpot)} cy={Y(Math.min(yMax, pts.find((p) => Math.abs(p.x - best.belowSpot) < 1e-9)?.y ?? qUsd(best.quote)!))} r={5} className="dot" fill="var(--series-2)" />}
+      <text x={(P.l + W - P.r) / 2} y={H - 6} textAnchor="middle" className="axis">bin price below spot → (0 to {pct(xMax, 1)})</text>
+    </svg>
+  );
+}
+
+/** Locked liquidity counts as fixed until it unlocks: worst-case depth at each future release, all else held still. */
+function LockSchedulePanel({ a, toUsd, sym }: { a: Analysis; toUsd: (x: number) => number | null; sym: string }) {
+  const s = a.lockSchedule;
+  if (!s || !s.events.length) {
+    return <section className="panel"><h2>When locks expire</h2><p className="sub">No position on this side of the pool is locked: every LP can withdraw at any time, so nothing here is protected the way the reinforcement above assumes.</p></section>;
+  }
+  const fmt = (sec: number, approx: boolean) => `${approx ? "≈ " : ""}${new Date(sec * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
+  return (
+    <section className="panel">
+      <h2>When locks expire</h2>
+      <p className="sub">{s.lockedPositions} locked position{s.lockedPositions === 1 ? "" : "s"} count as liquidity no one can withdraw. As each lock releases it becomes withdrawable; prices and amounts are held at today's values, so this is a schedule, not a forecast.{s.activation === "slot" && " Release points are slots; dates assume 0.4 s per slot."}</p>
+      <div className="table-card"><div className="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th className="r">Positions unlocked</th><th className="r">Still locked ({sym})</th><th className="r">After worst 1 · 2 · 3 exits</th><th className="r">Exit Quorum</th></tr></thead>
+          <tbody>
+            <tr className="current"><td>now</td><td className="r">—</td><td className="r">{usd(toUsd(s.now.lockedCapacityAfter))}</td><td className="r">{[1, 2, 3].map((k) => usd(toUsd(s.now.worstDepth[Math.min(k, s.now.worstDepth.length - 1)]))).join(" · ")}</td><td className="r">{quorumText(s.now.quorum)}</td></tr>
+            {s.events.map((e) => (
+              <tr key={e.point}><td>{fmt(e.atSec, e.approximate)}</td><td className="r">{e.positionsReleased}</td><td className="r">{usd(toUsd(e.lockedCapacityAfter))}</td><td className="r">{[1, 2, 3].map((k) => usd(toUsd(e.worstDepth[Math.min(k, e.worstDepth.length - 1)]))).join(" · ")}</td><td className="r">{quorumText(e.quorum)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div></div>
+    </section>
+  );
+}
+
+/**
+ * Market run: holders selling while LPs withdraw. With S the circulating supply (CoinGecko market
+ * cap ÷ price, or FDV when no market cap is reported), R_k / S is the share of supply that can be sold
+ * within ε after the worst k exits, and a run of f · S is covered min(1, R_k / (f · S)).
+ */
+function MarketRun({ a, sym }: { a: Analysis; sym: string }) {
+  const cg = a.market.coingecko;
+  const [f, setF] = useState(0.01);
+  const [k, setK] = useState(1);
+  if (!cg || !a.market.soldUsd || cg.baseToken !== a.tokens.sold.mint) return null;
+  const cap = cg.marketCapUsd ?? null, fdv = cg.fdvUsd ?? null;
+  const basisUsd = cap ?? fdv;
+  if (!basisUsd) return null;
+  const supply = basisUsd / a.market.soldUsd;
+  const ks = [0, 1, 2, 3].filter((x) => x < a.worstDepth.length);
+  const Rk = (x: number) => a.worstDepth[Math.min(x, a.worstDepth.length - 1)];
+  const demand = f * supply;
+  const covered = Math.min(1, Rk(k) / demand);
+  return (
+    <div className="market-run">
+      <h2 style={{ marginTop: 28 }}>Market run</h2>
+      <p className="sub">Holders selling while LPs withdraw. Share of {cap ? "circulating" : "total (FDV)"} {sym} supply ({usd(basisUsd)} {cap ? "market cap" : "FDV"} on CoinGecko) that can be sold within {pct(a.params.eps, 1)} in this pool:</p>
+      <ol className="robust-cap-list">
+        {ks.map((x) => <li key={x}><span>{x === 0 ? "no exit" : `after worst ${x}`}</span><b>{pct(Rk(x) / supply, 3)}</b></li>)}
+      </ol>
+      <div className="run-controls">
+        <label>Supply offered <input type="range" min={-3} max={-1} step={0.05} value={Math.log10(f)} onChange={(e) => setF(10 ** Number(e.target.value))} /> <b>{pct(f, 2)}</b> ({usd(demand * a.market.soldUsd)})</label>
+        <label>LPs withdrawing <select value={k} onChange={(e) => setK(Number(e.target.value))}>{ks.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
+        <span className={`qbadge ${covered >= 1 ? "good" : covered >= 0.5 ? "warning" : "critical"}`}><span className="ico" aria-hidden>{covered >= 1 ? "✓" : "!"}</span> {pct(covered, 0)} of that run fits within {pct(a.params.eps, 1)}</span>
+      </div>
+      <p className="faint">This pool only; other venues are in the token view. Excess demand is not unsellable, it just clears more than {pct(a.params.eps, 1)} below the reference.</p>
     </div>
   );
 }

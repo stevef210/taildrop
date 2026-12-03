@@ -50,8 +50,22 @@ export interface BinRow {
   topControllerShare: number;
 }
 
+/** A bin a seller can reach, empty or not: the candidate positions for added liquidity. */
+export interface GridBin {
+  binId: number;
+  grossPrice: number;
+  fee: number;
+  netPrice: number;
+  /** quote units (UI) that must sit in this bin for one unit (UI) of sold-asset capacity */
+  quotePerCapacity: number;
+  /** index into market.prices when the bin already holds liquidity on this side, else -1 */
+  marketIndex: number;
+}
+
 export interface BuiltMarket {
   market: Market;
+  /** bins from the active bin outward on the seller's side, `count` of them, empty ones included */
+  grid: (count: number) => GridBin[];
   side: Side;
   soldToken: { mint: string; decimals: number };
   quoteToken: { mint: string; decimals: number };
@@ -331,8 +345,22 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
   const activePyx = priceYperX(snap.activeId);
   const slots = Object.values(snap.slots);
 
+  const grid = (count: number): GridBin[] => {
+    const out: GridBin[] = [];
+    for (let t = 0; t < count; t++) {
+      const binId = sellX ? snap.activeId - t : snap.activeId + t;
+      const pyx = priceYperX(binId);
+      const g = sellX ? pyx : 1 / pyx;
+      const f = feeAt(binId);
+      const poolFeeNet = g * (1 - f);
+      out.push({ binId, grossPrice: g, fee: f, netPrice: poolFeeNet * (1 - rIn) * (1 - rOut), quotePerCapacity: (feeOnInput ? poolFeeNet : g) * (1 - rIn), marketIndex: binIndex.get(binId) ?? -1 });
+    }
+    return out;
+  };
+
   return {
     market: { prices: net, fixed, controllers },
+    grid,
     side,
     soldToken: sellX ? { mint: snap.tokenX.mint, decimals: decX } : { mint: snap.tokenY.mint, decimals: decY },
     quoteToken: sellX ? { mint: snap.tokenY.mint, decimals: decY } : { mint: snap.tokenX.mint, decimals: decX },
