@@ -4,4 +4,4 @@ dist/
 web/dist/
 cache/
 *.log
-data/
+/data/
