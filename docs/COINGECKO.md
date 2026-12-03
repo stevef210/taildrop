@@ -64,6 +64,11 @@ Consumers:
 - **SI/SOL showed −18% base once; the transfer-fee hypothesis is refuted.** SI is a Token-2022 transfer-fee token, so withheld fees in the reserve account were the suspect. `scripts/composition-check.ts` (2026-12-03) reads each reserve token account, its withheld transfer fees and the amounts in bins. Both Token-2022 reserves (SI, ANT) hold **0 withheld fees**. CoinGecko's SI balance was then +4.1% vs the reserve and SOL −0.4%; ANT/USDC +4.2% / −1.9%. Bins hold 1–2% less than the reserve accounts, most likely unclaimed LP and protocol fees. The −18% did not reproduce, so the gap is consistent with indexing lag on fast-moving pools, not a structural difference. The token-level view therefore uses CoinGecko balances only for non-DLMM venues, and chain state wherever it can.
 - **Holder labels.** `top_holders` labels known pool vaults "LP" (ANT: 4 of 10). Some holders are vaults of other venues without a label, so the exit-pressure counts are upper bounds on *independent* holder pressure.
 
+## Access period and data terms
+
+- **Analyst access.** The pro tier above is the complimentary CoinGecko Analyst access offered to hackathon entrants. Per the competition rules, **Dec 12, 2026, 23:59 UTC is the deadline to claim it**, and the access itself **runs to Dec 31, 2026**. Confirm both dates on the competition listing. Without the key the client falls back to the public GeckoTerminal API (README, Configuration); megafilter discovery, `top_holders` and `holders_chart` need Analyst+, so those panels would degrade. Which ones go empty on a Demo key has not been tested.
+- **No redistribution of raw data.** Raw CoinGecko data is not redistributed in this repository. The collector output (`data/`) and the API response cache (`cache/`) are gitignored. Committed reports quote individual CoinGecko figures (a pool's reserve, a price) only as context for TailDrop's own results, and `reports/coingecko-probe.json` keeps one sample per endpoint as evidence of the integration. Any later release of collector data will be checked against CoinGecko's API terms first, and raw CoinGecko fields stripped or cleared with the organizers.
+
 ## Rate budget (pro key)
 
 - **Collector, per 30-min cycle:** 4 pools-multi calls. Token refresh: about 3–4 calls per token every 6 h, roughly 600 per refresh.

@@ -10,13 +10,31 @@ Exit Quorum is an executable-market-intelligence engine for Solana's long-tail t
 
 What "exact" covers is stated in three levels, never merged: **model exact** (the worst case is the exact optimum of a bin model of the pool, and the swap fills bins in the same order the model does), **SDK verified** (Meteora's own quote engine reproduces the model's proceeds, live and with the worst coalitions removed), and **protocol certified** (not claimed: nothing is executed on chain). Every pool result can be downloaded as an **Exit Certificate** and re-derived offline by an independent checker: see [docs/METHOD.md](docs/METHOD.md#exit-certificate).
 
-TVL, LP concentration (HHI) and "remove the biggest LP" stress tests can't answer this: two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
+TVL, LP concentration (HHI) and "remove the largest LPs" stress tests can't answer this: two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
 
 - **CoinGecko API** discovers the long-tail market cohort, supplies USD valuation, a market reference price and every other venue a token trades on, plus token risk info (GT score, holders), top holders, trades, OHLCV and CEX ±2 % depth. Endpoint-by-endpoint coverage: [docs/COINGECKO.md](docs/COINGECKO.md).
 - **Solana / Meteora DLMM** supplies the executable state: every bin, every position, every limit order, every lock.
 - **The engine** computes worst-case executable depth for *every* withdrawal budget at once via an LP-duality reduction (no coalition enumeration), and certifies its quotes against the official Meteora SDK.
 
 Built for the Long Tail hackathon (Analytics, Data & Media track). All code in this repository was written from 2026-12-02 onward.
+
+TailDrop measures what the current market can withstand; it does not predict who withdraws. Its first users are market researchers and listing reviewers comparing long-tail pools.
+
+## Screenshots
+
+Captured from the app on Dec 3, 2026, 18:24–18:33 UTC (landing 18:24, BTC/SOL 18:32; live chain and CoinGecko data; the numbers move with the market). Sale: $2,000 within 5 %.
+
+**Same pool, opposite answers.** BTC/SOL ("BTC" is the Solana token `C5xph2…pump`, not Bitcoin): Exit Quorum 4. The usual stress test, removing the 4 LPs with the most sell-side liquidity, leaves $4,002 of depth, so the sale looks safe; the exact worst 4 for this sale leave $1,482, and it fails.
+
+![BTC/SOL pool page: Exit Quorum 4, the orange box "The usual stress test gives the opposite answer", and the depth curve of the exact worst case against the largest-LP test (Dec 3, 2026)](docs/screens/pool-btc-sol-opposite-answer.png)
+
+**Same reserve, same depth, different exits.** Two real panel pools, BMT/USDC and FLOAT/SOL (14:30 UTC cycle): about $101K–$105K reserve and $7.9K–$8.8K depth each, Exit Quorum 1 vs 23. BMT/USDC has a single LP (HHI 10,000), so concentration explains this pair; the BTC/SOL case above is the one it doesn't.
+
+![Landing page: the headline and the matched pair BMT/USDC (Exit Quorum 1) vs FLOAT/SOL (Exit Quorum 23) with near-identical CoinGecko reserve and executable depth (Dec 3, 2026)](docs/screens/landing-matched-pair.png)
+
+**Strengthen.** The least locked liquidity that makes the same BTC/SOL sale survive any k withdrawals: any 4 takes $284 in one bin 0.8 % below spot (Q 4 → 5); an even spread costs 23 % more. Each answer is re-checked on the reinforced pool.
+
+![Strengthen tab on BTC/SOL: table of the least locked liquidity to survive 1 to 5 exits, and the cost of placing it in one bin by distance below spot (Dec 3, 2026)](docs/screens/strengthen-btc-sol.png)
 
 ## Quick start
 
@@ -73,6 +91,8 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 ## What you see
 
 **Market scan** — opens on a real matched pair from the collector panel: two pools with near-identical CoinGecko reserve and executable depth whose Exit Quorums differ (for example 1 vs 23 for $2,000 within 5%) in every cycle both were read, plus, when the current cycle has one, a pair where concentration (HHI) points the wrong way. Then CoinGecko discovers Meteora DLMM pools in a reserve band (majors excluded). One click computes, for the same USD sale and tolerance, each pool's executable depth now, after the exact worst single exit, the conventional "largest LP" estimate, and the Exit Quorum.
+
+Throughout, the "largest LP" (or "usual stress test") baseline removes **the LPs with the most sell-side liquidity**: each LP's capacity on the side the sale consumes, valued at bin prices (`largestByValueCurve`, `src/engine/quorum.ts`), not its total two-sided position value. On the collector panel's 18:30 UTC cycle (Dec 3), for $2,000 within 5 %, it overstates the Exit Quorum in 38 of 117 pools, while greedy removal matches the exact quorum in 116 of 117 ([reports/panel-study.md](reports/panel-study.md); METHOD §5). A stronger baseline, the LPs with the most capacity inside the sale's price band, was run on the 40-pool audit cohort only (AUDIT §3.5, X8), not on the panel.
 
 **Pool certificate** — for a chosen sale size, tolerance, direction and reference (pool active bin or CoinGecko market price):
 

@@ -14,6 +14,8 @@ Experiments run in this audit: **X1–X9 on a 40-pool live CoinGecko cohort** (M
 
 **Readiness:** a working, honest analytics demo. It is **not yet** a validated research result, and **not yet** a complete hackathon submission: it still needs deployment, a video, a public repo and a demo narrative.
 
+> **Update (2026-12-03, evening).** This verdict is as of Dec 2. Since then the repository is public (https://github.com/stevef210/taildrop) and the site is deployed (https://taildrop-vlsp.onrender.com). Predictive value is still not established (§10, §16). The remaining submission items (video, dedicated RPC, release identity, user tests) are tracked in [JUDGE_PREP.md](JUDGE_PREP.md) §4–§6.
+
 ---
 
 ## 2. Completed and independently verified
@@ -24,7 +26,7 @@ Experiments run in this audit: **X1–X9 on a 40-pool live CoinGecko cohort** (M
 | Static model reproduces Meteora execution | Gate: **8 pools × 2 directions, 400 SDK quotes, live + worst-k=1..3-removed states, max rel. error 8.2e-6** | Verified for these pools |
 | Per-bin variable fee replication matters | **X3:** exact per-bin fee median error 3.4e-10 vs flat active-bin fee median 1.05e-4 (max 2.4e-2) | Verified, worth ~4 orders of magnitude |
 | Position shares reconcile to bin supply | 40/40 cohort pools + 8 gate pools: 0 mismatched bins; ≥ 99.9996 % of liquidity attributed | Verified |
-| Conventional "remove largest LPs" stress test is misleading | **X1:** its quorum exceeds the exact quorum in **244 / 476 cases (51 %)**; at k=2 it overstates remaining depth in 75/119 pool-ε cases | Verified, real data |
+| Conventional "remove largest LPs" stress test is misleading (as implemented: the LPs with the most sell-side liquidity at bin prices, `largestByValueCurve`) | **X1:** its quorum exceeds the exact quorum in **244 / 476 cases (51 %)**; at k=2 it overstates remaining depth in 75/119 pool-ε cases | Verified, real data |
 | Token-2022 transfer fees handled | Was **broken** (see §3); after fix, SI/SOL pools at 7.5e-10 error | Verified on 2 pools |
 
 ## 3. Defects and overstated claims found by this audit
@@ -84,9 +86,9 @@ Priority = information gain × hackathon impact ÷ effort. "Done" items were exe
 
 | Baseline | Tested | Result |
 |---|---|---|
-| Largest-by-value removal (dashboards) | X1 | Overstates resilience in 51 % of cases |
-| Greedy marginal removal | X2 | Matches 97 %; no guarantee; cheap. **Ship as cross-check, keep dual as certificate** |
-| In-range capacity ranking | X8 | Differs in 19 % of quorums |
+| Largest sell-side liquidity removal (dashboard-style "largest LPs"; ranks by capacity on the sale's side at bin prices, not total position value) | X1 | Overstates resilience in 51 % of cases (this cohort); panel: 38 of 117 pools at $2,000 / 5 %, 18:30 UTC Dec 3 (`reports/panel-study.md`) |
+| Greedy marginal removal | X2 | Matches 97 % (this cohort); panel: 116 of 117 pools, same cycle. No guarantee; cheap. **Ship as cross-check, keep dual as certificate** |
+| In-range capacity ranking | X8 | Differs in 19 % of quorums (this cohort only; not run on the panel) |
 | HHI / top-LP share screens | X1c | Strong rank correlation; misses 34 % of Q=1 cases |
 | Shapley / Banzhaf LP contribution | not run | Answers a different question (attribution, not failure sets) |
 | Kaiko / Birdeye depth-at-x% | not run | Equivalent to R₀; no withdrawal dimension |
@@ -105,6 +107,8 @@ Priority = information gain × hackathon impact ÷ effort. "Done" items were exe
 | Demo narrative | ◐ strongest live pair found: **SPCX/ANT vs SPCX/SOL**, same token, CoinGecko reserves $450.8K vs $453.4K, Exit Quorum **1 vs 61** for a $2K sale at 5 % |
 | README / .env.example / attribution | ✓ |
 | Tests beyond engine | ◐ no tests for attribution, fee model or transfer fees (the Token-2022 bug would have been caught) |
+
+> **Update (2026-12-03, evening).** This table is as of Dec 2. Public repo: ✓ https://github.com/stevef210/taildrop. Deployed URL: ✓ https://taildrop-vlsp.onrender.com (free Render instance, public RPC until `RPC_URL` is set). Tests beyond the engine: ✓ model, fee, transfer-fee, attribution and route suites (308 tests on Dec 3). The demo narrative now leads with the BTC/SOL same-pool contradiction ([SUBMISSION.md](SUBMISSION.md) Demo script); SPCX/ANT vs SPCX/SOL is no longer used. Video and the other remaining items are tracked in [JUDGE_PREP.md](JUDGE_PREP.md) §4.
 
 ## 9. Prioritized roadmap
 
@@ -209,6 +213,8 @@ An external-style judge review asked for a real matched-market comparison with a
 | Redundancy premium | Yes | Token view: worst-case depth after the worst 1, 2, 3 exits per scope and the difference to the pool alone; LPs tracked across DLMM pools. |
 | Quorum surface | Already | The quorum map (10 tolerances × 16 sizes). |
 | Cohort study | Partly (later, §13) | Panel method study (`reports/panel-study.md`) and the panel reinforcement and Nexus study (`reports/reinforcement-study.md`, `reports/nexus.md`). |
+
+**Certificate check counts grew with the verifier.** The 14/14 above is the first verifier. It became 16 checks when the SDK results at the decisive Q−1 and Q states were added (METHOD §4, step 4), and 19 when the Strengthen reinforcement checks were added (step 5, §13). A newer count reflects added checks, not a different result.
 
 **Matched pairs move with the market.** The pairs above are as of the 04:00 UTC cycle ([snapshot](../reports/matched-markets-2026-12-03T0400.md)). Re-run at 14:30 UTC, ANT/SOL had lost a third of its depth and BTC/SOL and baton/SOL had drifted apart, so neither pair qualified any more; 18 other pairs did, over 10 cycles (top BMT/USDC Q = 1 vs FLOAT/SOL Q = 23). The landing page shows the current report and states its cycle. Findings are therefore quoted with their cycle, never as standing facts about a pool.
 
@@ -318,7 +324,7 @@ An outside reviewer audited the source and filed seventeen issues. Each P0 issue
 | TD-02 (P0) | **SDK disagreements excluded by notes.** "SDK partial fill, engine full fill" and "engine insufficient, SDK full fill" carried a note and `relError = null`, so they dropped out of `sdkVerified`; the certificate verifier skipped any quote with a note | Every quote has an explicit verdict: agree, boundary (fill and no-fill differ only within integer rounding of the capacity edge: 2 raw sold units per bin plus the input floor), disagree, or error. `sdkVerified` requires every verdict to be agree or boundary, and the status counts `quoteDisagreements`, `quoteErrors` and `boundaryQuotes`. The verifier judges every recorded quote, noted or not; a missing SDK quote is unverified. The gate counts verdicts | `tests/sdk-tolerance.test.ts`: partial fill, engine-insufficient, SDK error, capacity edge, both-insufficient |
 | TD-03 (P0) | **Locked liquidity became withdrawable in the token view.** Locked DLMM capacity was a level with `owner: null`, and the "every venue withdrawable" scenario turned every owner-null level into a `venue:` controller | Each level carries its provenance (`kind`: position, locked, venue). Locked capacity stays fixed in every scenario; only approximated venues become controllers | `tests/token.test.ts` |
 | TD-04 (P0) | **Inconsistent snapshot used after retries.** When no read reconciled, `loadPoolSnapshot` returned the last one, and a bin whose position shares exceeded its supply over-attributed its reserve (sum of withdrawable amounts > the bin) | The loader keeps the least inconsistent read (fewest over-attributed bins, then fewest mismatched). The model divides by max(supply, Σ shares), so attribution never exceeds a bin's reserve. `status.snapshotConsistent` and the coverage panel say when a read did not reconcile | `tests/model.test.ts`: a duplicated position (a torn read) leaves every bin's capacity at or below the consistent read's |
-| TD-05 (P0) | **Panel observation count 2,643 > 191 × 13 = 2,483.** Two early cycles (00:30 and 01:30 UTC) were collected twice during a collector restart: 162 duplicate pool × cycle rows | The study keeps one row per pool and cycle (newest schema, then latest timestamp), pads method curves with their last value, uses the latest *complete* cycle for the per-cycle table, and reports conditional and unconditional miss rates with pool counts. METHOD §8 restated: 3,544 snapshots (≤ 191 × 19); the largest-LP test misses 6.4 % of breakable snapshots (108 / 1,691), 3.0 % of all, in 41 of 191 pools | `reports/panel-study.md` |
+| TD-05 (P0) | **Panel observation count 2,643 > 191 × 13 = 2,483.** Two early cycles (00:30 and 01:30 UTC) were collected twice during a collector restart: 162 duplicate pool × cycle rows | The study keeps one row per pool and cycle (newest schema, then latest timestamp), pads method curves with their last value, uses the latest *complete* cycle for the per-cycle table, and reports conditional and unconditional miss rates with pool counts. METHOD §5 restated: 3,544 snapshots (≤ 191 × 19); the largest-LP test misses 6.4 % of breakable snapshots (108 / 1,691), 3.0 % of all, in 41 of 191 pools | `reports/panel-study.md` |
 | TD-06/07 (P1) | **Route bound presentation; "Q = 0" when no settlement venue exists** | No modeled venue gives `noSettlementRoute` with a null quorum and the message "not a quorum of 0". A computed route quorum is labeled a conservative bound (shown "≤ Q"), in the page and the passport | `tests/route.test.ts` |
 | TD-08 (P1) | **Impact basis not passed to change attribution** | `attributeChange` takes `epsBasis` and uses the same τ rule as the pool page (`thresholdFor`) | `tests/attribution.test.ts` |
 | TD-09 (P1) | Research inputs | The reinforcement and change studies already rerun offline from cached snapshots (`data/study/<stamp>/`); the panel study reads the collector JSONL. Publishing the raw inputs with the submission is listed for the final refresh | — |
@@ -336,3 +342,7 @@ Wording changed with it: Exit Quorum counts controllers **per address** (address
 **Found after deploying the above (live, 2026-12-03).** A verified STONK / SOL analysis on the live site (Render, 0.1 CPU) failed SDK verification: 36 of 37 quotes off by up to 1.6 × 10⁻³, against 0 off (max 2.4 × 10⁻⁹) locally. Cause: the SDK decays the pool's variable fee to `Date.now()` at each quote, while the engine decays it to the analysis time. On a slow host the quotes ran tens of seconds after that time, so the two used different fees. Reproduced locally by delaying the SDK's clock: 19 of 25 quotes off by 1.8 × 10⁻³ at a 45 s lag, 0 with the fix. Fix: each `swapQuote` runs with the clock pinned to the market's `nowSec` (`atTime`, `src/validate/sdk.ts`), so both sides price the same state. Test: `tests/sdk-tolerance.test.ts`.
 
 **Then: the live instance restarted during verified analyses.** Render's events showed "HTTP health check failed (timed out after 5 seconds)" at each verified request: SDK verification still ran on the main thread (TD-14 had moved only unverified analyses to the worker) and, on 0.1 CPU, held the event loop for well over 5 s, so the platform restarted the instance and the request returned 502. Now the engine part of a verified analysis also runs on the worker, which returns the coalitions to check (`planVerify` → `verifyPlan`); the main thread runs only the SDK checks, as generators that pause before every quote and hand the event loop back every ~40 ms (`drive`, `src/validate/sdk.ts`; `verifyAnalysis`, `src/analysis.ts`). Locally, during a 2.4 s verified STONK / SOL analysis, the slowest of 11 health checks took 0.11 s (before: blocked for the whole run). Tests: `tests/worker-analysis.test.ts` (the split path equals the one-shot analysis on every fixture and side, with a stand-in SDK; timers fire while verification runs).
+
+## 16. T1 evaluator amendment, before any result is viewed (2026-12-03, night)
+
+A review of the pre-registered T1 evaluator (`scripts/collector-eval.ts`, §10) found that it can leak future data: the 60/40 time split does not purge training samples whose outcome window reaches into the test period, token rows are joined up to 1 h after the prediction time, hourly candles that are still open at the prediction time can be used, unobserved windows count as non-events, and collector rows are not deduplicated per pool and cycle. The evaluator is being amended **before any T1 result has been viewed**. The original pre-registration stays in git history (commit 916e5cc), and the amendment states what changed and why. Details, the amended rules and the primary horizon: [T1-AMENDMENT.md](T1-AMENDMENT.md) (being written in parallel; this section is a stub until it lands). Until then, no T1 figure is quoted anywhere in these docs.
