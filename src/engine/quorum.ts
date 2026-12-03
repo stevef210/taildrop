@@ -234,6 +234,34 @@ export function quorumFromCurve(worstDepth: Float64Array, q: number, relTol = 1e
   return null;
 }
 
+/**
+ * What a quorum computation established, without overloading `null`:
+ *  - finite: the fewest withdrawals that make the sale fail is `value`
+ *  - infinite: the curve covers every controller (`controllers` of them) and no coalition makes the sale fail
+ *  - beyond-budget: no failure within the budgets evaluated (k = 0..evaluatedThrough), and the curve
+ *    stops before every controller is removed, so Q > evaluatedThrough; it may still be finite
+ *  - not-evaluated: no curve was computed (`reason`)
+ */
+export type QuorumResult =
+  | { kind: "finite"; value: number }
+  | { kind: "infinite"; controllers: number }
+  | { kind: "beyond-budget"; evaluatedThrough: number }
+  | { kind: "not-evaluated"; reason: string };
+
+/**
+ * Classify a worst-depth curve R_0..R_K for a sale of q. `controllers` is how many controllers an
+ * adversary could withdraw in total; the curve is exhaustive when K ≥ controllers (every one of them
+ * removable at the last budget), and only then can "no failure" mean infinite. Pass null when the
+ * count is unknown: "no failure" is then always beyond-budget.
+ */
+export function classifyQuorum(worstDepth: ArrayLike<number>, q: number, controllers: number | null, relTol = 1e-9): QuorumResult {
+  const Q = quorumFromCurve(Float64Array.from(worstDepth), q, relTol);
+  if (Q !== null) return { kind: "finite", value: Q };
+  const K = worstDepth.length - 1;
+  if (controllers !== null && K >= controllers) return { kind: "infinite", controllers };
+  return { kind: "beyond-budget", evaluatedThrough: K };
+}
+
 /** Exhaustive enumeration for small markets — reference implementation for tests. */
 export function enumerateWorst(m: Market, tau: number): Float64Array {
   const n = m.controllers.length;

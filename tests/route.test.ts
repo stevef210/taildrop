@@ -103,6 +103,27 @@ describe("quoteRoute without a settlement venue", async () => {
     expect(r.noSettlementRoute).toBe(true);
     expect(r.scenarios.allVenues.quorum).toBe(null);
     expect(r.scenarios.dlmm.quorum).toBe(null);
+    expect(r.scenarios.allVenues.quorumResult.kind).toBe("not-evaluated");
+    expect(r.scenarios.dlmm.quorumResult.kind).toBe("not-evaluated");
+    expect(r.scenarios.dlmm.basis).toBe("lower-bound");
+    expect(r.scenarios.allVenues.basis).toBe("approximate");
     expect(r.note).toContain("not a quorum of 0");
+  });
+
+  it.skipIf(!f)("the pool alone uses the full curve: finite or infinite, never cut at kMax", async () => {
+    const side = (["sellX", "sellY"] as const).find((s) => !(buildMarket(f!.snap, { side: s, partition: "address", unknown: "fixed", nowSec: f!.nowSec }).quoteToken.mint in SETTLEMENT))!;
+    const b = buildMarket(f!.snap, { side, partition: "address", unknown: "fixed", nowSec: f!.nowSec });
+    const { dualCurve, quorumFromCurve } = await import("../src/engine/quorum.js");
+    const full = dualCurve(b.market, b.spotPrice * 0.95).worstDepth;
+    const cg = { tokenPools: async () => [], poolsMulti: async () => [] } as any;
+    // a sale between R_kMax and R_n, when the pool has more than kMax controllers, has Q > kMax
+    const kMax = 1;
+    const size = full.length > 2 && full[full.length - 1] < full[kMax] ? (full[kMax] + full[full.length - 1]) / 2 : full[0] / 2;
+    const r: any = await quoteRoute({ cg, conn: {} as any, loadSnapshot: async () => { throw new Error("unused"); }, curves: async () => ({ curves: [], controllers: [] }) },
+      { pool: f!.snap.pool, snap: f!.snap, side, eps: 0.05, size, kMax, nowSec: f!.nowSec, soldUsd: 1, quoteUsd: 1 } as any);
+    const Q = quorumFromCurve(full, size);
+    expect(r.direct.quorum).toBe(Q);
+    expect(r.direct.quorumResult.kind).toBe(Q === null ? "infinite" : "finite");
+    expect(r.direct.worstDepth).toHaveLength(kMax + 1);
   });
 });

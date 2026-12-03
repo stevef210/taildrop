@@ -63,6 +63,34 @@ describe("liquidity passport", () => {
     });
   }
 
+  it("route quorums carry typed results; a null route quorum is beyond budget, not infinite", () => {
+    const { a, cert } = build(fixtures[0], true);
+    const p = roundTrip(liquidityPassport(cert, a, {
+      route: { quoteIsCash: false, computed: true, noSettlementRoute: false, quorum: null, quorumDlmmOnly: 3, kMax: 5, bound: "conservative",
+        quorumResult: { kind: "beyond-budget", evaluatedThrough: 5 }, quorumDlmmOnlyResult: { kind: "finite", value: 3 } },
+    }));
+    expect(validate(p, schema)).toEqual([]);
+    expect(p.routeDependency!.quorumResult).toEqual({ kind: "beyond-budget", evaluatedThrough: 5 });
+    expect(p.caveats.some((c) => c.includes("quorumDlmmOnly") && c.includes("conservative bound") && c.includes("approximate scenario"))).toBe(true);
+    expect(p.caveats.some((c) => c.includes("at most 5 withdrawals") && c.includes("beyond-budget"))).toBe(true);
+    expect(p.caveats.some((c) => c.includes("The route-to-cash quorum is a conservative bound"))).toBe(false);
+    // the schema rejects an unknown kind and the route definition no longer reads null as "no set stops the sale"
+    const bad: any = roundTrip(p); bad.routeDependency.quorumResult = { kind: "unbounded" };
+    expect(validate(bad, schema).some((e) => e.includes("not in enum"))).toBe(true);
+    expect(schema.$defs.routeQuorum.description).toContain("not that no set of withdrawals stops the sale");
+  });
+
+  it("a route with no settlement venue validates and is not evaluated", () => {
+    const { a, cert } = build(fixtures[0], true);
+    const p = roundTrip(liquidityPassport(cert, a, {
+      route: { quoteIsCash: false, computed: true, noSettlementRoute: true, quorum: null, quorumDlmmOnly: null, kMax: 5, bound: "conservative",
+        quorumResult: { kind: "not-evaluated", reason: "no supported settlement venue for the quote token" }, quorumDlmmOnlyResult: { kind: "not-evaluated", reason: "no supported settlement venue for the quote token" } },
+    }));
+    expect(validate(p, schema)).toEqual([]);
+    expect(p.caveats.some((c) => c.includes("not a quorum of 0"))).toBe(true);
+    expect(p.caveats.some((c) => c.includes("beyond-budget"))).toBe(false);
+  });
+
   it("the digest catches an edited number", () => {
     const { a, cert } = build(fixtures[0], true);
     const p = roundTrip(liquidityPassport(cert, a));

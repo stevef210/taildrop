@@ -20,7 +20,7 @@ import type { Connection } from "@solana/web3.js";
 import type { CoinGecko } from "./data/coingecko.js";
 import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type Side } from "./model/build.js";
-import { dualCurve, quorumFromCurve } from "./engine/quorum.js";
+import { dualCurve, quorumFromCurve, classifyQuorum, type QuorumResult } from "./engine/quorum.js";
 import { collectVenues, type CurvesArgs } from "./token.js";
 
 export const SETTLEMENT: Record<string, string> = {
@@ -71,6 +71,15 @@ export function combineRoute(r: RouteInput): { depth: number[]; steps: RouteStep
   return { depth, steps };
 }
 
+/**
+ * What a route curve D_0..D_kMax says about the route quorum. The curve is exhaustive only when
+ * kMax reaches every controller of both legs (`controllers`: the union, an address in both counted
+ * once); otherwise "no failure" means "> kMax evaluated", never infinite (audit, JUDGE_PREP §2.11).
+ */
+export function routeQuorum(depth: number[], size: number, controllers: number): { quorum: number | null; quorumResult: QuorumResult } {
+  return { quorum: quorumFromCurve(Float64Array.from(depth), size), quorumResult: classifyQuorum(depth, size, controllers) };
+}
+
 export interface RouteDeps {
   cg: CoinGecko; conn: Connection;
   loadSnapshot: (pool: string) => Promise<PoolSnapshot>;
@@ -90,11 +99,15 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
   const quoteMint = b.quoteToken.mint, soldMint = b.soldToken.mint;
   const ref1 = b.spotPrice;
   const pad = (w: Float64Array) => Array.from({ length: kMax + 1 }, (_, k) => w[Math.min(k, w.length - 1)]);
-  const direct = pad(dualCurve(b.market, ref1 * (1 - a.eps)).worstDepth);
+  // the pool alone: the full dual curve (k = 0..n) gives the exact quorum, finite or infinite; only the
+  // displayed curve is cut at kMax (a quorum read off the cut curve said null, shown as ∞, for Q > kMax)
+  const fullDirect = dualCurve(b.market, ref1 * (1 - a.eps)).worstDepth;
+  const direct = pad(fullDirect);
+  const directResult = classifyQuorum(fullDirect, a.size, b.market.controllers.length);
   const base = {
     pool: a.pool, side: a.side, eps: a.eps, size: a.size, kMax, soldMint, quoteMint,
     quoteSymbol: SETTLEMENT[quoteMint] ?? null, ref1, soldUsd: a.soldUsd, quoteUsd: a.quoteUsd,
-    direct: { worstDepth: direct, quorum: quorumFromCurve(Float64Array.from(direct), a.size) },
+    direct: { worstDepth: direct, quorum: directResult.kind === "finite" ? directResult.value : null, quorumResult: directResult },
   };
   if (SETTLEMENT[quoteMint]) return { ...base, settled: true as const };
 
@@ -112,31 +125,40 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
     const r = combineRoute({ eps: a.eps, grid, leg1, leg2: zero, ref1, kMax, shared: shared.length });
     // TD-06/07: not "Q = 0". No supported venue was found, which says nothing about whether one exists
     // (an unlisted pool, an off-chain redemption); there is no route quorum to report.
-    return { ...base, settled: false as const, noSettlementRoute: true as const, ref2: ref2 ?? null, grid, venues, shared, scenarios: { dlmm: { ...r, quorum: null }, allVenues: { ...r, quorum: null } }, leg2: null, note: "No supported settlement route: no modeled venue turns the quote token into SOL, USDC or USDT. This is not a quorum of 0; the route could not be evaluated." };
+    const notEvaluated: QuorumResult = { kind: "not-evaluated", reason: "no supported settlement venue for the quote token" };
+    return { ...base, settled: false as const, noSettlementRoute: true as const, ref2: ref2 ?? null, grid, venues, shared,
+      scenarios: { dlmm: { ...r, quorum: null, quorumResult: notEvaluated, basis: "lower-bound" as const }, allVenues: { ...r, quorum: null, quorumResult: notEvaluated, basis: "approximate" as const } },
+      leg2: null, note: "No supported settlement route: no modeled venue turns the quote token into SOL, USDC or USDT. This is not a quorum of 0; the route could not be evaluated." };
   }
   const taus2 = grid.map((e1) => ref2 * (1 - eps2Of(a.eps, e1)));
   const [c2dlmm, c2all] = await Promise.all([
     d.curves({ kind: "curves", levels: v.dlmmLevels, mode: "fixed", taus: taus2, kMax }),
     d.curves({ kind: "curves", levels: [...v.dlmmLevels, ...v.otherLevels], mode: "withdrawable", taus: taus2, kMax }),
   ]);
-  const solve = (leg2: number[][]) => {
-    const r = combineRoute({ eps: a.eps, grid, leg1, leg2, ref1, kMax, shared: shared.length });
-    return { ...r, quorum: quorumFromCurve(Float64Array.from(r.depth), a.size) };
+  // leg-1 ids as token.ts names them, so an address in both legs is counted once
+  const leg1Ids = b.market.controllers.map((c) => (c.id === "UNATTRIBUTED" ? `unattributed:${a.pool}` : c.id));
+  const solve = <B extends "lower-bound" | "approximate">(leg2: { curves: number[][]; controllers: string[] }, basis: B) => {
+    const r = combineRoute({ eps: a.eps, grid, leg1, leg2: leg2.curves, ref1, kMax, shared: shared.length });
+    return { ...r, ...routeQuorum(r.depth, a.size, new Set([...leg1Ids, ...leg2.controllers]).size), basis };
   };
   const reserve = (m: string) => v.venues.filter((x) => x.model === m).reduce((s, x) => s + (x.reserveUsd ?? 0), 0);
   return {
     ...base, settled: false as const, noSettlementRoute: false as const, ref2, grid, venues, shared,
-    /** the route depths are lower bounds, so the route quorum is at most the true one (conservative) */
+    /**
+     * the two legs are combined conservatively (see the header). With leg 2 exact (DLMM only) the route
+     * depths are lower bounds, so that quorum is at most the true one; with every venue, other AMMs are
+     * constant-product approximations that can overstate depth, so that scenario is approximate
+     */
     bound: "conservative" as const,
     scenarios: {
-      /** leg 2 on Meteora DLMM pools only: exact from chain state, other venues left out (understates depth) */
-      dlmm: solve(c2dlmm.curves),
-      /** leg 2 on every modeled venue; other AMMs approximated as constant product, each one withdrawable controller */
-      allVenues: solve(c2all.curves),
+      /** leg 2 on Meteora DLMM pools only: exact from chain state, other venues left out (understates depth): a lower bound */
+      dlmm: solve(c2dlmm, "lower-bound"),
+      /** leg 2 on every modeled venue; other AMMs approximated as constant product, each one withdrawable controller: approximate */
+      allVenues: solve(c2all, "approximate"),
     },
     /** leg-2 depth alone at the whole tolerance (ε2 = ε), in quote-token units, both scenarios */
     leg2: { dlmm: c2dlmm.curves[0], allVenues: c2all.curves[0], controllers: c2all.controllers.length, reserveUsd: { dlmmExact: reserve("dlmm-exact"), cpmmApprox: reserve("cpmm-approx"), excluded: reserve("excluded") } },
-    note: "Conservative bound: the seller's best split of the tolerance is chosen after the worst withdrawals at each split, on a grid of splits, and leg 2 must absorb the full proceeds at the pool price.",
+    note: "Conservative combination: the seller's best split of the tolerance is chosen after the worst withdrawals at each split, on a grid of splits, and leg 2 must absorb the full proceeds at the pool price. The DLMM-only scenario (leg 2 exact from chain) is a lower bound on route depth; the all-venue scenario approximates other AMMs as constant product and is approximate.",
   };
 }
 

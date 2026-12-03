@@ -6,8 +6,12 @@ import type { Connection } from "@solana/web3.js";
 import { createConnection, withRpcPriority, type RpcStats } from "./data/rpc.js";
 import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
 import { Worker } from "node:worker_threads";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { quoteRoute, SETTLEMENT } from "./route.js";
-import { liquidityPassport, type PassportContext } from "./passport.js";
+import { liquidityPassport, PASSPORT_FORMAT, type PassportContext } from "./passport.js";
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, thresholdFor, verifyAnalysis, type Analysis, type AnalyzeParams } from "./analysis.js";
@@ -17,9 +21,36 @@ import { designReinforcement } from "./architect.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
-import { exitCertificate } from "./certificate.js";
+import { exitCertificate, CERT_FORMAT } from "./certificate.js";
 import { SnapshotHistory } from "./history.js";
 import { attributeChange } from "./attribution.js";
+
+/**
+ * Which build is running, read once at startup: the package version; the commit from Render's
+ * RENDER_GIT_COMMIT, else `git rev-parse HEAD`, else "unknown"; the build time from BUILD_TIME or
+ * SOURCE_DATE_EPOCH, else the web bundle's modification time, else null. Holds no secrets.
+ */
+export function readRelease(env: NodeJS.ProcessEnv = process.env, root = fileURLToPath(new URL("..", import.meta.url))) {
+  let version = "unknown";
+  try { version = String(JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).version ?? "unknown"); } catch { /* unknown */ }
+  const sha = (x: string | undefined) => (x && /^[0-9a-f]{7,40}$/i.test(x.trim()) ? x.trim().toLowerCase() : null);
+  let gitCommit = sha(env.RENDER_GIT_COMMIT), gitCommitSource: "RENDER_GIT_COMMIT" | "git" | "unknown" = gitCommit ? "RENDER_GIT_COMMIT" : "unknown";
+  if (!gitCommit) {
+    try {
+      gitCommit = sha(execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 3000 }));
+      if (gitCommit) gitCommitSource = "git";
+    } catch { /* no git in this environment */ }
+  }
+  let buildTime: string | null = null;
+  const epoch = Number(env.SOURCE_DATE_EPOCH);
+  if (env.BUILD_TIME && Number.isFinite(Date.parse(env.BUILD_TIME))) buildTime = new Date(env.BUILD_TIME).toISOString();
+  else if (env.SOURCE_DATE_EPOCH && Number.isFinite(epoch)) buildTime = new Date(epoch * 1000).toISOString();
+  else { try { buildTime = fs.statSync(path.join(root, "web", "dist", "index.html")).mtime.toISOString(); } catch { /* no web build */ } }
+  return {
+    release: version, gitCommit: gitCommit ?? "unknown", gitCommitSource, buildTime,
+    startedAt: new Date().toISOString(), certificateVersion: CERT_FORMAT, passportFormat: PASSPORT_FORMAT,
+  };
+}
 
 export interface AnalyzeRequest {
   pool: string;
@@ -42,6 +73,8 @@ export class ExitQuorumService {
   private known = new Map<string, { at: number; pool: PoolSummary }>();
   /** full snapshots kept for change attribution (and committed baselines) */
   readonly history = new SnapshotHistory();
+  /** the running build, read once */
+  readonly release = readRelease();
 
   private remember(pools: PoolSummary[]) {
     const at = Date.now();
@@ -82,7 +115,8 @@ export class ExitQuorumService {
     const tier = await this.cg.getTier();
     let slot: number | null = null;
     try { slot = await this.conn.getSlot(); } catch { /* reported as null */ }
-    return { coingeckoTier: tier, coingeckoCalls: this.cg.calls, rpc: new URL(this.conn.rpcEndpoint).host, rpcStats: this.rpcStats, slot };
+    // rpc: host only; the URL's path and query can carry an API key
+    return { ...this.release, coingeckoTier: tier, coingeckoCalls: this.cg.calls, rpc: new URL(this.conn.rpcEndpoint).host, rpcStats: this.rpcStats, slot };
   }
 
   async analyze(req: AnalyzeRequest) {
@@ -143,7 +177,8 @@ export class ExitQuorumService {
     let route: NonNullable<PassportContext["route"]> = { quoteIsCash, computed: false };
     if (!quoteIsCash && req.route) {
       const r = await this.route(req).catch(() => null);
-      if (r && !r.settled) route = { quoteIsCash, computed: true, noSettlementRoute: r.noSettlementRoute, quorum: r.scenarios.allVenues.quorum, quorumDlmmOnly: r.scenarios.dlmm.quorum, kMax: r.kMax, bound: "conservative" };
+      if (r && !r.settled) route = { quoteIsCash, computed: true, noSettlementRoute: r.noSettlementRoute, quorum: r.scenarios.allVenues.quorum, quorumDlmmOnly: r.scenarios.dlmm.quorum, kMax: r.kMax, bound: "conservative",
+        quorumResult: r.scenarios.allVenues.quorumResult, quorumDlmmOnlyResult: r.scenarios.dlmm.quorumResult };
     }
     const qs = new URLSearchParams(Object.entries({ sell: req.sell, eps: req.eps, size: req.size, sizeUsd: req.sizeUsd, ref: req.reference === "market" ? "market" : undefined, basis: req.epsBasis === "impact" ? "impact" : undefined })
       .filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));

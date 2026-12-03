@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import type { Analysis } from "./analysis.js";
 import type { exitCertificate } from "./certificate.js";
+import type { QuorumResult } from "./engine/quorum.js";
 
 export const PASSPORT_FORMAT = "taildrop-liquidity-passport/1";
 
@@ -25,8 +26,15 @@ export interface PassportContext {
     since: string; minutes: number; quorumBefore: number | null; quorumAfter: number | null;
     depthAfterWorstExitBefore: number; depthAfterWorstExitAfter: number; largestPart: "market" | "fees" | "lps" | null;
   } | null;
-  /** whether the quote token is cash; if not, the route's quorum when it was computed (src/route.ts) */
-  route?: { quoteIsCash: boolean; computed: boolean; noSettlementRoute?: boolean; quorum?: number | null; quorumDlmmOnly?: number | null; kMax?: number; bound?: "conservative" } | null;
+  /**
+   * whether the quote token is cash; if not, the route's quorum when it was computed (src/route.ts).
+   * The route curve stops at kMax, so a null `quorum` / `quorumDlmmOnly` means "no failure within
+   * kMax withdrawals", not infinite: `quorumResult` / `quorumDlmmOnlyResult` say which.
+   */
+  route?: {
+    quoteIsCash: boolean; computed: boolean; noSettlementRoute?: boolean; quorum?: number | null; quorumDlmmOnly?: number | null; kMax?: number; bound?: "conservative";
+    quorumResult?: QuorumResult; quorumDlmmOnlyResult?: QuorumResult;
+  } | null;
   certificateUrl?: string | null;
 }
 
@@ -134,7 +142,10 @@ export function liquidityPassport(cert: Certificate, a: Analysis, ctx: PassportC
       "Depth counts this pool only; the sold token may trade elsewhere (venueCoverage).",
       ...(ctx.route && !ctx.route.quoteIsCash ? ["The quote token is not SOL, USDC or USDT: proceeds still have to be sold (routeDependency)."] : []),
       ...(ctx.route?.noSettlementRoute ? ["No supported settlement route was found for the quote token: the route to cash could not be evaluated (not a quorum of 0)."] : []),
-      ...(ctx.route?.computed && !ctx.route.noSettlementRoute ? ["The route-to-cash quorum is a conservative bound: at most the true route quorum."] : []),
+      ...(ctx.route?.computed && !ctx.route.noSettlementRoute ? [
+        "Route to cash: quorumDlmmOnly (second leg on Meteora DLMM pools, exact from chain) is a conservative bound, at most the true route quorum. quorum (second leg on every modeled venue, other AMMs approximated as constant product) is an approximate scenario, not a bound.",
+        `The route was evaluated for at most ${ctx.route.kMax ?? "kMax"} withdrawals: a null route quorum means none of those budgets stops the sale (quorumResult "beyond-budget"), not that no set of withdrawals does.`,
+      ] : []),
       "Not investment advice and not a protocol guarantee.",
     ],
     digest: "",

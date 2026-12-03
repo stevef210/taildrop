@@ -8,7 +8,25 @@
   "additionalProperties": false,
   "$defs": {
     "num": { "type": ["number", "null"] },
-    "quorum": { "type": ["integer", "null"], "minimum": 0, "description": "null: no set of withdrawals stops the sale" },
+    "quorum": { "type": ["integer", "null"], "minimum": 0, "description": "A pool quorum read off the full worst-case curve (every controller): null means no set of withdrawals stops the sale" },
+    "routeQuorum": { "type": ["integer", "null"], "minimum": 0, "description": "A route-to-cash quorum read off a curve evaluated only for k = 0..routeDependency.kMax withdrawals. null means no failure within kMax withdrawals (Q > kMax evaluated), not that no set of withdrawals stops the sale; the sibling *Result field says which (added within /1)" },
+    "quorumResult": {
+      "description": "What the quorum computation established. finite: Q = value. infinite: the curve covers every controller (controllers of them) and none stops the sale. beyond-budget: no failure for k = 0..evaluatedThrough, and the curve stops before every controller is removed, so Q > evaluatedThrough and may be finite. not-evaluated: no curve was computed (reason).",
+      "type": "object", "required": ["kind"], "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["finite", "infinite", "beyond-budget", "not-evaluated"] },
+        "value": { "type": "integer", "minimum": 0 },
+        "controllers": { "type": "integer", "minimum": 0 },
+        "evaluatedThrough": { "type": "integer", "minimum": 0 },
+        "reason": { "type": "string" }
+      },
+      "oneOf": [
+        { "properties": { "kind": { "const": "finite" } }, "required": ["kind", "value"] },
+        { "properties": { "kind": { "const": "infinite" } }, "required": ["kind", "controllers"] },
+        { "properties": { "kind": { "const": "beyond-budget" } }, "required": ["kind", "evaluatedThrough"] },
+        { "properties": { "kind": { "const": "not-evaluated" } }, "required": ["kind", "reason"] }
+      ]
+    },
     "mint": { "type": "string", "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" }
   },
   "properties": {
@@ -102,7 +120,16 @@
     },
     "routeDependency": {
       "type": ["object", "null"], "required": ["quoteIsCash", "computed"], "additionalProperties": false,
-      "properties": { "quoteIsCash": { "type": "boolean" }, "computed": { "type": "boolean" }, "quorum": { "$ref": "#/$defs/quorum" }, "quorumDlmmOnly": { "$ref": "#/$defs/quorum" }, "kMax": { "type": "integer" } }
+      "properties": {
+        "quoteIsCash": { "type": "boolean" }, "computed": { "type": "boolean" },
+        "noSettlementRoute": { "type": "boolean", "description": "true: no modeled venue turns the quote token into SOL, USDC or USDT; the route was not evaluated (not a quorum of 0)" },
+        "quorum": { "$ref": "#/$defs/routeQuorum", "description": "second leg on every modeled venue, other AMMs approximated as constant product: an approximate scenario, not a bound. null: no failure within kMax withdrawals" },
+        "quorumDlmmOnly": { "$ref": "#/$defs/routeQuorum", "description": "second leg on Meteora DLMM pools only, exact from chain: a conservative bound, at most the true route quorum. null: no failure within kMax withdrawals" },
+        "kMax": { "type": "integer", "minimum": 0, "description": "largest withdrawal budget the route was evaluated for" },
+        "bound": { "const": "conservative", "description": "the two legs are combined conservatively; the result is a lower bound on route depth only with the exact second leg (quorumDlmmOnly)" },
+        "quorumResult": { "$ref": "#/$defs/quorumResult", "description": "typed result for quorum (added within /1)" },
+        "quorumDlmmOnlyResult": { "$ref": "#/$defs/quorumResult", "description": "typed result for quorumDlmmOnly (added within /1)" }
+      }
     },
     "change": {
       "type": ["object", "null"], "required": ["since", "minutes", "quorumBefore", "quorumAfter", "depthAfterWorstExitBefore", "depthAfterWorstExitAfter", "largestPart"], "additionalProperties": false,
