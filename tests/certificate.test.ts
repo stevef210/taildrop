@@ -52,6 +52,11 @@ describe("certificate round trip", () => {
     expect(failed).toEqual([]);
     expect(v.ok).toBe(true);
     expect(v.checks.find((c) => c.name.startsWith("witness"))?.pass).toBe(true);
+    // Q = 2 here, so the certificate carries a least-cost reinforcement for any 2 withdrawals
+    expect(cert.strengthen?.status).toBe("optimal");
+    expect(cert.strengthen.k).toBe(2);
+    expect(cert.strengthen.quorumAfter === null || cert.strengthen.quorumAfter > 2).toBe(true);
+    expect(v.checks.filter((c) => c.name.startsWith("strengthen")).map((c) => c.pass)).toEqual([true, true, true]);
   });
 
   it("fails when the claimed quorum is edited (digest refreshed)", () => {
@@ -68,6 +73,57 @@ describe("certificate round trip", () => {
     bad.market.controllers[0].caps[0] *= 0.5;
     bad.digest = certificateDigest(bad);
     expect(verifyCertificate(bad).checks.find((c) => c.name.startsWith("bin market rebuilt"))?.pass).toBe(false);
+  });
+
+  it("strengthen: the reinforcement verifies on every fixture, side and tolerance", () => {
+    let n = 0;
+    for (const g of fixtures) for (const side of ["sellX", "sellY"] as const) for (const eps of [0.02, 0.05, 0.1]) {
+      const bb = buildMarket(g.snap, { side, partition: "address", unknown: "fixed", nowSec: g.nowSec });
+      if (!bb.market.prices.length) continue;
+      const RR = dualCurve(bb.market, bb.spotPrice * (1 - eps)).worstDepth;
+      for (const k of [1, 2]) {
+        if (RR.length <= k || !(RR[k] > 0)) continue;
+        const sz = (RR[k - 1] + RR[k]) / 2; // Q = k
+        const aa = analyzeSnapshot(g.snap, { side, eps, size: sz, nowSec: g.nowSec });
+        const cc = JSON.parse(JSON.stringify(exitCertificate(g.snap, aa, { sizeUsd: null, soldUsd: null, quoteUsd: null, referenceUsed: "pool" })));
+        if (!cc.strengthen || cc.strengthen.status !== "optimal") continue;
+        const v = verifyCertificate(cc, { bruteForceLimit: 0 });
+        const st = v.checks.filter((c) => c.name.startsWith("strengthen"));
+        expect(st.length, `${g.name} ${side} ${eps} k=${k}`).toBe(3);
+        expect(st.filter((c) => c.pass !== true), `${g.name} ${side} ${eps} k=${k}`).toEqual([]);
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(6);
+  });
+
+  it("strengthen: less liquidity than claimed fails the reinforced-market check", () => {
+    if (!cert.strengthen || cert.strengthen.status !== "optimal") return;
+    const bad = JSON.parse(JSON.stringify(cert));
+    for (const x of bad.strengthen.allocation) { x.capacity *= 0.98; x.quote *= 0.98; }
+    bad.strengthen.quote *= 0.98;
+    bad.digest = certificateDigest(bad);
+    expect(verifyCertificate(bad).checks.find((c) => c.name.startsWith("strengthen: with the added"))?.pass).toBe(false);
+  });
+
+  it("strengthen: an inflated cost fails the least-cost check", () => {
+    if (!cert.strengthen || cert.strengthen.status !== "optimal") return;
+    const bad = JSON.parse(JSON.stringify(cert));
+    // same placement claimed at a higher cost per unit: the dual bound no longer reaches it
+    for (const x of bad.strengthen.allocation) { x.capacity *= 1.5; x.quote *= 1.5; }
+    bad.strengthen.quote *= 1.5;
+    bad.digest = certificateDigest(bad);
+    const v = verifyCertificate(bad);
+    expect(v.checks.find((c) => c.name.startsWith("strengthen: least cost"))?.pass).toBe(false);
+    expect(v.ok).toBe(false);
+  });
+
+  it("strengthen: a candidate bin priced below τ is rejected", () => {
+    if (!cert.strengthen || cert.strengthen.status !== "optimal") return;
+    const bad = JSON.parse(JSON.stringify(cert));
+    bad.strengthen.candidates[0].netPrice = bad.claim.tau * 0.9;
+    bad.digest = certificateDigest(bad);
+    expect(verifyCertificate(bad).checks.find((c) => c.name.startsWith("strengthen: candidate"))?.pass).toBe(false);
   });
 
   it("fails the digest when anything is edited without refreshing it", () => {

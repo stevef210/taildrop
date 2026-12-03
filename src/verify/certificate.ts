@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { decodeSnapshot } from "../fixture.js";
 import { buildMarket } from "../model/build.js";
-import { bruteForce, capacityWithout, exactCurve, fillDepth, fillProceeds, priceOrder, quorumOf, totalCapacity, type PlainMarket } from "./independent.js";
+import { bracketAfterTopK, bruteForce, capacityWithout, exactCurve, fillDepth, fillProceeds, priceOrder, quorumOf, totalCapacity, type PlainMarket } from "./independent.js";
 
 export interface Check { name: string; pass: boolean | null; detail: string }
 
@@ -84,6 +84,40 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
     const sum = (mc.coalition as Array<{ quoteValue: number }>).reduce((s2, x) => s2 + x.quoteValue, 0);
     const left = fillDepth(capacityWithout(m, idx), m.prices, tau, order);
     add(`minimum withdrawn capital: these ${idx.length} controllers (${mc.quote.toPrecision(6)} quote) stop the sale`, valuesOk && rel(sum, mc.quote, Math.max(1e-30, mc.quote)) < 1e-9 && left < q - tol, `depth left ${left} < sale ${q}; values match the rebuilt model; ${mc.exact ? "optimality from TailDrop's exact solver (not re-proved here)" : `solver bracket: ≥ ${mc.lower}`}`);
+  }
+
+  // 3c. Strengthen: the reinforcement works (recomputed on the reinforced market) and is least-cost (dual certificate)
+  const st = cert.strengthen;
+  if (st && st.status === "optimal") {
+    const k: number = st.k;
+    const grid = new Map(built.grid(Math.max(...(st.candidates as Array<{ binId: number }>).map((x) => Math.abs(x.binId - snap.activeId))) + 2).map((g) => [g.binId, g]));
+    let gridDiff = 0, belowTau = 0;
+    for (const x of st.candidates as Array<{ binId: number; netPrice: number; quotePerCapacity: number }>) {
+      const g = grid.get(x.binId);
+      if (!g) { gridDiff = Infinity; continue; }
+      gridDiff = Math.max(gridDiff, rel(g.netPrice, x.netPrice), rel(g.quotePerCapacity, x.quotePerCapacity));
+      if (x.netPrice < tau * (1 - 1e-12)) belowTau++;
+    }
+    const cand = new Map((st.candidates as Array<{ binId: number; netPrice: number; quotePerCapacity: number }>).map((x) => [x.binId, x]));
+    const alloc = st.allocation as Array<{ binId: number; netPrice: number; capacity: number; quote: number }>;
+    let allocOk = alloc.every((x) => cand.has(x.binId) && x.capacity >= 0 && rel(cand.get(x.binId)!.netPrice, x.netPrice) < 1e-12);
+    const cost = alloc.reduce((s2, x) => s2 + x.capacity * (cand.get(x.binId)?.quotePerCapacity ?? NaN), 0);
+    allocOk = allocOk && rel(cost, st.quote, Math.max(1e-30, st.quote)) < 1e-9;
+    add("strengthen: candidate bins and their deposit cost match the rebuilt pool, all within the tolerance", gridDiff < 1e-12 && belowTau === 0, `${cand.size} bins, max rel diff ${gridDiff.toExponential(1)}, ${belowTau} below τ`);
+    const aug: PlainMarket = { prices: [...m.prices, ...alloc.map((x) => x.netPrice)], fixed: [...m.fixed, ...alloc.map((x) => x.capacity)], controllers: m.controllers };
+    const Ra = exactCurve(aug, tau).R;
+    const kk = Math.min(k, n);
+    add(`strengthen: with the added locked liquidity, any ${k} withdrawal${k === 1 ? " leaves" : "s leave"} at least the sale (independent dual on the reinforced market)`, allocOk && Ra[kk] >= q - tol, `R_${k} after = ${Ra[kk]} ≥ sale ${q}; cost ${st.quote}`);
+    // weak duality: for any b ≥ 0 meeting the listed λ constraints, g·b ≥ Σ y_l (W b)_l ≥ Σ y_l d_l
+    const dual = st.dual as Array<{ lambda: number; y: number }>;
+    let lower = 0, dualFeasible = dual.every((x) => x.y >= 0);
+    const used = new Map<number, number>();
+    for (const x of dual) {
+      lower += x.y * (st.target - bracketAfterTopK(m, tau, kk, x.lambda));
+      for (const c of cand.values()) used.set(c.binId, (used.get(c.binId) ?? 0) + x.y * (1 + x.lambda * Math.max(0, c.netPrice - tau)));
+    }
+    for (const c of cand.values()) if ((used.get(c.binId) ?? 0) > c.quotePerCapacity * (1 + 1e-9)) dualFeasible = false;
+    add("strengthen: least cost in the candidate bins (dual certificate: no placement there costs less)", dualFeasible && lower >= st.quote * (1 - 1e-6), `${dual.length} dual weights, lower bound ${lower} vs cost ${st.quote}`);
   }
 
   // 4. brute force over small coalitions

@@ -92,9 +92,10 @@ What each part establishes, kept separate:
 2. the bin market rebuilt from the snapshot matches the certificate (this step uses TailDrop's bin model);
 3. everything after uses only `src/verify/independent.ts`, which imports nothing from the engine: the primal best-first fill, R_0…R_n from its own enumeration of the dual's breakpoints (`R_k = min_λ [Σ_j T_j g_j(λ) − top-k w_i(λ)]`), Q, the witness (removing it leaves less than the sale), the bound R_{Q−1} ≥ q, brute force over every 1- and 2-coalition, and the recorded SDK quotes against the market.
 
-4. the recorded SDK results at the decisive states: the SDK depth with the worst Q−1 and Q removed matches the market's own fill, and the SDK's verdict on the sale agrees (fits at Q−1, fails at Q).
+4. the recorded SDK results at the decisive states: the SDK depth with the worst Q−1 and Q removed matches the market's own fill, and the SDK's verdict on the sale agrees (fits at Q−1, fails at Q). When removing a coalition leaves no fillable bin, the SDK's own "insufficient liquidity" answer counts as depth 0 (it cannot fill), not as a missing quote;
+5. the reinforcement (§4c), for k = max(1, Q): the candidate bins and their deposit cost match the rebuilt pool and lie within the tolerance; with the added locked liquidity, the independent dual gives R_k ≥ q on the reinforced market; and the recorded dual weights prove by weak duality that no placement in those bins costs less (Σ y·(target − D_k(λ)) ≥ cost, with D_k(λ) recomputed independently, and Σ y·w_j(λ) ≤ g_j for every candidate bin).
 
-On BTC/SOL (`2tFYCT…`; "BTC" here is the Solana token `C5xph2…pump`, not Bitcoin), Q = 4 for $2,000 within 5 % on Dec 3, and all 16 checks pass, including all 2,485 two-LP coalitions and the SDK at k = 3 and 4. An external reviewer re-derived the same certificate in Python from the exported matrix: R_0…R_71 to 1.2 × 10⁻¹⁰, every 3-LP coalition (57,155) by sequential fill, zero share–supply discrepancies over 891 bin records. What it cannot check: on-chain execution, chain authenticity, and whether the reference price is fair.
+On BTC/SOL (`2tFYCT…`; "BTC" here is the Solana token `C5xph2…pump`, not Bitcoin), Q = 4 for $2,000 within 5 % on Dec 3, and all 16 checks passed, including all 2,485 two-LP coalitions and the SDK at k = 3 and 4; with the reinforcement added later that day, 19 of 19 (≈ 3.79 SOL of locked liquidity in one bin makes it survive any 4 withdrawals, and the dual bound matches the cost to 10⁻¹⁴). An external reviewer re-derived the same certificate in Python from the exported matrix: R_0…R_71 to 1.2 × 10⁻¹⁰, every 3-LP coalition (57,155) by sequential fill, zero share–supply discrepancies over 891 bin records. What it cannot check: on-chain execution, chain authenticity, and whether the reference price is fair.
 
 ## 4b. Derived measures
 
@@ -105,6 +106,34 @@ On BTC/SOL (`2tFYCT…`; "BTC" here is the Solana token `C5xph2…pump`, not Bit
 **Reference-price sensitivity.** Q is defined against τ = reference × (1 − ε), so it moves with the reference even when no liquidity moves. Each analysis reports Q for the same token quantity and ε at the reference −2 %, −1 %, +1 %, +2 %, and at the other reference (CoinGecko market price when the pool's active bin is used, and vice versa). On BTC/SOL on Dec 3 it read 6 · 4 · **4** · 3 · 2, with CoinGecko's price (+0.05 %) giving 4: the reference is part of the question, not a detail.
 
 **Redundancy premium.** In the token view, `D_k = R_k(across modeled venues) − R_k(this pool)`: the worst-case depth the other venues add after k exits. Controllers are tracked across Meteora pools by address, so an LP present in several pools cannot count as redundancy. Other AMMs are shown both ways: unable to leave, or one controller per venue. These are sensitivity scenarios, not bounds: concentrated-liquidity pools approximated as constant-product can be materially off, one controller may run several venues, proceeds in a non-stable quote token are marked at its CoinGecko price rather than liquidated, and pools outside the model are excluded (their reserve share is shown).
+
+## 4c. Strengthen: the inverse question (TailDrop Architect)
+
+Exit Quorum measures how many withdrawals break a sale. The inverse asks what it would take to make the sale survive them: the least **protected** liquidity (liquidity that cannot leave during the sale, e.g. a Meteora position whose lock release point is after it) to add, and in which bins, so that `R_k ≥ q`. This is reverse stress testing in the supervisory sense (start from the failure, solve for what prevents it), and a small instance of network fortification against an interdictor who removes k nodes.
+
+**Program.** Let `b_j ≥ 0` be sold-token capacity added in candidate bin j, costing `g_j` quote units per unit of capacity (what a deposit at that bin's price and fee mode needs). Added liquidity is fixed capacity, so by §2
+
+```
+R_k(b) = min_{λ ∈ Λ'} [ D_k(λ) + Σ_j w_j(λ) b_j ],     D_k(λ) = Σ_j f_j w_j(λ) + Σ_{i=k+1..n} v_(i)(λ)
+```
+
+with Λ' the breakpoints of the existing and candidate bins plus 0. `R_k(b) ≥ q` holds iff every one of those affine constraints does, so the least-cost reinforcement is the covering linear program
+
+```
+minimize Σ_j g_j b_j   s.t.   Σ_j w_j(λ) b_j ≥ q − D_k(λ)   for every λ ∈ Λ' with q > D_k(λ),   b ≥ 0
+```
+
+This is exact, not a relaxation: D_k is computed once per λ from the existing controllers, and the added liquidity's owner does not withdraw. `src/engine/lp.ts` solves it through its dual (which starts feasible at y = 0) with a dense simplex: Dantzig pricing, Bland's rule after a run of degenerate pivots, columns and costs scaled. The optimal dual is a certificate (Wᵀy ≤ g, y ≥ 0, d·y = g·b). Sizes are tens of constraints and up to a few hundred bins; solves take 0–50 ms.
+
+**Where liquidity may go.** Candidates run from the active bin outward on the seller's side, using the same price, fee and fee-mode logic as the market (`BuiltMarket.grid`). By default only bins with net price ≥ τ are allowed, so every added unit sells at an acceptable price. Below τ capacity is cheaper per unit and still counts, because surplus from better bins pays for it; without a floor the program prefers near-worthless bins far below spot. The floor makes that choice explicit and is reported with each answer.
+
+**Checks.** Every optimum is verified independently of the LP: the allocation is merged into the market and `R_k` is recomputed by the §2 engine on the reinforced pool, which must be ≥ q. Each answer is shown next to two baselines: the cheapest single bin, and an even spread over the same band. Tests (`tests/architect.test.ts`): 300 random covering programs have matching primal and dual objectives and feasible certificates; on 400 random markets the reinforced worst case, recomputed by exhaustive enumeration, is ≥ q, the optimum is never above either baseline, and 0.1 % less capital in the same proportions fails; a worked example (market A of §5) gives cost $10 at a bin priced $1.00 and $13.20 at $0.99; live fixtures reinforce k = 1…3 and the cost is monotone in k.
+
+**What it is not.** A static design: it assumes existing positions stay as they are unless withdrawn, no re-entry or arbitrage during the sale, and that the new liquidity is protected. It does not say who should provide it or what that costs them beyond the inventory.
+
+**Lock expiry.** Locked positions count as fixed capacity until their release point (§3). `src/locks.ts` re-models the snapshot at each future release point, holding everything else at its current value, and reports worst-case depth and Q after each release. R_0 is unchanged by a release and R_k (k ≥ 1) can only fall. Slot-based release points are dated at 0.4 s per slot. A schedule, not a forecast.
+
+**Market run.** R_k measures depth in tokens. Dividing by circulating supply (CoinGecko market cap over price, or FDV when market cap is missing) gives the share of supply that can leave through this pool within ε after k exits, and, for a run in which a fraction f of supply is offered, the part of it that fits: `min(1, R_k / (f · S))`. Other venues are in the token view.
 
 ## 5. Why the conventional stress test is not enough
 

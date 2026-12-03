@@ -12,6 +12,8 @@ import type { Analysis } from "./analysis.js";
 import { buildMarket } from "./model/build.js";
 import { dualCurve } from "./engine/quorum.js";
 import { encodeSnapshot } from "./fixture.js";
+import { reinforce } from "./engine/architect.js";
+import { candidateBins } from "./architect.js";
 
 export const CERT_FORMAT = "taildrop-exit-certificate/1";
 
@@ -47,6 +49,27 @@ export function exitCertificate(snap: PoolSnapshot, a: Analysis, ctx: CertContex
   const witness = Q !== null && Q >= 1 ? describe(dual.coalitions[Q]) : [];
   const q = a.params.size;
   const usd = (x: number) => (ctx.soldUsd ? x * ctx.soldUsd : null);
+  // Strengthen: least locked liquidity so the sale survives any max(1, Q) withdrawals, with its dual certificate
+  const strengthen = (() => {
+    if (Q === null) return null;
+    const k = Math.max(1, Q);
+    const cands = candidateBins(built, a.params.tau);
+    const r = reinforce(m, built.bins.map((b) => b.binId), cands, a.params.tau, q, k);
+    if (r.status !== "optimal") return { k, status: r.status };
+    return {
+      statement: `Adding ${Number(r.quote.toPrecision(6))} ${ctx.quoteSymbol ?? "quote"}${ctx.quoteUsd ? ` (~$${Math.round(r.quote * ctx.quoteUsd).toLocaleString("en-US")})` : ""} of locked liquidity in these bins makes the sale survive any ${k} withdrawal${k === 1 ? "" : "s"}, and no placement in the candidate bins costs less.`,
+      k, status: r.status,
+      floor: "candidate bins: from the active bin outward while net price ≥ tau",
+      target: r.target,
+      candidates: cands.map((c) => ({ binId: c.binId, netPrice: c.netPrice, quotePerCapacity: c.quotePerCapacity })),
+      allocation: r.allocation,
+      quote: r.quote,
+      quoteUsd: ctx.quoteUsd ? r.quote * ctx.quoteUsd : null,
+      after: r.after,
+      quorumAfter: r.quorumAfter,
+      dual: r.dual,
+    };
+  })();
   const qText = Q === null ? "no set of withdrawals can stop this sale" : Q === 0 ? "the pool cannot take this sale even with every LP present" : `${Q} withdrawal${Q === 1 ? "" : "s"} can stop this sale`;
 
   const body = {
@@ -86,6 +109,7 @@ export function exitCertificate(snap: PoolSnapshot, a: Analysis, ctx: CertContex
         coalition: a.capital.members.map((x) => ({ index: m.controllers.findIndex((c) => c.id === x.id), id: x.id, quoteValue: x.quoteValue })),
       },
     },
+    strengthen,
     market: {
       note: "Bins in descending net price (quote per sold unit, pool and transfer fees applied). Capacity in sold UI units. fixed = capacity no controller can withdraw.",
       prices: Array.from(m.prices),

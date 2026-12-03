@@ -2,6 +2,8 @@
 
 **How many liquidity providers stand between you and an executable exit?**
 
+*Measure it. Prove it. Strengthen it.* TailDrop measures the exit (Exit Quorum), proves it (an Exit Certificate anyone can re-derive offline), and solves the inverse: the least locked liquidity, and where, that keeps a sale executable after any k withdrawals.
+
 **Live:** https://taildrop-vlsp.onrender.com — free Render instance, so the first request after a quiet spell can take ~50 s while it wakes up.
 
 Exit Quorum is an executable-market-intelligence engine for Solana's long-tail tokens. For a sale of size *q* and a maximum average discount *ε*, it computes, from a live onchain snapshot, the **minimum number of independent liquidity controllers whose withdrawal would make that sale impossible**.
@@ -83,6 +85,9 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 - Data coverage: share reconciliation, attribution, locks, snapshot slot spread, Token-2022 flags, pool-vs-market price
 - Verification status (model exact / SDK verified / decisive coalitions confirmed / numerically stable at tested precision / protocol certified: not claimed), and engine vs Meteora SDK `swapQuote`, live, with the worst coalitions removed, and at the two states where the answer changes (worst Q−1 and worst Q removed)
 - **Download Exit Certificate**: one JSON file that `scripts/verify-certificate.ts` re-derives offline
+- **Strengthen** (TailDrop Architect): for k = 1…5, the least protected (locked) quote liquidity that makes the sale survive *any* k withdrawals, the bins it goes in, what spreading it evenly would cost instead, and the Exit Quorum afterwards. A linear program over the same dual breakpoints; every answer is re-checked by recomputing the worst case on the reinforced pool
+- **When locks expire**: worst-case depth and Exit Quorum after each future lock release, everything else held still
+- **Market run**: the share of circulating supply that can leave through this pool within ε, now and after the worst k exits, and how much of a run of a chosen size fits
 - Across modeled venues (on demand): the same sale routed across the token's modeled pools: other Meteora DLMM pools exactly, with an LP present in several pools counted once, and other AMMs approximated from CoinGecko balances; the redundancy premium (depth the other venues add after the worst 1, 2, 3 exits)
 - Every other venue CoinGecko lists for the token, with the share this engine models
 
@@ -101,6 +106,8 @@ Solana RPC ──► LbPair + all BinArrays + all PositionV2 + all LimitOrders +
         engine/quorum.ts — dual-breakpoint worst-case depth R_k for all k, coalitions, Q(q, ε)
                                    ▼
         validate/sdk.ts — re-quote with the official SDK on live + counterfactual bin arrays
+                                   ▼
+        engine/architect.ts + lp.ts — inverse: least locked liquidity so R_k ≥ q (covering LP, re-verified)
 ```
 
 The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth after withdrawals *S* is a small LP whose dual is
@@ -136,6 +143,9 @@ src/validate/sdk.ts      SDK quote checks, counterfactual bin arrays
 src/analysis.ts          scenarios, robustness, coalitions, maps
 src/token.ts             token-level multi-venue quorum (T3)
 src/engine/capital.ts    minimum withdrawn capital (exact, knapsack per dual breakpoint)
+src/engine/architect.ts  inverse Exit Quorum: least protected liquidity so R_k ≥ q (src/architect.ts: per-pool frontier)
+src/engine/lp.ts         small dense simplex for covering programs, with dual certificate
+src/locks.ts             lock-expiry schedule
 src/certificate.ts       Exit Certificate builder
 src/verify/independent.ts  engine-free re-derivation (own dual + brute force) for the verifier
 src/service.ts, server.ts  HTTP API
@@ -143,6 +153,8 @@ web/                     React UI
 tests/                   vitest suite (engine; model regression on captured live pools; token merge)
 scripts/gate.ts          feasibility gate → reports/
 scripts/collector.ts     snapshot collector (T1/T2), collector-eval.ts analysis
+scripts/panel-study.ts   largest-LP vs greedy vs exact across the panel → reports/panel-study.md
+scripts/reinforcement-study.ts  Architect + Nexus across the panel → reports/reinforcement-study.md, reports/nexus.md
 ```
 
 ## API
@@ -153,6 +165,7 @@ scripts/collector.ts     snapshot collector (T1/T2), collector-eval.ts analysis
 | `GET /api/discover?min&max&limit` | CoinGecko long-tail DLMM cohort |
 | `GET /api/pool/:address?sizeUsd&size&eps&sell&ref=pool\|market&basis=impact&verify=1` | Full analysis (robustness interval, greedy cross-check, attribution scenarios) |
 | `GET /api/certificate/:address?sizeUsd&eps&sell&ref&basis` | Exit Certificate (JSON download): snapshot, bin market, R_0…R_n, Q, witness coalition, SDK quotes, sha256 digest. Check offline with `scripts/verify-certificate.ts` |
+| `GET /api/architect/:address?sizeUsd&eps&sell&ref&basis&kMax` | Strengthen: least locked liquidity for k = 1…kMax, allocation by bin, single-bin and uniform baselines, Q after, verification |
 | `GET /api/featured` | The strongest real matched-market pair from `reports/matched-markets.json` |
 | `GET /api/venues/:mint` | All CoinGecko venues for a token |
 | `GET /api/token/:mint?sizeUsd&eps&pool` | Token-level Exit Quorum across venues: DLMM pools merged exactly (an LP in several pools counted once), other AMMs as constant-product approximations from CoinGecko balances, fixed or withdrawable |

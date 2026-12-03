@@ -134,12 +134,13 @@ const SHOTS = [
     await sleep(2000);
     await settle(1_200_000, "[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Scan cohort') && !b.disabled)");
   }],
-  ["04-pool-btc-sol", "One pool, full analysis (BTC/SOL, sell $2,000 within 5%): Exit Quorum and robustness, least capital that stops the sale, largest sale surviving k exits, depth curve vs conventional stress test, quorum map, who holds the exit, coalitions, market context from CoinGecko, coverage and the three verification levels, venues", async () => {
+  ["04-pool-btc-sol", "One pool, full analysis (BTC/SOL, sell $2,000 within 5%): Exit Quorum and robustness, least capital that stops the sale, largest sale surviving k exits, depth curve vs conventional stress test, quorum map, who holds the exit, coalitions, Strengthen (least locked liquidity to survive any k exits), lock expiry, market context from CoinGecko, coverage and the verification levels, venues", async () => {
     await go(`#/pool/${POOLS.btc}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
-    await sleep(4000); await settle(120_000);
+    await sleep(4000); await settle(120_000, "!!document.querySelector('.architect table')");
   }],
   ["05-pool-tOpenAI-token-view", "A Q = 1 pool (tOpenAI/USDC) with the token-level view computed: the same sale across every venue the token trades on, depth after the worst 1/2/3 exits per scope, and the redundancy premium", async () => {
     await go(`#/pool/${POOLS.tOpenAI}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
+    await settle(120_000, "!!document.querySelector('.architect table')");
     await click("Compute token-level quorum"); await sleep(2000);
     await settle(300_000, "!!document.querySelector('.redundancy')");
   }],

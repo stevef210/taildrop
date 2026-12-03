@@ -52,6 +52,10 @@ export interface Reinforcement {
   constraints: number;
   pivots: number;
   verified: boolean;
+  /** R_k the program aims for: the sale size plus a small margin */
+  target: number;
+  /** optimality certificate: dual weights y ≥ 0 on the λ constraints, with Σ y·(target − D_k(λ)) = cost */
+  dual: Array<{ lambda: number; y: number }>;
 }
 
 const weight = (p: number, tau: number, lam: number) => Math.max(0, 1 + lam * (p - tau));
@@ -104,8 +108,8 @@ export function reinforce(
   const curve = dualCurve(m, tau).worstDepth;
   const kk = Math.min(k, m.controllers.length);
   const before = curve[kk];
-  const base = { k, saleSize: q, tau, before, quorumBefore: quorumFromCurve(curve, q), constraints: 0, pivots: 0 };
   const target = q * (1 + (opts.margin ?? 1e-7));
+  const base = { k, saleSize: q, tau, before, quorumBefore: quorumFromCurve(curve, q), constraints: 0, pivots: 0, target, dual: [] as Array<{ lambda: number; y: number }> };
   if (before >= target) {
     return { ...base, status: "already-met", after: before, quorumAfter: base.quorumBefore, quote: 0, allocation: [], singleBin: null, uniformInBand: null, perBin: [], verified: true };
   }
@@ -149,5 +153,6 @@ export function reinforce(
   return {
     ...base, status: "optimal", after, quorumAfter: quorumFromCurve(afterCurve, q), quote: lp.cost, allocation, singleBin, uniformInBand, perBin,
     constraints: W.length, pivots: lp.pivots, verified: after >= q * (1 - 1e-9),
+    dual: rowsIdx.map((l, r) => ({ lambda: lams[l], y: lp.y[r] })).filter((x) => x.y > 0),
   };
 }

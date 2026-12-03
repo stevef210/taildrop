@@ -284,8 +284,8 @@ function ScanView() {
           <button className={`pill-tab${tab === "cohort" ? " active" : ""}`} role="tab" aria-selected={tab === "cohort"} onClick={() => setTab("cohort")}>
             Cohort <span className="count">{pools?.length ?? 0}</span>
           </button>
-          <button className={`pill-tab${tab === "quorum" ? " active" : ""}`} role="tab" aria-selected={tab === "quorum"} onClick={() => setTab("quorum")} disabled={!rows}>
-            Exit Quorum <span className="count">{rows?.filter((r) => !r.error).length ?? 0}</span>
+          <button className={`pill-tab${tab === "quorum" ? " active" : ""}`} role="tab" aria-selected={tab === "quorum"} onClick={() => setTab("quorum")} disabled={!rows} title={rows ? "Pools with Exit Quorum computed" : "Press Scan cohort to compute each pool's Exit Quorum"}>
+            Exit Quorum {rows ? <span className="count">{rows.filter((r) => !r.error).length}{busy && pools ? ` / ${pools.length}` : ""}</span> : <span className="count muted">not scanned</span>}
           </button>
         </div>
         <span className="muted small">CoinGecko discovers the cohort; Solana state decides the exit.</span>
@@ -1305,7 +1305,7 @@ function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof ap
 /* ---------------- Method ---------------- */
 
 const METHOD_TOC: Array<[string, string]> = [
-  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-tvl", "Why it isn't TVL or HHI"], ["m-verify", "Verification"], ["m-limits", "What this does not claim"],
+  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-tvl", "Why it isn't TVL or HHI"], ["m-verify", "Verification"], ["m-strengthen", "Strengthen"], ["m-limits", "What this does not claim"],
 ];
 
 function Method() {
@@ -1340,6 +1340,11 @@ function Method() {
           </ul>
           <p><b>Exit Certificate.</b> Any pool result downloads as one JSON file: the decoded snapshot with the slots it was read at, the bin market, the curve R<sub>0</sub>…R<sub>n</sub>, Q, a witness coalition of size Q, the SDK quotes and a sha256 digest. <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code> rebuilds the market from the snapshot, then re-derives the curve, Q, the witness and the bound R<sub>Q−1</sub> ≥ q with its own dual and brute force over every one- and two-LP coalition, without the engine's code.</p>
           <p><b>Derived measures.</b> <i>Robust position capacity</i> is R<sub>k</sub> itself: the largest sale that still fits after any k LPs leave. <i>Least quote liquidity removed</i> weighs LPs instead of counting them: the cheapest set, by the quote-side liquidity they hold on the side the sale consumes, whose full withdrawal breaks the sale. It is inventory removed, not the LPs' position value, cost or loss. It is a covering knapsack at each dual breakpoint, solved exactly. The <i>redundancy premium</i> in the token view is how much worst-case depth the other venues add after k exits, with an LP present in several pools counted once.</p>
+          <h2 id="m-strengthen">Strengthen: the inverse question</h2>
+          <p>Measure it, prove it, strengthen it. Exit Quorum asks how many withdrawals break a sale; TailDrop Architect asks what it would take to make the sale survive them: the least <i>protected</i> liquidity (for example a locked position) to add, and in which bins, so that R<sub>k</sub> ≥ q. Added liquidity is fixed capacity, so by the same duality R<sub>k</sub> after reinforcement is a minimum over the same breakpoints of affine functions of the amounts added, and the least-cost reinforcement is a covering linear program:</p>
+          <pre>minimize Σ_j g_j b_j   s.t.   Σ_j w_j(λ) b_j ≥ q − D_k(λ)  for every breakpoint λ,   b ≥ 0</pre>
+          <p>where D<sub>k</sub>(λ) is the weighted depth left after the k largest controller contributions at λ and g<sub>j</sub> the quote inventory per unit of capacity in bin j. It is exact for the model, not a relaxation, and solves in milliseconds. Only bins within the tolerance are used by default, so every added unit sells at an acceptable price. Every answer is checked independently: the allocation is added to the pool and the worst case is recomputed, and it is shown next to what spreading the same protection evenly would cost. This is reverse stress testing (start from the failure and solve for what prevents it) and a small instance of network fortification.</p>
+          <p><b>When locks expire.</b> Locked liquidity counts as fixed until its release point; the pool view re-models the snapshot at each future release, everything else held still. <b>Market run.</b> R<sub>k</sub> divided by circulating supply (from CoinGecko market cap) is the share of supply that can leave through this pool within ε after k exits.</p>
           <h2 id="m-limits">What this does not claim</h2>
           <ul>
             <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>

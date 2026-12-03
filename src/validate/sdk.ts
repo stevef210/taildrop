@@ -167,7 +167,12 @@ export function decisiveChecks(
         const { out, consumed } = sdkQuote(snap, built, x, arrays);
         const full = consumed >= x * (1 - 1e-9) - 10 ** -built.soldToken.decimals;
         return full && out / x >= tau;
-      } catch { return null; }
+      } catch (e) {
+        // the SDK's own "cannot fill" answer (no bin with liquidity reachable for this amount) is a
+        // definite no, not a missing quote; any other error leaves the state unconfirmed
+        const code = (e as { code?: string }).code ?? "", msg = (e as Error).message ?? "";
+        return code === "SWAP_QUOTE_INSUFFICIENT_LIQUIDITY" || /insufficient liquidity/i.test(msg) ? false : null;
+      }
     };
     const sale = check(snap, built, cap, size, arrays);
     const sdkFeasible = okAt(size);

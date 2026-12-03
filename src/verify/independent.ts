@@ -121,3 +121,16 @@ export function quorumOf(R: ArrayLike<number>, q: number): number | null {
   for (let k = 0; k < R.length; k++) if (R[k] < q - tol) return k;
   return null;
 }
+
+/**
+ * The bracket of the dual at one λ after the k largest owner contributions are removed:
+ * D_k(λ) = Σ_j T_j g_j(λ) − (sum of the k largest w_i(λ)). R_k is the minimum of this over λ, so
+ * D_k(λ) is an upper bound on R_k for every λ ≥ 0 (used to check a reinforcement's dual certificate).
+ */
+export function bracketAfterTopK(m: PlainMarket, tau: number, k: number, lam: number): number {
+  const T = totalCapacity(m);
+  const g = m.prices.map((p) => (p >= tau - AT_TAU ? 1 + lam * Math.max(0, p - tau) : Math.max(0, 1 + lam * (p - tau))));
+  const total = T.reduce((s, t, j) => s + t * g[j], 0);
+  const w = m.controllers.map((c) => c.bins.reduce((s, j, t) => s + c.caps[t] * g[j], 0)).sort((a, b) => b - a);
+  return Math.max(0, total - w.slice(0, k).reduce((s, x) => s + x, 0));
+}
