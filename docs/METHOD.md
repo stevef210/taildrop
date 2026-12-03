@@ -105,7 +105,7 @@ On BTC/SOL (`2tFYCT…`; "BTC" here is the Solana token `C5xph2…pump`, not Bit
 
 **Reference-price sensitivity.** Q is defined against τ = reference × (1 − ε), so it moves with the reference even when no liquidity moves. Each analysis reports Q for the same token quantity and ε at the reference −2 %, −1 %, +1 %, +2 %, and at the other reference (CoinGecko market price when the pool's active bin is used, and vice versa). On BTC/SOL on Dec 3 it read 6 · 4 · **4** · 3 · 2, with CoinGecko's price (+0.05 %) giving 4: the reference is part of the question, not a detail.
 
-**Redundancy premium.** In the token view, `D_k = R_k(across modeled venues) − R_k(this pool)`: the worst-case depth the other venues add after k exits. Controllers are tracked across Meteora pools by address, so an LP present in several pools cannot count as redundancy. Other AMMs are shown both ways: unable to leave, or one controller per venue. These are sensitivity scenarios, not bounds: concentrated-liquidity pools approximated as constant-product can be materially off, one controller may run several venues, proceeds in a non-stable quote token are marked at its CoinGecko price rather than liquidated, and pools outside the model are excluded (their reserve share is shown).
+**Redundancy premium.** In the token view, `D_k = R_k(across modeled venues) − R_k(this pool)`: the worst-case depth the other venues add after k exits. Controllers are tracked across Meteora pools by address, so an LP present in several pools cannot count as redundancy. Other AMMs are shown both ways: unable to leave, or one controller per venue. These are sensitivity scenarios, not bounds: a constant-product approximation can be materially off, one controller may run several venues, proceeds in a non-stable quote token are marked at its CoinGecko price rather than liquidated (§4e treats that properly for one pool), and pools outside the model are excluded (their reserve share is shown). A constant-product pool's price is its balance ratio; concentrated-liquidity venues (Raydium CLMM, Orca) report balances whose ratio is not their price, and approximating them as constant-product put levels up to 3× above the market, where they counted as depth. Since Dec 3 an approximation is kept only if its first net price is within −3 % / +0.5 % of the token's CoinGecko price (`CPMM_BAND` in `src/token.ts`); the rest are excluded and say why.
 
 ## 4c. Strengthen: the inverse question (TailDrop Architect)
 
@@ -136,6 +136,64 @@ This is exact, not a relaxation: D_k is computed once per λ from the existing c
 **Lock expiry.** Locked positions count as fixed capacity until their release point (§3). `src/locks.ts` re-models the snapshot at each future release point, holding everything else at its current value, and reports worst-case depth and Q after each release. R_0 is unchanged by a release and R_k (k ≥ 1) can only fall. Slot-based release points are dated at 0.4 s per slot. A schedule, not a forecast.
 
 **Market run.** R_k measures depth in tokens. Dividing by circulating supply (CoinGecko market cap over price, or FDV when market cap is missing) gives the share of supply that can leave through this pool within ε after k exits, and, for a run in which a fraction f of supply is offered, the part of it that fits: `min(1, R_k / (f · S))`. Other venues are in the token view.
+
+## 4d. What changed: change attribution
+
+Exit Quorum is a state. Between two reads of the same pool it moves because trades moved the price through the bins, because the fee state changed, or because LPs added, withdrew or moved liquidity. `src/attribution.ts` splits the change exactly.
+
+**Three factors.** A pool state is split into *market* (the active bin and each bin's reserves per liquidity share), *fees* (fee parameters and the volatility state, with the clock it decays by) and *LPs* (who holds which shares in which bins, limit orders, lock state). Mixed states, such as today's market with yesterday's LPs, rely on a DLMM invariant: swaps do not change a bin's liquidity supply, and they conserve each share's value `P·x + y` at the bin price. An LP share taken from one snapshot is therefore valued in the other snapshot's market at its own conserved value, with the token mix that market implies: quote only below its active bin, base only above it, the market snapshot's own ratio in its active bin. Where the market snapshot's bin has at least the LP snapshot's supply, its exact per-share reserves are used (bigint arithmetic).
+
+**Shapley split.** With `f(S)` the worst-case curve R_0…R_5 when the factors in S come from the later snapshot and the rest from the earlier one, each factor's part is its Shapley value over the 8 mixed states (weights 1/3, 1/6, 1/6, 1/3). The three parts add up to the observed change exactly, for every k. The panel run below has a largest residual of 4e-16 of R_0. Mixing a snapshot with its own copy reproduces it to 1e-9 on every fixture. A synthetic withdrawal of the worst LP is attributed to LPs, with a market residue below 1e-5 (floor rounding of one raw unit per rebuilt bin). A fee change goes to fees, a trade draining a bin to the market, and two changes at once add up (`tests/attribution.test.ts`).
+
+**Each LP alone.** For every owner whose positions changed, the effect is measured alone: today's market and fees, every other LP as before, this one as now, against today's market and fees with every LP as before. These effects need not add up to the LP part, because LP actions interact.
+
+**Q with one factor changed.** The response also gives Q with only the market, only the fees, or only the LPs changed, which answers "would Q have moved if only the price had?".
+
+**Snapshots.** The server keeps the full snapshots it reads (gzipped, at most one per pool every 10 minutes, the newest 48; `src/history.ts`), and the repository commits baselines for the showcase pools (`baselines/`) so a fresh deploy can compare at once. The collector keeps only derived numbers per cycle (curves, Q, reserve, price, controller count), not snapshots, so its history cannot be attributed. `scripts/change-study.ts` classifies consecutive collector cycles with the same pattern rules instead (`PATTERNS` in `src/attribution.ts`: for example pool value flat within 5 % while executable depth fell 5 % or more).
+
+**Across the panel.** Two full reads of the 189-pool panel, 29 minutes apart (`reports/change-study.md`): depth with no withdrawals moved by 1 % or more in 158 pools and Q moved in 51. Trades were the largest part in 125 of the 158, LP actions in 21 and fees in 12. Fees carried at least a quarter of the change in 27 pools: the variable fee decays with time, so depth moves with no trade and no LP action. Over the collector's 2,809 consecutive-cycle pairs (30 minutes apart), Q at $2,000 / 5 % moved in 25 %. The pool's reported value stayed within 1 % while depth moved 5 % or more in 757 pairs, moves that reported liquidity does not see.
+
+Static and descriptive: the split says which part of the state changed, not why anyone traded or moved liquidity. Depth is counted in tokens sold for a fixed sale (as Q is), so part of every price-related move is the price itself, and it lands in the market part.
+
+## 4e. Quote asset dependency: the route to cash
+
+Every pool-level number treats the quote token as cash. For a pool quoted in another token B (JitoSOL, JUP, a tokenized stock, STONK…), the seller of A receives B and still has to sell it. `src/route.ts` models the exit as two legs:
+
+```
+leg 1   A → B in this pool                    R1_k(ε1), in A, threshold ref1·(1 − ε1)
+leg 2   B → SOL / USDC / USDT on B's markets  R2_k(ε2), in B, threshold ref2·(1 − ε2)
+```
+
+The whole exit stays within ε when `(1 − ε1)(1 − ε2) = 1 − ε`, and the seller picks the split. An adversary with k withdrawals splits them between the legs. The route's worst-case depth in A is bounded below by
+
+```
+D_k = min over k1 + k2 = k of  max over ε1 in a grid on [0, ε] of  min( R1_k1(ε1), R2_k2(ε2) / ref1 )
+```
+
+The bound is conservative in three ways:
+- The seller's best ε1 is chosen after the worst coalition at each ε1 (max-min ≤ min-max).
+- Only a grid of ε1 values is tried (21 points).
+- Leg 2 must absorb the full proceeds at the pool price.
+
+An address that is an LP in both legs can hit both with one withdrawal. With s such addresses, the adversary may use `k1 + k2 ≤ k + min(k, s)`, each leg still at most k, which can only lower D_k. Leg 2 is B's own venues against SOL / USDC / USDT (this pool excluded), merged as in the token view. It is reported twice: once with the Meteora DLMM pools only (exact from chain), and once with every modeled venue, where other AMMs are approximated and each one is a controller that can leave. The reference for B is its CoinGecko price. `tests/route.test.ts` checks the bound on 40 random two-leg markets, with and without shared LPs, against brute force over every coalition and the same ε1 grid: it is never above the true worst case and is exact with no withdrawals. With an unlimited second leg it equals the pool alone at the whole tolerance.
+
+**What it leaves out.** Redemption. Liquid-staking tokens, lending receipts, wrapped or tokenized assets and some stablecoins can be redeemed or unwrapped outside any AMM. For them the route bound can understate the real exit.
+
+**Across the panel.** 25 of the 200 panel pools are quoted outside SOL, USDC and USDT (`reports/route-study.md`). For $2,000 within 5 %, the route's quorum is lower than the pool's own in 6 of them, or 9 with Meteora DLMM pools only on the second leg. In 12 pools the second leg cuts depth with no withdrawals by more than 10 %, and 5 have LPs present in both legs. The largest drops (JupSOL/INF from Q > 5 to 1, USDe/USDG and ONYC/jlUSDC to 0) are redeemable tokens, so they show what AMM liquidity alone supports, not a complete exit.
+
+## 4f. Liquidity Passport
+
+A short, versioned JSON summary (`taildrop-liquidity-passport/1`) of one pool's exit liquidity for one sale. It covers:
+- reported reserve against executable depth at 2 % and 5 %, and depth after the worst 1, 2, 3 withdrawals;
+- Exit Quorum and its scenario range;
+- controllers, HHI, and the attributed and locked shares;
+- the token's venue coverage;
+- SDK verification;
+- the least locked liquidity to survive max(1, Q) withdrawals;
+- the next lock release;
+- whether the quote token is cash, and the change since an earlier snapshot.
+
+Every number comes from an Exit Certificate, and the passport carries that certificate's digest, so it can be checked offline. Fields, sources and caveats are in [PASSPORT.md](PASSPORT.md), and the JSON Schema is in [passport.schema.json](passport.schema.json). `tests/passport.test.ts` validates passports built from every fixture against the schema.
 
 ## 5. Why the conventional stress test is not enough
 

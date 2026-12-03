@@ -174,10 +174,11 @@ npx tsx scripts/collector-eval.ts                           # T1/T2 report → r
 
 `scripts/token-quorum.ts` on 25 distinct panel tokens that trade on at least two modeled venues (ε = 5% all-in, CoinGecko USD reference; `reports/token-quorum.md`). Token Q merges every venue a seller can route to. Up to six DLMM pools are read exactly from chain, and an address providing liquidity in several pools counts once. Other AMMs are constant-product approximations from CoinGecko balances, either unable to leave or one withdrawable controller per venue. Launchpad curves and proprietary AMMs are excluded.
 
-- **The single pool understates resilience for most tokens.** At $2K, merging DLMM pools alone raises Q in **22/25** tokens; adding other venues raises it in **23/25**. At $10K: 20/25 and 21/25. The median all-venue depth is **4.15×** the panel pool's depth ($2K) and 3.95× ($10K). Q cannot fall by construction (more venues only add depth), so the zero "lower" cases are a consistency check, not a finding.
-- **Pool counts are not independent.** In **20/25** tokens at least one address provides liquidity in several of the token's DLMM pools (up to 27 for HYPE). Counting pools, or adding pool-level quorums, would double-count them.
-- **Where the pool is fragile, the token usually is too.** All four tokens whose panel pool has Q ≤ 1 at $2K (Jellykit, FIGHT, CTM, CLOUD) stay at Q ≤ 3 across every venue when each other venue can leave (Jellykit 1, FIGHT 1, CTM 1, CLOUD 3). Only if Jellykit's other AMMs cannot leave does it reach 7. FIGHT and CTM stay at 1 in every scenario: one controller breaks the exit wherever the sale is routed.
-- **Coarsening (added after deploy).** A merged token market can hold ~30,000 price levels, and solving it blocked a 0.1-CPU host long enough to fail its health check. Levels priced more than 10% below the discount threshold are now rounded *down* onto a 0.1% grid. That can only lower depth for every coalition, so token-level Q is conservative. On the four captured pools at ε = 2/5/10% and k ≤ 7, the worst depth error is 0.03% (`tests/token.test.ts`). The table above was computed before this change, without coarsening.
+- **Rerun on Dec 3, 17:48 UTC, after a defect fix (§14).** The first run approximated every non-DLMM venue as a constant-product pool from CoinGecko balances. For concentrated-liquidity venues (Raydium CLMM, Orca) the balance ratio is not the price, and some approximations sat up to 3× above the market, where they counted as depth. Approximations more than −3 % / +0.5 % from the token's CoinGecko price are now excluded. The numbers below are from the rerun, which is also 15 hours later, so markets moved too; the first run's figures (23/25 raised, median 4.15×) overstated the redundancy.
+- **The single pool understates resilience for most tokens.** At $2K, merging DLMM pools alone raises Q in **21/25** tokens; adding other venues also raises it in **21/25**. At $10K: 18/25 and 21/25. The median all-venue depth is **2.06×** the panel pool's depth at both sizes. Q cannot fall by construction (more venues only add depth), so the zero "lower" cases are a consistency check, not a finding.
+- **Pool counts are not independent.** In **17/25** tokens at least one address provides liquidity in several of the token's DLMM pools (up to 41 for HYPE). Counting pools, or adding pool-level quorums, would double-count them.
+- **Where the pool is fragile, the token is too.** All four tokens whose panel pool has Q ≤ 1 at $2K (Warren, Jellykit, FIGHT, CLOUD) keep the same Q across every venue in every scenario: Warren and Jellykit 0, FIGHT and CLOUD 1. One controller breaks the exit wherever the sale is routed.
+- **Coarsening (added after deploy).** A merged token market can hold ~30,000 price levels, and solving it blocked a 0.1-CPU host long enough to fail its health check. Levels priced more than 10% below the discount threshold are now rounded *down* onto a 0.1% grid. That can only lower depth for every coalition, so token-level Q is conservative. On the four captured pools at ε = 2/5/10% and k ≤ 7, the worst depth error is 0.03% (`tests/token.test.ts`). The first run was computed before this change, without coarsening; the rerun uses it.
 - **Caveats.** The token view assumes optimal routing across pools in a static snapshot. Constant-product approximations ignore the shape of concentrated-liquidity venues and use CoinGecko balances, which lag the chain by a few percent (§11, composition). Non-DLMM LP ownership is unknown, so the two all-venue scenarios bracket it rather than measure it. Coverage depends on CoinGecko's top-20 venue list. For STONK only 3% of reserves are modeled, because its main venue is a launchpad curve.
 
 ### Composition check (CoinGecko vs chain)
@@ -266,3 +267,41 @@ Every advisory is in the Solana / Meteora SDK dependency tree; none is in TailDr
 | `bigint-buffer` (`@solana/spl-token` → `@solana/buffer-layout-utils`) | buffer overflow in the native `toBigIntLE` | Only if the native addon builds; locally it does not and the pure-JS fallback runs. Its inputs are fixed-size slices of on-chain account data decoded by `buffer-layout` | No upstream fix. Low exposure; the server is read-only and holds no keys |
 
 The remaining moderates and highs are the dependents of these packages (`jayson`, `web3.js`, `spl-token`, `anchor`, `dlmm`, …), counted again by `npm audit`. The server takes only pool or mint addresses and a few numeric and enum parameters from users, parses addresses as Solana public keys, signs nothing, and holds no secrets other than the CoinGecko key (and the RPC URL, if it carries a provider key) in its environment.
+
+## 14. Change attribution, quote asset dependency, Liquidity Passport (2026-12-03, evening)
+
+Three additions after §13 (METHOD §4d–§4f), none needed for the core claim. Recorded in the same terms.
+
+### Verified
+
+| Claim | Evidence | Status |
+|---|---|---|
+| The change split is exact | Shapley parts over 8 mixed states add up to the observed change in every R_k by construction; on 189 live pools the largest residual is 4 × 10⁻¹⁶ of R_0 (`reports/change-study.md`) | Verified |
+| Mixed states are faithful | A snapshot mixed with its own copy reproduces every R_k to 1e-9 on all fixtures, in all 8 combinations (`tests/attribution.test.ts`) | Verified |
+| Each synthetic change goes to the factor that made it | Worst LP withdrawn (with pro-rata bin payout) → LPs, and that LP's own effect equals the change, both to 1e-5 (floor rounding of one raw unit per rebuilt bin); variable-fee change → fees only; half a bin traded away → market only; two changes at once add up (21 tests) | Verified on fixtures |
+| Snapshot history keeps what it should | Round trip identical; a second read within 10 minutes is skipped; only the newest 48 kept; baselines listed and never pruned; non-pool addresses refused without touching the file system (`tests/history.test.ts`) | Verified |
+| The route bound is conservative | On 40 random two-leg markets, with and without LPs present in both legs, the bound is never above the brute-force worst case over every coalition on the same tolerance grid, and is exact with no withdrawals; with an unlimited second leg it equals the pool alone (`tests/route.test.ts`, 43 tests) | Verified on synthetic markets |
+| Passports conform to their schema and repeat the certificate | Passports from every fixture, with and without USD prices and live context, validate against `docs/passport.schema.json`; quorum, worst-case depth, slots and certificate digest match the certificate; the digest changes when a number is edited. Live BTC/SOL and MET/JUP passports validate (`tests/passport.test.ts`) | Verified |
+
+### Assumptions, not tested
+
+1. **Swaps conserve each share's value.** Mixed states value an LP share at its conserved `P·x + y` with the token mix of the market snapshot. Protocol fees taken from swaps, and composition fees on deposits, change share value slightly; they land in the market part.
+2. **Factor boundaries are a choice.** Limit orders and lock state go with the LPs; the clock goes with the fees. A different split would move amounts between parts, not change their sum.
+3. **The route's second leg** uses the quote token's DLMM pools (up to four largest, exact) and other AMMs approximated as constant product, each one controller. Pools beyond the four largest, proprietary AMMs and launchpads are left out (understates depth). Redemption, unwrapping and bridges are not modeled.
+4. **Leg 2 reference** is the quote token's CoinGecko price.
+5. **Passport context** (reported reserve, venue coverage) is CoinGecko's at generation time; the change section depends on which earlier snapshot the server kept.
+
+### Not established
+
+- Why anyone traded or moved liquidity. Attribution describes two states.
+- That the collector's patterns are caused by what their names suggest. They are thresholds on derived numbers (§4d), not attributions, because the collector keeps no snapshots.
+- That the route bound is tight. It is a lower bound on depth; how far below the true worst case it sits was not measured on live pools.
+- That anyone will consume the passport format. It is versioned and schema-checked, not adopted.
+
+### Defects found while building this, and fixed
+
+| Defect | Fix |
+|---|---|
+| **Token view: phantom depth from concentrated-liquidity venues.** Constant-product approximations from CoinGecko balances put Raydium CLMM / Orca levels up to 3.3× above the market (MU) or 25 % above (JUP), where they counted as depth. The token-level study's median all-venue depth fell from 4.15× to 2.06× the pool after the fix (with 15 hours of market change in between) | Approximations whose first net price is outside −3 % / +0.5 % of the token's CoinGecko price are excluded, with the reason shown (`CPMM_BAND`, `src/token.ts`); `reports/token-quorum.md` rerun and §11 T3 and SUBMISSION updated |
+| A first attribution design valued mixed-state bins per share from the market snapshot alone, which amplified rounding when a bin's remaining supply was tiny; a pure value-per-share rule broke the identity on real bins | Hybrid: exact per-share reserves where the market snapshot's bin holds at least the LP supply, conserved value per share otherwise |
+| Each LP's own effect first left its bins un-rebuilt, so withdrawn liquidity became unattributed fixed capacity | The LP is swapped in from the other snapshot and its bins rebuilt (`swapOwner`) |

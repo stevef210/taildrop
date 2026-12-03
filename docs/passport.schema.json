@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/stevef210/taildrop/blob/main/docs/passport.schema.json",
+  "title": "TailDrop Liquidity Passport",
+  "description": "Format taildrop-liquidity-passport/1. A pool's exit liquidity for one sale, anchored to an Exit Certificate by digest. See docs/PASSPORT.md.",
+  "type": "object",
+  "required": ["format", "generatedAt", "pool", "state", "tokens", "sale", "reported", "depth", "exitQuorum", "control", "venueCoverage", "verification", "strengthen", "lockSchedule", "routeDependency", "change", "caveats", "digest"],
+  "additionalProperties": false,
+  "$defs": {
+    "num": { "type": ["number", "null"] },
+    "quorum": { "type": ["integer", "null"], "minimum": 0, "description": "null: no set of withdrawals stops the sale" },
+    "mint": { "type": "string", "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$" }
+  },
+  "properties": {
+    "format": { "const": "taildrop-liquidity-passport/1" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "pool": {
+      "type": "object", "required": ["address", "name", "program", "binStep"], "additionalProperties": false,
+      "properties": { "address": { "$ref": "#/$defs/mint" }, "name": { "type": ["string", "null"] }, "program": { "type": "string" }, "binStep": { "type": "integer" } }
+    },
+    "state": {
+      "type": "object", "required": ["fetchedAt", "slots"], "additionalProperties": false,
+      "properties": { "fetchedAt": { "type": "string", "format": "date-time" }, "slots": { "type": "object", "additionalProperties": { "type": "integer" } } }
+    },
+    "tokens": {
+      "type": "object", "required": ["sold", "quote"], "additionalProperties": false,
+      "properties": {
+        "sold": { "type": "object", "required": ["mint", "symbol", "usd"], "additionalProperties": false, "properties": { "mint": { "$ref": "#/$defs/mint" }, "symbol": { "type": ["string", "null"] }, "usd": { "$ref": "#/$defs/num" } } },
+        "quote": { "type": "object", "required": ["mint", "symbol", "usd"], "additionalProperties": false, "properties": { "mint": { "$ref": "#/$defs/mint" }, "symbol": { "type": ["string", "null"] }, "usd": { "$ref": "#/$defs/num" } } }
+      }
+    },
+    "sale": {
+      "type": "object", "required": ["size", "sizeUsd", "side", "eps", "epsBasis", "reference"], "additionalProperties": false,
+      "properties": {
+        "size": { "type": "number", "description": "sold-token units" }, "sizeUsd": { "$ref": "#/$defs/num" },
+        "side": { "enum": ["sellX", "sellY"] }, "eps": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "epsBasis": { "enum": ["all-in", "impact"] }, "reference": { "enum": ["pool", "market"] }
+      }
+    },
+    "reported": {
+      "type": ["object", "null"], "required": ["source", "reserveUsd", "volume24hUsd"], "additionalProperties": false,
+      "properties": { "source": { "const": "CoinGecko" }, "reserveUsd": { "$ref": "#/$defs/num" }, "volume24hUsd": { "$ref": "#/$defs/num" } }
+    },
+    "depth": {
+      "type": "object", "required": ["unit", "definition", "noWithdrawals", "afterWorstWithdrawals", "ofReportedReserve"], "additionalProperties": false,
+      "properties": {
+        "unit": { "type": "string" }, "definition": { "type": "string" },
+        "noWithdrawals": {
+          "type": "object", "required": ["at2pct", "at5pct", "atSaleTolerance"], "additionalProperties": false,
+          "properties": { "at2pct": { "$ref": "#/$defs/num" }, "at5pct": { "$ref": "#/$defs/num" }, "atSaleTolerance": { "$ref": "#/$defs/num" } }
+        },
+        "afterWorstWithdrawals": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "$ref": "#/$defs/num" }, "description": "worst-case depth after any 1, 2, 3 LP withdrawals, at the sale's tolerance" },
+        "ofReportedReserve": { "$ref": "#/$defs/num" }
+      }
+    },
+    "exitQuorum": {
+      "type": "object", "required": ["quorum", "meaning", "acrossAttributionScenarios", "scenariosAgree", "sameQuorumForSales", "leastLiquidityToStop"], "additionalProperties": false,
+      "properties": {
+        "quorum": { "$ref": "#/$defs/quorum" }, "meaning": { "type": "string" },
+        "acrossAttributionScenarios": { "type": ["object", "null"], "required": ["low", "high"], "properties": { "low": { "$ref": "#/$defs/quorum" }, "high": { "$ref": "#/$defs/quorum" } } },
+        "scenariosAgree": { "type": ["boolean", "null"] },
+        "sameQuorumForSales": { "type": ["object", "null"], "required": ["from", "to"], "properties": { "from": { "$ref": "#/$defs/num" }, "to": { "$ref": "#/$defs/num" } } },
+        "leastLiquidityToStop": { "type": ["object", "null"], "required": ["quote", "usd", "exact"], "properties": { "quote": { "$ref": "#/$defs/num" }, "usd": { "$ref": "#/$defs/num" }, "exact": { "type": "boolean" } } }
+      }
+    },
+    "control": {
+      "type": "object", "required": ["model", "controllers", "hhi", "largestShare", "largestIsProgram", "attributedShare", "lockedShare", "unattributedShare"], "additionalProperties": false,
+      "properties": {
+        "model": { "type": "string" }, "controllers": { "type": "integer", "minimum": 0 }, "hhi": { "$ref": "#/$defs/num" },
+        "largestShare": { "$ref": "#/$defs/num" }, "largestIsProgram": { "type": ["boolean", "null"] },
+        "attributedShare": { "$ref": "#/$defs/num" }, "lockedShare": { "$ref": "#/$defs/num" }, "unattributedShare": { "$ref": "#/$defs/num" }
+      }
+    },
+    "venueCoverage": {
+      "type": ["object", "null"], "required": ["source", "pools", "totalReserveUsd", "thisPoolShare"], "additionalProperties": false,
+      "properties": { "source": { "type": "string" }, "pools": { "type": "integer" }, "totalReserveUsd": { "$ref": "#/$defs/num" }, "thisPoolShare": { "$ref": "#/$defs/num" } }
+    },
+    "verification": {
+      "type": "object", "required": ["modelExact", "sdkVerified", "quotesChecked", "maxQuoteRelError", "decisiveConfirmed", "certificate"], "additionalProperties": false,
+      "properties": {
+        "modelExact": { "type": ["boolean", "null"] }, "sdkVerified": { "type": ["boolean", "null"] }, "quotesChecked": { "type": "integer" },
+        "maxQuoteRelError": { "$ref": "#/$defs/num" }, "decisiveConfirmed": { "type": ["boolean", "null"] },
+        "certificate": {
+          "type": "object", "required": ["format", "digest", "generatedAt", "url", "verify"], "additionalProperties": false,
+          "properties": { "format": { "type": "string" }, "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "generatedAt": { "type": "string" }, "url": { "type": ["string", "null"] }, "verify": { "type": "string" } }
+        }
+      }
+    },
+    "strengthen": {
+      "type": ["object", "null"], "required": ["survivesAny", "status", "lockedQuote", "lockedUsd", "ofSideLiquidity", "quorumAfter"], "additionalProperties": false,
+      "properties": {
+        "survivesAny": { "type": "integer", "minimum": 1 }, "status": { "enum": ["optimal", "infeasible", "iteration-limit", "already-met"] },
+        "lockedQuote": { "$ref": "#/$defs/num" }, "lockedUsd": { "$ref": "#/$defs/num" }, "ofSideLiquidity": { "$ref": "#/$defs/num" }, "quorumAfter": { "$ref": "#/$defs/quorum" }
+      }
+    },
+    "lockSchedule": {
+      "type": ["object", "null"], "required": ["lockedPositions", "nextRelease"], "additionalProperties": false,
+      "properties": {
+        "lockedPositions": { "type": "integer" },
+        "nextRelease": { "type": ["object", "null"], "required": ["atSec", "approximate", "quorumAfter"], "properties": { "atSec": { "type": "number" }, "approximate": { "type": "boolean" }, "quorumAfter": { "$ref": "#/$defs/quorum" } } }
+      }
+    },
+    "routeDependency": {
+      "type": ["object", "null"], "required": ["quoteIsCash", "computed"], "additionalProperties": false,
+      "properties": { "quoteIsCash": { "type": "boolean" }, "computed": { "type": "boolean" }, "quorum": { "$ref": "#/$defs/quorum" }, "quorumDlmmOnly": { "$ref": "#/$defs/quorum" }, "kMax": { "type": "integer" } }
+    },
+    "change": {
+      "type": ["object", "null"], "required": ["since", "minutes", "quorumBefore", "quorumAfter", "depthAfterWorstExitBefore", "depthAfterWorstExitAfter", "largestPart"], "additionalProperties": false,
+      "properties": {
+        "since": { "type": "string" }, "minutes": { "type": "number" }, "quorumBefore": { "$ref": "#/$defs/quorum" }, "quorumAfter": { "$ref": "#/$defs/quorum" },
+        "depthAfterWorstExitBefore": { "type": "number" }, "depthAfterWorstExitAfter": { "type": "number" }, "largestPart": { "enum": ["market", "fees", "lps", null] }
+      }
+    },
+    "caveats": { "type": "array", "items": { "type": "string" } },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the passport JSON without this field, keys in the order written" }
+  }
+}

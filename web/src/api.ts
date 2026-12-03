@@ -82,6 +82,23 @@ export interface ChangesResult {
   from: { at: string; source: "history" | "baseline" } | null;
   attribution: ChangeAttribution | null; message?: string;
 }
+export const SETTLEMENT_MINTS: Record<string, string> = {
+  So11111111111111111111111111111111111111112: "SOL",
+  EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC",
+  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCzqbBkm1PN: "USDT",
+};
+export interface RouteStep { k: number; k1: number; k2: number; eps1: number; eps2: number; binding: "leg1" | "leg2"; depth: number }
+export interface RouteScenario { depth: number[]; steps: RouteStep[]; quorum: number | null }
+export interface RouteResult {
+  pool: string; name: string | null; side: string; eps: number; size: number; kMax: number; soldMint: string; quoteMint: string; quoteSymbol: string | null;
+  ref1: number; soldUsd: number | null; quoteUsd: number | null; settled: boolean;
+  direct: { worstDepth: number[]; quorum: number | null };
+  ref2?: number | null; grid?: number[]; shared?: string[];
+  venues?: Array<{ pool: string; name: string; dex: string; reserveUsd: number | null; model: string; note?: string }>;
+  scenarios?: { dlmm: RouteScenario; allVenues: RouteScenario };
+  leg2?: { dlmm: number[]; allVenues: number[]; controllers: number; reserveUsd: { dlmmExact: number; cpmmApprox: number; excluded: number } } | null;
+  note?: string;
+}
 export interface DecisiveCheck { k: number; removed: string[]; modelDepth: number; sdkDepth: number | null; relDiff: number | null; sale: QuoteCheck; sdkFeasible: boolean | null; modelFeasible: boolean; agree: boolean | null }
 export interface CompareRow {
   pool: string; name?: string | null; sold?: string; quote?: string; reserveUsd?: number | null; volume24hUsd?: number | null;
@@ -162,6 +179,11 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return `/api/certificate/${address}?${qs}`;
   },
+  /** Liquidity Passport download link (same parameters as the pool analysis) */
+  passportUrl: (address: string, q: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams(Object.entries({ ...q, download: "1" } as Record<string, string | number | undefined>).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return `/api/passport/${address}?${qs}`;
+  },
   architect: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ArchitectResult>(`/api/architect/${address}?${qs}`);
@@ -169,6 +191,10 @@ export const api = {
   changes: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ChangesResult>(`/api/changes/${address}?${qs}`);
+  },
+  route: (address: string, q: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return get<RouteResult>(`/api/route/${address}?${qs}`);
   },
   context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),

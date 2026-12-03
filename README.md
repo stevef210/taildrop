@@ -37,6 +37,10 @@ npm start                     # http://localhost:8787
 | `npx tsx scripts/collector.ts --panel 200 --cadence 30` | Time-series collector for the predictive test (frozen CoinGecko panel → `data/collector/*.jsonl`) |
 | `npx tsx scripts/collector-eval.ts` | Pre-registered T1/T2 analysis of collector data → `reports/` |
 | `npx tsx scripts/token-quorum.ts --n 25` | T3: pool-level vs token-level quorum on panel tokens → `reports/token-quorum.md` |
+| `npx tsx scripts/change-study.ts [--a <stamp>] [--b <stamp>]` | Change attribution over two cached panel reads, plus collector-cycle patterns → `reports/change-study.md` |
+| `npx tsx scripts/route-study.ts [--stamp <stamp>]` | Route to cash for panel pools quoted in a non-cash token → `reports/route-study.md` |
+| `npx tsx scripts/snapshot-cache.ts --stamp <name>` | Read and cache one snapshot per panel pool (`data/study/<name>/`) |
+| `npx tsx scripts/make-baselines.ts --stamp <name>` | Write committed baseline snapshots for the showcase pools (`baselines/`) |
 | `npx tsx scripts/verify-certificate.ts <file>` | Re-derive a downloaded Exit Certificate offline: rebuild, independent dual, witness, brute force, SDK quotes |
 | `npx tsx scripts/panel-study.ts` | Method study over the collector panel: how often the largest-LP test and greedy removal give a different answer than the exact worst case → `reports/panel-study.md` |
 | `npx tsx scripts/matched-markets.ts [--cycle <time>]` | Real pairs with matched reserve and depth but different Q, stable across every collector cycle → `reports/matched-markets.md` |
@@ -85,9 +89,12 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 - Data coverage: share reconciliation, attribution, locks, snapshot slot spread, Token-2022 flags, pool-vs-market price
 - Verification status (model exact / SDK verified / decisive coalitions confirmed / numerically stable at tested precision / protocol certified: not claimed), and engine vs Meteora SDK `swapQuote`, live, with the worst coalitions removed, and at the two states where the answer changes (worst Q−1 and worst Q removed)
 - **Download Exit Certificate**: one JSON file that `scripts/verify-certificate.ts` re-derives offline
+- **Download Liquidity Passport**: the same numbers in a short versioned summary for a listing or a risk memo (`taildrop-liquidity-passport/1`, [docs/PASSPORT.md](docs/PASSPORT.md)), carrying the certificate's digest
+- **What changed**: why worst-case depth and Exit Quorum moved since an earlier snapshot of the pool, split exactly into trades, fees and LP actions (Shapley values), with each changed LP's own effect and Q if only one of the three had changed
 - **Strengthen** (TailDrop Architect): for k = 1…5, the least protected (locked) quote liquidity that makes the sale survive *any* k withdrawals, the bins it goes in, what spreading it evenly would cost instead, and the Exit Quorum afterwards. A linear program over the same dual breakpoints; every answer is re-checked by recomputing the worst case on the reinforced pool
 - **When locks expire**: worst-case depth and Exit Quorum after each future lock release, everything else held still
 - **Market run**: the share of circulating supply that can leave through this pool within ε, now and after the worst k exits, and how much of a run of a chosen size fits
+- **Exit route to cash** (on demand, for pools quoted in a token that is not SOL, USDC or USDT): the exit through this pool and then the quote token's own markets, with the tolerance split between the legs and withdrawals allowed on either; a conservative bound
 - Across modeled venues (on demand): the same sale routed across the token's modeled pools: other Meteora DLMM pools exactly, with an LP present in several pools counted once, and other AMMs approximated from CoinGecko balances; the redundancy premium (depth the other venues add after the worst 1, 2, 3 exits)
 - Every other venue CoinGecko lists for the token, with the share this engine models
 
@@ -147,6 +154,10 @@ src/engine/architect.ts  inverse Exit Quorum: least protected liquidity so R_k �
 src/engine/lp.ts         small dense simplex for covering programs, with dual certificate
 src/locks.ts             lock-expiry schedule
 src/certificate.ts       Exit Certificate builder
+src/passport.ts          Liquidity Passport (docs/PASSPORT.md, docs/passport.schema.json)
+src/attribution.ts       change attribution between two snapshots (Shapley over trades / fees / LPs)
+src/history.ts           kept snapshots per pool (data/history) and committed baselines (baselines/)
+src/route.ts             quote asset dependency: two-leg route bound to SOL / USDC / USDT
 src/verify/independent.ts  engine-free re-derivation (own dual + brute force) for the verifier
 src/service.ts, server.ts  HTTP API
 web/                     React UI
@@ -155,6 +166,9 @@ scripts/gate.ts          feasibility gate → reports/
 scripts/collector.ts     snapshot collector (T1/T2), collector-eval.ts analysis
 scripts/panel-study.ts   largest-LP vs greedy vs exact across the panel → reports/panel-study.md
 scripts/reinforcement-study.ts  Architect + Nexus across the panel → reports/reinforcement-study.md, reports/nexus.md
+scripts/change-study.ts  change attribution across two panel reads + collector patterns → reports/change-study.md
+scripts/route-study.ts   route to cash for every panel pool quoted outside SOL / USDC / USDT → reports/route-study.md
+scripts/snapshot-cache.ts  panel snapshots cached under data/study/<stamp> for the studies
 ```
 
 ## API
@@ -166,6 +180,9 @@ scripts/reinforcement-study.ts  Architect + Nexus across the panel → reports/r
 | `GET /api/pool/:address?sizeUsd&size&eps&sell&ref=pool\|market&basis=impact&verify=1` | Full analysis (robustness interval, greedy cross-check, attribution scenarios) |
 | `GET /api/certificate/:address?sizeUsd&eps&sell&ref&basis` | Exit Certificate (JSON download): snapshot, bin market, R_0…R_n, Q, witness coalition, SDK quotes, sha256 digest. Check offline with `scripts/verify-certificate.ts` |
 | `GET /api/architect/:address?sizeUsd&eps&sell&ref&basis&kMax` | Strengthen: least locked liquidity for k = 1…kMax, allocation by bin, single-bin and uniform baselines, Q after, verification |
+| `GET /api/changes/:address?sizeUsd&eps&sell&ref&from&owners` | Change attribution against the earliest kept snapshot within 24 h (or `from`): R_k before/after, Shapley parts (market, fees, LPs), Q with one factor changed, changed LPs, patterns |
+| `GET /api/route/:address?sizeUsd&eps&sell` | Route to cash for a pool quoted in a non-cash token: direct vs route worst-case depth and Q, worst split of withdrawals, best split of the tolerance, second-leg venues |
+| `GET /api/passport/:address?sizeUsd&eps&sell&ref&basis&route=1&download=1` | Liquidity Passport (`taildrop-liquidity-passport/1`), anchored to an Exit Certificate digest |
 | `GET /api/featured` | The strongest real matched-market pair from `reports/matched-markets.json` |
 | `GET /api/venues/:mint` | All CoinGecko venues for a token |
 | `GET /api/token/:mint?sizeUsd&eps&pool` | Token-level Exit Quorum across venues: DLMM pools merged exactly (an LP in several pools counted once), other AMMs as constant-product approximations from CoinGecko balances, fixed or withdrawable |

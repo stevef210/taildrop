@@ -28,6 +28,8 @@ import type { Connection } from "@solana/web3.js";
 const LAUNCHPAD = /pump-fun|launchlab|dbc|letsbonk|stonkfun|moonshot|boop|bags/i;
 const PROP_AMM = /humidifi|zerofi|solfi|tessera|goonfi|obric|hadron/i;
 const DEFAULT_FEE = 0.0025;
+/** how far a constant-product approximation's first net price may sit from the token's CoinGecko price */
+export const CPMM_BAND = { above: 0.005, below: 0.03 };
 
 export interface Level { usdPrice: number; cap: number; owner: string | null; venue: string }
 
@@ -38,6 +40,10 @@ export interface TokenQuorumOptions {
   maxDlmm?: number;
   /** DLMM pools to read whatever their rank (e.g. the pool the user is looking at) */
   include?: string[];
+  /** pools to leave out (e.g. the pool a route starts from) */
+  exclude?: string[];
+  /** keep only venues whose other token passes (e.g. settlement assets for a route's second leg) */
+  counterpart?: (mint: string) => boolean;
   /** where merged markets are solved; the server passes a worker thread so its event loop stays free */
   solve?: (a: SolveArgs) => Promise<Summary | null>;
 }
@@ -134,20 +140,45 @@ export function solveLevels({ levels, mode, tau, size, refUsd }: SolveArgs): Sum
   return { depthUsd: d.worstDepth[0] * refUsd, worst1Usd: (d.worstDepth[1] ?? d.worstDepth[0]) * refUsd, quorum: Q, controllers: market.controllers.length, coalition: coalition.slice(0, 10), curveUsd: Array.from(d.worstDepth.slice(0, 6), (x) => x * refUsd) };
 }
 
-export async function tokenQuorum(
-  cg: CoinGecko, conn: Connection, loadSnapshot: (pool: string) => Promise<PoolSnapshot>, mint: string, o: TokenQuorumOptions,
+export interface CurvesArgs { kind: "curves"; levels: Level[]; mode: "fixed" | "withdrawable"; taus: number[]; kMax: number }
+
+/**
+ * Worst-case depth R_0..R_kMax of one merged market at several thresholds. Levels are coarsened
+ * once, below the lowest threshold, so the same market serves every threshold (conservative, as in
+ * solveLevels). Depth is in token units.
+ */
+export function curvesAt({ levels, mode, taus, kMax }: Omit<CurvesArgs, "kind">): { curves: number[][]; controllers: string[] } {
+  if (!levels.length) return { curves: taus.map(() => new Array(kMax + 1).fill(0)), controllers: [] };
+  const { market, ids } = marketFrom(levels, mode, { tau: Math.min(...taus) });
+  const curves = taus.map((t) => {
+    const w = dualCurve(market, t).worstDepth;
+    return Array.from({ length: kMax + 1 }, (_, k) => w[Math.min(k, w.length - 1)]);
+  });
+  return { curves, controllers: ids };
+}
+
+/**
+ * Every venue token `mint` can be sold into, as USD price levels: DLMM pools exact from chain
+ * state (the largest maxDlmm, plus `include`), other AMMs as constant-product approximations from
+ * CoinGecko balances; launchpads and proprietary AMMs excluded. Each DLMM pool is also solved on
+ * its own (same USD reference and sale) when `tau`/`size` are given.
+ */
+export async function collectVenues(
+  cg: CoinGecko, conn: Connection, loadSnapshot: (pool: string) => Promise<PoolSnapshot>, mint: string,
+  o: Omit<TokenQuorumOptions, "eps" | "sizeUsd"> & { eps?: number; sizeUsd?: number },
 ) {
   const maxDlmm = o.maxDlmm ?? 6;
   const solve = o.solve ?? (async (a: SolveArgs) => solveLevels(a));
-  const listed = (await cg.tokenPools(mint)).filter((p) => p.baseToken === mint || p.quoteToken === mint);
-  const owners = await poolPrograms(conn, listed.map((p) => p.address));
+  const exclude = new Set(o.exclude ?? []);
+  const listed = (await cg.tokenPools(mint)).filter((p) => (p.baseToken === mint || p.quoteToken === mint) && !exclude.has(p.address)
+    && (!o.counterpart || o.counterpart(p.baseToken === mint ? p.quoteToken : p.baseToken)));
+  const owners = listed.length ? await poolPrograms(conn, listed.map((p) => p.address)) : new Map<string, string>();
   // CoinGecko composition (balances) for every venue, one batched call
-  const comp = new Map((await cg.poolsMulti(listed.map((p) => p.address))).map((p) => [p.address, p]));
+  const comp = new Map((listed.length ? await cg.poolsMulti(listed.map((p) => p.address)) : []).map((p) => [p.address, p]));
   const usdOf = (p: PoolSummary, tokenMint: string) => (p.baseToken === tokenMint ? p.baseTokenPriceUsd : p.quoteTokenPriceUsd);
   const refUsd = listed.map((p) => usdOf(p, mint)).find((v) => v && v > 0) ?? null;
-  if (!refUsd) throw new Error("no CoinGecko USD price for token");
-  const size = o.sizeUsd / refUsd;
-  const tau = refUsd * (1 - o.eps);
+  const size = refUsd && o.sizeUsd !== undefined ? o.sizeUsd / refUsd : undefined;
+  const tau = refUsd && o.eps !== undefined ? refUsd * (1 - o.eps) : undefined;
 
   const venues: any[] = [];
   const dlmmLevels: Level[] = [];
@@ -156,7 +187,6 @@ export async function tokenQuorum(
   const dlmmPools = listed.filter((p) => owners.get(p.address) === DLMM_PROGRAM_ID).sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0));
   const loadDlmm = new Set(dlmmPools.slice(0, maxDlmm).map((p) => p.address));
   for (const a of o.include ?? []) if (dlmmPools.some((p) => p.address === a)) loadDlmm.add(a);
-
   for (const p of listed) {
     const c = comp.get(p.address) ?? p;
     const isDlmm = owners.get(p.address) === DLMM_PROGRAM_ID;
@@ -175,8 +205,10 @@ export async function tokenQuorum(
         const levels = marketLevels(b.market, quoteUsd, p.address);
         dlmmLevels.push(...levels);
         // the pool on its own, same USD reference and sale
-        const own = (await solve({ levels, mode: "fixed", tau, size, refUsd }))!;
-        perPool.push({ pool: p.address, name: p.name, depthUsd: own.depthUsd, quorum: own.quorum, controllers: own.controllers, curveUsd: own.curveUsd });
+        if (tau !== undefined && size !== undefined && refUsd) {
+          const own = (await solve({ levels, mode: "fixed", tau, size, refUsd }))!;
+          perPool.push({ pool: p.address, name: p.name, depthUsd: own.depthUsd, quorum: own.quorum, controllers: own.controllers, curveUsd: own.curveUsd });
+        }
         v.model = "dlmm-exact";
       } catch (e) {
         v.model = "excluded"; v.note = `snapshot failed: ${(e as Error).message.slice(0, 80)}`;
@@ -191,11 +223,29 @@ export async function tokenQuorum(
     const quoteBal = e ? (p.baseToken === mint ? e.quoteBalance : e.baseBalance) : null;
     if (!tokenBal || !quoteBal) { v.model = "excluded"; v.note = "no CoinGecko composition"; venues.push(v); continue; }
     const fee = e?.poolFeePct != null ? e.poolFeePct / 100 : DEFAULT_FEE;
+    // A constant-product pool's price is its balance ratio. Concentrated-liquidity venues (Raydium
+    // CLMM, Orca, …) hold balances whose ratio is not their price, so their approximation can sit
+    // far from the market and, above it, add depth that does not exist. Keep only approximations
+    // whose first net price is within CPMM_BAND of the token's CoinGecko price.
+    const implied = (quoteBal / tokenBal) * (1 - fee) * quoteUsd;
+    if (refUsd && (implied > refUsd * (1 + CPMM_BAND.above) || implied < refUsd * (1 - CPMM_BAND.below))) {
+      v.model = "excluded"; v.note = `balance ratio implies a price ${((implied / refUsd - 1) * 100).toFixed(1)}% from the market: constant-product approximation not valid (concentrated liquidity?)`;
+      venues.push(v); continue;
+    }
     otherLevels.push(...cpmmLevels(p.address, tokenBal, quoteBal, fee, quoteUsd));
     v.model = "cpmm-approx";
     venues.push(v);
   }
 
+  return { listed, refUsd, size, tau, venues, dlmmLevels, otherLevels, perPool, maxDlmm };
+}
+
+export async function tokenQuorum(
+  cg: CoinGecko, conn: Connection, loadSnapshot: (pool: string) => Promise<PoolSnapshot>, mint: string, o: TokenQuorumOptions,
+) {
+  const solve = o.solve ?? (async (a: SolveArgs) => solveLevels(a));
+  const { refUsd, size, tau, venues, dlmmLevels, otherLevels, perPool } = await collectVenues(cg, conn, loadSnapshot, mint, o);
+  if (!refUsd || size === undefined || tau === undefined) throw new Error("no CoinGecko USD price for token");
   const summarize = (levels: Level[], mode: "fixed" | "withdrawable") => solve({ levels, mode, tau, size, refUsd });
 
   // controllers that provide liquidity in more than one DLMM pool

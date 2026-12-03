@@ -6,7 +6,9 @@ import type { Connection } from "@solana/web3.js";
 import { createConnection, withRpcPriority, type RpcStats } from "./data/rpc.js";
 import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
 import { Worker } from "node:worker_threads";
-import { tokenQuorum, type SolveArgs, type Summary } from "./token.js";
+import { quoteRoute, SETTLEMENT } from "./route.js";
+import { liquidityPassport, type PassportContext } from "./passport.js";
+import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, thresholdFor, type Analysis } from "./analysis.js";
 import { designReinforcement } from "./architect.js";
@@ -95,14 +97,55 @@ export class ExitQuorumService {
    * market, so scripts/verify-certificate.ts can re-derive Q offline. Time is fixed at a whole second.
    */
   async certificate(req: AnalyzeRequest) {
+    return (await this.certify(req)).cert;
+  }
+
+  private async certify(req: AnalyzeRequest) {
     const out: { snap?: PoolSnapshot; cgName?: string } = {};
     const a = await this.analyzeInner({ ...req, verify: true }, Math.floor(Date.now() / 1000), out);
-    return exitCertificate(out.snap!, a, {
+    const cert = exitCertificate(out.snap!, a, {
       sizeUsd: req.sizeUsd ?? (a.params.size !== null && a.market.soldUsd ? a.params.size * a.market.soldUsd : null),
       soldUsd: a.market.soldUsd, quoteUsd: a.market.quoteUsd,
       referenceUsed: a.market.referenceUsed as "pool" | "market",
       soldSymbol: a.tokens.sold.symbol, quoteSymbol: a.tokens.quote.symbol, poolName: out.cgName,
     });
+    return { cert, a };
+  }
+
+  /**
+   * Liquidity Passport: the certificate's numbers in a short versioned summary, with CoinGecko's
+   * reported reserve, the token's venue coverage, the change since an earlier snapshot, and the
+   * route to cash (computed only with route=1, because it reads the quote token's markets).
+   */
+  async passport(req: AnalyzeRequest & { route?: boolean }) {
+    const t0 = Date.now();
+    const { cert, a } = await this.certify(req);
+    const cg = await this.cgPool(req.pool).catch(() => null);
+    const soldMint = cert.tokens.sold.mint, quoteMint = cert.tokens.quote.mint;
+    const venues = await this.venues(soldMint).then((v) => ({ pools: v.pools.length, totalReserveUsd: v.totalReserveUsd, poolReserveUsd: v.pools.find((p) => p.address === req.pool)?.reserveUsd ?? null })).catch(() => null);
+    const change = await this.changes(req).then((c) => {
+      const t = c.attribution;
+      if (!t) return null;
+      const k = 1, d = t.delta[k];
+      const parts = (["market", "fees", "lps"] as const).map((f) => [f, t.shapley[f][k]] as const).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
+      const u = (x: number) => (c.soldUsd ? x * c.soldUsd : x);
+      return { since: t.before.fetchedAt, minutes: Number(t.observed.minutes.toFixed(1)), quorumBefore: t.before.quorum, quorumAfter: t.after.quorum,
+        depthAfterWorstExitBefore: u(t.before.worstDepth[k]), depthAfterWorstExitAfter: u(t.after.worstDepth[k]), largestPart: Math.abs(d) > 1e-12 ? parts[0][0] : null };
+    }).catch(() => null);
+    const quoteIsCash = quoteMint in SETTLEMENT;
+    let route: NonNullable<PassportContext["route"]> = { quoteIsCash, computed: false };
+    if (!quoteIsCash && req.route) {
+      const r = await this.route(req).catch(() => null);
+      if (r && !r.settled) route = { quoteIsCash, computed: true, quorum: r.scenarios.allVenues.quorum, quorumDlmmOnly: r.scenarios.dlmm.quorum, kMax: r.kMax };
+    }
+    const qs = new URLSearchParams(Object.entries({ sell: req.sell, eps: req.eps, size: req.size, sizeUsd: req.sizeUsd, ref: req.reference === "market" ? "market" : undefined, basis: req.epsBasis === "impact" ? "impact" : undefined })
+      .filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
+    const p = liquidityPassport(cert, a, {
+      reported: cg ? { reserveUsd: cg.reserveUsd, volume24hUsd: cg.volume24hUsd } : null,
+      venues, change, route, certificateUrl: `/api/certificate/${req.pool}?${qs}`,
+    });
+    console.log(`[passport] ${req.pool} ${Date.now() - t0}ms`);
+    return p;
   }
 
   /**
@@ -156,6 +199,20 @@ export class ExitQuorumService {
     });
     console.log(`[changes] ${req.pool} vs ${pick.at} (${pick.source}) ${Date.now() - t0}ms`);
     return { ...base, from: { at: pick.at, source: pick.source }, attribution };
+  }
+
+  /** Quote asset dependency: the exit through the quote token's own markets to SOL / USDC / USDT. */
+  async route(req: AnalyzeRequest) {
+    if (!(req.eps > 0 && req.eps < 0.5)) throw new Error("eps must be between 0 and 0.5");
+    const r = await this.resolve(req);
+    if (r.size === undefined) throw new Error("the route needs a sale size (size or sizeUsd with a CoinGecko price)");
+    const t0 = Date.now();
+    const out = await quoteRoute(
+      { cg: this.cg, conn: this.conn, loadSnapshot: (pool) => this.snapshot(pool), curves: (a) => this.solveInWorker(a) },
+      { pool: req.pool, snap: r.snap, side: r.side, eps: req.eps, size: r.size, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd },
+    );
+    console.log(`[route] ${req.pool} ${out.settled ? "settled" : `${out.venues.length} venues`} ${Date.now() - t0}ms`);
+    return { ...out, tokens: { sold: r.sellMint, quote: r.quoteMint }, name: r.cgPool?.name ?? null };
   }
 
   private async resolve(req: AnalyzeRequest) {
@@ -261,11 +318,13 @@ export class ExitQuorumService {
   }
 
   private worker: Worker | null = null;
-  private jobs = new Map<number, { resolve: (s: Summary | null) => void; reject: (e: Error) => void }>();
+  private jobs = new Map<number, { resolve: (s: any) => void; reject: (e: Error) => void }>();
   private nextJob = 0;
 
   /** Solve merged markets on a worker thread so health checks and other requests aren't blocked on a small host. */
-  private solveInWorker(args: SolveArgs): Promise<Summary | null> {
+  private solveInWorker(args: SolveArgs): Promise<Summary | null>;
+  private solveInWorker(args: CurvesArgs): Promise<{ curves: number[][]; controllers: string[] }>;
+  private solveInWorker(args: SolveArgs | CurvesArgs): Promise<any> {
     if (!this.worker) {
       const w = new Worker(new URL("./token-worker.ts", import.meta.url));
       w.unref();

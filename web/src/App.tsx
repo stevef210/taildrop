@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, SETTLEMENT_MINTS } from "./api";
 import { ChangeBridge, DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -475,7 +475,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           </div>
           {a && <p className="token-ident">Solana tokens, identified by mint: {sym} <code>{short(a.tokens.sold.mint, 6)}</code> · {qsym} <code>{short(a.tokens.quote.mint, 6)}</code>. A ticker alone does not say which asset it is.</p>}
 
-          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} certUrl={api.certificateUrl(address, { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined })} /> : (
+          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} certUrl={api.certificateUrl(address, { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined })} passportUrl={api.passportUrl(address, { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined })} /> : (
             <div className="hero-block">
               <div className="label">Exit Quorum</div>
               <div className="hero-q"><span className="hero-number faint">—</span></div>
@@ -634,6 +634,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
           {a && (
             <div id="sec-venues" style={{ scrollMarginTop: 120 }}>
+              {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sell} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} />}
               <TokenQuorumPanel mint={a.tokens.sold.mint} pool={address} eps={eps} sizeUsd={sizeUsd} sym={sym} />
               {venues ? <Venues venues={venues} current={address} sym={sym} /> : <section className="panel"><h2>Where else {sym} trades</h2><div className="busy"><span className="spinner" />Loading venues from CoinGecko…</div></section>}
             </div>
@@ -793,6 +794,82 @@ function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a: Analys
 
           {t.patterns.length > 0 && <ul className="patterns">{t.patterns.map((p) => <li key={p.key}>{p.text}.</li>)}</ul>}
           <p className="faint" style={{ marginTop: 10 }}>{t.note} The three parts are Shapley values: they always add up to the observed change; the per-LP effects need not, because LP actions interact.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/* ---------------- Quote asset dependency: the exit route to cash ---------------- */
+
+/**
+ * For a pool quoted in a token that is not cash, the exit is two legs: this pool, then the quote
+ * token's own markets to SOL / USDC / USDT. The seller splits the tolerance; withdrawals can hit
+ * either leg. Conservative bound from src/route.ts.
+ */
+function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym }: { address: string; sell?: string; eps: number; sizeUsd: number; sym: string; qsym: string }) {
+  const [r, setR] = useState<RouteResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const key = `${address}|${sell}|${eps}|${sizeUsd}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const run = () => {
+    setBusy(true); setErr(null);
+    api.route(address, { sell, eps, sizeUsd }).then((x) => { setR(x); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
+  };
+  const u = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
+  const all = r?.scenarios?.allVenues, dl = r?.scenarios?.dlmm;
+  const ks = r ? Array.from({ length: r.kMax + 1 }, (_, k) => k) : [];
+  return (
+    <section className="panel route">
+      <h2>Exit route to cash</h2>
+      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants cash must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs; withdrawals can hit either one, and an LP in both legs hits both. Every other number on this page treats {qsym} as cash.</p>
+      {!r || loadedKey !== key ? (
+        <div className="tq-actions">
+          <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading {qsym} markets…</> : r ? "Recompute for current sale" : `Compute the route through ${qsym}`}</button>
+          {err && <div className="error">{err}</div>}
+        </div>
+      ) : null}
+      {r && !r.settled && all && dl && (
+        <>
+          <div className="stat-cards">
+            <div className="stat-card"><div className="stat-label">Exit Quorum, {qsym} as cash</div><div className="stat-value">{quorumText(r.direct.quorum)}</div><div className="stat-sub">this pool alone</div></div>
+            <div className="stat-card"><div className="stat-label">Exit Quorum to cash</div><div className="stat-value">{all.quorum === null ? `> ${r.kMax}` : all.quorum}</div><div className="stat-sub">{qsym} sold on every modeled venue</div></div>
+            <div className="stat-card"><div className="stat-label">Meteora DLMM only</div><div className="stat-value">{dl.quorum === null ? `> ${r.kMax}` : dl.quorum}</div><div className="stat-sub">second leg exact from chain</div></div>
+          </div>
+          <div className="table-card" style={{ marginTop: 14 }}>
+            <div className="table-wrap">
+              <table className="vtable">
+                <thead><tr><th>Depth after</th><th className="r">{qsym} as cash</th><th className="r" title="Second leg on every modeled venue">To cash</th><th className="r" title="Second leg on Meteora DLMM pools only, exact">DLMM only</th><th className="r" title="Worst split of the withdrawals between this pool and the quote token's markets">Exits split</th><th className="r" title="The seller's best split of the tolerance: this pool + the quote token's markets">Tolerance split</th><th>Binds</th></tr></thead>
+                <tbody>
+                  {ks.map((k) => {
+                    const s = all.steps[k];
+                    return (
+                      <tr key={k}>
+                        <td><b>{k === 0 ? "no withdrawals" : `worst ${k} exit${k === 1 ? "" : "s"}`}</b></td>
+                        <td className="r">{usd(u(r.direct.worstDepth[k]))}</td>
+                        <td className="r"><b>{usd(u(all.depth[k]))}</b></td>
+                        <td className="r">{usd(u(dl.depth[k]))}</td>
+                        <td className="r">{k ? `${s.k1} + ${s.k2}` : "—"}</td>
+                        <td className="r">{pct(s.eps1, 2)} + {pct(s.eps2, 2)}</td>
+                        <td>{s.binding === "leg1" ? "this pool" : qsym}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {r.venues && r.venues.length > 0 && (
+            <details style={{ marginTop: 12 }}>
+              <summary className="faint">{qsym} venues against SOL / USDC / USDT: {r.venues.filter((v) => v.model !== "excluded").length} modeled of {r.venues.length}{r.shared && r.shared.length ? ` · ${r.shared.length} LP${r.shared.length === 1 ? "" : "s"} in both legs` : ""}</summary>
+              <div className="table-card"><div className="table-wrap"><table className="vtable">
+                <thead><tr><th>Venue</th><th>DEX</th><th className="r">Reserve</th><th>Model</th></tr></thead>
+                <tbody>{r.venues.map((v) => <tr key={v.pool}><td><a href={`#/pool/${v.pool}`}>{v.name}</a></td><td>{v.dex}</td><td className="r">{usd(v.reserveUsd)}</td><td className="muted" style={{ whiteSpace: "normal" }}>{v.model === "dlmm-exact" ? "exact (chain)" : v.model === "cpmm-approx" ? "constant-product approx., one controller" : `excluded: ${v.note ?? ""}`}</td></tr>)}</tbody>
+              </table></div></div>
+            </details>
+          )}
+          <p className="faint" style={{ marginTop: 10 }}>{r.note} {qsym} reference: CoinGecko {usd(r.ref2 ?? null, 4)}. Depth in USD at {sym}'s CoinGecko price. Redemption is not modeled: if {qsym} can be redeemed or unwrapped outside an AMM (a staking token, a receipt, a wrapped asset), the real exit can be better than this.</p>
         </>
       )}
     </section>
@@ -1084,7 +1161,7 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
   );
 }
 
-function SideHero({ a, toUsd, sizeUsd, certUrl }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number; certUrl?: string }) {
+function SideHero({ a, toUsd, sizeUsd, certUrl, passportUrl }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number; certUrl?: string; passportUrl?: string }) {
   const sym = a.tokens.sold.symbol ?? "token";
   const q = a.quorum;
   const exact1 = a.worstDepth[1];
@@ -1111,6 +1188,12 @@ function SideHero({ a, toUsd, sizeUsd, certUrl }: { a: Analysis; toUsd: (x: numb
           <p className="cert-link">
             <a className="btn-ghost" href={certUrl} download>Download Exit Certificate</a>
             <span>One JSON file with the pool snapshot, the bin market, the depth curve, Q, a witness coalition and the Meteora SDK quotes. Re-derive it offline: <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code></span>
+          </p>
+        )}
+        {passportUrl && (
+          <p className="cert-link">
+            <a className="btn-ghost" href={passportUrl} download>Download Liquidity Passport</a>
+            <span>The same numbers in a short versioned summary for a listing or a risk memo (<a href="https://github.com/stevef210/taildrop/blob/main/docs/PASSPORT.md" target="_blank" rel="noreferrer">format</a>): reported vs executable depth, depth after the worst exits, Exit Quorum, who controls the liquidity, the cost to strengthen it, and the certificate's digest.</span>
           </p>
         )}
         {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
@@ -1404,7 +1487,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
             </div>
           </div>
           <RedundancyPremium own={own} dlmm={t.token.dlmm} all={t.token.allVenuesWithdrawable} />
-          <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read: the two all-venue rows are sensitivity scenarios (no one can leave, or each venue is one controller), not bounds. Concentrated-liquidity pools approximated as constant-product can be materially off.</p>
+          <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read: the two all-venue rows are sensitivity scenarios (no one can leave, or each venue is one controller), not bounds. Constant-product approximations whose balance ratio is off the market price (concentrated-liquidity pools) are excluded; the others can still be materially off.</p>
         </>
       )}
     </section>

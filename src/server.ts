@@ -23,7 +23,7 @@ const usage = new Map<string, { start: number; used: number }>();
 setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
 app.use("/api", (req, res, next) => {
   if (!(API_PER_MIN > 0)) return next();
-  const cost = /^\/(compare|discover|token|certificate)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
+  const cost = /^\/(compare|discover|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
   const key = req.ip ?? "?";
   const now = Date.now();
   let u = usage.get(key);
@@ -91,6 +91,40 @@ app.get("/api/changes/:address", wrap((req) =>
     owners: n(req.query.owners, 8),
   }),
 ));
+
+// Quote asset dependency: the two-leg exit when the pool is quoted in a token that is not cash
+app.get("/api/route/:address", wrap((req) =>
+  svc.route({
+    pool: String(req.params.address),
+    sell: req.query.sell ? String(req.query.sell) : undefined,
+    eps: n(req.query.eps, 0.05)!,
+    size: n(req.query.size),
+    sizeUsd: n(req.query.sizeUsd),
+    reference: "pool",
+    epsBasis: "all-in",
+  }),
+));
+
+// Liquidity Passport: versioned summary of the pool's exit liquidity, anchored to an Exit Certificate digest
+app.get("/api/passport/:address", async (req, res) => {
+  try {
+    const p = await svc.passport({
+      pool: String(req.params.address),
+      sell: req.query.sell ? String(req.query.sell) : undefined,
+      eps: n(req.query.eps, 0.05)!,
+      size: n(req.query.size),
+      sizeUsd: n(req.query.sizeUsd, req.query.size === undefined ? 2000 : undefined),
+      reference: req.query.ref === "market" ? "market" : "pool",
+      epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
+      route: req.query.route === "1",
+    });
+    if (req.query.download === "1") res.setHeader("Content-Disposition", `attachment; filename="liquidity-passport-${p.pool.address.slice(0, 8)}-${p.state.slots.pair}.json"`);
+    res.type("application/json").send(JSON.stringify(p, null, req.query.download === "1" ? 1 : undefined));
+  } catch (e) {
+    console.error(e);
+    res.status(400).json({ error: (e as Error).message });
+  }
+});
 
 // Exit Certificate: downloadable JSON that scripts/verify-certificate.ts re-derives offline
 app.get("/api/certificate/:address", async (req, res) => {
