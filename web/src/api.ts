@@ -37,6 +37,44 @@ export interface CompareRow {
   bounds?: { low: number | null; high: number | null } | null; attributedFraction?: number; lockedShare?: number; reconciled?: boolean; activeFee?: number; error?: string;
 }
 
+/** /api/context/:address — CoinGecko market context. Every section may instead be { error }. */
+export type Section<T> = T | { error: string };
+export interface MarketContext {
+  token: string;
+  risk: Section<{
+    symbol?: string | null; name?: string | null; coingeckoCoinId?: string | null;
+    gtScore: number | null; gtScoreDetails: { pool: number | null; transaction: number | null; creation: number | null; info: number | null; holders: number | null } | null;
+    gtVerified: boolean | null; holdersCount: number | null;
+    holdersDistribution: { top_10: number | null; "11_20": number | null; "21_40": number | null; rest: number | null } | null;
+    mintAuthority: string | null; freezeAuthority: string | null; isHoneypot: string | boolean | null; developerHoldingPct: number | null; categories: string[] | null;
+  }>;
+  pressure: Section<{
+    updatedAt?: string; listed?: number; lpLabeled?: number;
+    depthUsd: number | null; worst1Usd: number | null; holdersAboveDepth: number | null; holdersAboveWorst1: number | null;
+    topNonLpUsd: number; oversubscription: number | null;
+    top: Array<{ rank: number; address: string; label: string | null; valueUsd: number | null; pct: number | null }>;
+  }>;
+  composition: Section<{
+    coingecko: { base: number | null; quote: number | null; baseUsd?: number | null; quoteUsd?: number | null };
+    chain: { base: number; quote: number; slot: number };
+    relDiff: { base: number | null; quote: number | null };
+    lockedLiquidityPct?: number | null;
+  }>;
+  flow: Section<{
+    trades: number; spanHours: number; sells: number; sellUsd: { p50: number | null; p90: number | null; max: number | null };
+    sellsAboveWorst1: number | null; buySell24h: { buy: number | null; sell: number | null };
+  }> | null;
+  volatility: Section<{ hours?: number; vol24hHourly: number | null; vol7dHourly: number | null; maxDrawdown7d: number | null; lastClose?: number | null }> | null;
+  holdersTrend: Section<{ points: number; count?: number; change24h?: number; change7d?: number }>;
+  otherExits: Section<
+    | { listed: false; coinId: null }
+    | {
+      listed: true; coinId: string; cexTickers: number; dexTickers: number; cexDown2pctUsd: number; dexDown2pctUsd: number; poolDown2pctUsd: number | null;
+      topCex: Array<{ market: string; target: string; down2pctUsd: number | null; spreadPct: number | null; volumeUsd: number | null }>;
+    }
+  > | null;
+}
+
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(url);
   const j = await r.json();
@@ -51,6 +89,7 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<Analysis>(`/api/pool/${address}?${qs}`);
   },
+  context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
   compare: (q: { pools?: string; min?: number; max?: number; limit?: number; eps: number; sizeUsd: number }) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));

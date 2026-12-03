@@ -73,6 +73,7 @@ export interface BuiltMarket {
     lockedPositions: number;
     token2022: boolean;
     transferFee: boolean;
+    transferFeeBps: { sold: number; quote: number };
     slotSpread: number;
   };
 }
@@ -121,6 +122,13 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
   const vClone = { ...lbPair.vParameters };
   DLMM.updateReference(snap.activeId, vClone, sParams, opts.nowSec ?? Date.now() / 1000);
   const feeOnInput = sellX ? snap.feeOnInputSellX : snap.feeOnInputSellY;
+  // Token-2022 transfer fees: charged on the seller's input transfer and on the proceeds transfer.
+  // Modeled proportionally; the per-transfer maximum fee is ignored, which understates proceeds
+  // for very large sales (conservative for depth).
+  const soldInfo = sellX ? snap.tokenX : snap.tokenY;
+  const quoteInfo = sellX ? snap.tokenY : snap.tokenX;
+  const rIn = soldInfo.transferFeeBps / 10_000;
+  const rOut = quoteInfo.transferFeeBps / 10_000;
   const logStep = Math.log1p(snap.binStep / 10_000);
   const decAdj = 10 ** (decX - decY);
   const priceYperX = (binId: number) => Math.exp(binId * logStep) * decAdj;
@@ -142,9 +150,11 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
     const pyx = priceYperX(b.binId);
     gross[j] = sellX ? pyx : 1 / pyx;
     fee[j] = feeAt(b.binId);
-    net[j] = gross[j] * (1 - fee[j]);
+    const poolFeeNet = gross[j] * (1 - fee[j]);
+    net[j] = poolFeeNet * (1 - rIn) * (1 - rOut);
     // base units of sold asset absorbed per 1 UI of quote liquidity consumed
-    unitQuote[j] = 1 / (feeOnInput ? net[j] : gross[j]);
+    // pool-side input per unit of quote consumed, grossed up for the input transfer fee
+    unitQuote[j] = 1 / ((feeOnInput ? poolFeeNet : gross[j]) * (1 - rIn));
   });
 
   // Controller keys
@@ -335,6 +345,7 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
       lockedPositions,
       token2022: snap.tokenX.isToken2022 || snap.tokenY.isToken2022,
       transferFee: snap.tokenX.hasTransferFee || snap.tokenY.hasTransferFee,
+      transferFeeBps: { sold: soldInfo.transferFeeBps, quote: quoteInfo.transferFeeBps },
       slotSpread: Math.max(...slots) - Math.min(...slots),
     },
   };

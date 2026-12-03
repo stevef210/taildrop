@@ -36,13 +36,61 @@ export interface PoolSummary {
   fdvUsd: number | null;
   marketCapUsd: number | null;
   transactions24h: number | null;
+  /** Fields only present when requested (composition / volume breakdown) or on pool endpoints. */
+  ext?: PoolExtras;
 }
+
+export interface PoolExtras {
+  lockedLiquidityPct: number | null;
+  poolFeePct: number | null;
+  /** include_composition: CoinGecko's own view of the pool's token balances */
+  baseBalance: number | null;
+  quoteBalance: number | null;
+  baseLiquidityUsd: number | null;
+  quoteLiquidityUsd: number | null;
+  /** include_volume_breakdown */
+  buyVolume24hUsd: number | null;
+  sellVolume24hUsd: number | null;
+  volumeUsd: Record<string, number | null>;
+  priceChangePct: Record<string, number | null>;
+  tx: Record<string, { buys: number; sells: number; buyers: number | null; sellers: number | null }>;
+}
+
+/** GeckoTerminal token info: CoinGecko's own risk/quality signals for a token. */
+export interface TokenRiskInfo {
+  mint: string;
+  symbol: string | null;
+  name: string | null;
+  coingeckoCoinId: string | null;
+  gtScore: number | null;
+  gtScoreDetails: Record<string, number> | null;
+  gtVerified: boolean | null;
+  holdersCount: number | null;
+  /** % of supply held by holder rank buckets (top_10, 11_20, 21_40, rest) */
+  holdersDistribution: Record<string, number> | null;
+  mintAuthority: string | null;
+  freezeAuthority: string | null;
+  isHoneypot: string | null;
+  developerHoldingPct: number | null;
+  categories: string[];
+}
+
+export interface TopHolder { rank: number; address: string; label: string | null; amount: number; pct: number | null; valueUsd: number | null }
+export interface Trade { ts: string; kind: "buy" | "sell"; volumeUsd: number; from: string; fromAmount: number; toAmount: number; tx: string; anomalous: boolean }
+export interface Ticker { market: string; marketName: string; base: string; target: string; isDex: boolean; volumeUsd: number | null; spreadPct: number | null; costToMoveUpUsd: number | null; costToMoveDownUsd: number | null; trustScore: string | null; stale: boolean; anomaly: boolean }
 
 const BASES: Record<Tier, string> = {
   pro: "https://pro-api.coingecko.com/api/v3/onchain",
   demo: "https://api.coingecko.com/api/v3/onchain",
   public: "https://api.geckoterminal.com/api/v2",
 };
+/** Core (non-onchain) CoinGecko API; there is no keyless public equivalent. */
+const CORE_BASES: Record<Tier, string | null> = {
+  pro: "https://pro-api.coingecko.com/api/v3",
+  demo: "https://api.coingecko.com/api/v3",
+  public: null,
+};
+type Params = Record<string, string | number | boolean | undefined>;
 
 /** Large-cap / stable assets excluded from "long-tail" cohorts when they are the pool's base token. */
 export const MAJOR_MINTS = new Set([
@@ -57,7 +105,13 @@ export const MAJOR_MINTS = new Set([
   "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", // JUP
 ]);
 
-const num = (x: unknown) => (x === null || x === undefined || x === "" ? null : Number(x));
+const num = (x: unknown) => {
+  if (x === null || x === undefined || x === "" || x === "null") return null;
+  const n = Number(x);
+  return Number.isFinite(n) ? n : null;
+};
+const mapNum = (o: any): Record<string, number | null> => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, num(v)]));
+const str = (x: unknown) => (x === null || x === undefined || x === "null" ? null : String(x));
 
 export class CoinGecko {
   private tier: Tier | null = null;
@@ -89,10 +143,23 @@ export class CoinGecko {
     return h;
   }
 
-  async get(path: string, params: Record<string, string | number | undefined> = {}): Promise<any> {
+  /** Onchain (GeckoTerminal) endpoint, path relative to /onchain. */
+  async get(path: string, params: Params = {}): Promise<any> {
     const tier = await this.getTier();
+    return this.fetchJson(tier, BASES[tier], path, params);
+  }
+
+  /** Core CoinGecko endpoint (coins, tickers, …). Requires a demo or pro key. */
+  async getCore(path: string, params: Params = {}): Promise<any> {
+    const tier = await this.getTier();
+    const base = CORE_BASES[tier];
+    if (!base) throw new Error(`CoinGecko core API needs an API key: ${path}`);
+    return this.fetchJson(tier, base, path, params);
+  }
+
+  private async fetchJson(tier: Tier, base: string, path: string, params: Params): Promise<any> {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
-    const url = `${BASES[tier]}${path}${qs.size ? `?${qs}` : ""}`;
+    const url = `${base}${path}${qs.size ? `?${qs}` : ""}`;
     const hit = this.cache.get(url) ?? this.diskGet(url);
     if (hit && Date.now() - hit.at < this.ttlMs) return hit.data;
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -166,6 +233,19 @@ export class CoinGecko {
         fdvUsd: num(a.fdv_usd),
         marketCapUsd: num(a.market_cap_usd),
         transactions24h: a.transactions?.h24 ? Number(a.transactions.h24.buys ?? 0) + Number(a.transactions.h24.sells ?? 0) : null,
+        ext: {
+          lockedLiquidityPct: num(a.locked_liquidity_percentage),
+          poolFeePct: num(a.pool_fee_percentage),
+          baseBalance: num(a.base_token_balance),
+          quoteBalance: num(a.quote_token_balance),
+          baseLiquidityUsd: num(a.base_token_liquidity_usd),
+          quoteLiquidityUsd: num(a.quote_token_liquidity_usd),
+          buyVolume24hUsd: num(a.buy_volume_usd?.h24),
+          sellVolume24hUsd: num(a.sell_volume_usd?.h24),
+          volumeUsd: mapNum(a.volume_usd),
+          priceChangePct: mapNum(a.price_change_percentage),
+          tx: Object.fromEntries(Object.entries(a.transactions ?? {}).map(([k, v]: [string, any]) => [k, { buys: Number(v?.buys ?? 0), sells: Number(v?.sells ?? 0), buyers: num(v?.buyers), sellers: num(v?.sellers) }])),
+        },
       } satisfies PoolSummary;
     });
   }
@@ -178,6 +258,122 @@ export class CoinGecko {
   async pool(address: string) {
     const pools = CoinGecko.parsePools(await this.get(`/networks/solana/pools/${address}`, { include: "base_token,quote_token" }).then((j) => ({ ...j, data: [j.data] })));
     return pools[0] ?? null;
+  }
+
+  /**
+   * Batch pool lookup with CoinGecko's composition (token balances) and buy/sell volume
+   * breakdown. Up to 50 addresses per call on paid plans, 30 otherwise.
+   */
+  async poolsMulti(addresses: string[]): Promise<PoolSummary[]> {
+    const tier = await this.getTier();
+    const per = tier === "public" ? 30 : 50;
+    const out: PoolSummary[] = [];
+    for (let i = 0; i < addresses.length; i += per) {
+      const chunk = addresses.slice(i, i + per);
+      out.push(...CoinGecko.parsePools(await this.get(`/networks/solana/pools/multi/${chunk.join(",")}`, {
+        include: "base_token,quote_token", include_composition: true, include_volume_breakdown: true,
+      })));
+    }
+    return out;
+  }
+
+  /** GeckoTerminal token info: GT score, holder count/distribution, mint/freeze authority, honeypot flag. */
+  async tokenRisk(mint: string): Promise<TokenRiskInfo> {
+    const a = (await this.get(`/networks/solana/tokens/${mint}/info`)).data?.attributes ?? {};
+    const dist = a.holders?.distribution_percentage;
+    return {
+      mint,
+      symbol: str(a.symbol), name: str(a.name), coingeckoCoinId: str(a.coingecko_coin_id),
+      gtScore: num(a.gt_score),
+      gtScoreDetails: a.gt_score_details ? (mapNum(a.gt_score_details) as Record<string, number>) : null,
+      gtVerified: typeof a.gt_verified === "boolean" ? a.gt_verified : null,
+      holdersCount: num(a.holders?.count),
+      holdersDistribution: dist ? (mapNum(dist) as Record<string, number>) : null,
+      mintAuthority: str(a.mint_authority), freezeAuthority: str(a.freeze_authority),
+      isHoneypot: str(a.is_honeypot), developerHoldingPct: num(a.developer_holding_percentage),
+      categories: Array.isArray(a.categories) ? a.categories : [],
+    };
+  }
+
+  /** Largest token holders (paid plans). Labels include "LP" for pool vaults. */
+  async topHolders(mint: string): Promise<{ updatedAt: string | null; holders: TopHolder[] }> {
+    const a = (await this.get(`/networks/solana/tokens/${mint}/top_holders`)).data?.attributes ?? {};
+    return {
+      updatedAt: str(a.last_updated_at),
+      holders: (a.holders ?? []).map((h: any) => ({ rank: Number(h.rank), address: h.address, label: str(h.label), amount: num(h.amount) ?? 0, pct: num(h.percentage), valueUsd: num(h.value) })),
+    };
+  }
+
+  /** Holder-count history (paid plans): [[iso, count], …]. */
+  async holdersChart(mint: string): Promise<[string, number][]> {
+    const a = (await this.get(`/networks/solana/tokens/${mint}/holders_chart`)).data?.attributes ?? {};
+    return (a.token_holders_list ?? []).map((x: any) => [String(x[0]), Number(x[1])]);
+  }
+
+  /** Pool OHLCV in USD: rows [unixSec, open, high, low, close, volumeUsd], oldest first. */
+  async poolOhlcv(pool: string, timeframe: "day" | "hour" | "minute" = "hour", opts: { aggregate?: number; limit?: number; beforeTimestamp?: number; token?: "base" | "quote" } = {}): Promise<number[][]> {
+    const j = await this.get(`/networks/solana/pools/${pool}/ohlcv/${timeframe}`, {
+      aggregate: opts.aggregate, limit: opts.limit ?? 1000, before_timestamp: opts.beforeTimestamp, currency: "usd", token: opts.token ?? "base",
+    });
+    return ((j.data?.attributes?.ohlcv_list ?? []) as number[][]).map((r) => r.map(Number)).sort((a, b) => a[0] - b[0]);
+  }
+
+  /** Last trades of a pool (up to 300 within 24h); minVolumeUsd filters small trades server-side. */
+  async poolTrades(pool: string, minVolumeUsd?: number): Promise<Trade[]> {
+    const j = await this.get(`/networks/solana/pools/${pool}/trades`, { trade_volume_in_usd_greater_than: minVolumeUsd });
+    return (j.data ?? []).map((t: any) => {
+      const a = t.attributes ?? {};
+      return { ts: a.block_timestamp, kind: a.kind, volumeUsd: num(a.volume_in_usd) ?? 0, from: a.from_token_address, fromAmount: num(a.from_token_amount) ?? 0, toAmount: num(a.to_token_amount) ?? 0, tx: a.tx_hash, anomalous: !!a.is_anomalous };
+    });
+  }
+
+  /** Trending / new Solana pools (discovery beyond the volume-sorted megafilter). */
+  async trendingPools(duration: "5m" | "1h" | "6h" | "24h" = "24h", page = 1) {
+    return CoinGecko.parsePools(await this.get(`/networks/solana/trending_pools`, { duration, page, include: "base_token,quote_token,dex" }));
+  }
+  async newPools(page = 1) {
+    return CoinGecko.parsePools(await this.get(`/networks/solana/new_pools`, { page, include: "base_token,quote_token,dex" }));
+  }
+  async searchPools(query: string) {
+    return CoinGecko.parsePools(await this.get(`/search/pools`, { query, network: "solana", include: "base_token,quote_token,dex" }));
+  }
+
+  private coinIdMemo = new Map<string, string | null>();
+  /** CoinGecko coin id for a Solana mint via the core API; null if the token is not listed. */
+  async coinIdForMint(mint: string): Promise<string | null> {
+    if (this.coinIdMemo.has(mint)) return this.coinIdMemo.get(mint)!;
+    let id: string | null = null;
+    try {
+      id = (await this.getCore(`/coins/solana/contract/${mint}`, { localization: false, tickers: false, community_data: false, developer_data: false }))?.id ?? null;
+    } catch (e) {
+      if (!/404|not found/i.test((e as Error).message)) throw e;
+    }
+    this.coinIdMemo.set(mint, id);
+    return id;
+  }
+
+  /**
+   * Every exchange ticker CoinGecko tracks for a listed coin (CEX and DEX), with
+   * CoinGecko's ±2 % depth (cost_to_move_up/down_usd) and bid-ask spread.
+   */
+  async coinTickers(coinId: string, pages = 2): Promise<Ticker[]> {
+    const out: Ticker[] = [];
+    for (let page = 1; page <= pages; page++) {
+      const j = await this.getCore(`/coins/${coinId}/tickers`, { depth: true, order: "volume_desc", page, dex_pair_format: "contract_address" });
+      const ts = j.tickers ?? [];
+      for (const t of ts) {
+        const id = t.market?.identifier ?? "";
+        out.push({
+          market: id, marketName: t.market?.name ?? id, base: t.base, target: t.target,
+          isDex: String(t.target ?? "").length >= 32, // DEX tickers quote a contract address, CEX tickers a symbol
+          volumeUsd: num(t.converted_volume?.usd), spreadPct: num(t.bid_ask_spread_percentage),
+          costToMoveUpUsd: num(t.cost_to_move_up_usd), costToMoveDownUsd: num(t.cost_to_move_down_usd),
+          trustScore: str(t.trust_score), stale: !!t.is_stale, anomaly: !!t.is_anomaly,
+        });
+      }
+      if (ts.length < 100) break;
+    }
+    return out;
   }
 
   /** Every pool CoinGecko indexes for a token, across all Solana venues. */

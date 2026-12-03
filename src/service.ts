@@ -5,9 +5,11 @@
 import type { Connection } from "@solana/web3.js";
 import { createConnection, type RpcStats } from "./data/rpc.js";
 import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
-import { loadPoolSnapshot, type PoolSnapshot } from "./data/meteora.js";
+import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, type Analysis } from "./analysis.js";
-import type { Side } from "./model/build.js";
+import { buildMarket, type Side } from "./model/build.js";
+import { dualCurve } from "./engine/quorum.js";
+import { marketContext } from "./context.js";
 
 export interface AnalyzeRequest {
   pool: string;
@@ -116,6 +118,31 @@ export class ExitQuorumService {
     };
   }
 
+  /**
+   * CoinGecko market context for a pool: token risk info, top holders vs executable depth,
+   * composition cross-check, recent sell sizes, volatility, holder trend, other exits.
+   */
+  async context(pool: string, sell?: string) {
+    const [snap, cgPool] = await Promise.all([this.snapshot(pool), this.cgPoolFull(pool)]);
+    const sellMint = sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
+    const side: Side = sellMint === snap.tokenX.mint ? "sellX" : "sellY";
+    const built = buildMarket(snap, { side, partition: "address", unknown: "fixed" });
+    const R = dualCurve(built.market, built.spotPrice * 0.95).worstDepth;
+    let soldUsd: number | null = null;
+    if (cgPool) {
+      const quoteUsd = built.quoteToken.mint === cgPool.quoteToken ? cgPool.quoteTokenPriceUsd : cgPool.baseTokenPriceUsd;
+      soldUsd = quoteUsd === null ? null : built.spotPrice * quoteUsd;
+    }
+    return marketContext(this.cg, { pool, snap, built, cgPool, soldUsd, depth5: R[0] ?? 0, worst1Depth5: R[1] ?? R[0] ?? 0 });
+  }
+
+  /** Pool summary with CoinGecko composition and volume breakdown (one multi call). */
+  private async cgPoolFull(address: string) {
+    const [p] = await this.cg.poolsMulti([address]).catch(() => [] as PoolSummary[]);
+    if (p) this.remember([p]);
+    return p ?? null;
+  }
+
   /** Every CoinGecko-indexed venue for a token, marking which ones this engine models. */
   async venues(mint: string) {
     const pools = this.remember(await this.cg.tokenPools(mint));
@@ -127,8 +154,12 @@ export class ExitQuorumService {
     };
   }
 
+  /** CoinGecko cohort, restricted on chain to DLMM pools (CoinGecko's "meteora" id also covers Dynamic AMM pools). */
   async discover(minReserve: number, maxReserve: number, limit: number) {
-    return this.remember(await this.cg.discoverCohort({ minReserve, maxReserve, limit }));
+    const pools = await this.cg.discoverCohort({ minReserve, maxReserve, limit: Math.ceil(limit * 1.15) });
+    const owners = await poolPrograms(this.conn, pools.map((p) => p.address)).catch(() => null);
+    const dlmm = owners ? pools.filter((p) => owners.get(p.address) === DLMM_PROGRAM_ID) : pools;
+    return this.remember(dlmm.slice(0, limit));
   }
 
   /**

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Analysis, type CompareRow, type PoolSummary, type QuoteCheck } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section } from "./api";
 import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
+import { LogoMark, Wordmark } from "./Logo";
+
+const CG_API = "https://www.coingecko.com/en/api";
 
 function useHashRoute() {
   const [hash, setHash] = useState(window.location.hash);
@@ -15,46 +18,139 @@ function useHashRoute() {
 }
 
 const go = (h: string) => { window.location.hash = h; };
+const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+type Theme = "light" | "dark";
+function useTheme(): [Theme, () => void] {
+  const effective = (): Theme => {
+    const t = document.documentElement.dataset.theme;
+    if (t === "light" || t === "dark") return t;
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  };
+  const [theme, setTheme] = useState<Theme>(effective);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const f = () => setTheme(effective());
+    mq?.addEventListener("change", f);
+    return () => mq?.removeEventListener("change", f);
+  }, []);
+  const toggle = () => {
+    const next: Theme = effective() === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("taildrop-theme", next); } catch { /* private mode */ }
+    setTheme(next);
+  };
+  return [theme, toggle];
+}
+
+/* ---------------- icons (original, inline) ---------------- */
+const SearchIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><circle cx="7" cy="7" r="5" /><path d="M11 11l3.2 3.2" /></svg>
+);
+const SunIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
+    <circle cx="8" cy="8" r="3" /><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1" />
+  </svg>
+);
+const MoonIcon = () => (
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5 5.8 5.8 0 1 0 13.5 9.6z" /></svg>
+);
+
+function Avatar({ sym, lg }: { sym?: string | null; lg?: boolean }) {
+  const t = (sym ?? "?").replace(/[^A-Za-z0-9]/g, "").slice(0, 3).toUpperCase() || "?";
+  return <span className={`avatar${lg ? " lg" : ""}`} aria-hidden>{t}</span>;
+}
 
 export default function App() {
   const { parts, query } = useHashRoute();
   const [status, setStatus] = useState<Awaited<ReturnType<typeof api.status>> | null>(null);
+  const [theme, toggleTheme] = useTheme();
+  const [addr, setAddr] = useState("");
   useEffect(() => { api.status().then(setStatus).catch(() => setStatus(null)); }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [parts[0], parts[1]]);
+  const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : "scan";
   return (
     <div className="viz-root app">
-      <header className="top">
-        <a className="brand" href="#/">
-          <span className="logo" aria-hidden>Q</span>
-          <span>
-            <b>Exit Quorum</b>
-            <small>How many liquidity providers stand between you and an executable exit?</small>
-          </span>
-        </a>
-        <nav>
-          <a href="#/" className={parts[0] ? "" : "active"}>Market scan</a>
-          <a href="#/method" className={parts[0] === "method" ? "active" : ""}>Method</a>
-        </nav>
-        <div className="status">
-          {status ? (
-            <>
-              <span className="chip">CoinGecko · {status.coingeckoTier}</span>
-              <span className="chip">Solana · {status.rpc}{status.slot ? ` · slot ${status.slot.toLocaleString()}` : ""}</span>
-            </>
-          ) : <span className="chip">connecting…</span>}
+      <div className="topbar">
+        <div className="wrap topbar-inner">
+          <a className="powered" href={CG_API} target="_blank" rel="noreferrer" title="Market data from the CoinGecko API">
+            <svg viewBox="0 0 16 16" aria-hidden><path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="currentColor" /></svg>
+            Powered by <b>CoinGecko API</b>
+          </a>
+          {status && <span className="stat">API tier<b>{status.coingeckoTier}</b></span>}
+          <span className="stat">Venue<b>Meteora DLMM</b></span>
+          <span className="stat">Solana RPC<b>{status?.rpc ?? "—"}</b></span>
+          <span className={`stat live${status?.slot ? "" : " off"}`}>Slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>
+          <span className="spacer" />
+          <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </button>
+        </div>
+      </div>
+
+      <header className="site-nav">
+        <div className="wrap nav-inner">
+          <a className="brand" href="#/" aria-label="TailDrop home">
+            <LogoMark size={32} />
+            <Wordmark />
+            <span className="brand-tag">Exit Quorum analytics</span>
+          </a>
+          <nav className="nav-links">
+            <a href="#/" className={page === "scan" ? "active" : ""}>Market scan</a>
+            <a href="#/method" className={page === "method" ? "active" : ""}>Method</a>
+          </nav>
+          <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); if (addr.trim()) { go(`#/pool/${addr.trim()}`); setAddr(""); } }}>
+            <SearchIcon />
+            <input aria-label="Meteora DLMM pool address" placeholder="Analyze a Meteora DLMM pool address" value={addr} onChange={(e) => setAddr(e.target.value)} />
+            <kbd>↵</kbd>
+          </form>
         </div>
       </header>
-      <main>
-        {parts[0] === "pool" && parts[1] ? <PoolView address={parts[1]} query={query} /> : parts[0] === "method" ? <Method /> : <ScanView />}
+
+      <main className="wrap page">
+        {page === "pool" ? <PoolView address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
       </main>
-      <footer>
-        Market data from <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">CoinGecko API</a> (onchain / GeckoTerminal).
-        Pool state read directly from Solana via the Meteora DLMM program. Analytics only — not a prediction of LP behavior or financial advice.
+
+      <footer className="site-footer">
+        <div className="wrap footer-grid">
+          <div className="footer-brand">
+            <a className="brand" href="#/"><LogoMark size={28} /><Wordmark /></a>
+            <p>Independent analytics for long-tail Solana liquidity. The Exit Quorum is the fewest liquidity providers whose withdrawal makes your sale impossible within your price tolerance.</p>
+          </div>
+          <div>
+            <h4>Explore</h4>
+            <ul>
+              <li><a href="#/">Market scan</a></li>
+              <li><a href="#/method">Method</a></li>
+            </ul>
+          </div>
+          <div>
+            <h4>Data sources</h4>
+            <ul>
+              <li><a href={CG_API} target="_blank" rel="noreferrer">Market data: CoinGecko API</a></li>
+              <li>Pool state: Solana RPC</li>
+              <li>Protocol: Meteora DLMM program &amp; SDK</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Disclaimer</h4>
+            <ul>
+              <li>Analytics only. Not a prediction of LP behavior and not financial advice. Addresses are controllers, not identities.</li>
+            </ul>
+          </div>
+        </div>
+        <div className="wrap footer-bottom">
+          <span>© 2026 TailDrop · An independent project built on the CoinGecko API. Not affiliated with or endorsed by CoinGecko.</span>
+          <a className="attrib" href={CG_API} target="_blank" rel="noreferrer">Market data: CoinGecko API</a>
+        </div>
       </footer>
     </div>
   );
 }
 
 /* ---------------- Market scan ---------------- */
+
+function qNum(q: number | null | undefined) { return q === null ? Infinity : q ?? NaN; }
 
 function ScanView() {
   const [min, setMin] = useState(20_000);
@@ -65,10 +161,10 @@ function ScanView() {
   const [rows, setRows] = useState<CompareRow[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [addr, setAddr] = useState("");
+  const [tab, setTab] = useState<"cohort" | "quorum">("cohort");
 
   const discover = async () => {
-    setBusy("Discovering Meteora DLMM pools via CoinGecko…"); setErr(null); setRows(null);
+    setBusy("Discovering Meteora DLMM pools via CoinGecko…"); setErr(null); setRows(null); setTab("cohort");
     try { setPools(await api.discover(min, max, 15)); } catch (e) { setErr((e as Error).message); }
     setBusy(null);
   };
@@ -76,7 +172,7 @@ function ScanView() {
 
   const scan = async () => {
     if (!pools?.length) return;
-    setErr(null);
+    setErr(null); setTab("quorum");
     const acc: CompareRow[] = [];
     setRows([]);
     for (let i = 0; i < pools.length; i++) {
@@ -94,53 +190,102 @@ function ScanView() {
 
   const sorted = useMemo(() => rows ? [...rows].sort((a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || (a.reserveUsd ?? 0) - (b.reserveUsd ?? 0)) : null, [rows]);
 
+  const stats = useMemo(() => {
+    const done = (rows ?? []).filter((r) => !r.error);
+    const qs = done.map((r) => qNum(r.quorum)).filter((q) => !Number.isNaN(q)).sort((a, b) => a - b);
+    const median = qs.length ? qs[Math.floor((qs.length - 1) / 2)] : undefined;
+    const fragile = done.filter((r) => r.quorum !== null && r.quorum !== undefined && r.quorum <= 1).length;
+    const overstated = done.filter((r) => r.naive1DepthUsd != null && r.worst1DepthUsd != null && r.naive1DepthUsd > r.worst1DepthUsd * 1.0001).length;
+    const reserve = (pools ?? []).reduce((s, p) => s + (p.reserveUsd ?? 0), 0);
+    return { done: done.length, median: median === undefined ? undefined : median === Infinity ? null : median, fragile, overstated, reserve };
+  }, [rows, pools]);
+
   return (
     <div className="stack">
-      <section className="hero card">
-        <h1>Same headline liquidity. Very different exits.</h1>
-        <p>
-          TVL and LP concentration don't tell you whether you can sell. Exit Quorum reads every Meteora DLMM position on Solana, attributes each price bin's
-          liquidity to the address that can withdraw it, and computes — exactly, for every withdrawal budget — the <b>minimum number of controllers</b> whose exit
-          would make your sale impossible within your price tolerance.
-        </p>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); if (addr.trim()) go(`#/pool/${addr.trim()}`); }}>
-          <input className="grow" placeholder="Paste a Meteora DLMM pool address…" value={addr} onChange={(e) => setAddr(e.target.value)} />
-          <button type="submit">Analyze pool</button>
-        </form>
-      </section>
-
-      <section className="card">
-        <div className="section-head">
-          <h2>Long-tail cohort scan</h2>
-          <span className="muted">CoinGecko discovers the cohort; Solana state decides the exit.</span>
+      <div className="page-head">
+        <div>
+          <h1>Same headline liquidity. Very different exits.</h1>
+          <p className="lead">
+            TVL and LP concentration don't tell you whether you can sell. TailDrop reads every Meteora DLMM position on Solana, attributes each price bin's
+            liquidity to the address that can withdraw it, and computes the <b>Exit Quorum</b>: the minimum number of controllers whose exit would make your sale
+            impossible within your price tolerance — exactly, for every withdrawal budget.
+          </p>
         </div>
-        <div className="controls">
-          <label>Reserve from <input type="number" value={min} onChange={(e) => setMin(+e.target.value)} /></label>
-          <label>to <input type="number" value={max} onChange={(e) => setMax(+e.target.value)} /></label>
-          <button className="secondary" onClick={discover} disabled={!!busy}>Discover</button>
-          <span className="sep" />
-          <label>Sale size (USD) <input type="number" value={sizeUsd} onChange={(e) => setSizeUsd(+e.target.value)} /></label>
-          <label>Max discount <select value={eps} onChange={(e) => setEps(+e.target.value)}>
-            {[0.01, 0.02, 0.03, 0.05, 0.1, 0.2].map((x) => <option key={x} value={x}>{pct(x, 0)}</option>)}
-          </select></label>
-          <button onClick={scan} disabled={!!busy || !pools?.length}>Compute Exit Quorum for cohort</button>
-        </div>
-        {busy && <div className="busy"><span className="spinner" />{busy}</div>}
-        {err && <div className="error">{err}</div>}
+      </div>
 
-        {sorted ? (
+      <div className="stat-cards">
+        <div className="stat-card">
+          <div className="stat-label">Pools in cohort</div>
+          <div className="stat-value">{pools ? pools.length : "—"}</div>
+          <div className="stat-sub">{pools ? `${usd(stats.reserve)} combined reserve · discovered via CoinGecko` : "Discovering via CoinGecko…"}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Median Exit Quorum</div>
+          <div className="stat-value">{stats.done ? quorumText(stats.median) : "—"}</div>
+          <div className="stat-sub">{rows ? `${stats.done} of ${pools?.length ?? 0} pools computed` : "Run a scan to compute"} · sell {usd(sizeUsd)} within {pct(eps, 0)}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">One-withdrawal exits (Q ≤ 1)</div>
+          <div className="stat-value">{stats.done ? stats.fragile : "—"}</div>
+          <div className="stat-sub">pools where a single controller can break the sale</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Conventional stress test overstates</div>
+          <div className="stat-value">{stats.done ? `${stats.overstated} / ${stats.done}` : "—"}</div>
+          <div className="stat-sub">"remove the largest LP" reports more depth than the exact worst case</div>
+        </div>
+      </div>
+
+      <div className="tablist-row">
+        <div className="pill-tabs" role="tablist">
+          <button className={`pill-tab${tab === "cohort" ? " active" : ""}`} role="tab" aria-selected={tab === "cohort"} onClick={() => setTab("cohort")}>
+            Cohort <span className="count">{pools?.length ?? 0}</span>
+          </button>
+          <button className={`pill-tab${tab === "quorum" ? " active" : ""}`} role="tab" aria-selected={tab === "quorum"} onClick={() => setTab("quorum")} disabled={!rows}>
+            Exit Quorum <span className="count">{rows?.filter((r) => !r.error).length ?? 0}</span>
+          </button>
+        </div>
+        <span className="muted small">CoinGecko discovers the cohort; Solana state decides the exit.</span>
+      </div>
+
+      <div className="toolbar">
+        <label className="field">Reserve from (USD)<input type="number" value={min} onChange={(e) => setMin(+e.target.value)} /></label>
+        <label className="field">to<input type="number" value={max} onChange={(e) => setMax(+e.target.value)} /></label>
+        <button className="ghost" onClick={discover} disabled={!!busy}>Discover</button>
+        <span className="sep" />
+        <label className="field">Sale size (USD)<input type="number" value={sizeUsd} onChange={(e) => setSizeUsd(+e.target.value)} /></label>
+        <label className="field">Max discount<select value={eps} onChange={(e) => setEps(+e.target.value)}>
+          {[0.01, 0.02, 0.03, 0.05, 0.1, 0.2].map((x) => <option key={x} value={x}>{pct(x, 0)}</option>)}
+        </select></label>
+        <span className="grow" />
+        <button onClick={scan} disabled={!!busy || !pools?.length}>Scan cohort</button>
+      </div>
+      {busy && <div className="busy"><span className="spinner" />{busy}</div>}
+      {err && <div className="error">{err}</div>}
+
+      {tab === "quorum" && sorted ? (
+        <div className="table-card">
           <div className="table-wrap">
             <table>
               <thead><tr>
-                <th>Pool</th><th className="r">CoinGecko reserve</th><th className="r">24h volume</th><th className="r">LPs</th><th className="r">Largest LP</th>
-                <th className="r">Depth now</th><th className="r">After worst exit</th><th className="r">Conventional est.</th><th className="r">Exit Quorum</th><th className="r">Attributed</th>
+                <th className="rank">#</th><th>Pool</th><th className="r">Exit Quorum</th><th className="r">CoinGecko reserve</th><th className="r">24h volume</th>
+                <th className="r">LPs</th><th className="r">Largest LP</th><th className="r">Depth now</th><th className="r">After worst exit</th>
+                <th className="r">Conventional est.</th><th className="r">Depth kept</th><th className="r">Attributed</th>
               </tr></thead>
               <tbody>
-                {sorted.map((r) => r.error ? (
-                  <tr key={r.pool}><td><code>{short(r.pool)}</code></td><td colSpan={9} className="muted">{r.error}</td></tr>
+                {sorted.length === 0 && <tr><td colSpan={12} className="empty">Computing the first pool…</td></tr>}
+                {sorted.map((r, i) => r.error ? (
+                  <tr key={r.pool}><td className="rank">{i + 1}</td><td><code>{short(r.pool)}</code></td><td colSpan={10} className="muted">{r.error}</td></tr>
                 ) : (
                   <tr key={r.pool} className="click" onClick={() => go(`#/pool/${r.pool}?sizeUsd=${sizeUsd}&eps=${eps}`)}>
-                    <td><b>{r.sold}</b><span className="muted"> / {r.quote}</span></td>
+                    <td className="rank">{i + 1}</td>
+                    <td>
+                      <div className="token-cell">
+                        <Avatar sym={r.sold} />
+                        <span className="pair"><b>{r.sold}</b> <span className="q">/ {r.quote}</span><span className="pair-sub">Meteora DLMM · {short(r.pool)}</span></span>
+                      </div>
+                    </td>
+                    <td className="r"><QBadge q={r.quorum} bounds={r.bounds} /></td>
                     <td className="r">{usd(r.reserveUsd)}</td>
                     <td className="r">{usd(r.volume24hUsd)}</td>
                     <td className="r">{r.controllers}</td>
@@ -148,45 +293,73 @@ function ScanView() {
                     <td className="r">{usd(r.baselineDepthUsd)}</td>
                     <td className="r">{usd(r.worst1DepthUsd)}</td>
                     <td className="r muted">{usd(r.naive1DepthUsd)}</td>
-                    <td className="r"><QBadge q={r.quorum} bounds={r.bounds} /></td>
+                    <td className="r"><DepthKept now={r.baselineDepthUsd} after={r.worst1DepthUsd} /></td>
                     <td className="r">{pct(r.attributedFraction)}{r.reconciled ? "" : " ⚠"}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="note">Depth = largest sale of the pool's base token executable at an average price within {pct(eps, 0)} of the active-bin price, fees included.
-              "After worst exit" = exact minimum over every single controller. "Conventional est." removes the largest LP by value instead. Click a row for the full certificate.</p>
           </div>
-        ) : pools && (
+          <div className="table-foot">
+            <p className="note">Depth = largest sale of the pool's base token executable at an average price within {pct(eps, 0)} of the active-bin price, fees included.
+              "After worst exit" = exact minimum over every single controller. "Conventional est." removes the largest LP by value instead. "Depth kept" = after worst exit ÷ depth now. Click a row for the full certificate.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="table-card">
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Pool</th><th className="r">Reserve</th><th className="r">24h volume</th><th className="r">24h txns</th><th>Created</th><th /></tr></thead>
+              <thead><tr><th className="rank">#</th><th>Pool</th><th className="r">Reserve</th><th className="r">24h volume</th><th className="r">24h txns</th><th className="r">Created</th><th /></tr></thead>
               <tbody>
-                {pools.map((p) => (
+                {!pools && <tr><td colSpan={7} className="empty">{busy ? "Loading cohort…" : "No cohort yet. Set a reserve range and press Discover."}</td></tr>}
+                {pools?.length === 0 && <tr><td colSpan={7} className="empty">No Meteora DLMM pools in this reserve range.</td></tr>}
+                {pools?.map((p, i) => (
                   <tr key={p.address} className="click" onClick={() => go(`#/pool/${p.address}?sizeUsd=${sizeUsd}&eps=${eps}`)}>
-                    <td><b>{p.baseSymbol ?? short(p.baseToken)}</b><span className="muted"> / {p.quoteSymbol ?? short(p.quoteToken)}</span></td>
+                    <td className="rank">{i + 1}</td>
+                    <td>
+                      <div className="token-cell">
+                        <Avatar sym={p.baseSymbol} />
+                        <span className="pair"><b>{p.baseSymbol ?? short(p.baseToken)}</b> <span className="q">/ {p.quoteSymbol ?? short(p.quoteToken)}</span><span className="pair-sub">Meteora DLMM · {short(p.address)}</span></span>
+                      </div>
+                    </td>
                     <td className="r">{usd(p.reserveUsd)}</td><td className="r">{usd(p.volume24hUsd)}</td><td className="r">{p.transactions24h?.toLocaleString() ?? "—"}</td>
-                    <td className="muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "—"}</td>
-                    <td className="r"><span className="link">Analyze →</span></td>
+                    <td className="r muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "—"}</td>
+                    <td className="r"><span className="link-pill">Analyze</span></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
-      </section>
+        </div>
+      )}
     </div>
   );
 }
 
-function QBadge({ q, bounds }: { q: number | null | undefined; bounds?: { low: number | null; high: number | null } | null }) {
+function DepthKept({ now, after }: { now?: number | null; after?: number | null }) {
+  if (now == null || after == null || !(now > 0)) return <span className="muted">—</span>;
+  const f = Math.max(0, Math.min(1, after / now));
+  return (
+    <span className="meter" title={`${pct(f, 0)} of executable depth survives the worst single withdrawal`}>
+      <span className="meter-track"><span className="meter-fill" style={{ width: `${f * 100}%` }} /></span>
+      <span className="meter-val">{pct(f, 0)}</span>
+    </span>
+  );
+}
+
+function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { low: number | null; high: number | null } | null; lg?: boolean }) {
   const tone = q === 0 ? "critical" : q === 1 ? "serious" : q === 2 || q === 3 ? "warning" : "good";
   const icon = q === 0 ? "✕" : q === 1 ? "!" : q === 2 || q === 3 ? "▲" : "✓";
   const range = bounds && (bounds.low !== bounds.high) ? ` (${quorumText(bounds.low)}–${quorumText(bounds.high)})` : "";
-  return <span className={`qbadge ${tone}`}><span aria-hidden>{icon}</span> {quorumText(q)}{range}</span>;
+  const label = lg ? (q === 0 ? " Already infeasible" : q === 1 ? " Fragile" : q === 2 || q === 3 ? " Thin" : " Resilient") : "";
+  return <span className={`qbadge ${tone}${lg ? " lg" : ""}`}><span className="ico" aria-hidden>{icon}</span>{lg ? label : ` ${quorumText(q)}${range}`}</span>;
 }
 
 /* ---------------- Pool view ---------------- */
+
+const POOL_TABS: Array<[string, string]> = [
+  ["sec-overview", "Overview"], ["sec-context", "Market context"], ["sec-liquidity", "Who holds the exit"], ["sec-coalitions", "Coalitions"], ["sec-coverage", "Coverage & verification"], ["sec-venues", "Venues"],
+];
 
 function PoolView({ address, query }: { address: string; query: URLSearchParams }) {
   const [sizeUsd, setSizeUsd] = useState(Number(query.get("sizeUsd") ?? 2000));
@@ -198,6 +371,9 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [venues, setVenues] = useState<Awaited<ReturnType<typeof api.venues>> | null>(null);
+  const [activeTab, setActiveTab] = useState(POOL_TABS[0][0]);
+  const [ctx, setCtx] = useState<MarketContext | null>(null);
+  const [ctxErr, setCtxErr] = useState<string | null>(null);
 
   useEffect(() => {
     let cancel = false;
@@ -213,124 +389,373 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
   useEffect(() => { if (a?.tokens.sold.mint) api.venues(a.tokens.sold.mint).then(setVenues).catch(() => setVenues(null)); }, [a?.tokens.sold.mint]);
 
+  // CoinGecko market context: separate, slower request (~3–8 s), loaded once the sold token is known.
+  useEffect(() => {
+    if (!sell) return;
+    let cancel = false;
+    setCtx(null); setCtxErr(null);
+    api.context(address, sell).then((r) => { if (!cancel) setCtx(r); }).catch((e) => { if (!cancel) setCtxErr((e as Error).message); });
+    return () => { cancel = true; };
+  }, [address, sell]);
+
+  // Scroll-spy: highlight the tab of the section nearest the top of the viewport.
+  const loaded = !!a;
+  useEffect(() => {
+    if (!loaded) return;
+    const onScroll = () => {
+      let cur = POOL_TABS[0][0];
+      for (const [id] of POOL_TABS) { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top < 140) cur = id; }
+      setActiveTab(cur);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [loaded]);
+
   const toUsd = (x: number) => (a?.market.soldUsd ? x * a.market.soldUsd : null);
   const cg = a?.market.coingecko;
   const sym = a?.tokens.sold.symbol ?? "token";
   const qsym = a?.tokens.quote.symbol ?? "quote";
+  const title = cg?.name ?? (a ? `${sym} / ${qsym}` : short(address, 6));
 
   return (
     <div className="stack">
-      <div className="crumbs"><a href="#/">← Market scan</a></div>
-      <section className="card">
-        <div className="pool-head">
-          <div>
-            <h1>{cg?.name ?? short(address, 6)}</h1>
-            <div className="muted mono">{address} · Meteora DLMM{a ? ` · bin step ${a.pair.binStep} bps · ${a.binCount.toLocaleString()} bins on this side` : ""}</div>
+      <div className="crumbs"><a href="#/">Market scan</a><span aria-hidden>›</span><span className="here">{title}</span></div>
+      <div className="coin-layout">
+        <aside className="coin-side">
+          <div className="coin-title">
+            <Avatar sym={a?.tokens.sold.symbol} lg />
+            <h1>{title}</h1>
+            <span className="pill">Meteora DLMM</span>
+            {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
           </div>
-          <div className="kv">
-            <span>CoinGecko reserve <b>{usd(cg?.reserveUsd)}</b></span>
-            <span>24h volume <b>{usd(cg?.volume24hUsd)}</b></span>
-            <span>{sym} price <b>{a?.market.soldUsd ? usd(a.market.soldUsd, 6) : "—"}</b></span>
-          </div>
-        </div>
-        <div className="controls">
-          {a && (
-            <label>Sell
-              <select value={sell} onChange={(e) => setSell(e.target.value)}>
-                <option value={a.tokens.sold.mint}>{sym}</option>
-                <option value={a.tokens.quote.mint}>{qsym}</option>
+
+          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} /> : (
+            <div className="hero-block">
+              <div className="label">Exit Quorum</div>
+              <div className="hero-q"><span className="hero-number faint">—</span></div>
+            </div>
+          )}
+
+          <dl className="kvlist">
+            <div><dt>CoinGecko reserve</dt><dd>{usd(cg?.reserveUsd)}</dd></div>
+            <div><dt>24h volume</dt><dd>{usd(cg?.volume24hUsd)}</dd></div>
+            <div><dt>{sym} price</dt><dd>{a?.market.soldUsd ? usd(a.market.soldUsd, 6) : "—"}</dd></div>
+            {a && <SideStats a={a} toUsd={toUsd} />}
+          </dl>
+
+          <div className="side-card">
+            <h3>Scenario</h3>
+            {a && (
+              <label className="field">Sell
+                <select value={sell} onChange={(e) => setSell(e.target.value)}>
+                  <option value={a.tokens.sold.mint}>{sym}</option>
+                  <option value={a.tokens.quote.mint}>{qsym}</option>
+                </select>
+              </label>
+            )}
+            <label className="field">Sale size (USD)<input type="number" value={sizeUsd} min={1} onChange={(e) => setSizeUsd(Math.max(1, +e.target.value))} /></label>
+            <label className="field">
+              <span className="slider-head"><span>Max average discount</span><span className="val">{pct(eps, 1)}</span></span>
+              <input type="range" min={0.005} max={0.3} step={0.005} value={eps} onChange={(e) => setEps(+e.target.value)} />
+            </label>
+            <label className="field">Reference price
+              <select value={reference} onChange={(e) => setReference(e.target.value as "pool" | "market")}>
+                <option value="pool">Pool active bin</option>
+                <option value="market">CoinGecko market price</option>
               </select>
             </label>
+            <label className="field check"><input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} /> Verify against Meteora SDK</label>
+            {loading && <span className="busy inline"><span className="spinner" />Reading Solana…</span>}
+          </div>
+
+          <div className="side-card">
+            <h3>Info</h3>
+            <div>
+              <div className="info-row"><span className="k">Pool</span><a className="chip-link mono" href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer">{short(address, 5)} ↗</a></div>
+              {a && <div className="info-row"><span className="k">{sym} mint</span><a className="chip-link mono" href={`https://solscan.io/token/${a.tokens.sold.mint}`} target="_blank" rel="noreferrer">{short(a.tokens.sold.mint, 5)} ↗</a></div>}
+              {a && <div className="info-row"><span className="k">{qsym} mint</span><a className="chip-link mono" href={`https://solscan.io/token/${a.tokens.quote.mint}`} target="_blank" rel="noreferrer">{short(a.tokens.quote.mint, 5)} ↗</a></div>}
+              {a && <div className="info-row"><span className="k">Snapshot slot</span><span className="num">{a.slots.binArrays?.toLocaleString() ?? "—"}</span></div>}
+            </div>
+          </div>
+        </aside>
+
+        <div className="coin-main">
+          <div className="tabs" role="tablist">
+            {POOL_TABS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={activeTab === id} className={activeTab === id ? "active" : ""} onClick={() => scrollToId(id)} disabled={!a}>{label}</button>
+            ))}
+          </div>
+
+          {err && <div className="error">{err}</div>}
+          {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />Reading every position in this pool from Solana…</div></div>}
+
+          {a && (
+            <section className="panel" id="sec-overview">
+              <h2>Executable depth as controllers withdraw</h2>
+              <p className="sub">Largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> set of k controllers removes its liquidity, versus the usual "remove the biggest LPs" stress test.</p>
+              <div className="chart-frame">
+                <DepthCurve exact={a.worstDepth} naive={a.naiveDepth} saleSize={a.params.size} toUsd={toUsd} quorum={a.quorum} />
+              </div>
+              <h2 style={{ marginTop: 28 }}>Exit Quorum map</h2>
+              <p className="sub">Minimum controller withdrawals that break a sale, for every size and tolerance. Computed exactly — {a.breakpoints} dual breakpoints, no coalition enumeration.</p>
+              <div className="chart-frame">
+                <QuorumMap sizes={a.quorumMap.sizes} rows={a.quorumMap.rows} toUsd={toUsd} current={{ eps: a.params.eps, size: a.params.size }} />
+              </div>
+            </section>
           )}
-          <label>Sale size (USD) <input type="number" value={sizeUsd} min={1} onChange={(e) => setSizeUsd(Math.max(1, +e.target.value))} /></label>
-          <label className="slider">Max average discount <b>{pct(eps, 1)}</b>
-            <input type="range" min={0.005} max={0.3} step={0.005} value={eps} onChange={(e) => setEps(+e.target.value)} />
-          </label>
-          <label>Reference
-            <select value={reference} onChange={(e) => setReference(e.target.value as "pool" | "market")}>
-              <option value="pool">Pool active bin</option>
-              <option value="market">CoinGecko market price</option>
-            </select>
-          </label>
-          <label className="check"><input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} /> Verify against Meteora SDK</label>
-          {loading && <span className="busy inline"><span className="spinner" />reading Solana…</span>}
+
+          {a && <MarketContextPanel ctx={ctx} err={ctxErr} sym={sym} />}
+
+          {a && (
+            <section className="panel" id="sec-liquidity">
+              <h2>Who holds the exit</h2>
+              <p className="sub">{qsym} liquidity a {sym} seller can hit, by net price below the reference, split by the controllers in the worst withdrawal coalitions.
+                {a.liquidityMap.aboveReference > 0 && <> {usd(toUsd(a.liquidityMap.aboveReference))} sits above the reference price.</>}</p>
+              <div className="chart-frame">
+                <LiquidityMap buckets={a.liquidityMap.buckets} toUsd={toUsd} eps={a.params.eps} />
+              </div>
+            </section>
+          )}
+
+          {a && (
+            <div className="grid2 panel-row" id="sec-coalitions" style={{ scrollMarginTop: 120 }}>
+              <section className="panel">
+                <h2>Worst withdrawal coalitions</h2>
+                <p className="sub">The exact minimizing set for each budget. A controller is an address that can withdraw — not a claim about identity or intent.</p>
+                <div className="table-card">
+                  <table>
+                    <thead><tr><th>k</th><th>Members</th><th className="r">Depth left</th></tr></thead>
+                    <tbody>
+                      {a.coalitions.map((c) => (
+                        <tr key={c.k}>
+                          <td>{c.k}</td>
+                          <td><span className="members">{c.members.map((m) => <Addr key={m.id} id={m.id} programOwned={m.programOwned} kind={m.kind} />)}</span></td>
+                          <td className="r">{usd(toUsd(c.worstDepth))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+              <section className="panel">
+                <h2>Largest controllers</h2>
+                <p className="sub">By {qsym} they could withdraw from this side of the book. HHI {num(a.controllers.hhi)} across {a.controllers.count} controllers.</p>
+                <div className="table-card">
+                  <table>
+                    <thead><tr><th>Controller</th><th className="r">Positions</th><th className="r">{qsym} value</th><th className="r">Share</th></tr></thead>
+                    <tbody>
+                      {a.controllers.top.slice(0, 8).map((c) => (
+                        <tr key={c.id}>
+                          <td><Addr id={c.id} programOwned={c.programOwned} kind={c.kind} /></td>
+                          <td className="r">{c.positions + c.limitOrders}</td>
+                          <td className="r">{num(c.quoteValue)}</td>
+                          <td className="r">{pct(c.share)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          )}
+
+          {a && (
+            <div className="grid2 panel-row" id="sec-coverage" style={{ scrollMarginTop: 120 }}>
+              <Coverage a={a} />
+              <Verification a={a} sym={sym} qsym={qsym} />
+            </div>
+          )}
+
+          {a && (
+            <div id="sec-venues" style={{ scrollMarginTop: 120 }}>
+              {venues ? <Venues venues={venues} current={address} sym={sym} /> : <section className="panel"><h2>Where else {sym} trades</h2><div className="busy"><span className="spinner" />Loading venues from CoinGecko…</div></section>}
+            </div>
+          )}
         </div>
-        {err && <div className="error">{err}</div>}
-      </section>
-
-      {a && <Certificate a={a} toUsd={toUsd} sizeUsd={sizeUsd} />}
-
-      {a && (
-        <div className="grid2">
-          <section className="card">
-            <h2>Executable depth as controllers withdraw</h2>
-            <p className="sub">Largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> set of k controllers removes its liquidity, versus the usual "remove the biggest LPs" stress test.</p>
-            <DepthCurve exact={a.worstDepth} naive={a.naiveDepth} saleSize={a.params.size} toUsd={toUsd} quorum={a.quorum} />
-          </section>
-          <section className="card">
-            <h2>Exit Quorum map</h2>
-            <p className="sub">Minimum controller withdrawals that break a sale, for every size and tolerance. Computed exactly — {a.breakpoints} dual breakpoints, no coalition enumeration.</p>
-            <QuorumMap sizes={a.quorumMap.sizes} rows={a.quorumMap.rows} toUsd={toUsd} current={{ eps: a.params.eps, size: a.params.size }} />
-          </section>
-        </div>
-      )}
-
-      {a && (
-        <section className="card">
-          <h2>Who holds the exit</h2>
-          <p className="sub">{qsym} liquidity a {sym} seller can hit, by net price below the reference, split by the controllers in the worst withdrawal coalitions.
-            {a.liquidityMap.aboveReference > 0 && <> {usd(toUsd(a.liquidityMap.aboveReference))} sits above the reference price.</>}</p>
-          <LiquidityMap buckets={a.liquidityMap.buckets} toUsd={toUsd} eps={a.params.eps} />
-        </section>
-      )}
-
-      {a && (
-        <div className="grid2">
-          <section className="card">
-            <h2>Worst withdrawal coalitions</h2>
-            <p className="sub">The exact minimizing set for each budget. A controller is an address that can withdraw — not a claim about identity or intent.</p>
-            <table>
-              <thead><tr><th>k</th><th>Members</th><th className="r">Depth left</th></tr></thead>
-              <tbody>
-                {a.coalitions.map((c) => (
-                  <tr key={c.k}>
-                    <td>{c.k}</td>
-                    <td className="members">{c.members.map((m) => <Addr key={m.id} id={m.id} programOwned={m.programOwned} kind={m.kind} />)}</td>
-                    <td className="r">{usd(toUsd(c.worstDepth))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-          <section className="card">
-            <h2>Largest controllers</h2>
-            <p className="sub">By {qsym} they could withdraw from this side of the book. HHI {num(a.controllers.hhi)} across {a.controllers.count} controllers.</p>
-            <table>
-              <thead><tr><th>Controller</th><th className="r">Positions</th><th className="r">{qsym} value</th><th className="r">Share</th></tr></thead>
-              <tbody>
-                {a.controllers.top.slice(0, 8).map((c) => (
-                  <tr key={c.id}>
-                    <td><Addr id={c.id} programOwned={c.programOwned} kind={c.kind} /></td>
-                    <td className="r">{c.positions + c.limitOrders}</td>
-                    <td className="r">{num(c.quoteValue)}</td>
-                    <td className="r">{pct(c.share)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        </div>
-      )}
-
-      {a && (
-        <div className="grid2">
-          <Coverage a={a} />
-          <Verification a={a} sym={sym} qsym={qsym} />
-        </div>
-      )}
-
-      {a && venues && <Venues venues={venues} current={address} sym={sym} />}
+      </div>
     </div>
+  );
+}
+
+/* ---------------- Market context (CoinGecko) ---------------- */
+
+function ok<T>(s: Section<T> | null | undefined): T | null {
+  return s && !(typeof s === "object" && "error" in (s as object)) ? (s as T) : null;
+}
+function why(s: unknown): string {
+  return s && typeof s === "object" && "error" in s ? String((s as { error: string }).error) : "not requested";
+}
+const signed = (x: number | null | undefined) => (x === null || x === undefined ? "—" : `${x >= 0 ? "+" : "−"}${Math.abs(x).toLocaleString()}`);
+const Unavailable = ({ s }: { s: unknown }) => <span className="faint" title={why(s)}>unavailable</span>;
+
+function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err: string | null; sym: string }) {
+  const risk = ok(ctx?.risk), pressure = ok(ctx?.pressure), comp = ok(ctx?.composition), flow = ok(ctx?.flow);
+  const vol = ok(ctx?.volatility), trend = ok(ctx?.holdersTrend), exits = ok(ctx?.otherExits);
+  return (
+    <section className="panel" id="sec-context">
+      <div className="panel-head">
+        <h2>Market context</h2>
+        <span className="pill">CoinGecko API · onchain</span>
+      </div>
+      <p className="sub">Who could want to sell into this exit, how trades actually flow, and whether CoinGecko's view of the pool matches the chain.</p>
+      {err && <div className="error">Market context unavailable: {err}</div>}
+      {!ctx && !err && <div className="busy"><span className="spinner" />Loading CoinGecko market context…</div>}
+      {ctx && (
+        <>
+          <div className="stat-cards">
+            <div className="stat-card">
+              <div className="stat-label">Exit pressure</div>
+              <div className="stat-value">{pressure?.oversubscription != null ? `${num(pressure.oversubscription, 3)}×` : <Unavailable s={ctx.pressure} />}</div>
+              <div className="stat-sub">{pressure ? <>top {pressure.top.length} non-LP holders hold {usd(pressure.topNonLpUsd)} vs {usd(pressure.depthUsd)} exit depth (5%)</> : "top holders vs executable depth"}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Holders</div>
+              <div className="stat-value">{risk?.holdersCount != null ? risk.holdersCount.toLocaleString() : trend?.count != null ? trend.count.toLocaleString() : <Unavailable s={ctx.risk} />}</div>
+              <div className="stat-sub">{trend?.count != null ? `${signed(trend.change24h)} 24h · ${signed(trend.change7d)} 7d` : "trend unavailable"}{risk?.holdersDistribution?.top_10 != null ? ` · top 10 hold ${risk.holdersDistribution.top_10.toFixed(1)}%` : ""}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">GT Score</div>
+              <div className="stat-value">{risk?.gtScore != null ? <>{risk.gtScore.toFixed(1)}<span className="faint" style={{ fontSize: 14, fontWeight: 600 }}> / 100</span></> : <Unavailable s={ctx.risk} />}</div>
+              <div className="stat-sub">{risk ? `${risk.gtVerified ? "verified" : "unverified"}${risk.gtScoreDetails ? ` · pool ${risk.gtScoreDetails.pool ?? "—"} · holders ${risk.gtScoreDetails.holders != null ? Math.round(risk.gtScoreDetails.holders) : "—"}` : ""}` : "GeckoTerminal token score"}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">CEX −2% depth</div>
+              <div className="stat-value">{exits ? (exits.listed ? usd(exits.cexDown2pctUsd) : "Not listed") : <Unavailable s={ctx.otherExits} />}</div>
+              <div className="stat-sub">{exits?.listed ? `this pool −2%: ${usd(exits.poolDown2pctUsd)} · ${exits.cexTickers} CEX / ${exits.dexTickers} DEX tickers` : exits ? "no CoinGecko coin listing for this mint" : "other venues"}</div>
+            </div>
+          </div>
+
+          <div className="grid2" style={{ marginTop: 20 }}>
+            <div>
+              <h3 style={{ marginTop: 0 }}>Top holders vs exit depth</h3>
+              {pressure ? (
+                <div className="table-card">
+                  <table>
+                    <thead><tr><th className="rank">#</th><th>Holder</th><th className="r">Value</th><th className="r">Supply</th><th className="r">× exit depth</th></tr></thead>
+                    <tbody>
+                      {pressure.top.map((h) => {
+                        const x = pressure.depthUsd && h.valueUsd != null ? h.valueUsd / pressure.depthUsd : null;
+                        const over = x !== null && x > 1;
+                        return (
+                          <tr key={h.address}>
+                            <td className="rank">{h.rank}</td>
+                            <td><span className="addr"><a className="mono" href={`https://solscan.io/account/${h.address}`} target="_blank" rel="noreferrer">{short(h.address, 4)}</a>{h.label && <span className="tag">{h.label}</span>}</span></td>
+                            <td className="r">{usd(h.valueUsd)}</td>
+                            <td className="r">{h.pct != null ? `${h.pct.toFixed(2)}%` : "—"}</td>
+                            <td className="r"><span className={`qbadge ${over ? "critical" : "good"}`}><span className="ico" aria-hidden>{over ? "!" : "✓"}</span> {x === null ? "—" : `${num(x, 3)}×`}</span></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <div className="table-foot"><p className="note">
+                    {pressure.holdersAboveDepth ?? "—"} of {pressure.top.length} each exceed the whole exit depth ({usd(pressure.depthUsd)} within 5%); {pressure.holdersAboveWorst1 ?? "—"} exceed it after the worst single LP exit ({usd(pressure.worst1Usd)}). LP vaults are excluded. Holdings are not a forecast of selling.
+                  </p></div>
+                </div>
+              ) : <p className="muted">Top holders <Unavailable s={ctx.pressure} />.</p>}
+            </div>
+
+            <div>
+              <h3 style={{ marginTop: 0 }}>Cross-checks</h3>
+              <div className="table-card">
+                <table className="kvtable"><tbody>
+                  <tr><td>Base reserve — CoinGecko vs chain</td><td className="r">{comp ? `${num(comp.coingecko.base)} vs ${num(comp.chain.base)} (${comp.relDiff.base === null ? "—" : `${comp.relDiff.base >= 0 ? "+" : ""}${pct(comp.relDiff.base, 2)}`})` : <Unavailable s={ctx.composition} />}</td>
+                    <td className={comp && Math.abs(comp.relDiff.base ?? 0) < 0.05 ? "ok" : "bad"}>{comp ? (Math.abs(comp.relDiff.base ?? 0) < 0.05 ? "✓" : "⚠") : ""}</td></tr>
+                  <tr><td>Quote reserve — CoinGecko vs chain</td><td className="r">{comp ? `${num(comp.coingecko.quote)} vs ${num(comp.chain.quote)} (${comp.relDiff.quote === null ? "—" : `${comp.relDiff.quote >= 0 ? "+" : ""}${pct(comp.relDiff.quote, 2)}`})` : <Unavailable s={ctx.composition} />}</td>
+                    <td className={comp && Math.abs(comp.relDiff.quote ?? 0) < 0.05 ? "ok" : "bad"}>{comp ? (Math.abs(comp.relDiff.quote ?? 0) < 0.05 ? "✓" : "⚠") : ""}</td></tr>
+                  <tr><td>Recent sells (median / p90 / max)</td><td className="r">{flow ? `${usd(flow.sellUsd.p50)} / ${usd(flow.sellUsd.p90)} / ${usd(flow.sellUsd.max)}` : <Unavailable s={ctx.flow} />}</td><td /></tr>
+                  <tr><td>Sells larger than worst-exit depth</td><td className="r">{flow ? `${flow.sellsAboveWorst1 ?? "—"} of ${flow.sells} in last ${flow.spanHours.toFixed(1)} h` : <Unavailable s={ctx.flow} />}</td><td /></tr>
+                  <tr><td>24h buy / sell volume</td><td className="r">{flow ? `${usd(flow.buySell24h.buy)} / ${usd(flow.buySell24h.sell)}` : <Unavailable s={ctx.flow} />}</td><td /></tr>
+                  <tr><td>Hourly volatility (24h / 7d)</td><td className="r">{vol ? `${pct(vol.vol24hHourly)} / ${pct(vol.vol7dHourly)}` : <Unavailable s={ctx.volatility} />}</td><td /></tr>
+                  <tr><td>Max drawdown, 7d</td><td className="r">{vol ? pct(vol.maxDrawdown7d) : <Unavailable s={ctx.volatility} />}</td><td /></tr>
+                  <tr><td>Mint / freeze authority</td><td className="r">{risk ? `${risk.mintAuthority ? short(risk.mintAuthority) : "none"} / ${risk.freezeAuthority ? short(risk.freezeAuthority) : "none"}` : <Unavailable s={ctx.risk} />}</td>
+                    <td className={risk && !risk.mintAuthority && !risk.freezeAuthority ? "ok" : "bad"}>{risk ? (!risk.mintAuthority && !risk.freezeAuthority ? "✓" : "⚠") : ""}</td></tr>
+                  <tr><td>Honeypot check</td><td className="r">{risk ? String(risk.isHoneypot ?? "unknown") : <Unavailable s={ctx.risk} />}</td><td /></tr>
+                  <tr><td>Holder distribution</td><td className="r">{risk?.holdersDistribution ? `top 10 ${risk.holdersDistribution.top_10?.toFixed(1) ?? "—"}% · 11–20 ${risk.holdersDistribution["11_20"]?.toFixed(1) ?? "—"}% · 21–40 ${risk.holdersDistribution["21_40"]?.toFixed(1) ?? "—"}%` : <Unavailable s={ctx.risk} />}</td><td /></tr>
+                  {risk?.categories?.length ? <tr><td>Categories</td><td className="r">{risk.categories.join(", ")}</td><td /></tr> : null}
+                </tbody></table>
+              </div>
+            </div>
+          </div>
+
+          {exits?.listed && exits.topCex.length > 0 && (
+            <>
+              <h3>Centralized exchange exits (CoinGecko tickers, −2% depth)</h3>
+              <div className="table-card">
+                <table>
+                  <thead><tr><th>Exchange</th><th>Pair</th><th className="r">−2% depth</th><th className="r">Spread</th><th className="r">24h volume</th></tr></thead>
+                  <tbody>
+                    {exits.topCex.map((t) => (
+                      <tr key={`${t.market}-${t.target}`}>
+                        <td><div className="token-cell"><Avatar sym={t.market} /><b>{t.market}</b></div></td>
+                        <td>{sym} / {t.target}</td>
+                        <td className="r">{usd(t.down2pctUsd)}</td>
+                        <td className="r">{t.spreadPct != null ? `${t.spreadPct.toFixed(2)}%` : "—"}</td>
+                        <td className="r">{usd(t.volumeUsd)}</td>
+                      </tr>
+                    ))}
+                    <tr className="current"><td><div className="token-cell"><Avatar sym="DLM" /><b>This pool</b></div></td><td>Meteora DLMM</td><td className="r">{usd(exits.poolDown2pctUsd)}</td><td className="r">—</td><td className="r">—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number }) {
+  const sym = a.tokens.sold.symbol ?? "token";
+  const q = a.quorum;
+  const exact1 = a.worstDepth[1];
+  const lowCoverage = a.coverage.attributedFraction < 0.95 || a.coverage.shareReconciliation.mismatchedBins > 0;
+  const headline = q === 0
+    ? `A ${usd(sizeUsd)} ${sym} sale is already outside a ${pct(a.params.eps, 1)} average discount.`
+    : q === null
+      ? `No set of withdrawals can push a ${usd(sizeUsd)} ${sym} sale past ${pct(a.params.eps, 1)} — fixed liquidity covers it.`
+      : `${q} controller${q === 1 ? "" : "s"} withdrawing ${q === 1 ? "is" : "are"} enough to make a ${usd(sizeUsd)} ${sym} sale impossible within ${pct(a.params.eps, 1)}.`;
+  const kept = a.baselineDepth > 0 && exact1 !== undefined ? Math.max(0, Math.min(1, exact1 / a.baselineDepth)) : null;
+  return (
+    <>
+      <div className="hero-block">
+        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}</div>
+        <div className="hero-q">
+          <span className={`hero-number q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</span>
+          <QBadge q={q} lg />
+        </div>
+        {a.bounds && a.bounds.low !== a.bounds.high && <div className="muted small">attribution bounds {quorumText(a.bounds.low)} – {quorumText(a.bounds.high)}</div>}
+        <p className="headline">{headline}</p>
+        {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
+      </div>
+      {kept !== null && (
+        <div className="range" title="Executable depth kept after the worst single withdrawal">
+          <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
+          <div className="range-labels">
+            <span><b>{usd(toUsd(exact1 ?? 0))}</b> after worst exit</span>
+            <span>Depth kept {pct(kept, 0)}</span>
+            <span><b>{usd(toUsd(a.baselineDepth))}</b> now</span>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function SideStats({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
+  const sym = a.tokens.sold.symbol ?? "token";
+  const exact1 = a.worstDepth[1];
+  const naive1 = a.naiveDepth[1];
+  return (
+    <>
+      <div><dt>Executable depth now</dt><dd>{usd(toUsd(a.baselineDepth))}<small>{num(a.baselineDepth)} {sym}</small></dd></div>
+      <div><dt>After worst single exit</dt><dd>{usd(toUsd(exact1 ?? 0))}<small>{a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""}</small></dd></div>
+      <div><dt>Conventional estimate</dt><dd>{usd(toUsd(naive1 ?? 0))}<small>{naive1 !== undefined && exact1 > 0 && naive1 > exact1 * 1.0001 ? `overstates by ${pct(naive1 / exact1 - 1)}` : "matches exact"}</small></dd></div>
+      <div><dt>Pool fee at active bin</dt><dd>{pct(a.params.activeFee, 2)}<small>{a.market.referenceUsed === "market" ? "CoinGecko" : "pool"} reference</small></dd></div>
+      <div><dt>Bins on this side</dt><dd>{a.binCount.toLocaleString()}<small>price levels a seller can hit</small></dd></div>
+      <div><dt>Controllers</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
+    </>
   );
 }
 
@@ -346,42 +771,6 @@ function Addr({ id, programOwned, kind }: { id: string; programOwned: boolean; k
   );
 }
 
-function Certificate({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number }) {
-  const sym = a.tokens.sold.symbol ?? "token";
-  const q = a.quorum;
-  const exact1 = a.worstDepth[1];
-  const naive1 = a.naiveDepth[1];
-  const lowCoverage = a.coverage.attributedFraction < 0.95 || a.coverage.shareReconciliation.mismatchedBins > 0;
-  const headline = q === 0
-    ? `A ${usd(sizeUsd)} ${sym} sale is already outside a ${pct(a.params.eps, 1)} average discount.`
-    : q === null
-      ? `No set of withdrawals can push a ${usd(sizeUsd)} ${sym} sale past ${pct(a.params.eps, 1)} — fixed liquidity covers it.`
-      : `${q} controller${q === 1 ? "" : "s"} withdrawing ${q === 1 ? "is" : "are"} enough to make a ${usd(sizeUsd)} ${sym} sale impossible within ${pct(a.params.eps, 1)}.`;
-  return (
-    <section className="card certificate">
-      <div className="cert-main">
-        <div className="label">Exit Quorum</div>
-        <div className={`hero-number q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</div>
-        {a.bounds && a.bounds.low !== a.bounds.high && <div className="muted">attribution bounds {quorumText(a.bounds.low)} – {quorumText(a.bounds.high)}</div>}
-      </div>
-      <div className="cert-body">
-        <p className="headline">{headline}</p>
-        {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
-        <div className="tiles">
-          <Tile label="Executable depth now" value={usd(toUsd(a.baselineDepth))} sub={`${num(a.baselineDepth)} ${sym}`} />
-          <Tile label="After worst single exit" value={usd(toUsd(exact1 ?? 0))} sub={a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""} />
-          <Tile label="Conventional estimate" value={usd(toUsd(naive1 ?? 0))} sub={naive1 !== undefined && exact1 > 0 && naive1 > exact1 * 1.0001 ? `overstates by ${pct(naive1 / exact1 - 1)}` : "matches exact"} />
-          <Tile label="Pool fee at active bin" value={pct(a.params.activeFee, 2)} sub={`${a.market.referenceUsed === "market" ? "CoinGecko" : "pool"} reference`} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Tile({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return <div className="tile"><div className="label">{label}</div><div className="value">{value}</div>{sub && <div className="muted small">{sub}</div>}</div>;
-}
-
 function Coverage({ a }: { a: Analysis }) {
   const c = a.coverage;
   const qsym = a.tokens.quote.symbol ?? "quote";
@@ -393,41 +782,47 @@ function Coverage({ a }: { a: Analysis }) {
     ["Locked (cannot withdraw now)", `${num(c.locked)} ${qsym}`, true],
     ["Unattributed", `${num(c.unattributed)} ${qsym} (${pct(c.quoteTotal ? c.unattributed / c.quoteTotal : 0, 3)})`, c.unattributed / Math.max(c.quoteTotal, 1e-18) < 0.01],
     ["Snapshot consistency", `reads within ${c.slotSpread} slots`, c.slotSpread < 50],
-    ["Token-2022 transfer fee", c.transferFee ? "present — quotes exclude transfer fee" : c.token2022 ? "Token-2022, no transfer fee" : "none", !c.transferFee],
+    ["Token-2022 transfer fee", c.transferFee ? "present — modeled in prices (cap ignored, conservative)" : c.token2022 ? "Token-2022, no transfer fee" : "none", !c.transferFee],
     ["Pool vs CoinGecko price", a.market.poolVsMarket === null ? "—" : `${a.market.poolVsMarket >= 0 ? "+" : ""}${pct(a.market.poolVsMarket, 2)}`, a.market.poolVsMarket === null || Math.abs(a.market.poolVsMarket) < 0.02],
   ];
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Data coverage</h2>
       <p className="sub">Every result is scoped to what was actually read and reconciled at slot {a.slots.binArrays?.toLocaleString()}.</p>
-      <table className="kvtable"><tbody>
-        {rows.map(([k, v, ok]) => <tr key={k}><td>{k}</td><td className="r">{v}</td><td className={ok ? "ok" : "bad"}>{ok ? "✓" : "⚠"}</td></tr>)}
-      </tbody></table>
+      <div className="table-card">
+        <table className="kvtable"><tbody>
+          {rows.map(([k, v, ok]) => <tr key={k}><td>{k}</td><td className="r">{v}</td><td className={ok ? "ok" : "bad"} aria-label={ok ? "ok" : "check"}>{ok ? "✓" : "⚠"}</td></tr>)}
+        </tbody></table>
+      </div>
       <h3>Attribution scenarios</h3>
-      <table><thead><tr><th>Scenario</th><th className="r">Controllers</th><th className="r">Quorum</th></tr></thead>
-        <tbody>{a.scenarios.map((s) => <tr key={s.key}><td>{s.label}</td><td className="r">{s.controllers}</td><td className="r">{quorumText(s.quorum)}</td></tr>)}</tbody>
-      </table>
+      <div className="table-card">
+        <table><thead><tr><th>Scenario</th><th className="r">Controllers</th><th className="r">Quorum</th></tr></thead>
+          <tbody>{a.scenarios.map((s) => <tr key={s.key}><td>{s.label}</td><td className="r">{s.controllers}</td><td className="r">{quorumText(s.quorum)}</td></tr>)}</tbody>
+        </table>
+      </div>
     </section>
   );
 }
 
 function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string }) {
-  if (!a.verification) return <section className="card"><h2>Protocol verification</h2><p className="muted">Enable “Verify against Meteora SDK” to compare engine quotes with the official SDK on live and counterfactual state.</p></section>;
+  if (!a.verification) return <section className="panel"><h2>Protocol verification</h2><p className="muted">Enable “Verify against Meteora SDK” to compare engine quotes with the official SDK on live and counterfactual state.</p></section>;
   const all = [...a.verification.baseline, ...a.verification.counterfactual.flatMap((c) => c.checks)];
   const errs = all.map((c) => c.relError).filter((x): x is number => x !== null);
   const maxErr = errs.length ? Math.max(...errs) : null;
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Protocol verification</h2>
       <p className="sub">Engine proceeds vs the official Meteora SDK <code>swapQuote</code> — on live state and after removing each worst coalition's liquidity bin-by-bin.
         Max relative error <b>{maxErr === null ? "—" : maxErr.toExponential(1)}</b> over {errs.length} quotes.</p>
-      <table>
-        <thead><tr><th>State</th><th className="r">Sell {sym}</th><th className="r">SDK {qsym}</th><th className="r">Engine {qsym}</th><th className="r">Rel. error</th></tr></thead>
-        <tbody>
-          {a.verification.baseline.filter((_, i) => i % 2 === 1).map((c, i) => <VRow key={`b${i}`} label="live" c={c} />)}
-          {a.verification.counterfactual.map((cf) => cf.checks.filter((_, i) => i === 2).map((c, i) => <VRow key={`c${cf.k}${i}`} label={`worst k=${cf.k} removed`} c={c} />))}
-        </tbody>
-      </table>
+      <div className="table-card">
+        <table>
+          <thead><tr><th>State</th><th className="r">Sell {sym}</th><th className="r">SDK {qsym}</th><th className="r">Engine {qsym}</th><th className="r">Rel. error</th></tr></thead>
+          <tbody>
+            {a.verification.baseline.filter((_, i) => i % 2 === 1).map((c, i) => <VRow key={`b${i}`} label="live" c={c} />)}
+            {a.verification.counterfactual.map((cf) => cf.checks.filter((_, i) => i === 2).map((c, i) => <VRow key={`c${cf.k}${i}`} label={`worst k=${cf.k} removed`} c={c} />))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -438,49 +833,73 @@ function VRow({ label, c }: { label: string; c: QuoteCheck }) {
 function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof api.venues>>; current: string; sym: string }) {
   const modeled = venues.pools.filter((p) => p.supported).reduce((s, p) => s + (p.reserveUsd ?? 0), 0);
   return (
-    <section className="card">
+    <section className="panel">
       <h2>Where else {sym} trades</h2>
       <p className="sub">CoinGecko indexes {venues.pools.length} pools with {usd(venues.totalReserveUsd)} total reserves. {pct(venues.totalReserveUsd ? modeled / venues.totalReserveUsd : 0)} sits in Meteora DLMM pools this engine can model; other venues are listed, not modeled.</p>
-      <table>
-        <thead><tr><th>Pool</th><th>Venue</th><th className="r">Reserve</th><th className="r">Share</th><th className="r">24h volume</th><th /></tr></thead>
-        <tbody>
-          {venues.pools.slice(0, 12).map((p) => (
-            <tr key={p.address} className={p.address === current ? "current" : ""}>
-              <td>{p.name}</td><td>{p.dex}</td><td className="r">{usd(p.reserveUsd)}</td><td className="r">{pct(p.reserveShare)}</td><td className="r">{usd(p.volume24hUsd)}</td>
-              <td className="r">{p.address === current ? <span className="muted">this pool</span> : p.supported ? <a href={`#/pool/${p.address}`}>Analyze →</a> : <span className="muted">not modeled</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-card">
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th className="rank">#</th><th>Pool</th><th>Venue</th><th className="r">Reserve</th><th className="r">Share</th><th className="r">24h volume</th><th /></tr></thead>
+            <tbody>
+              {venues.pools.slice(0, 12).map((p, i) => (
+                <tr key={p.address} className={p.address === current ? "current" : ""}>
+                  <td className="rank">{i + 1}</td>
+                  <td><div className="token-cell"><Avatar sym={p.baseSymbol ?? p.name} /><b>{p.name}</b></div></td>
+                  <td><span className="pill">{p.dex}</span></td>
+                  <td className="r">{usd(p.reserveUsd)}</td><td className="r">{pct(p.reserveShare)}</td><td className="r">{usd(p.volume24hUsd)}</td>
+                  <td className="r">{p.address === current ? <span className="muted">this pool</span> : p.supported ? <a className="link-pill" href={`#/pool/${p.address}`}>Analyze</a> : <span className="faint">not modeled</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
   );
 }
 
 /* ---------------- Method ---------------- */
 
+const METHOD_TOC: Array<[string, string]> = [
+  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-tvl", "Why it isn't TVL or HHI"], ["m-verify", "Verification"], ["m-limits", "What this does not claim"],
+];
+
 function Method() {
   return (
-    <section className="card prose">
-      <h1>Method</h1>
-      <h2>The question</h2>
-      <p>For a sale of <i>q</i> tokens with a maximum average discount <i>ε</i> to a reference price, what is the smallest number of independent liquidity controllers whose withdrawal would make the sale infeasible?</p>
-      <pre>Q(q, ε) = min {"{"} |S| : E_ε(S) &lt; q {"}"}</pre>
-      <p>where <i>E_ε(S)</i> is the largest quantity sellable at average net price ≥ τ = P·(1−ε) after the controllers in <i>S</i> withdraw.</p>
-      <h2>Market model</h2>
-      <p>Each Meteora DLMM bin is a constant-price venue. For a seller, bin <i>j</i> pays net price <i>p_j</i> = price·(1 − fee_j), where fee_j replicates the protocol's base fee plus the variable fee the swap would charge in that bin (the volatility accumulator depends only on the bin's distance from the reference index). Bin capacity is split among controllers by their position liquidity shares — the same pro-rata rule the program uses on withdrawal — and resting limit orders. Locked positions are modeled as non-withdrawable.</p>
-      <h2>Exact computation without enumerating coalitions</h2>
-      <p>By LP duality, <code>E(S) = min_λ≥0 Σ_j c_j(S)·max(0, 1 + λ(p_j − τ))</code>. Both minimizations commute, and for a fixed λ the worst k-coalition simply removes the k controllers with the largest weighted contributions. The objective is piecewise linear and concave between breakpoints, so evaluating λ ∈ {"{"}0{"}"} ∪ {"{"}1/(τ − p_j){"}"} is sufficient. Every withdrawal budget k = 0…n is solved in O(L·(nnz + n log n)) — checked against exhaustive enumeration on 1,000 randomized markets in the test suite.</p>
-      <h2>Why it isn't TVL or HHI</h2>
-      <p>Two markets can share total liquidity, every LP's total value, the aggregate price curve and HHI, yet have different exit quorums — resilience lives in the <i>joint</i> distribution of who owns which price bins. The conventional "remove the biggest LP" stress test can never report less depth than the exact worst case, and often reports more.</p>
-      <h2>Verification</h2>
-      <p>Every pool view re-quotes sales with the official Meteora SDK, on the live state and on counterfactual states where the worst coalition's liquidity is removed bin-by-bin with protocol rounding. Bin supplies are reconciled against the sum of all position shares.</p>
-      <h2>What this does not claim</h2>
-      <ul>
-        <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>
-        <li>Addresses are controllers, not identities. The "linked" scenario merges owners sharing an operator or fee owner; true common ownership may be broader.</li>
-        <li>Only Meteora DLMM pools are modeled. Other venues for the same token are listed from CoinGecko but not included in depth.</li>
-        <li>Static snapshot: no re-entry of liquidity, arbitrage or routing across pools during the sale.</li>
-      </ul>
-    </section>
+    <div className="stack">
+      <div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><span className="here">Method</span></div>
+      <div className="article-layout">
+        <nav className="toc" aria-label="On this page">
+          <div className="toc-title">On this page</div>
+          {METHOD_TOC.map(([id, label]) => <button key={id} onClick={() => scrollToId(id)}>{label}</button>)}
+        </nav>
+        <article className="prose">
+          <h1>How TailDrop computes the Exit Quorum</h1>
+          <p className="lead">A structural measure of exit liquidity: how many independent liquidity providers have to leave before your sale stops being executable.</p>
+          <h2 id="m-question">The question</h2>
+          <p>For a sale of <i>q</i> tokens with a maximum average discount <i>ε</i> to a reference price, what is the smallest number of independent liquidity controllers whose withdrawal would make the sale infeasible?</p>
+          <pre>Q(q, ε) = min {"{"} |S| : E_ε(S) &lt; q {"}"}</pre>
+          <p>where <i>E_ε(S)</i> is the largest quantity sellable at average net price ≥ τ = P·(1−ε) after the controllers in <i>S</i> withdraw.</p>
+          <h2 id="m-model">Market model</h2>
+          <p>Each Meteora DLMM bin is a constant-price venue. For a seller, bin <i>j</i> pays net price <i>p_j</i> = price·(1 − fee_j), where fee_j replicates the protocol's base fee plus the variable fee the swap would charge in that bin (the volatility accumulator depends only on the bin's distance from the reference index). Bin capacity is split among controllers by their position liquidity shares — the same pro-rata rule the program uses on withdrawal — and resting limit orders. Locked positions are modeled as non-withdrawable.</p>
+          <h2 id="m-exact">Exact computation without enumerating coalitions</h2>
+          <p>By LP duality, <code>E(S) = min_λ≥0 Σ_j c_j(S)·max(0, 1 + λ(p_j − τ))</code>. Both minimizations commute, and for a fixed λ the worst k-coalition simply removes the k controllers with the largest weighted contributions. The objective is piecewise linear and concave between breakpoints, so evaluating λ ∈ {"{"}0{"}"} ∪ {"{"}1/(τ − p_j){"}"} is sufficient. Every withdrawal budget k = 0…n is solved in O(L·(nnz + n log n)) — checked against exhaustive enumeration on 1,000 randomized markets in the test suite.</p>
+          <h2 id="m-tvl">Why it isn't TVL or HHI</h2>
+          <p>Two markets can share total liquidity, every LP's total value, the aggregate price curve and HHI, yet have different exit quorums — resilience lives in the <i>joint</i> distribution of who owns which price bins. The conventional "remove the biggest LP" stress test can never report less depth than the exact worst case, and often reports more.</p>
+          <div className="callout"><p>Exit Quorum is a property of <b>who owns which price bins</b>, not of how much liquidity there is.</p></div>
+          <h2 id="m-verify">Verification</h2>
+          <p>Every pool view re-quotes sales with the official Meteora SDK, on the live state and on counterfactual states where the worst coalition's liquidity is removed bin-by-bin with protocol rounding. Bin supplies are reconciled against the sum of all position shares.</p>
+          <h2 id="m-limits">What this does not claim</h2>
+          <ul>
+            <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>
+            <li>Addresses are controllers, not identities. The "linked" scenario merges owners sharing an operator or fee owner; true common ownership may be broader.</li>
+            <li>Only Meteora DLMM pools are modeled. Other venues for the same token are listed from CoinGecko but not included in depth.</li>
+            <li>Static snapshot: no re-entry of liquidity, arbitrage or routing across pools during the sale.</li>
+          </ul>
+          <h2>Data sources</h2>
+          <p>Pool discovery, reserves, volumes, prices and venue lists: <a href={CG_API} target="_blank" rel="noreferrer">CoinGecko API</a> (onchain endpoints). Positions, bins and fees: read directly from Solana via the Meteora DLMM program.</p>
+        </article>
+      </div>
+    </div>
   );
 }

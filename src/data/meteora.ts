@@ -24,6 +24,7 @@ import {
   LIMIT_ORDER_BIN_DATA_SIZE,
 } from "@meteora-ag/dlmm";
 import { DLMM } from "./dlmm.js";
+import { TOKEN_2022_PROGRAM_ID, getTransferFeeConfig, getEpochFee } from "@solana/spl-token";
 
 export interface RawBin {
   binId: number;
@@ -61,6 +62,10 @@ export interface TokenInfo {
   program: string;
   isToken2022: boolean;
   hasTransferFee: boolean;
+  /** Token-2022 transfer fee for the current epoch, in basis points (0 when none) */
+  transferFeeBps: number;
+  /** cap on the transfer fee per transfer, raw units (0n when none) */
+  maxTransferFee: bigint;
 }
 
 export interface PoolSnapshot {
@@ -87,7 +92,7 @@ export interface PoolSnapshot {
   binArrayAccounts: any[];
 }
 
-const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PbnBxRvD8hzePs";
+const TOKEN_2022 = TOKEN_2022_PROGRAM_ID.toBase58();
 
 function discHex(name: string) {
   return Buffer.from(getAccountDiscriminator(name as any)).toString("hex");
@@ -110,6 +115,22 @@ function limitOrderSide(bin: any, supportLimitOrder: boolean) {
  * bin's supply does not equal the sum of position shares (a sign that state
  * changed between reads).
  */
+export const DLMM_PROGRAM_ID = "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo";
+
+/**
+ * Owner program of each address. CoinGecko's "meteora" dex id covers both DLMM pools
+ * and Meteora Dynamic AMM (Eo7Wj…) pools, so discovery must check the program on chain.
+ */
+export async function poolPrograms(conn: Connection, addresses: string[]): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>();
+  for (let i = 0; i < addresses.length; i += 100) {
+    const chunk = addresses.slice(i, i + 100);
+    const infos = await conn.getMultipleAccountsInfo(chunk.map((a) => new PublicKey(a)), { dataSlice: { offset: 0, length: 0 } });
+    chunk.forEach((a, j) => out.set(a, infos[j]?.owner.toBase58() ?? null));
+  }
+  return out;
+}
+
 export async function loadPoolSnapshot(conn: Connection, poolAddress: string, maxAttempts = 3): Promise<PoolSnapshot> {
   const pool = new PublicKey(poolAddress);
   const dlmm = await DLMM.create(conn, pool);
@@ -182,16 +203,19 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     const recon = reconcileShares(bins, positions);
     const decimalsX = dlmm.tokenX.mint.decimals;
     const decimalsY = dlmm.tokenY.mint.decimals;
+    const epoch = BigInt(clock.epoch.toString());
     const tokInfo = (t: any): TokenInfo => {
       const prog = t.owner.toBase58();
-      const tlv: Buffer | undefined = t.mint.tlvData;
+      const cfg = prog === TOKEN_2022 ? getTransferFeeConfig(t.mint) : null;
+      const fee = cfg ? getEpochFee(cfg, epoch) : null;
       return {
         mint: t.publicKey.toBase58(),
         decimals: t.mint.decimals,
         program: prog,
         isToken2022: prog === TOKEN_2022,
-        // TransferFeeConfig extension type = 1; presence check via SDK-provided TLV
-        hasTransferFee: prog === TOKEN_2022 && !!tlv && hasExtension(tlv, 1),
+        hasTransferFee: !!fee && fee.transferFeeBasisPoints > 0,
+        transferFeeBps: fee ? fee.transferFeeBasisPoints : 0,
+        maxTransferFee: fee ? BigInt(fee.maximumFee.toString()) : 0n,
       };
     };
     last = {
@@ -218,18 +242,6 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     if (recon.mismatchedBins === 0) return last;
   }
   return last!;
-}
-
-function hasExtension(tlv: Buffer, type: number): boolean {
-  let off = 0;
-  while (off + 4 <= tlv.length) {
-    const t = tlv.readUInt16LE(off);
-    const len = tlv.readUInt16LE(off + 2);
-    if (t === type) return true;
-    if (t === 0 && len === 0) break;
-    off += 4 + len;
-  }
-  return false;
 }
 
 function decodeLimitOrder(program: any, pubkey: PublicKey, data: Buffer): RawLimitOrder {

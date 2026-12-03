@@ -1,0 +1,164 @@
+# Exit Quorum — critical audit (2026-12-02)
+
+Scope: everything built so far: engine, data layer, model, verification, UI, claims in README/METHOD.
+Evidence files: `reports/audit-2026-12-02T23-54-56-337Z.{json,log}`, `…-part2.json`, `reports/GATE_LATEST.md`.
+Experiments run in this audit: **X1–X9 on a 40-pool live CoinGecko cohort** (Meteora DLMM, reserves $22K–$1.95M, majors excluded, 3 tolerances × 4 relative sale sizes = 476 quorum cases) plus a re-run of the protocol gate.
+
+---
+
+## 1. Verdict
+
+**Implemented and verified:** the *measurement* is correct. Under a static snapshot, the engine computes exact worst-case executable depth on live Meteora pools, matching the official SDK to ≤ 8.2 × 10⁻⁶ and brute force to ≤ 6 × 10⁻¹¹.
+
+**Not validated:** *usefulness*. Nothing shows that Exit Quorum predicts anything, that traders need it, or that it adds decision value beyond a simple greedy heuristic. Across pools it largely tracks HHI (Spearman 0.81–0.95). Two features presented as research results were weaker than claimed (§3).
+
+**Readiness:** a working, honest analytics demo. It is **not yet** a validated research result, and **not yet** a complete hackathon submission: it still needs deployment, a video, a public repo and a demo narrative.
+
+---
+
+## 2. Completed and independently verified
+
+| Claim | Evidence | Status |
+|---|---|---|
+| Dual-breakpoint algorithm = exact worst-case depth for all k | 1,000 synthetic markets vs enumeration (tests); **X7: 59 live (pool, ε) cases, 559,601 brute-forced pairs, max rel. error 6.9e-14 (k=1), 6.0e-11 (k=2)** | Verified (k ≤ 2 on real data; all k on n ≤ 8 synthetic) |
+| Static model reproduces Meteora execution | Gate: **8 pools × 2 directions, 400 SDK quotes, live + worst-k=1..3-removed states, max rel. error 8.2e-6** | Verified for these pools |
+| Per-bin variable fee replication matters | **X3:** exact per-bin fee median error 3.4e-10 vs flat active-bin fee median 1.05e-4 (max 2.4e-2) | Verified, worth ~4 orders of magnitude |
+| Position shares reconcile to bin supply | 40/40 cohort pools + 8 gate pools: 0 mismatched bins; ≥ 99.9996 % of liquidity attributed | Verified |
+| Conventional "remove largest LPs" stress test is misleading | **X1:** its quorum exceeds the exact quorum in **244 / 476 cases (51 %)**; at k=2 it overstates remaining depth in 75/119 pool-ε cases | Verified, real data |
+| Token-2022 transfer fees handled | Was **broken** (see §3); after fix, SI/SOL pools at 7.5e-10 error | Verified on 2 pools |
+
+## 3. Defects and overstated claims found by this audit
+
+1. **Token-2022 detection bug (fixed).** The Token-2022 program ID constant was wrong, so every Token-2022 token was reported as standard SPL and its transfer fee ignored. On two SI/SOL pools quotes were off by **1.0 %**, while the UI said "transfer fee: none". The earlier census result "0 Token-2022 pools" was false. Fixed: the ID now comes from `@solana/spl-token`, the epoch transfer fee is read, and it is modeled on input and proceeds. Gate re-run: 16/16.
+2. **"Attribution bounds" are vacuous on real data.** The linked partition merges owners via `operator` / `fee_owner`, but **0 of 864 positions** in three large pools set either field. In **X4 it lowered Q in 0/476 cases**. The UI's interval [Q_low, Q_high] currently reflects only unattributed dust, so it is effectively a point estimate. It is also not a true bound: address-level Q is *not* an upper bound when one PDA represents many depositors, nor a lower bound under Sybil splitting.
+3. **The dual algorithm is not the practical advantage it was framed as.** **X2:** greedy marginal removal gives the same quorum in **462/476 (97.1 %)** cases and is faster at these sizes (median 2.3 ms vs 23.9 ms for all budgets × 3 ε). The dual's real value is a **certificate** (provable worst case; greedy undershoots depth by up to 7.2 % at k=5 in 3/113 cases) and all-k curves. It is not speed or feasibility.
+4. **Cross-pool ranking is mostly explained by concentration.** **X1c:** Spearman(Q, −HHI) = 0.81–0.95 and Spearman(Q, 1 − top share) = 0.77–0.91. Incremental information exists but is narrower than the pitch implies. However, **56 of 164 Q=1 cases have a largest-LP share < 50 %**, so a top-share screen misses a third of single-point-of-failure markets.
+5. **A simpler overlooked baseline is close.** **X8:** "remove the LPs with the most capacity inside the sale's price range" matches exact worst depth at k=1 in 55/59 cases, but differs in quorum in **45/236 cases** and overstates k=2 depth by up to **62 %**.
+6. **Short-horizon instability.** **X6:** after ~700 slots (~5 min), Q changed in **22/140** cells and by more than 1 in **7**. A single snapshot is a weak basis for a "certificate"; there is no time dimension yet.
+7. **Threshold fragility.** **X9:** 34/236 quorums sit within 1 % of flipping. Only 1/236 is within model-error scale (1 bp), so the flips are real market sensitivity, not numerical noise. The UI does not show this margin.
+8. **Fee/impact conflation.** ε includes the pool fee. In 2 %-fee pools every ε ≤ 2 % gives Q = 0, so the metric partly measures fee level. This is defensible as all-in cost, but it needs a fee-excluded mode for comparability.
+9. **Code paths never exercised on live data:** locked positions (0/40 pools had any), limit-order attribution beyond small amounts (22/40 pools have orders; their share is tiny), Token-2022 transfer-fee *cap*, `sellY` pools where both tokens are long-tail.
+
+## 4. Untested assumptions and claims
+
+| # | Assumption / claim | Why it matters | Test |
+|---|---|---|---|
+| A1 | Low Q predicts future depth loss or price crashes (H3) | The whole value proposition | T1 |
+| A2 | An address is an independent controller | Sybil splitting inflates Q; vault PDAs deflate it | T4, T5 |
+| A3 | Withdrawal happens before the sale; no re-entry, no arbitrage | Q is stress, not race; unrealistic for small k? | T6 |
+| A4 | A single pool is the exit | 40–90 % of a token's liquidity can sit in other venues (CoinGecko venue map) | T3 |
+| A5 | Reference = active-bin price | Pool vs CoinGecko gaps up to ±2 % shift Q | T7 |
+| A6 | Snapshot consistency (reads within ~2 slots) | Fast pools may change between reads | covered by reconciliation; add slot-pinned reads |
+| A7 | No prior art for the dual reduction | Novelty language | T10 (lit. search) |
+| A8 | Users need a quorum rather than a depth number | Product risk | T9 |
+
+## 5. Experimental test plan
+
+Priority = information gain × hackathon impact ÷ effort. "Done" items were executed in this audit.
+
+| ID | Experiment | Method | Acceptance criterion | Effort | Priority |
+|---|---|---|---|---|---|
+| **T1** | **Predictive validity (H3)** | Snapshot collector every 15 min on a ~100-pool CoinGecko cohort for ≥ 5 days; outcome: depth decline ≥ 50 % or CoinGecko price drop ≥ 30 % within 24 h / 72 h. Nested logistic models: {depth, volume, age, volatility, HHI, top share} ± {Q, R₁/R₀}. Time-split, pool-clustered bootstrap. | Q adds ≥ 0.02 AUC (95 % CI excludes 0) over the HHI model **or** report a negative result | Collector 0.5 day; wait 5 days; analysis 0.5 day | **P0** |
+| **T2** | Q time stability | Same collector; distribution of ΔQ per hour; show the margin-to-flip in the UI | Report median \|ΔQ\|/h; UI shows margin | Rides on T1 | P0 |
+| **T3** | **Token-level, multi-venue quorum** | Union of all DLMM pools of a token (shared controllers), discretize CPMM/DAMM venues from CoinGecko-listed reserves as fixed capacity; compare pool-Q vs token-Q | Token-Q computed for ≥ 20 tokens; report how often pool-Q understates token resilience | 2 days | P1 |
+| **T4** | Sybil-robust controller clustering | Cluster owners by funding source / shared fee payer (prior wallet-clustering research); recompute Q under clustered partitions | Non-vacuous Q interval on ≥ 30 % of pools, or documented absence of links | 2–3 days | P1 |
+| **T5** | Vault/PDA controllers | Identify owning programs of off-curve owners; label (vault, strategy, launchpad) | ≥ 90 % of program-owned liquidity labeled | 0.5 day | P2 |
+| T6 | Race realism | Historical: how fast do top LPs withdraw after large sells (Meteora Data API events)? | Distribution of LP reaction latency | 1–2 days | P2 |
+| T7 | Reference sensitivity | Q under pool vs CoinGecko reference across cohort | Report fraction of cases where Q changes | 1 hour | P2 |
+| T8 | Fee-excluded ε mode | ε on price impact only; compare cross-pool rankings | Ranking correlation reported; UI toggle | 2 hours | P2 |
+| T9 | User value | 5–10 traders / LPs: given TVL+HHI vs Exit Quorum certificate, which changes a sizing decision? | ≥ 3 qualitative "would change my decision" | 1 day | P1 (pitch) |
+| T10 | Prior-art search for the dual reduction | Interdiction-under-budget for parallel capacitated linear venues | Cite or claim "no prior found after X" | 0.5 day | P2 |
+| T11 | Locked / limit-order heavy pools | Search the CoinGecko cohort via `getLbPairLockInfo` and limit-order-heavy pools; run the gate | Gate passes on ≥ 3 such pools | 0.5 day | P1 |
+| T12 | Transfer-fee cap | Sale sizes beyond the Token-2022 max-fee threshold | Gate error ≤ 1 bp or documented conservative bias | 2 hours | P2 |
+| T13 | Scale | 500-pool cohort with a dedicated RPC; runtime and failure rate | < 10 min, < 2 % failures | 0.5 day | P2 |
+| done X1–X9 | Baselines, greedy, fee ablation, attribution, census, stability, brute-force k ≤ 2, in-range baseline, fragility | see §2–3 | — | — | — |
+
+## 6. Unexplored directions most likely to produce a stronger result
+
+1. **Token-level multi-venue Exit Quorum (T3).** This is the most CoinGecko-native and most differentiated direction. "How many controllers stand between you and an exit *anywhere*" needs CoinGecko's venue map and cannot be done from one pool's state. The dual reduction extends to parallel venues with shared controllers unchanged.
+2. **Quorum dynamics (T1/T2).** A time series of R_k makes the claim testable, and shows liquidity flight before price moves if it exists. A negative result is still a publishable finding.
+3. **Clustered controllers (T4).** This is where the user's prior wallet-clustering research becomes useful. Report Q under defensible ownership hypotheses, not identities.
+4. **Margin-aware certificates.** Report the size/ε region where Q is stable, not a single integer.
+
+## 7. Competing approaches and baselines (status)
+
+| Baseline | Tested | Result |
+|---|---|---|
+| Largest-by-value removal (dashboards) | X1 | Overstates resilience in 51 % of cases |
+| Greedy marginal removal | X2 | Matches 97 %; no guarantee; cheap. **Ship as cross-check, keep dual as certificate** |
+| In-range capacity ranking | X8 | Differs in 19 % of quorums |
+| HHI / top-LP share screens | X1c | Strong rank correlation; misses 34 % of Q=1 cases |
+| Shapley / Banzhaf LP contribution | not run | Answers a different question (attribution, not failure sets) |
+| Kaiko / Birdeye depth-at-x% | not run | Equivalent to R₀; no withdrawal dimension |
+
+## 8. Hackathon readiness
+
+| Requirement | Status |
+|---|---|
+| Meaningful CoinGecko use | ✓ discovery (Pro megafilter), USD valuation, market reference, venue map. Should become stronger with T3 |
+| Meaningful Solana use | ✓ direct program-state reads, SDK verification |
+| Built after Dec 1 | ✓ all commits dated 2026-12-02 |
+| Working app | ✓ local only |
+| Public repo | ✗ no remote |
+| Deployed URL | ✗ needs host + RPC with `getProgramAccounts` (Helius/Triton) |
+| 3-minute video | ✗ |
+| Demo narrative | ◐ strongest live pair found: **SPCX/ANT vs SPCX/SOL**, same token, CoinGecko reserves $450.8K vs $453.4K, Exit Quorum **1 vs 61** for a $2K sale at 5 % |
+| README / .env.example / attribution | ✓ |
+| Tests beyond engine | ◐ no tests for attribution, fee model or transfer fees (the Token-2022 bug would have been caught) |
+
+## 9. Prioritized roadmap
+
+| Order | Task | Acceptance criterion | Depends on |
+|---|---|---|---|
+| 1 | ~~Start the snapshot collector now (T1/T2)~~ **Running since 2026-12-03 00:11 UTC** — see §10 | Running on ≥ 100 pools, data persisted | Dedicated RPC recommended |
+| 2 | Regression tests for model layer (fees, transfer fee, attribution, partitions) from saved snapshots | Tests fail on the old Token-2022 constant | — |
+| 3 | UI honesty fixes: margin-to-flip, greedy cross-check, rename "bounds" to "attribution scenarios" until T4, fee-excluded toggle | Each visible in the pool view | — |
+| 4 | Token-level multi-venue quorum (T3) | ≥ 20 tokens, comparison table | 2 |
+| 5 | Deploy + public repo + video around SPCX/ANT vs SPCX/SOL | Public URL loads a pool in < 10 s | 3 |
+| 6 | T1 analysis (after ≥ 5 days of data): `npx tsx scripts/collector-eval.ts` | AUC delta with CI, or negative result written up | 1 |
+| 7 | Clustering (T4), lock/LO-heavy gate (T11), prior-art note (T10) | as in §5 | — |
+
+---
+
+### Short audit prompt (for re-running this review)
+
+> Audit Exit Quorum. Separate (a) verified, (b) implemented but unvalidated, (c) claimed but untested. For each claim, cite the test that verifies it or run one now. Compare against greedy removal, largest-LP removal, in-range ranking and HHI/top-share screens on a live CoinGecko cohort. Check protocol fidelity against the Meteora SDK, time stability of Q, and threshold fragility. Report defects found, then a prioritized test plan (method, acceptance criterion, effort) and a hackathon-readiness table.
+
+## 10. Collector (T1/T2) — status and pre-registered analysis
+
+**Running** (`scripts/collector.ts`, detached process; state in `data/collector/status.json`, log in `data/collector/collector.log`). Started 2026-12-03 00:11 UTC.
+
+- **Panel:** 200 Meteora DLMM pools from the CoinGecko megafilter (reserve $10K–$2M, majors excluded, sorted by 24h volume). It was frozen at start in `data/collector/panel.json`, so the outcome cannot influence which pools are observed.
+- **Cadence:** 30 min. Each row records:
+  - the pool's chain state, HHI and top-1/top-3 shares;
+  - R_k for k = 0…10, in token units and USD, at ε ∈ {2, 5, 10}%;
+  - Q and margin-to-flip at $500, $2K, $10K and $50K, plus the naive k = 1, 2 baseline;
+  - CoinGecko price, volume, reserve, 24h change, FDV and market cap.
+
+  Output is append-only JSONL, one file per UTC day. A restart resumes the same panel.
+- **Pilot cycle** (100 pools, `data/collector/pilot/`): 100/100 pools read in 417 s, 0 errors, 237 public-RPC retries. Q at $2K and 5% was 0 for 16 pools, 1 for 16, 2 for 10 and ≥ 20 for 18, so there is enough spread to test.
+- **Why 200 pools at 30 min instead of 100 at 15 min — a power check.** `scripts/collector-eval.ts` was run on synthetic panels with a planted effect: low Q raises the hazard of a depth collapse 10×.
+  - With 100 pools over 5 days, the test-set ΔAUC was +0.054. The 95% pool-clustered CI was −0.08…+0.17, wide enough that the effect would be reported "not shown".
+  - The binding constraint is the number of independent pools, not sampling frequency. The panel was doubled, and the cadence relaxed to keep each cycle (≈ 14 min on the public RPC) inside its slot.
+  - Even at 200 pools, a modest real effect may come out inconclusive. That result will be reported as such, not as evidence of no effect.
+- **Pre-registered analysis** (fixed in `scripts/collector-eval.ts` before any outcome data):
+  - **T2:** the share of consecutive cycles in which Q changes, median and p90 |ΔQ|/h, and the share of observations with margin < 1%.
+  - **T1 samples:** one per pool per hour. The outcome is that R₀ (USD, ε = 5%) halves, or the CoinGecko price falls ≥ 30%, within 24 h or 72 h.
+  - **T1 models:** a ridge logistic base model {log depth, log volume, log reserve, HHI, top-1 share, |24h change|} against the same plus {log Q@$2K, R₁/R₀}. The first 60% of time trains and the last 40% tests. The CI comes from 1,000 pool-clustered bootstrap replicates.
+  - **Pass:** ΔAUC ≥ 0.02 with a CI that excludes 0.
+- **Operational risks:**
+  - The machine sleeping or rebooting stops collection. Check `status.json` → `at`, and restart with the command below.
+  - The public RPC throttles: a cycle that overruns is logged and the next starts immediately.
+  - Gaps simply drop samples. Each horizon only uses fully observed windows.
+
+**Schema 2 (from 2026-12-03 00:4x UTC).**
+- Pool rows add CoinGecko composition, buy/sell volume, multi-window activity, chain reserves and −2% marginal depth.
+- Token rows (`tokens-*.jsonl`, every 6 h) add GT score, holders, top holders and CEX/DEX ticker ±2% depth.
+- Non-DLMM pools are skipped: CoinGecko's `meteora` id also covers Dynamic AMM pools, 9 of 200 in this panel.
+- The T1 base model now includes CoinGecko's own signals: GT score, holder count, top-10 holder %, holder value / depth, realized volatility from hourly OHLCV, and sell/buy ratio. GT score alone is reported as a reference model.
+- These additions were made before any outcome window had elapsed.
+
+```
+npx tsx scripts/collector.ts --panel 200 --cadence 30      # (re)start; resumes frozen panel
+npx tsx scripts/collector-eval.ts                           # T1/T2 report → reports/collector-eval-*.md
+```

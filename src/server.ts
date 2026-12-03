@@ -36,6 +36,8 @@ app.get("/api/pool/:address", wrap((req) =>
 ));
 
 app.get("/api/venues/:mint", wrap((req) => svc.venues(String(req.params.mint))));
+app.get("/api/context/:address", wrap((req) => svc.context(String(req.params.address), req.query.sell ? String(req.query.sell) : undefined)));
+app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 
 app.get("/api/compare", wrap(async (req) => {
   const eps = n(req.query.eps, 0.05)!;

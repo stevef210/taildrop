@@ -3,7 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Exit Quorum — executable exit resilience for Solana long-tail markets</title>
+    <title>TailDrop — Exit Quorum analytics for Solana long-tail pools</title>
+    <meta name="description" content="TailDrop computes the Exit Quorum of Meteora DLMM pools: the fewest liquidity providers whose withdrawal makes your sale impossible within your price tolerance. Market data: CoinGecko API." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Inter (SIL Open Font License): the same open typeface coingecko.com uses. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Apply a saved light/dark choice before first paint (default: follow the system).
+      try { var t = localStorage.getItem("taildrop-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

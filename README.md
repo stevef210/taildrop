@@ -6,7 +6,7 @@ Exit Quorum is an executable-market-intelligence engine for Solana's long-tail t
 
 TVL, LP concentration (HHI) and "remove the biggest LP" stress tests can't answer this: two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
 
-- **CoinGecko API** discovers the long-tail market cohort, supplies USD valuation, a market reference price and every other venue a token trades on.
+- **CoinGecko API** discovers the long-tail market cohort, supplies USD valuation, a market reference price and every other venue a token trades on, plus token risk info (GT score, holders), top holders, trades, OHLCV and CEX ±2 % depth. Endpoint-by-endpoint coverage: [docs/COINGECKO.md](docs/COINGECKO.md).
 - **Solana / Meteora DLMM** supplies the executable state: every bin, every position, every limit order, every lock.
 - **The engine** computes worst-case executable depth for *every* withdrawal budget at once via an LP-duality reduction (no coalition enumeration), and certifies its quotes against the official Meteora SDK.
 
@@ -28,6 +28,8 @@ npm start                     # http://localhost:8787
 | `npm test` | Engine test suite (dual algorithm vs exhaustive enumeration, research counterexample, baselines) |
 | `npx tsx scripts/gate.ts [pool …]` | Real-world feasibility gate: reconciliation + SDK quote checks, writes `reports/` |
 | `npx tsx scripts/try-pool.ts <pool> [sellX\|sellY]` | One-pool console analysis |
+| `npx tsx scripts/collector.ts --panel 200 --cadence 30` | Time-series collector for the predictive test (frozen CoinGecko panel → `data/collector/*.jsonl`) |
+| `npx tsx scripts/collector-eval.ts` | Pre-registered T1/T2 analysis of collector data → `reports/` |
 
 ### Configuration (`.env`)
 
@@ -75,13 +77,13 @@ The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth
 
 ## Validation status
 
-`reports/GATE_LATEST.md` — the research bundle's real-world feasibility gate, run on six live Meteora DLMM pools, both sale directions:
+`reports/GATE_LATEST.md` — the research bundle's real-world feasibility gate, run on eight live Meteora DLMM pools (two with Token-2022 transfer-fee tokens), both sale directions:
 
-- **12 / 12 pass.** Bin `liquiditySupply` equals the sum of position shares in every bin of every pool.
-- **300 SDK quotes** (10 live sizes + 5 sizes after removing each of the worst k = 1, 2, 3 coalitions, per pool and side). Max relative error **8.1 × 10⁻⁶** — under the 1 bp tolerance.
-- Liquidity attributed to an identifiable LP position or limit order: ≥ 99.9996 % in every case.
+- **16 / 16 pass.** Bin `liquiditySupply` equals the sum of position shares in every bin of every pool.
+- **400 SDK quotes** (10 live sizes + 5 sizes after removing each of the worst k = 1, 2, 3 coalitions, per pool and side). Max relative error **8.2 × 10⁻⁶** — under the 1 bp tolerance.
+- On live pools, the dual algorithm matches brute force for k = 1, 2 (559,601 pairs, max error 6 × 10⁻¹¹).
 
-Not yet exercised on live data: locked positions, Token-2022 transfer-fee tokens (flagged in the UI; quotes exclude transfer fees), pools where limit-order attribution is partial.
+**Read [docs/AUDIT.md](docs/AUDIT.md) before quoting results.** It records what is verified, what is not (predictive value, time stability, controller independence), the defects it found, and the test plan. Not yet exercised on live data: locked positions, the Token-2022 transfer-fee cap, limit-order-heavy pools. Attribution "bounds" are currently near point estimates: Meteora positions in the pools sampled never set an operator or fee owner, so the linked scenario merges nothing.
 
 ## Limitations — what Exit Quorum does not claim
 
@@ -105,6 +107,7 @@ src/service.ts, server.ts  HTTP API
 web/                     React UI
 tests/                   vitest suite
 scripts/gate.ts          feasibility gate → reports/
+scripts/collector.ts     snapshot collector (T1/T2), collector-eval.ts analysis
 ```
 
 ## API
@@ -115,6 +118,8 @@ scripts/gate.ts          feasibility gate → reports/
 | `GET /api/discover?min&max&limit` | CoinGecko long-tail DLMM cohort |
 | `GET /api/pool/:address?sizeUsd&size&eps&sell&ref=pool\|market&verify=1` | Full analysis |
 | `GET /api/venues/:mint` | All CoinGecko venues for a token |
+| `GET /api/context/:address` | CoinGecko context: GT score and holders, top holders vs executable depth, composition cross-check vs chain, recent sell sizes, OHLCV volatility, holder trend, CEX/DEX ±2 % depth from tickers |
+| `GET /api/trending` | CoinGecko trending Meteora pools |
 | `GET /api/compare?pools=a,b&sizeUsd&eps` | Cohort comparison rows |
 
 Market data: [CoinGecko API](https://www.coingecko.com/en/api). Analytics only — not financial advice.
