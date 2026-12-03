@@ -75,6 +75,17 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
     add("Q = ∞: even with every controller gone the sale fits", R[n] >= q - tol, `R_n = ${R[n]} ≥ sale ${q}`);
   }
 
+  // 3b. minimum withdrawn capital: its coalition must stop the sale and cost what it says
+  const mc = c.minWithdrawnCapital;
+  if (mc && mc.quote !== null) {
+    const idx = (mc.coalition as Array<{ index: number; id: string; quoteValue: number }>).map((x) => x.index);
+    const meta = new Map(built.controllers.map((x) => [x.id, x.quoteValue]));
+    const valuesOk = (mc.coalition as Array<{ index: number; id: string; quoteValue: number }>).every((x) => m.controllers[x.index]?.id === x.id && rel(meta.get(x.id) ?? NaN, x.quoteValue, Math.max(1e-30, x.quoteValue)) < 1e-12);
+    const sum = (mc.coalition as Array<{ quoteValue: number }>).reduce((s2, x) => s2 + x.quoteValue, 0);
+    const left = fillDepth(capacityWithout(m, idx), m.prices, tau, order);
+    add(`minimum withdrawn capital: these ${idx.length} controllers (${mc.quote.toPrecision(6)} quote) stop the sale`, valuesOk && rel(sum, mc.quote, Math.max(1e-30, mc.quote)) < 1e-9 && left < q - tol, `depth left ${left} < sale ${q}; values match the rebuilt model; ${mc.exact ? "optimality from TailDrop's exact solver (not re-proved here)" : `solver bracket: ≥ ${mc.lower}`}`);
+  }
+
   // 4. brute force over small coalitions
   const limit = opts.bruteForceLimit ?? 3e8;
   for (const k of [1, 2] as const) {

@@ -36,7 +36,7 @@ npm start                     # http://localhost:8787
 | `npx tsx scripts/collector-eval.ts` | Pre-registered T1/T2 analysis of collector data → `reports/` |
 | `npx tsx scripts/token-quorum.ts --n 25` | T3: pool-level vs token-level quorum on panel tokens → `reports/token-quorum.md` |
 | `npx tsx scripts/verify-certificate.ts <file>` | Re-derive a downloaded Exit Certificate offline: rebuild, independent dual, witness, brute force, SDK quotes |
-| `npx tsx scripts/matched-markets.ts` | Real pairs with matched reserve and depth but different Q, stable across every collector cycle → `reports/matched-markets.md` |
+| `npx tsx scripts/matched-markets.ts [--cycle <time>]` | Real pairs with matched reserve and depth but different Q, stable across every collector cycle → `reports/matched-markets.md` |
 | `npx tsx scripts/explain-pair.ts <poolA> <poolB>` | Why two matched pools differ: each LP's share of the in-band capacity vs of all liquidity |
 | `npx tsx scripts/traversal-check.ts` | Swap traversal order = price order on live panel pools → `reports/traversal-check.json` |
 | `npx tsx scripts/capture-fixture.ts name=<pool>` | Capture a live pool as an offline regression fixture (`tests/fixtures/`) |
@@ -65,10 +65,12 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 
 ## What you see
 
-**Market scan** — opens on a real matched pair from the collector panel: two pools with near-identical CoinGecko reserve and executable depth whose Exit Quorums differ (1 vs 43 for $2,000 within 5%) in every cycle both were read, plus a pair where concentration (HHI) points the wrong way. Then CoinGecko discovers Meteora DLMM pools in a reserve band (majors excluded). One click computes, for the same USD sale and tolerance, each pool's executable depth now, after the exact worst single exit, the conventional "largest LP" estimate, and the Exit Quorum.
+**Market scan** — opens on a real matched pair from the collector panel: two pools with near-identical CoinGecko reserve and executable depth whose Exit Quorums differ (for example 1 vs 23 for $2,000 within 5%) in every cycle both were read, plus, when the current cycle has one, a pair where concentration (HHI) points the wrong way. Then CoinGecko discovers Meteora DLMM pools in a reserve band (majors excluded). One click computes, for the same USD sale and tolerance, each pool's executable depth now, after the exact worst single exit, the conventional "largest LP" estimate, and the Exit Quorum.
 
 **Pool certificate** — for a chosen sale size, tolerance, direction and reference (pool active bin or CoinGecko market price):
 
+- Robust position capacity: the largest sale that survives any 0…5 withdrawals
+- Least capital that stops the sale: the cheapest set of LPs by the value they hold on the sale's side, solved exactly
 - Exit Quorum with its robustness: the sale-size interval over which it holds, Q at ε ± 1 pt, a greedy cross-check, and the spread across attribution scenarios (address-level vs operator/fee-owner-linked owners; unattributed liquidity fixed vs withdrawable)
 - ε measured all-in (price impact + fees) or on price impact only
 - Executable depth as controllers withdraw: exact worst case vs conventional stress test
@@ -78,7 +80,7 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 - Data coverage: share reconciliation, attribution, locks, snapshot slot spread, Token-2022 flags, pool-vs-market price
 - Verification status (model exact / SDK verified / rounding-safe / protocol certified: not claimed), and engine vs Meteora SDK `swapQuote`, live and with the worst coalitions removed
 - **Download Exit Certificate**: one JSON file that `scripts/verify-certificate.ts` re-derives offline
-- Across every venue (on demand): the same sale routed across all the token's pools: other Meteora DLMM pools exactly, with an LP present in several pools counted once, and other AMMs approximated from CoinGecko balances
+- Across every venue (on demand): the same sale routed across all the token's pools: other Meteora DLMM pools exactly, with an LP present in several pools counted once, and other AMMs approximated from CoinGecko balances; the redundancy premium (depth the other venues add after the worst 1, 2, 3 exits)
 - Every other venue CoinGecko lists for the token, with the share this engine models
 
 ## How it works
@@ -130,6 +132,7 @@ src/data/rpc.ts          throttled, retrying Solana connection
 src/validate/sdk.ts      SDK quote checks, counterfactual bin arrays
 src/analysis.ts          scenarios, robustness, coalitions, maps
 src/token.ts             token-level multi-venue quorum (T3)
+src/engine/capital.ts    minimum withdrawn capital (exact, knapsack per dual breakpoint)
 src/certificate.ts       Exit Certificate builder
 src/verify/independent.ts  engine-free re-derivation (own dual + brute force) for the verifier
 src/service.ts, server.ts  HTTP API

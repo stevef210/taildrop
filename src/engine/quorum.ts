@@ -132,7 +132,7 @@ export function executionCurve(cap: ArrayLike<number>, prices: ArrayLike<number>
 }
 
 /** Dual breakpoints Λ = {0} ∪ {1/(tau - p_j) : p_j < tau}. */
-function breakpoints(prices: Float64Array, tau: number): number[] {
+export function breakpoints(prices: Float64Array, tau: number): number[] {
   const out = [0];
   for (let j = 0; j < prices.length; j++) {
     const p = prices[j];

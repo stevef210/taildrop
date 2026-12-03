@@ -471,3 +471,20 @@ td.bad { color: var(--critical-ink); width: 24px; font-weight: 700; }
 .cert-link code { font-size: 11px; }
 .btn-ghost { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-weight: 600; font-size: 13px; text-decoration: none; white-space: nowrap; }
 .btn-ghost:hover { background: var(--surface-2); text-decoration: none; }
+
+/* ---------- robust position capacity ---------- */
+.robust-cap { margin: 12px 0 0; }
+.robust-cap .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.robust-cap ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.robust-cap li { padding: 8px 10px; border-radius: 8px; background: var(--surface-2); display: flex; flex-direction: column; gap: 2px; }
+.robust-cap li span { font-size: 11px; color: var(--text-secondary); }
+.robust-cap li b { font-variant-numeric: tabular-nums; font-size: 14px; }
+.robust-cap li.hit { box-shadow: inset 0 0 0 1px var(--border); background: transparent; }
+.robust-cap li.hit b { color: var(--text-secondary); }
+
+/* ---------- redundancy premium ---------- */
+.redundancy { margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
+.redundancy .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.redundancy ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.redundancy li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.redundancy li b { font-weight: 500; color: var(--text-secondary); }

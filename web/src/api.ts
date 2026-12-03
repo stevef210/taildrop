@@ -18,6 +18,7 @@ export interface Analysis {
   /** sale-size interval (sold units) over which Q stays the same, relative margin to the nearest flip, and Q at ε ± 1 pt */
   robustness?: { holdsFrom: number | null; holdsTo: number | null; margin: number | null; qEpsDown: number | null; qEpsUp: number | null; epsDown: number; epsUp: number } | null;
   /** greedy "remove the most damaging LP" heuristic vs the exact quorum */
+  capital?: { quote: number | null; lower: number | null; exact: boolean; nodes: number; members: Array<{ id: string; quoteValue: number; capacity: number; kind: string }> } | null;
   greedyCheck?: { quorum: number | null; agrees: boolean | null; worstGapAtK: number } | null;
   greedyDepth?: number[];
   scenarios: Array<{ key: string; label: string; controllers: number; worstDepth: number[]; floorDepth: number; quorum: number | null | undefined }>;
@@ -88,10 +89,10 @@ export interface FeaturedSide { pool: string; name: string; reserve: number; dep
 export interface FeaturedPair { fragile: FeaturedSide; resilient: FeaturedSide; cycles: number }
 export interface Featured { latestCycle: string; sizeUsd: number; eps: number; tol: number; pools: number; pairCount: number; invertedCount: number; top: FeaturedPair | null; inverted: FeaturedPair | null }
 
-export interface TokenScenario { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[] }
+export interface TokenScenario { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[]; curveUsd?: number[] }
 export interface TokenQuorum {
   mint: string; refUsd: number; eps: number; sizeUsd: number;
-  perPool: Array<{ pool: string; name: string; depthUsd: number; quorum: number | null; controllers: number }>;
+  perPool: Array<{ pool: string; name: string; depthUsd: number; quorum: number | null; controllers: number; curveUsd?: number[] }>;
   largestPool: { pool: string; name: string; depthUsd: number; quorum: number | null } | null;
   sharedControllers: number;
   token: { dlmm: TokenScenario | null; allVenuesFixed: TokenScenario | null; allVenuesWithdrawable: TokenScenario | null };

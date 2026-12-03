@@ -77,6 +77,14 @@ export function exitCertificate(snap: PoolSnapshot, a: Analysis, ctx: CertContex
       worstDepth: Array.from(dual.worstDepth),
       worstDepthUsd: Array.from(dual.worstDepth).slice(0, 26).map(usd),
       witness,
+      minWithdrawnCapital: a.capital && {
+        definition: "least total quote value (on the side the sale consumes) of controllers whose withdrawal stops the sale; each controller withdraws everything it can",
+        quote: a.capital.quote,
+        usd: a.capital.quote !== null && ctx.quoteUsd ? a.capital.quote * ctx.quoteUsd : null,
+        exact: a.capital.exact,
+        lower: a.capital.lower,
+        coalition: a.capital.members.map((x) => ({ index: m.controllers.findIndex((c) => c.id === x.id), id: x.id, quoteValue: x.quoteValue })),
+      },
     },
     market: {
       note: "Bins in descending net price (quote per sold unit, pool and transfer fees applied). Capacity in sold UI units. fixed = capacity no controller can withdraw.",

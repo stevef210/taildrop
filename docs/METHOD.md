@@ -83,6 +83,14 @@ Tests (`tests/engine.test.ts`): 1,000 randomized markets (1–8 owners, 1–10 b
 
 On BTC/SOL (`2tFYCT…`, Q = 3 for $2,000 within 5 %) all 14 checks pass, including all 2,628 two-LP coalitions. What it cannot check: on-chain execution, and whether the reference price is fair.
 
+## 4b. Derived measures
+
+**Robust position capacity.** The largest sale that stays within ε after *any* k controllers withdraw is R_k itself. The pool view shows it for k = 0…5 in USD.
+
+**Minimum withdrawn capital.** `C(q, ε) = min { Σ_{i∈S} W_i : E(S) < q }`, with W_i the quote value of controller i's liquidity on the side the sale consumes (each controller still withdraws everything it can). Exit Quorum counts controllers; C weighs them. By the duality in §2, E(S) < q iff Σ_{i∈S} w_i(λ) > T(λ) − q for some breakpoint λ, so C is the minimum over λ of a min-cost covering knapsack. `src/engine/capital.ts` solves each exactly with a Pareto-front dynamic program over (cost, weight) pairs, pruned by dominance and the fractional bound, and visits λ in order of that bound, stopping when none can beat the incumbent. A work budget turns pathological cases into a stated bracket instead of a guess. Tests: equal to exhaustive enumeration on 1,000 random markets; exact on all four live fixtures (≤ 2.7 M states). Certificates carry the minimizing coalition, and the verifier checks that it stops the sale and costs what it says (optimality itself is not re-proved there).
+
+**Redundancy premium.** In the token view, `D_k = R_k(across venues) − R_k(this pool)`: the worst-case depth the other venues add after k exits. Controllers are tracked across Meteora pools by address, so an LP present in several pools cannot count as redundancy. Other AMMs are shown both ways: unable to leave, or one controller per venue.
+
 ## 5. Why the conventional stress test is not enough
 
 The usual dashboard removes the LPs with the largest total value. That is one feasible coalition, so it can never report *less* depth than `R_k`, and it reports more whenever the controller who matters most for *this* sale (the one concentrated in the bins this sale needs) is not the largest by total value. The research counterexample (`tests/engine.test.ts`, "E1") has two markets with identical HHI, per-LP value, active-bin shares and aggregate execution curve, and worst single-withdrawal depth 55 vs 81.25 — Exit Quorum 1 vs 2 for a 75-unit sale.

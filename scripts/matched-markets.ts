@@ -4,17 +4,19 @@
  * Exit Quorum for the same USD sale differs a lot. A pair counts only if the difference
  * holds in every collector cycle where both pools were read (not one lucky snapshot).
  *
- *   npx tsx scripts/matched-markets.ts [--size 2000] [--eps 0.05] [--tol 0.15]
- * Writes reports/matched-markets.{json,md}.
+ *   npx tsx scripts/matched-markets.ts [--size 2000] [--eps 0.05] [--tol 0.15] [--cycle <ISO time>]
+ * Writes reports/matched-markets.{json,md}; with --cycle (as of an earlier collector cycle, later
+ * cycles ignored) it writes reports/matched-markets-<cycle>.{json,md} instead.
  */
 import fs from "node:fs";
 import path from "node:path";
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const SIZE = Number(arg("size", "2000")), EPS = Number(arg("eps", "0.05")), TOL = Number(arg("tol", "0.15"));
+const AS_OF = arg("cycle", "");
 const dir = "data/collector";
 const rows = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)).flatMap((f) =>
-  fs.readFileSync(path.join(dir, f), "utf8").trim().split("\n").map((l) => JSON.parse(l))).filter((r) => r.chain && r.eps);
+  fs.readFileSync(path.join(dir, f), "utf8").trim().split("\n").map((l) => JSON.parse(l))).filter((r) => r.chain && r.eps && (!AS_OF || r.cycle <= AS_OF));
 
 type Obs = { cycle: string; reserve: number; depth: number; q: number | null; margin: number; hhi: number; top1: number; controllers: number; worst1: number; naive1: number };
 const byPool = new Map<string, { name: string; obs: Map<string, Obs> }>();
@@ -31,7 +33,8 @@ for (const r of rows) {
 }
 const rank = (q: number | null) => (q === null ? 1e9 : q);
 const close = (a: number, b: number) => Math.abs(a - b) / Math.max(a, b) <= TOL;
-const latest = [...new Set(rows.map((r) => r.cycle))].sort().at(-1)!;
+const latest = AS_OF || [...new Set(rows.map((r) => r.cycle))].sort().at(-1)!;
+const base = AS_OF ? `reports/matched-markets-${AS_OF.slice(0, 16).replace(":", "")}` : "reports/matched-markets";
 const pools = [...byPool.entries()].filter(([, p]) => p.obs.has(latest));
 const pairs: any[] = [];
 for (let i = 0; i < pools.length; i++) for (let j = i + 1; j < pools.length; j++) {
@@ -57,7 +60,7 @@ const inverted = pairs.filter((p) => p.fragile.hhi <= p.resilient.hhi && p.fragi
 const usd = (v: number) => `$${Math.round(v).toLocaleString("en-US")}`;
 const fq = (q: number | null) => (q === null ? "∞" : String(q));
 fs.mkdirSync("reports", { recursive: true });
-fs.writeFileSync("reports/matched-markets.json", JSON.stringify({ generatedAt: new Date().toISOString(), latestCycle: latest, sizeUsd: SIZE, eps: EPS, tol: TOL, pools: pools.length, pairs: pairs.slice(0, 50), inverted }, null, 2));
+fs.writeFileSync(`${base}.json`, JSON.stringify({ generatedAt: new Date().toISOString(), latestCycle: latest, sizeUsd: SIZE, eps: EPS, tol: TOL, pools: pools.length, pairs: pairs.slice(0, 50), inverted }, null, 2));
 const md = [
   "# Matched markets: same liquidity, different exits", "",
   `Collector panel (CoinGecko megafilter, Meteora DLMM), latest cycle ${latest}, ${pools.length} pools. Sale ${usd(SIZE)}, max average discount ${EPS * 100}%.`,
@@ -74,5 +77,5 @@ const md = [
   ...inverted.map((p) => `| ${p.fragile.name} \`${p.fragile.pool.slice(0, 6)}\` | **${fq(p.fragile.q)}** | ${Math.round(p.fragile.hhi)} | ${(p.fragile.top1 * 100).toFixed(0)}% | ${p.resilient.name} \`${p.resilient.pool.slice(0, 6)}\` | **${fq(p.resilient.q)}** | ${Math.round(p.resilient.hhi)} | ${(p.resilient.top1 * 100).toFixed(0)}% | ${usd(p.fragile.reserve)} / ${usd(p.resilient.reserve)} | ${usd(p.fragile.depth)} / ${usd(p.resilient.depth)} |`),
 , "Q = ∞: no set of controllers can push depth below the sale. HHI on the 0–10,000 scale. Values from the latest cycle.", "",
 ];
-fs.writeFileSync("reports/matched-markets.md", md.join("\n"));
+fs.writeFileSync(`${base}.md`, md.join("\n"));
 console.log(md.slice(4).join("\n"));

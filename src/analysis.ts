@@ -5,6 +5,7 @@
 import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
+import { minWithdrawnCapital } from "./engine/capital.js";
 import { baselineChecks, counterfactualChecks, type QuoteCheck } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
@@ -100,6 +101,22 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
       holdsFrom, holdsTo, margin: Number.isFinite(margin) ? margin : null, epsDown, epsUp,
       qEpsDown: quorumFromCurve(dualCurve(primary.market, tauFor(epsDown)).worstDepth, q),
       qEpsUp: quorumFromCurve(dualCurve(primary.market, tauFor(epsUp)).worstDepth, q),
+    };
+  }
+
+  // Minimum withdrawn capital: the cheapest set of controllers (by the quote value of the
+  // liquidity they hold on the side this sale consumes) whose withdrawal stops the sale.
+  let capital: null | { quote: number | null; lower: number | null; exact: boolean; nodes: number; members: Array<{ id: string; quoteValue: number; capacity: number; kind: string }> } = null;
+  if (p.size !== undefined) {
+    const byId = new Map(primary.controllers.map((c) => [c.id, c]));
+    const values = primary.market.controllers.map((c) => byId.get(c.id)?.quoteValue ?? 0);
+    const cap = minWithdrawnCapital(primary.market, tau, p.size, values, { nodeLimit: 10_000_000 });
+    capital = {
+      quote: Number.isFinite(cap.capital) ? cap.capital : null,
+      lower: Number.isFinite(cap.lower) ? cap.lower : null,
+      exact: cap.exact,
+      nodes: cap.nodes,
+      members: cap.coalition.map((i) => { const m = byId.get(primary.market.controllers[i].id)!; return { id: m.id, quoteValue: m.quoteValue, capacity: m.capacity, kind: m.kind }; }),
     };
   }
 
@@ -214,6 +231,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     bounds,
     scenarioSpread,
     robustness,
+    capital,
     greedyCheck,
     scenarios: scen,
     coalitions,

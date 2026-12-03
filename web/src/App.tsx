@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type Featured, type FeaturedPair } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair } from "./api";
 import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -787,6 +787,7 @@ function SideHero({ a, toUsd, sizeUsd, certUrl }: { a: Analysis; toUsd: (x: numb
         )}
         {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
       </div>
+      <RobustCapacity a={a} toUsd={toUsd} />
       {kept !== null && (
         <div className="range" title="Executable depth kept after the worst single withdrawal">
           <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
@@ -825,6 +826,15 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
         <dt>At {pct(r.epsDown, 1)} / {pct(r.epsUp, 1)}</dt>
         <dd>{quorumText(r.qEpsDown)} / {quorumText(r.qEpsUp)}</dd>
       </div>
+      {a.capital && (
+        <div title="The cheapest set of LPs, by the value of the liquidity they hold on the side this sale consumes, whose withdrawal stops the sale. Exit Quorum counts LPs; this weighs them. Solved exactly over every coalition (each LP withdraws everything it can).">
+          <dt>Least capital that stops it</dt>
+          <dd>{a.capital.quote === null ? "none: no withdrawal can" : a.capital.quote === 0 ? "$0: already fails" : (
+            <>{a.capital.exact ? "" : "≤ "}{usd(a.capital.quote * (a.market.quoteUsd ?? NaN))}
+              <small>{a.capital.members.length} LP{a.capital.members.length === 1 ? "" : "s"} withdrawing{a.capital.exact ? " · exact" : a.capital.lower !== null ? ` · at least ${usd(a.capital.lower * (a.market.quoteUsd ?? NaN))}` : ""}</small></>
+          )}</dd>
+        </div>
+      )}
       {g && (
         <div title="Greedy heuristic: repeatedly remove the controller whose exit hurts depth most. The exact curve is a guaranteed worst case; greedy is not.">
           <dt>Greedy cross-check</dt>
@@ -838,6 +848,24 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
         </div>
       )}
     </dl>
+  );
+}
+
+/** Robust position capacity: the largest sale (within ε) that still fits after any k LPs withdraw = R_k. */
+function RobustCapacity({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
+  const ks = [0, 1, 2, 3, 4, 5].filter((k) => k < a.worstDepth.length);
+  if (ks.length < 2) return null;
+  return (
+    <div className="robust-cap" title="The largest sale that stays within the tolerance after any k LPs withdraw: the worst-case depth R_k, exact over every coalition of k.">
+      <div className="label">Largest sale within {pct(a.params.eps, 1)} that survives any…</div>
+      <ol>
+        {ks.map((k) => {
+          const v = a.worstDepth[k];
+          const hit = a.params.size !== null && v < a.params.size;
+          return <li key={k} className={hit ? "hit" : undefined}><span>{k === 0 ? "no exit" : `${k} exit${k === 1 ? "" : "s"}`}</span><b>{usd(toUsd(v))}</b>{hit && <span>below your sale</span>}</li>;
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -961,7 +989,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
     api.token(mint, { eps, sizeUsd, pool }).then((r) => { setT(r); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
   };
   const own = t?.perPool.find((p) => p.pool === pool);
-  const rows: Array<[string, string, { depthUsd: number; quorum: number | null } | null | undefined]> = t ? [
+  const rows: Array<[string, string, { depthUsd: number; quorum: number | null; curveUsd?: number[] } | null | undefined]> = t ? [
     ["This pool", "exact", own],
     [`All DLMM pools read (${t.perPool.length})`, `exact · ${t.sharedControllers} LPs in more than one pool counted once`, t.token.dlmm],
     ["All venues, other AMMs can't leave", "other AMMs approximated as constant-product", t.token.allVenuesFixed],
@@ -982,19 +1010,44 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
           <div className="table-card">
             <div className="table-wrap">
               <table>
-                <thead><tr><th>Scope</th><th className="r">Depth at −{(t.eps * 100).toFixed(0)}%</th><th className="r">Exit Quorum for {usd(t.sizeUsd)}</th><th>How</th></tr></thead>
+                <thead><tr><th>Scope</th><th className="r">Depth at −{(t.eps * 100).toFixed(0)}%</th><th className="r">After worst 1 · 2 · 3 exits</th><th className="r">Exit Quorum for {usd(t.sizeUsd)}</th><th>How</th></tr></thead>
                 <tbody>
                   {rows.map(([label, how, s]) => (
-                    <tr key={label}><td><b>{label}</b></td><td className="r">{usd(s?.depthUsd)}</td><td className="r">{fmtQ(s?.quorum)}</td><td className="muted">{how}</td></tr>
+                    <tr key={label}><td><b>{label}</b></td><td className="r">{usd(s?.depthUsd)}</td><td className="r">{s?.curveUsd ? [1, 2, 3].map((k) => usd(s.curveUsd![k] ?? s.curveUsd!.at(-1))).join(" · ") : "—"}</td><td className="r">{fmtQ(s?.quorum)}</td><td className="muted">{how}</td></tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
+          <RedundancyPremium own={own} dlmm={t.token.dlmm} all={t.token.allVenuesWithdrawable} />
           <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read, so the two all-venue rows bracket them.</p>
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * Redundancy premium D_k = R_k(across venues) − R_k(this pool): how much worst-case depth the
+ * other venues add after k exits. LPs present in several DLMM pools are one controller, so a
+ * shared LP leaving cannot be counted as redundancy.
+ */
+function RedundancyPremium({ own, dlmm, all }: { own?: { curveUsd?: number[] }; dlmm: TokenScenario | null; all: TokenScenario | null }) {
+  if (!own?.curveUsd) return null;
+  const d = (s: TokenScenario | null, k: number) => (s?.curveUsd && own.curveUsd ? (s.curveUsd[k] ?? s.curveUsd.at(-1)!) - (own.curveUsd[k] ?? own.curveUsd.at(-1)!) : null);
+  const line = (label: string, s: TokenScenario | null) => {
+    if (!s?.curveUsd) return null;
+    const v = [1, 2, 3].map((k) => d(s, k));
+    return <li><b>{label}</b><span>{v.map((x) => (x === null ? "—" : `${x >= 0 ? "+" : "−"}${usd(Math.abs(x))}`)).join(" · ")}</span></li>;
+  };
+  return (
+    <div className="redundancy" title="D_k = worst-case depth across venues after k exits − this pool's worst-case depth after k exits. Controllers are tracked across pools, so an LP in several pools counts once.">
+      <div className="label">Redundancy premium: depth the other venues add after the worst 1 · 2 · 3 exits</div>
+      <ul>
+        {line("Other Meteora pools (exact)", dlmm)}
+        {line("All venues, each other AMM can leave", all)}
+      </ul>
+    </div>
   );
 }
 
@@ -1063,6 +1116,7 @@ function Method() {
             <li><b>Protocol certified.</b> Not claimed: nothing is executed on chain.</li>
           </ul>
           <p><b>Exit Certificate.</b> Any pool result downloads as one JSON file: the decoded snapshot with the slots it was read at, the bin market, the curve R<sub>0</sub>…R<sub>n</sub>, Q, a witness coalition of size Q, the SDK quotes and a sha256 digest. <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code> rebuilds the market from the snapshot, then re-derives the curve, Q, the witness and the bound R<sub>Q−1</sub> ≥ q with its own dual and brute force over every one- and two-LP coalition, without the engine's code.</p>
+          <p><b>Derived measures.</b> <i>Robust position capacity</i> is R<sub>k</sub> itself: the largest sale that still fits after any k LPs leave. <i>Least capital that stops it</i> weighs LPs instead of counting them: the cheapest set, by the value of the liquidity they hold on the side the sale consumes, whose withdrawal breaks the sale. It is a covering knapsack at each dual breakpoint, solved exactly. The <i>redundancy premium</i> in the token view is how much worst-case depth the other venues add after k exits, with an LP present in several pools counted once.</p>
           <h2 id="m-limits">What this does not claim</h2>
           <ul>
             <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>

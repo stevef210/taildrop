@@ -118,7 +118,11 @@ export function marketFrom(levels: Level[], venueMode: "fixed" | "withdrawable",
 }
 
 export interface SolveArgs { levels: Level[]; mode: "fixed" | "withdrawable"; tau: number; size: number; refUsd: number }
-export interface Summary { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[] }
+export interface Summary {
+  depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[];
+  /** worst-case depth R_0..R_5 in USD (robust position capacity; differences between scopes give the redundancy premium) */
+  curveUsd: number[];
+}
 
 /** Merge levels into one market (coarsened below the threshold) and solve its worst-case depth curve. */
 export function solveLevels({ levels, mode, tau, size, refUsd }: SolveArgs): Summary | null {
@@ -127,7 +131,7 @@ export function solveLevels({ levels, mode, tau, size, refUsd }: SolveArgs): Sum
   const d = dualCurve(market, tau);
   const Q = quorumFromCurve(d.worstDepth, size);
   const coalition = Q && Q > 0 && d.coalitions[Q] ? d.coalitions[Q].map((i) => market.controllers[i].id) : [];
-  return { depthUsd: d.worstDepth[0] * refUsd, worst1Usd: (d.worstDepth[1] ?? d.worstDepth[0]) * refUsd, quorum: Q, controllers: market.controllers.length, coalition: coalition.slice(0, 10) };
+  return { depthUsd: d.worstDepth[0] * refUsd, worst1Usd: (d.worstDepth[1] ?? d.worstDepth[0]) * refUsd, quorum: Q, controllers: market.controllers.length, coalition: coalition.slice(0, 10), curveUsd: Array.from(d.worstDepth.slice(0, 6), (x) => x * refUsd) };
 }
 
 export async function tokenQuorum(
@@ -172,7 +176,7 @@ export async function tokenQuorum(
         dlmmLevels.push(...levels);
         // the pool on its own, same USD reference and sale
         const own = (await solve({ levels, mode: "fixed", tau, size, refUsd }))!;
-        perPool.push({ pool: p.address, name: p.name, depthUsd: own.depthUsd, quorum: own.quorum, controllers: own.controllers });
+        perPool.push({ pool: p.address, name: p.name, depthUsd: own.depthUsd, quorum: own.quorum, controllers: own.controllers, curveUsd: own.curveUsd });
         v.model = "dlmm-exact";
       } catch (e) {
         v.model = "excluded"; v.note = `snapshot failed: ${(e as Error).message.slice(0, 80)}`;
