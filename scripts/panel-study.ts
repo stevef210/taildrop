@@ -19,6 +19,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { loadCollectorRows } from "./lib/collector-dataset.js";
 
 const args = process.argv.slice(2);
 const arg = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
@@ -27,24 +28,12 @@ const relTol = 1e-9;
 
 type Row = { schema: number; cycle: string; pool: string; name: string; chain?: { soldUsd: number | null; hhi: number; top1: number | null }; eps?: Array<{ eps: number; Rk: number[]; naive1: number; naive2: number; naiveK?: number[]; greedyK?: number[]; q: Array<{ usd: number; Q: number | null }> }>; error?: string };
 
-const rawRows: Row[] = [];
-for (const f of fs.readdirSync(DIR).filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)).sort()) {
-  for (const line of fs.readFileSync(path.join(DIR, f), "utf8").split("\n")) {
-    if (!line.trim()) continue;
-    const r = JSON.parse(line) as Row;
-    if (!r.error && r.eps && r.chain?.soldUsd) rawRows.push(r);
-  }
-}
 // One observation per pool x cycle (TD-05). Two early cycles were collected twice during a collector
-// restart; counting both copies inflated the panel to more snapshots than pools x cycles. Keep the
-// row with the newest schema, then the latest timestamp.
-const byKey = new Map<string, Row & { ts?: string }>();
-for (const r of rawRows as Array<Row & { ts?: string }>) {
-  const k = `${r.pool}|${r.cycle}`, prev = byKey.get(k);
-  if (!prev || r.schema > prev.schema || (r.schema === prev.schema && (r.ts ?? "") > (prev.ts ?? ""))) byKey.set(k, r);
-}
-const rows: Row[] = [...byKey.values()];
-const duplicatesDropped = rawRows.length - rows.length;
+// restart; counting both copies inflated the panel to more snapshots than pools x cycles. The shared
+// loader keeps the row with the newest schema, then the latest timestamp.
+const load = loadCollectorRows(DIR, { keep: (r) => !r.error && !!r.eps && !!r.chain?.soldUsd });
+const rows = load.rows as unknown as Row[];
+const duplicatesDropped = load.duplicatesDropped;
 /** extend a method's curve with its last value: once every controller is out, more exits change nothing */
 const pad = (c: number[] | undefined, n: number) => (!c || !c.length ? c : c.length >= n ? c : [...c, ...Array(n - c.length).fill(c[c.length - 1])]);
 const cycles = [...new Set(rows.map((r) => r.cycle))].sort();
@@ -125,7 +114,7 @@ const fullAll = fullStudy(full);
 const fullLatest = latestFull ? fullStudy(full.filter((r) => r.cycle === latestFull)) : [];
 const out = {
   generatedAt: new Date().toISOString(),
-  source: { dir: path.relative(process.cwd(), DIR), rawRows: rawRows.length, duplicatesDropped, snapshots: rows.length, pools: new Set(rows.map((r) => r.pool)).size, cycles: cycles.length, firstCycle: cycles[0], lastCycle: cycles.at(-1), fullCurveSnapshots: full.length, fullCurveCycles: fullCycles.length, latestFullCycle: latestFull },
+  source: { dir: path.relative(process.cwd(), DIR), rawRows: load.rawRows, duplicatesDropped, snapshots: rows.length, pools: new Set(rows.map((r) => r.pool)).size, cycles: cycles.length, firstCycle: cycles[0], lastCycle: cycles.at(-1), fullCurveSnapshots: full.length, fullCurveCycles: fullCycles.length, latestFullCycle: latestFull },
   early, fullAll, fullLatest,
 };
 fs.mkdirSync("reports", { recursive: true });
