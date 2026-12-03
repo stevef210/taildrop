@@ -10,7 +10,7 @@ import { quoteRoute, SETTLEMENT } from "./route.js";
 import { liquidityPassport, type PassportContext } from "./passport.js";
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
-import { analyzeSnapshot, thresholdFor, type Analysis, type AnalyzeParams } from "./analysis.js";
+import { analyzeSnapshot, thresholdFor, verifyAnalysis, type Analysis, type AnalyzeParams } from "./analysis.js";
 import { encodeSnapshot } from "./fixture.js";
 import type { AnalyzeJob } from "./token-worker.js";
 import { designReinforcement } from "./architect.js";
@@ -267,8 +267,11 @@ export class ExitQuorumService {
 
     const altRefs = refPrice === undefined && marketRef !== undefined ? [{ label: "CoinGecko market", price: marketRef }] : [];
     const params = { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis, nowSec, altRefs };
-    // TD-14: an unverified analysis runs on the worker thread; SDK verification needs the live SDK object
-    const a = req.verify ? analyzeSnapshot(snap, params) : await this.analyzeOffThread(snap, params);
+    // TD-14: the engine runs on the worker thread. SDK verification needs the live SDK object, so it
+    // runs here, in slices that leave the event loop free (a blocking run failed the host's health check).
+    const a = req.verify
+      ? await verifyAnalysis(snap, await this.analyzeOffThread(snap, { ...params, verify: false, planVerify: true }), params)
+      : await this.analyzeOffThread(snap, params);
     return {
       ...a,
       market: {

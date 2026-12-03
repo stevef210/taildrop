@@ -7,7 +7,7 @@ import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
 import { lockSchedule } from "./locks.js";
-import { baselineChecks, counterfactualChecks, decisiveChecks, quotePasses, type DecisiveCheck, type QuoteCheck } from "./validate/sdk.js";
+import { baselineChecksSteps, counterfactualChecksSteps, decisiveChecksSteps, drain, drive, quotePasses, type DecisiveCheck, type QuoteCheck, type Steps } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
   side: Side;
@@ -19,6 +19,9 @@ export interface AnalyzeParams {
   refPrice?: number;
   /** run SDK protocol checks (slower) */
   verify?: boolean;
+  /** return the coalitions SDK verification would check (`verifyPlan`), without running it; the
+   *  server computes the analysis on its worker thread and verifies on the main thread (verifyAnalysis) */
+  planVerify?: boolean;
   /** max k returned in curves */
   maxK?: number;
   /**
@@ -197,37 +200,12 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     return { eps: e, baseline: d[0], row: sizeGrid.map((s) => quorumFromCurve(d, s)) };
   });
 
-  let verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }>; decisive: DecisiveCheck[] } = null;
-  if (p.verify) {
-    const addressesOf = (id: string) => metaById.get(id)?.addresses ?? [];
-    const nCoal = prim.dual.coalitions.length;
-    // the first three budgets, plus Q−1 and Q: the coalitions where the answer changes
-    const ks = [...new Set([1, 2, 3, ...(Q !== null && Q !== undefined && Q >= 1 ? [Q - 1, Q] : [])])].filter((k) => k >= 1 && k < nCoal).sort((x, y) => x - y);
-    const decisiveStates = p.size === undefined || Q === null || Q === undefined || Q < 1 ? []
-      : [Q - 1, Q].filter((k) => k < nCoal).map((k) => ({ k, idx: k === 0 ? [] : prim.dual.coalitions[k], modelDepth: prim.dual.worstDepth[k] }));
-    verification = {
-      baseline: baselineChecks(snap, primary),
-      counterfactual: ks.map((k) => ({ k, checks: counterfactualChecks(snap, primary, prim.dual.coalitions[k], addressesOf, p.size === undefined ? undefined : sizesAround(prim.dual.worstDepth[k], p.size)) })),
-      decisive: p.size === undefined ? [] : decisiveChecks(snap, primary, tau, p.size, decisiveStates, addressesOf),
-    };
-  }
+  const plan = p.verify || p.planVerify ? verifyPlanOf(prim.dual, Q, p.size) : null;
+  const verification: Verification | null = p.verify && plan
+    ? drain(verifySteps(snap, primary, plan, tau, p.size, (id) => metaById.get(id)?.addresses ?? []))
+    : null;
 
-  // Three levels of verification (stated separately, never merged into one "exact" claim):
-  //  - modelExact: the dual solves the bin model exactly, and net price never rises along the swap's
-  //    traversal order, so the best-first optimum is the program's sequential fill
-  //  - sdkVerified: Meteora's SDK reproduces the quotes, live and with the worst coalitions removed;
-  //    roundingSafe: Q is further from flipping than the largest quote error, so protocol rounding
-  //    (or a near-tied coalition under rounding) cannot change Q
-  //  - protocolCertified: independent on-chain execution; not claimed
-  // A quote passes when engine and SDK agree to QUOTE_REL_TOL or within its integer-rounding
-  // allowance. Dust quotes (allowance above QUOTE_REL_TOL) are held to the allowance only and kept
-  // out of maxQuoteRelError, which reports the model's accuracy where it can be measured.
-  // Every quote counts toward sdkVerified through its explicit verdict (TD-02): a fill/no-fill
-  // disagreement or an SDK error is a failure, not a footnote. `compared` (both filled) feeds the error stats.
-  const allChecks = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks), ...verification.decisive.map((d) => d.sale)] : [];
-  const compared = allChecks.filter((c) => !c.note && c.relError !== null);
-  const resolvable = compared.filter((c) => c.resolvable !== false);
-  const maxQuoteRelError = resolvable.length ? Math.max(...resolvable.map((c) => c.relError!)) : null;
+  // verification levels: see verificationStatus below
   const status = {
     modelExact: primary.coverage.traversalViolations === 0,
     /** TD-13: a Token-2022 transfer fee is modeled as a flat rate; when the fee on this sale (input
@@ -237,24 +215,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     /** positions, bin arrays and pair reconcile share-for-share in every bin; when false, bins whose
      *  shares exceed supply are capped at supply (never over-attributed) and the read is flagged */
     snapshotConsistent: primary.coverage.shareReconciliation.mismatchedBins === 0,
-    sdkVerified: verification ? allChecks.length > 0 && compared.length > 0 && allChecks.every(quotePasses) : null,
-    quotesChecked: allChecks.length,
-    /** quotes where engine and SDK disagree beyond tolerance, including one filling and the other not */
-    quoteDisagreements: allChecks.filter((c) => !quotePasses(c) && c.verdict !== "error").length,
-    /** quotes the SDK could not produce */
-    quoteErrors: allChecks.filter((c) => c.verdict === "error").length,
-    /** fill/no-fill differences within integer rounding of the capacity edge (counted as agreeing) */
-    boundaryQuotes: allChecks.filter((c) => c.verdict === "boundary").length,
-    /** quotes too small to check to QUOTE_REL_TOL (integer resolution); held to their rounding allowance */
-    dustQuotes: compared.length - resolvable.length,
-    maxQuoteRelError,
-    /** Q is further from flipping than 10× the largest observed quote error. A numerical
-     *  diagnostic at the tested quotes, not a proof that rounding cannot change Q. */
-    numericallyStable: robustness && maxQuoteRelError !== null ? robustness.margin === null || robustness.margin > 10 * maxQuoteRelError : null,
-    /** kept for API compatibility; same value as numericallyStable */
-    roundingSafe: robustness && maxQuoteRelError !== null ? robustness.margin === null || robustness.margin > 10 * maxQuoteRelError : null,
-    /** the SDK, on the states with the worst Q−1 and Q coalitions removed, agrees the sale fits and fails */
-    decisiveConfirmed: verification && verification.decisive.length ? (verification.decisive.some((d) => d.agree === null) ? null : verification.decisive.every((d) => d.agree === true)) : null,
+    ...verificationStatus(verification, robustness),
     protocolCertified: false as const,
   };
 
@@ -325,7 +286,87 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     breakpoints: prim.dual.breakpoints,
     verification,
     status,
+    ...(p.planVerify && plan ? { verifyPlan: plan } : {}),
   };
+}
+
+export type Verification = { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }>; decisive: DecisiveCheck[] };
+/** Which coalitions SDK verification removes: the first three budgets, plus Q−1 and Q (where the answer changes). */
+export type VerifyPlan = {
+  counterfactual: Array<{ k: number; idx: number[]; worstDepth: number }>;
+  decisive: Array<{ k: number; idx: number[]; modelDepth: number }>;
+};
+
+function verifyPlanOf(dual: { coalitions: number[][]; worstDepth: Float64Array }, Q: number | null | undefined, size: number | undefined): VerifyPlan {
+  const nCoal = dual.coalitions.length;
+  const ks = [...new Set([1, 2, 3, ...(Q !== null && Q !== undefined && Q >= 1 ? [Q - 1, Q] : [])])].filter((k) => k >= 1 && k < nCoal).sort((x, y) => x - y);
+  return {
+    counterfactual: ks.map((k) => ({ k, idx: dual.coalitions[k], worstDepth: dual.worstDepth[k] })),
+    decisive: size === undefined || Q === null || Q === undefined || Q < 1 ? []
+      : [Q - 1, Q].filter((k) => k < nCoal).map((k) => ({ k, idx: k === 0 ? [] : dual.coalitions[k], modelDepth: dual.worstDepth[k] })),
+  };
+}
+
+function* verifySteps(snap: PoolSnapshot, primary: BuiltMarket, plan: VerifyPlan, tau: number, size: number | undefined, addressesOf: (id: string) => string[]): Steps<Verification> {
+  const baseline = yield* baselineChecksSteps(snap, primary);
+  const counterfactual: Verification["counterfactual"] = [];
+  for (const c of plan.counterfactual) {
+    counterfactual.push({ k: c.k, checks: yield* counterfactualChecksSteps(snap, primary, c.idx, addressesOf, size === undefined ? undefined : sizesAround(c.worstDepth, size)) });
+  }
+  const decisive = size === undefined ? [] : yield* decisiveChecksSteps(snap, primary, tau, size, plan.decisive, addressesOf);
+  return { baseline, counterfactual, decisive };
+}
+
+// Three levels of verification (stated separately, never merged into one "exact" claim):
+//  - modelExact: the dual solves the bin model exactly, and net price never rises along the swap's
+//    traversal order, so the best-first optimum is the program's sequential fill
+//  - sdkVerified: Meteora's SDK reproduces the quotes, live and with the worst coalitions removed
+//  - protocolCertified: independent on-chain execution; not claimed
+// A quote passes when engine and SDK agree to QUOTE_REL_TOL or within its integer-rounding
+// allowance. Dust quotes (allowance above QUOTE_REL_TOL) are held to the allowance only and kept
+// out of maxQuoteRelError, which reports the model's accuracy where it can be measured.
+// Every quote counts toward sdkVerified through its explicit verdict (TD-02): a fill/no-fill
+// disagreement or an SDK error is a failure, not a footnote. `compared` (both filled) feeds the error stats.
+function verificationStatus(verification: Verification | null, robustness: { margin: number | null } | null) {
+  const allChecks = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks), ...verification.decisive.map((d) => d.sale)] : [];
+  const compared = allChecks.filter((c) => !c.note && c.relError !== null);
+  const resolvable = compared.filter((c) => c.resolvable !== false);
+  const maxQuoteRelError = resolvable.length ? Math.max(...resolvable.map((c) => c.relError!)) : null;
+  return {
+    sdkVerified: verification ? allChecks.length > 0 && compared.length > 0 && allChecks.every(quotePasses) : null,
+    quotesChecked: allChecks.length,
+    /** quotes where engine and SDK disagree beyond tolerance, including one filling and the other not */
+    quoteDisagreements: allChecks.filter((c) => !quotePasses(c) && c.verdict !== "error").length,
+    /** quotes the SDK could not produce */
+    quoteErrors: allChecks.filter((c) => c.verdict === "error").length,
+    /** fill/no-fill differences within integer rounding of the capacity edge (counted as agreeing) */
+    boundaryQuotes: allChecks.filter((c) => c.verdict === "boundary").length,
+    /** quotes too small to check to QUOTE_REL_TOL (integer resolution); held to their rounding allowance */
+    dustQuotes: compared.length - resolvable.length,
+    maxQuoteRelError,
+    /** Q is further from flipping than 10× the largest observed quote error. A numerical
+     *  diagnostic at the tested quotes, not a proof that rounding cannot change Q. */
+    numericallyStable: robustness && maxQuoteRelError !== null ? robustness.margin === null || robustness.margin > 10 * maxQuoteRelError : null,
+    /** kept for API compatibility; same value as numericallyStable */
+    roundingSafe: robustness && maxQuoteRelError !== null ? robustness.margin === null || robustness.margin > 10 * maxQuoteRelError : null,
+    /** the SDK, on the states with the worst Q−1 and Q coalitions removed, agrees the sale fits and fails */
+    decisiveConfirmed: verification && verification.decisive.length ? (verification.decisive.some((d) => d.agree === null) ? null : verification.decisive.every((d) => d.agree === true)) : null,
+  };
+}
+
+/**
+ * SDK verification of an analysis computed elsewhere (the worker thread, with planVerify), on this
+ * thread: it needs the live SDK object. Runs the checks in slices so the event loop stays free.
+ * The market is rebuilt from the same snapshot at the analysis's own time, so the coalition
+ * indices in the plan refer to the same controllers.
+ */
+export async function verifyAnalysis(snap: PoolSnapshot, a: Analysis, p: Pick<AnalyzeParams, "side">): Promise<Analysis> {
+  const { verifyPlan: plan, ...rest } = a as Analysis & { verifyPlan?: VerifyPlan };
+  if (!plan) throw new Error("verifyAnalysis needs an analysis computed with planVerify");
+  const primary = buildMarket(snap, { side: p.side, partition: "address", unknown: "fixed", nowSec: a.params.nowSec });
+  const metaById = new Map(primary.controllers.map((c) => [c.id, c]));
+  const verification = await drive(verifySteps(snap, primary, plan, a.params.tau, a.params.size ?? undefined, (id) => metaById.get(id)?.addresses ?? []));
+  return { ...rest, verification, status: { ...a.status, ...verificationStatus(verification, a.robustness) } } as Analysis;
 }
 
 export type Analysis = ReturnType<typeof analyzeSnapshot>;

@@ -196,24 +196,52 @@ export function testSizes(built: BuiltMarket, count = 10): number[] {
   return Array.from({ length: count }, (_, i) => Math.exp(lo + ((hi - lo) * i) / (count - 1)));
 }
 
-export function baselineChecks(snap: PoolSnapshot, built: BuiltMarket, sizes = testSizes(built)): QuoteCheck[] {
-  const cap = totalCapacity(built.market);
-  return sizes.map((s) => check(snap, built, cap, s, snap.binArrayAccounts));
+/**
+ * Verification steps are generators that pause (yield) before every SDK quote, so a caller on the
+ * server's event loop can hand control back between quotes (`drive`); `drain` runs one straight
+ * through. On a 0.1-CPU host a verified analysis blocked the loop long enough for the platform's
+ * 5-second health check to fail and the instance to be restarted.
+ */
+export type Steps<T> = Generator<void, T, void>;
+export function drain<T>(g: Steps<T>): T {
+  for (;;) { const r = g.next(); if (r.done) return r.value; }
 }
+/** Run steps, yielding to the event loop whenever `sliceMs` of work has passed. */
+export async function drive<T>(g: Steps<T>, sliceMs = 40): Promise<T> {
+  let last = performance.now();
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+    if (performance.now() - last >= sliceMs) { await new Promise((res) => setImmediate(res)); last = performance.now(); }
+  }
+}
+
+export function* baselineChecksSteps(snap: PoolSnapshot, built: BuiltMarket, sizes = testSizes(built)): Steps<QuoteCheck[]> {
+  const cap = totalCapacity(built.market);
+  const out: QuoteCheck[] = [];
+  for (const s of sizes) { yield; out.push(check(snap, built, cap, s, snap.binArrayAccounts)); }
+  return out;
+}
+export const baselineChecks = (snap: PoolSnapshot, built: BuiltMarket, sizes?: number[]) => drain(baselineChecksSteps(snap, built, sizes));
 
 /**
  * Counterfactual check: remove coalition `ctrlIdx` (indices into built.market.controllers)
  * from both the engine and the SDK state and compare quotes.
  */
-export function counterfactualChecks(snap: PoolSnapshot, built: BuiltMarket, ctrlIdx: number[], addressesOf: (id: string) => string[], sizes?: number[]): QuoteCheck[] {
+export function* counterfactualChecksSteps(snap: PoolSnapshot, built: BuiltMarket, ctrlIdx: number[], addressesOf: (id: string) => string[], sizes?: number[]): Steps<QuoteCheck[]> {
   const owners = new Set<string>();
   for (const i of ctrlIdx) for (const a of addressesOf(built.market.controllers[i].id)) owners.add(a);
   const cap = capacityWithout(built.market, ctrlIdx);
+  yield;
   const arrays = withdrawFromBinArrays(snap, owners);
   const total = cap.reduce((a, b) => a + b, 0);
   const s = sizes ?? Array.from({ length: 5 }, (_, i) => total * [0.01, 0.05, 0.2, 0.5, 0.85][i]);
-  return s.filter((x) => x > 0).map((x) => check(snap, built, cap, x, arrays));
+  const out: QuoteCheck[] = [];
+  for (const x of s.filter((v) => v > 0)) { yield; out.push(check(snap, built, cap, x, arrays)); }
+  return out;
 }
+export const counterfactualChecks = (snap: PoolSnapshot, built: BuiltMarket, ctrlIdx: number[], addressesOf: (id: string) => string[], sizes?: number[]) =>
+  drain(counterfactualChecksSteps(snap, built, ctrlIdx, addressesOf, sizes));
 
 export interface DecisiveCheck {
   /** coalition size: Q−1 (the sale must still fit) or Q (it must fail); 0 = nobody withdraws */
@@ -238,12 +266,19 @@ export interface DecisiveCheck {
  * For each, the SDK quotes the requested sale itself and its own executable depth is found by
  * bisection, so the boundary where the answer changes is checked, not only fixed fractions.
  */
-export function decisiveChecks(
+export const decisiveChecks = (
   snap: PoolSnapshot, built: BuiltMarket, tau: number, size: number,
   states: Array<{ k: number; idx: number[]; modelDepth: number }>, addressesOf: (id: string) => string[],
-): DecisiveCheck[] {
+) => drain(decisiveChecksSteps(snap, built, tau, size, states, addressesOf));
+
+export function* decisiveChecksSteps(
+  snap: PoolSnapshot, built: BuiltMarket, tau: number, size: number,
+  states: Array<{ k: number; idx: number[]; modelDepth: number }>, addressesOf: (id: string) => string[],
+): Steps<DecisiveCheck[]> {
   const tol = size * 1e-9;
-  return states.map(({ k, idx, modelDepth }) => {
+  const results: DecisiveCheck[] = [];
+  for (const { k, idx, modelDepth } of states) {
+    yield;
     const owners = new Set<string>();
     for (const i of idx) for (const a of addressesOf(built.market.controllers[i].id)) owners.add(a);
     const cap = idx.length ? capacityWithout(built.market, idx) : totalCapacity(built.market);
@@ -260,11 +295,14 @@ export function decisiveChecks(
         return code === "SWAP_QUOTE_INSUFFICIENT_LIQUIDITY" || /insufficient liquidity/i.test(msg) ? false : null;
       }
     };
+    yield;
     const sale = check(snap, built, cap, size, arrays);
+    yield;
     const sdkFeasible = okAt(size);
     // bisection for the SDK's own executable depth; average net price falls as the sale grows
     let lo = 0, hi = Math.max(cap.reduce((a, b) => a + b, 0), size) * 1.0001, sdkDepth: number | null = null;
     for (let it = 0; it < 34; it++) {
+      yield;
       const mid = (lo + hi) / 2;
       const r = okAt(mid);
       if (r === null) { lo = NaN; break; }
@@ -272,10 +310,11 @@ export function decisiveChecks(
     }
     if (Number.isFinite(lo)) sdkDepth = lo;
     const modelFeasible = modelDepth >= size - tol;
-    return {
+    results.push({
       k, removed: idx.map((i) => built.market.controllers[i].id), modelDepth, sdkDepth,
       relDiff: sdkDepth === null ? null : Math.abs(sdkDepth - modelDepth) / Math.max(modelDepth, 1e-18),
       sale, sdkFeasible, modelFeasible, agree: sdkFeasible === null ? null : sdkFeasible === modelFeasible,
-    };
-  });
+    });
+  }
+  return results;
 }
