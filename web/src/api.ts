@@ -149,6 +149,14 @@ export interface FeaturedSide { pool: string; name: string; reserve: number; dep
 export interface FeaturedPair { fragile: FeaturedSide; resilient: FeaturedSide; cycles: number }
 export interface Featured { latestCycle: string; sizeUsd: number; eps: number; tol: number; pools: number; pairCount: number; invertedCount: number; top: FeaturedPair | null; inverted: FeaturedPair | null }
 
+/** /api/panel-latest — the latest complete collector cycle (reports/panel-latest.json) */
+export interface PanelPool {
+  pool: string; name: string; reserveUsd: number | null; depthUsd?: number; worst1Usd?: number | null; q?: number | null; kMax?: number;
+  /** Q of the largest-LP stress test (remove the k LPs with the most sell-side liquidity); null = no break within kMax; absent on older rows */
+  largestLpQ?: number | null; hhi?: number; controllers?: number; error?: string;
+}
+export interface PanelLatest { cycle: string; sizeUsd: number; eps: number; generatedAt: string; pools: PanelPool[] }
+
 export interface TokenScenario { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[]; curveUsd?: number[] }
 export interface TokenQuorum {
   mint: string; refUsd: number; eps: number; sizeUsd: number;
@@ -204,6 +212,7 @@ export const api = {
   context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
   featured: () => get<Featured | null>("/api/featured"),
+  panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),
   token: (mint: string, q: { eps: number; sizeUsd: number; pool?: string }) =>
     get<TokenQuorum>(`/api/token/${mint}?eps=${q.eps}&sizeUsd=${q.sizeUsd}${q.pool ? `&pool=${q.pool}` : ""}`),
   compare: (q: { pools?: string; min?: number; max?: number; limit?: number; eps: number; sizeUsd: number }) => {

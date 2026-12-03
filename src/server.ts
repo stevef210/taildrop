@@ -159,6 +159,12 @@ app.get("/api/featured", wrap(async () => {
   const j = JSON.parse(fs.readFileSync(file, "utf8"));
   return { latestCycle: j.latestCycle, sizeUsd: j.sizeUsd, eps: j.eps, tol: j.tol, pools: j.pools, pairCount: j.pairs.length, invertedCount: j.inverted.length, top: j.pairs[0] ?? null, inverted: j.inverted[0] ?? null };
 }));
+// The latest complete collector cycle, ranked by Exit Quorum (reports/panel-latest.json, written by scripts/panel-latest.ts)
+app.get("/api/panel-latest", wrap(async () => {
+  const file = path.resolve(here, "../reports/panel-latest.json");
+  if (!fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, "utf8"));
+}));
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 
 app.get("/api/compare", wrap(async (req) => {

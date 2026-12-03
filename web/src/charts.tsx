@@ -65,10 +65,10 @@ export function DepthCurve({ exact, naive, saleSize, toUsd, quorum }: {
     <div className="chart" ref={ref}>
       <Legend items={[
         { color: "var(--series-1)", label: "Exact worst case (Exit Quorum engine)", kind: "line" },
-        { color: "var(--series-2)", label: "Conventional: remove largest LPs by value", kind: "line" },
+        { color: "var(--series-2)", label: "Usual test: largest sell-side liquidity removed", kind: "line" },
       ]} />
       <div className="plot">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Executable depth after k controller withdrawals"
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Executable depth after k liquidity providers withdraw"
           onMouseLeave={() => setHover(null)}
           onMouseMove={(e) => {
             const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
@@ -85,7 +85,7 @@ export function DepthCurve({ exact, naive, saleSize, toUsd, quorum }: {
           {xTicks.map((t) => (
             <text key={t} x={x(t)} y={H - m.b + 18} className="axis" textAnchor="middle">{t}</text>
           ))}
-          <text x={(m.l + W - m.r) / 2} y={H - 4} className="axis" textAnchor="middle">Controllers withdrawing (k)</text>
+          <text x={(m.l + W - m.r) / 2} y={H - 4} className="axis" textAnchor="middle">Liquidity providers (by wallet) withdrawing, k</text>
           {saleSize !== null && (
             <g>
               <line x1={m.l} x2={W - m.r} y1={y(conv(saleSize))} y2={y(conv(saleSize))} className="refline" />
@@ -112,8 +112,8 @@ export function DepthCurve({ exact, naive, saleSize, toUsd, quorum }: {
           <Tooltip x={hover.x} y={hover.y} width={ref.current.clientWidth}>
             <div className="tt-title">{hover.d} withdrawal{hover.d === 1 ? "" : "s"}</div>
             <div className="tt-row"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact worst <b>{usd(conv(exact[hover.d] ?? 0))}</b></div>
-            {naive[hover.d] !== undefined && <div className="tt-row"><span className="key-line" style={{ background: "var(--series-2)" }} />Largest LPs <b>{usd(conv(naive[hover.d]))}</b></div>}
-            {naive[hover.d] !== undefined && exact[hover.d] > 0 && <div className="tt-row muted">Conventional overstates by {pct(naive[hover.d] / exact[hover.d] - 1)}</div>}
+            {naive[hover.d] !== undefined && <div className="tt-row"><span className="key-line" style={{ background: "var(--series-2)" }} />Largest sell-side removed <b>{usd(conv(naive[hover.d]))}</b></div>}
+            {naive[hover.d] !== undefined && exact[hover.d] > 0 && <div className="tt-row muted">Usual test overstates by {pct(naive[hover.d] / exact[hover.d] - 1)}</div>}
           </Tooltip>
         )}
       </div>
