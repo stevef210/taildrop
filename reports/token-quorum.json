@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-03T14:27:11.870Z",
+  "generatedAt": "2026-12-03T02:46:33.484Z",
   "eps": 0.05,
   "sizes": [
     2000,
@@ -8,47 +8,47 @@
   "summary": [
     {
       "sizeUsd": 2000,
-      "tokens": 1,
+      "tokens": 25,
       "tokenVsPool": {
         "dlmmMerged": {
-          "higher": 1,
-          "equal": 0,
+          "higher": 22,
+          "equal": 3,
           "lower": 0
         },
         "allVenuesFixed": {
-          "higher": 1,
-          "equal": 0,
+          "higher": 23,
+          "equal": 2,
           "lower": 0
         },
         "allVenuesWithdrawable": {
-          "higher": 1,
-          "equal": 0,
+          "higher": 23,
+          "equal": 2,
           "lower": 0
         }
       },
-      "medianDepthRatioAllVenuesVsPool": 7.705038899129866
+      "medianDepthRatioAllVenuesVsPool": 4.153215377041348
     },
     {
       "sizeUsd": 10000,
-      "tokens": 1,
+      "tokens": 25,
       "tokenVsPool": {
         "dlmmMerged": {
-          "higher": 1,
-          "equal": 0,
+          "higher": 20,
+          "equal": 5,
           "lower": 0
         },
         "allVenuesFixed": {
-          "higher": 1,
-          "equal": 0,
+          "higher": 21,
+          "equal": 4,
           "lower": 0
         },
         "allVenuesWithdrawable": {
-          "higher": 1,
-          "equal": 0,
+          "higher": 21,
+          "equal": 4,
           "lower": 0
         }
       },
-      "medianDepthRatioAllVenuesVsPool": 7.705152255079376
+      "medianDepthRatioAllVenuesVsPool": 3.951246167096835
     }
   ],
   "rows": [
@@ -56,15 +56,15 @@
       "mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
       "panelPool": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
       "name": "ANT / USDC",
-      "refUsd": 116.1111917488,
+      "refUsd": 112.89821382,
       "venues": 20,
       "modeledVenues": 15,
       "dlmmPools": 6,
-      "sharedControllers": 15,
+      "sharedControllers": 14,
       "coverage": {
-        "dlmmExact": 0.33438435849805104,
-        "cpmmApprox": 0.6002431942644407,
-        "excluded": 0.06537244723750814
+        "dlmmExact": 0.3515652593624254,
+        "cpmmApprox": 0.5855758989668554,
+        "excluded": 0.06285884167071898
       },
       "dexes": [
         "raydium-clmm",
@@ -78,39 +78,39 @@
         {
           "sizeUsd": 2000,
           "panelPool": {
-            "quorum": 13,
-            "depthUsd": 371664.0930350744
+            "quorum": 9,
+            "depthUsd": 322245.6656145372
           },
           "dlmm": {
-            "depthUsd": 1032579.2331079599,
-            "worst1Usd": 605726.50776716,
-            "quorum": 111,
-            "controllers": 247,
+            "depthUsd": 964743.703110288,
+            "worst1Usd": 555242.678761046,
+            "quorum": 126,
+            "controllers": 259,
             "coalition": [
               "CrpBf1LgNdFkexCU7SvDsSJNtEwPwf3nVMFtQ3tYeUbv",
               "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
               "C3GNMqA3bU5vKfJZZhGm5czaMxW8v6LvfWRmXBba66tQ",
-              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
               "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "7dhkyjE5gbSe6vCXr3y8AvxbRtbv74JYAmfX2NtVL1ga",
               "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6",
-              "8J2QPyhuYnBoCfdyrYoHiWPVXNVcCkdcjWpjBzgNc37J",
+              "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+              "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
               "KzMuygGbf8iRoHoxhoXkgBvEH6tWeuTJTpwfqMsZ22D",
-              "CRLmpmZYk6eYSFAzpxcxTWnvyu8cm25m8Mer9MkpHb9w",
-              "Ej96Gea9cK3cr4QgYAhQzRJAhAvxgSHo19RtL1DBCnwb"
+              "2jyZzrp9PmzwBcfFpbnVofRVmhrtVjzcacY6EWGYHqSc"
             ]
           },
           "fixed": {
-            "depthUsd": 2863686.29424507,
-            "worst1Usd": 2274052.8570740353,
+            "depthUsd": 2948688.777129237,
+            "worst1Usd": 2435040.8972575073,
             "quorum": null,
-            "controllers": 247,
+            "controllers": 259,
             "coalition": []
           },
           "withdrawable": {
-            "depthUsd": 2863686.2942450703,
-            "worst1Usd": 1727913.2882690276,
-            "quorum": 118,
-            "controllers": 262,
+            "depthUsd": 2948688.7771292375,
+            "worst1Usd": 1752174.2954744308,
+            "quorum": 134,
+            "controllers": 274,
             "coalition": [
               "venue:4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
               "venue:AzFmLSSVabxCpcZBL94KDr6EUcCNhS2KYHtwFbWHi3f8",
@@ -119,8 +119,8 @@
               "venue:J7mEHdBtAKGUsfiGnk3bL9cRVxqqcqx4HTxXb4wNnrsk",
               "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
               "C3GNMqA3bU5vKfJZZhGm5czaMxW8v6LvfWRmXBba66tQ",
-              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
               "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "7dhkyjE5gbSe6vCXr3y8AvxbRtbv74JYAmfX2NtVL1ga",
               "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6"
             ]
           }
@@ -128,39 +128,39 @@
         {
           "sizeUsd": 10000,
           "panelPool": {
-            "quorum": 7,
-            "depthUsd": 371657.80975699774
+            "quorum": 4,
+            "depthUsd": 322252.36298282543
           },
           "dlmm": {
-            "depthUsd": 1032652.7768042054,
-            "worst1Usd": 605740.0724188427,
-            "quorum": 64,
-            "controllers": 247,
+            "depthUsd": 964646.5807062124,
+            "worst1Usd": 555237.0433727634,
+            "quorum": 71,
+            "controllers": 259,
             "coalition": [
               "CrpBf1LgNdFkexCU7SvDsSJNtEwPwf3nVMFtQ3tYeUbv",
               "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
               "C3GNMqA3bU5vKfJZZhGm5czaMxW8v6LvfWRmXBba66tQ",
-              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
               "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "7dhkyjE5gbSe6vCXr3y8AvxbRtbv74JYAmfX2NtVL1ga",
               "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6",
-              "8J2QPyhuYnBoCfdyrYoHiWPVXNVcCkdcjWpjBzgNc37J",
-              "KzMuygGbf8iRoHoxhoXkgBvEH6tWeuTJTpwfqMsZ22D",
-              "CRLmpmZYk6eYSFAzpxcxTWnvyu8cm25m8Mer9MkpHb9w",
-              "Ej96Gea9cK3cr4QgYAhQzRJAhAvxgSHo19RtL1DBCnwb"
+              "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+              "AAnEzRcpvhG5LKv3T4rfXTwNoy7HwXxmzPxDNYT8fKgM",
+              "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+              "KzMuygGbf8iRoHoxhoXkgBvEH6tWeuTJTpwfqMsZ22D"
             ]
           },
           "fixed": {
-            "depthUsd": 2863680.010966993,
-            "worst1Usd": 2274046.573795958,
+            "depthUsd": 2948695.4744975264,
+            "worst1Usd": 2435047.594625796,
             "quorum": null,
-            "controllers": 247,
+            "controllers": 259,
             "coalition": []
           },
           "withdrawable": {
-            "depthUsd": 2863680.010966994,
-            "worst1Usd": 1727938.5127234028,
-            "quorum": 70,
-            "controllers": 262,
+            "depthUsd": 2948695.474497526,
+            "worst1Usd": 1752142.2555070077,
+            "quorum": 79,
+            "controllers": 274,
             "coalition": [
               "venue:4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
               "venue:AzFmLSSVabxCpcZBL94KDr6EUcCNhS2KYHtwFbWHi3f8",
@@ -169,9 +169,2865 @@
               "venue:J7mEHdBtAKGUsfiGnk3bL9cRVxqqcqx4HTxXb4wNnrsk",
               "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
               "C3GNMqA3bU5vKfJZZhGm5czaMxW8v6LvfWRmXBba66tQ",
-              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
               "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "7dhkyjE5gbSe6vCXr3y8AvxbRtbv74JYAmfX2NtVL1ga",
               "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+      "panelPool": "9heAJ37E1MGBKUmSGXkXrj7N745RjFHB6ND2SeXnNVwC",
+      "name": "BRK.Bx / SOL",
+      "refUsd": 573.4061057167693,
+      "venues": 20,
+      "modeledVenues": 14,
+      "dlmmPools": 2,
+      "sharedControllers": 3,
+      "coverage": {
+        "dlmmExact": 0.2212171951938381,
+        "cpmmApprox": 0.6961782850264266,
+        "excluded": 0.08260451977973529
+      },
+      "dexes": [
+        "raydium",
+        "meteora",
+        "orca",
+        "pumpswap",
+        "raydium-clmm",
+        "meteora-dbc",
+        "meteora-damm-v2",
+        "letsbonk-fun",
+        "raydium-launchlab",
+        "stonkfun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 7,
+            "depthUsd": 26251.729520314566
+          },
+          "dlmm": {
+            "depthUsd": 58175.83457035578,
+            "worst1Usd": 20191.158871034455,
+            "quorum": 16,
+            "controllers": 65,
+            "coalition": [
+              "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+              "ACQTiYg2TMRRKo294PENtfqkBqWQ5u3D7NDpm8Te2tyG",
+              "3sbL92FTvSUbUX7DxdVpNLiGE6LBkdZBSoog9nyewqEZ",
+              "8RBHK6BUdWMZRCTNmByg41cgFhdCL9n9amgbdiEHc1NZ",
+              "7Uz9xGNTNauWHeAb5TghV1hmQPdpGnSNL4HP4CpbggfY",
+              "Ak726f4CwSRvdsju9nZfWagqnSUJAesLMvfnJRBV6Lhg",
+              "AzVfEHnwR68iffq4J1oH77JMqaCa4tjS7mSfpyEriPr6",
+              "CiFBLzCxsj7Y6R41SYZbqqmmNpXzo59NBZfwmyy48uFe",
+              "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+              "XY2joC2DwF2HH1UAVUegiKYDPXLcgvXwTPZfxQRWn3k"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 109029.08671770073,
+            "worst1Usd": 71350.82314070837,
+            "quorum": null,
+            "controllers": 65,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 109029.08671770075,
+            "worst1Usd": 71350.82314070842,
+            "quorum": 26,
+            "controllers": 79,
+            "coalition": [
+              "venue:B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+              "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+              "venue:2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4",
+              "venue:7nZCPaLVSkMDSP9sGnM9uBPEV4ES4QbLJrxA7ExLJ1fJ",
+              "ACQTiYg2TMRRKo294PENtfqkBqWQ5u3D7NDpm8Te2tyG",
+              "venue:HbF4gZka29r4tdUf7eJ17i3HfcfrzfK4rfTNGGtN8y4j",
+              "3sbL92FTvSUbUX7DxdVpNLiGE6LBkdZBSoog9nyewqEZ",
+              "7Uz9xGNTNauWHeAb5TghV1hmQPdpGnSNL4HP4CpbggfY",
+              "8RBHK6BUdWMZRCTNmByg41cgFhdCL9n9amgbdiEHc1NZ",
+              "venue:3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 2,
+            "depthUsd": 26251.729520314566
+          },
+          "dlmm": {
+            "depthUsd": 58175.83457035578,
+            "worst1Usd": 20191.158871034455,
+            "quorum": 5,
+            "controllers": 65,
+            "coalition": [
+              "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+              "ACQTiYg2TMRRKo294PENtfqkBqWQ5u3D7NDpm8Te2tyG",
+              "3sbL92FTvSUbUX7DxdVpNLiGE6LBkdZBSoog9nyewqEZ",
+              "8RBHK6BUdWMZRCTNmByg41cgFhdCL9n9amgbdiEHc1NZ",
+              "7Uz9xGNTNauWHeAb5TghV1hmQPdpGnSNL4HP4CpbggfY"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 109029.08671770073,
+            "worst1Usd": 71350.82314070837,
+            "quorum": null,
+            "controllers": 65,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 109029.08671770075,
+            "worst1Usd": 71350.82314070842,
+            "quorum": 11,
+            "controllers": 79,
+            "coalition": [
+              "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+              "venue:B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+              "venue:2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4",
+              "venue:7nZCPaLVSkMDSP9sGnM9uBPEV4ES4QbLJrxA7ExLJ1fJ",
+              "ACQTiYg2TMRRKo294PENtfqkBqWQ5u3D7NDpm8Te2tyG",
+              "3sbL92FTvSUbUX7DxdVpNLiGE6LBkdZBSoog9nyewqEZ",
+              "venue:3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+              "venue:HbF4gZka29r4tdUf7eJ17i3HfcfrzfK4rfTNGGtN8y4j",
+              "8RBHK6BUdWMZRCTNmByg41cgFhdCL9n9amgbdiEHc1NZ",
+              "7Uz9xGNTNauWHeAb5TghV1hmQPdpGnSNL4HP4CpbggfY"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "panelPool": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+      "name": "HYPE / SOL",
+      "refUsd": 63.654128313,
+      "venues": 20,
+      "modeledVenues": 14,
+      "dlmmPools": 6,
+      "sharedControllers": 27,
+      "coverage": {
+        "dlmmExact": 0.5080476870383192,
+        "cpmmApprox": 0.46855732880826967,
+        "excluded": 0.023394984153410885
+      },
+      "dexes": [
+        "orca",
+        "meteora",
+        "zerofi",
+        "raydium-clmm",
+        "byreal",
+        "pancakeswap-v3-solana",
+        "pumpswap",
+        "pump-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 60,
+            "depthUsd": 311209.0532403164
+          },
+          "dlmm": {
+            "depthUsd": 1232220.178257649,
+            "worst1Usd": 1110336.982105637,
+            "quorum": 396,
+            "controllers": 605,
+            "coalition": [
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "EVGY8sFCiHJUZBpCLfAp1QzDsJ1u9tAgEcr98wVJ5jSa",
+              "buruU8ggV3inCNi2HQL2R1eXhdRqkTC4JbNW14u5zLx",
+              "2q8Gv3vYJKedaBv9Mt6hXJBnWd8xMALLjKxNZMvA5F36",
+              "EYC6hu8AWaTAvRbpoePFa2GAfbBSkXosagyeuZxK3zL4",
+              "7z8rdm3NUMjzEV2QbknYoxFodkd4z2GpRiYvH34ULsz3",
+              "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6",
+              "3ACp4T3ptTdayzWryEhT65NKZSKLjwXviBjWEy54aFdW",
+              "FMHdvADGFR9p3nBsHdqHX9eM1oevFhyaAj3KgT4pTUHe",
+              "DEYXjVuWQ54BzgNJCfPKDXazsmzwXz4jymLkbpCbSiSW"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 1353742.7073537118,
+            "worst1Usd": 1231913.7315771386,
+            "quorum": null,
+            "controllers": 605,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 1353742.7073537118,
+            "worst1Usd": 1231913.7315771389,
+            "quorum": 402,
+            "controllers": 619,
+            "coalition": [
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "EVGY8sFCiHJUZBpCLfAp1QzDsJ1u9tAgEcr98wVJ5jSa",
+              "buruU8ggV3inCNi2HQL2R1eXhdRqkTC4JbNW14u5zLx",
+              "venue:31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+              "2q8Gv3vYJKedaBv9Mt6hXJBnWd8xMALLjKxNZMvA5F36",
+              "venue:CZkNKEwyeVJS2vHriYE3pG8CxRPL34PccTG88T6s5oAk",
+              "EYC6hu8AWaTAvRbpoePFa2GAfbBSkXosagyeuZxK3zL4",
+              "7z8rdm3NUMjzEV2QbknYoxFodkd4z2GpRiYvH34ULsz3",
+              "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6",
+              "3ACp4T3ptTdayzWryEhT65NKZSKLjwXviBjWEy54aFdW"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 43,
+            "depthUsd": 308276.52243092144
+          },
+          "dlmm": {
+            "depthUsd": 1228643.3395793533,
+            "worst1Usd": 1106624.1718929268,
+            "quorum": 291,
+            "controllers": 605,
+            "coalition": [
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "EVGY8sFCiHJUZBpCLfAp1QzDsJ1u9tAgEcr98wVJ5jSa",
+              "buruU8ggV3inCNi2HQL2R1eXhdRqkTC4JbNW14u5zLx",
+              "2q8Gv3vYJKedaBv9Mt6hXJBnWd8xMALLjKxNZMvA5F36",
+              "EYC6hu8AWaTAvRbpoePFa2GAfbBSkXosagyeuZxK3zL4",
+              "7z8rdm3NUMjzEV2QbknYoxFodkd4z2GpRiYvH34ULsz3",
+              "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6",
+              "3ACp4T3ptTdayzWryEhT65NKZSKLjwXviBjWEy54aFdW",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "4yFEaKQoRjyzo5Vi2yTHYuggtqMv9HzE9s4vHBu3FXHf"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 1358798.972544565,
+            "worst1Usd": 1237046.6749316358,
+            "quorum": null,
+            "controllers": 605,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 1358798.972544565,
+            "worst1Usd": 1237046.6749316358,
+            "quorum": 297,
+            "controllers": 619,
+            "coalition": [
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "EVGY8sFCiHJUZBpCLfAp1QzDsJ1u9tAgEcr98wVJ5jSa",
+              "buruU8ggV3inCNi2HQL2R1eXhdRqkTC4JbNW14u5zLx",
+              "venue:31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+              "2q8Gv3vYJKedaBv9Mt6hXJBnWd8xMALLjKxNZMvA5F36",
+              "EYC6hu8AWaTAvRbpoePFa2GAfbBSkXosagyeuZxK3zL4",
+              "7z8rdm3NUMjzEV2QbknYoxFodkd4z2GpRiYvH34ULsz3",
+              "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6",
+              "venue:CZkNKEwyeVJS2vHriYE3pG8CxRPL34PccTG88T6s5oAk",
+              "3ACp4T3ptTdayzWryEhT65NKZSKLjwXviBjWEy54aFdW"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "panelPool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+      "name": "STONK / SOL",
+      "refUsd": 0.0708918528,
+      "venues": 20,
+      "modeledVenues": 19,
+      "dlmmPools": 4,
+      "sharedControllers": 10,
+      "coverage": {
+        "dlmmExact": 0.007191235381463532,
+        "cpmmApprox": 0.023435871569048302,
+        "excluded": 0.9693728930494883
+      },
+      "dexes": [
+        "meteora",
+        "orca",
+        "raydium-clmm",
+        "stonkfun",
+        "raydium"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 55,
+            "depthUsd": 56804.91977282158
+          },
+          "dlmm": {
+            "depthUsd": 59351.875805828946,
+            "worst1Usd": 45081.16625790805,
+            "quorum": 64,
+            "controllers": 320,
+            "coalition": [
+              "HFEQXVMnTvxDzqe8maKkZHywCEaRYA2f2qRw9RjKvVpA",
+              "BjeeHMM1McLSLDWQNuaG93BQUvWwRVQLtRCAhSVMdYwc",
+              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+              "ErSujUt2t8YFmxGdQQ9HfijZt8BMD1TX9hNq4T1uW7e4",
+              "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+              "GiriQ9LvHPmeGCAFBt7Mqb4e5SHmTtiZqbQa1Qq9qFGx",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "CwH2roKgsj4SA56Jj6jzmwac6pzKVu9ZaW3icUzDCis3",
+              "BpDn4K7uVfeaaxEpuwnFmsBXx41GXKuKxWipaEofMxfG",
+              "8RHPDtZh8XeTyS2HVAA9Qey9Bbrib4bfDhWhCigo2zwb"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 313180.34259874513,
+            "worst1Usd": 292055.47090180754,
+            "quorum": null,
+            "controllers": 320,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 313180.342598745,
+            "worst1Usd": 102575.47187118561,
+            "quorum": 76,
+            "controllers": 339,
+            "coalition": [
+              "venue:7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+              "venue:3sAkC4WCr1YgHeAXbVhaFtzCxbq7nVAuPrd8J3q1K5zt",
+              "HFEQXVMnTvxDzqe8maKkZHywCEaRYA2f2qRw9RjKvVpA",
+              "BjeeHMM1McLSLDWQNuaG93BQUvWwRVQLtRCAhSVMdYwc",
+              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+              "venue:6hYFMyE2BYYScTErqUeCKhihQ5X9j2WD2z9waTdwy38N",
+              "ErSujUt2t8YFmxGdQQ9HfijZt8BMD1TX9hNq4T1uW7e4",
+              "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+              "GiriQ9LvHPmeGCAFBt7Mqb4e5SHmTtiZqbQa1Qq9qFGx",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 16,
+            "depthUsd": 57159.364109954164
+          },
+          "dlmm": {
+            "depthUsd": 59650.1258689859,
+            "worst1Usd": 45229.04040557466,
+            "quorum": 19,
+            "controllers": 320,
+            "coalition": [
+              "BjeeHMM1McLSLDWQNuaG93BQUvWwRVQLtRCAhSVMdYwc",
+              "HFEQXVMnTvxDzqe8maKkZHywCEaRYA2f2qRw9RjKvVpA",
+              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+              "ErSujUt2t8YFmxGdQQ9HfijZt8BMD1TX9hNq4T1uW7e4",
+              "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+              "GiriQ9LvHPmeGCAFBt7Mqb4e5SHmTtiZqbQa1Qq9qFGx",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "CwH2roKgsj4SA56Jj6jzmwac6pzKVu9ZaW3icUzDCis3",
+              "BpDn4K7uVfeaaxEpuwnFmsBXx41GXKuKxWipaEofMxfG",
+              "8RHPDtZh8XeTyS2HVAA9Qey9Bbrib4bfDhWhCigo2zwb"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 315643.5749934916,
+            "worst1Usd": 294448.05363466614,
+            "quorum": null,
+            "controllers": 320,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 315643.57499349164,
+            "worst1Usd": 103435.57782733174,
+            "quorum": 30,
+            "controllers": 339,
+            "coalition": [
+              "venue:7a8xxAJBELDo6P9dikSYctdw6ce8F4mWr3ahcAD8Ao49",
+              "venue:3sAkC4WCr1YgHeAXbVhaFtzCxbq7nVAuPrd8J3q1K5zt",
+              "BjeeHMM1McLSLDWQNuaG93BQUvWwRVQLtRCAhSVMdYwc",
+              "HFEQXVMnTvxDzqe8maKkZHywCEaRYA2f2qRw9RjKvVpA",
+              "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+              "venue:6hYFMyE2BYYScTErqUeCKhihQ5X9j2WD2z9waTdwy38N",
+              "ErSujUt2t8YFmxGdQQ9HfijZt8BMD1TX9hNq4T1uW7e4",
+              "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+              "venue:BUVzsLLLG7GWoyJVoU31pXiBveazA6GXTavZ9VD3CwS9",
+              "GiriQ9LvHPmeGCAFBt7Mqb4e5SHmTtiZqbQa1Qq9qFGx"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "panelPool": "31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+      "name": "Bonk / USDC",
+      "refUsd": 0.000002127670668,
+      "venues": 20,
+      "modeledVenues": 11,
+      "dlmmPools": 3,
+      "sharedControllers": 3,
+      "coverage": {
+        "dlmmExact": 0.383089300261037,
+        "cpmmApprox": 0.4741832596222181,
+        "excluded": 0.14272744011674474
+      },
+      "dexes": [
+        "meteora",
+        "orca",
+        "zerofi",
+        "raydium",
+        "letsbonk-fun",
+        "raydium-clmm"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 3,
+            "depthUsd": 27869.956015908258
+          },
+          "dlmm": {
+            "depthUsd": 35188.22231778087,
+            "worst1Usd": 10742.83920406831,
+            "quorum": 8,
+            "controllers": 60,
+            "coalition": [
+              "9LCaS74waxRZGU58sycxFWsBudse1mQVZ9k9qvAqSQa3",
+              "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+              "5yPYfopynH6p3ZhEDcJ5CwHf48UmcWJzQMTbBTxviFLt",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "EkBtwAH6wtT8wWy2nfHhB4JLTak3mmvGxwatoBZ2y27P",
+              "3khUUQZKpZScEo6uFVnMqME8NeKVVzaqDTquBktCeag3",
+              "AqHfgyUnHqJSSMFT788xNkFu7SzDuPJNLhz1weY85Ave",
+              "C3fdysm97GggmaUgQddFdAKoxvyoiSxhP9VV4eeAe5V3"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 35688.120610427155,
+            "worst1Usd": 11196.119012031008,
+            "quorum": 9,
+            "controllers": 60,
+            "coalition": [
+              "9LCaS74waxRZGU58sycxFWsBudse1mQVZ9k9qvAqSQa3",
+              "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+              "5yPYfopynH6p3ZhEDcJ5CwHf48UmcWJzQMTbBTxviFLt",
+              "EkBtwAH6wtT8wWy2nfHhB4JLTak3mmvGxwatoBZ2y27P",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "3khUUQZKpZScEo6uFVnMqME8NeKVVzaqDTquBktCeag3",
+              "AqHfgyUnHqJSSMFT788xNkFu7SzDuPJNLhz1weY85Ave",
+              "C3fdysm97GggmaUgQddFdAKoxvyoiSxhP9VV4eeAe5V3",
+              "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 35688.120610427155,
+            "worst1Usd": 11196.119012031008,
+            "quorum": 9,
+            "controllers": 71,
+            "coalition": [
+              "9LCaS74waxRZGU58sycxFWsBudse1mQVZ9k9qvAqSQa3",
+              "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+              "5yPYfopynH6p3ZhEDcJ5CwHf48UmcWJzQMTbBTxviFLt",
+              "EkBtwAH6wtT8wWy2nfHhB4JLTak3mmvGxwatoBZ2y27P",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "3khUUQZKpZScEo6uFVnMqME8NeKVVzaqDTquBktCeag3",
+              "AqHfgyUnHqJSSMFT788xNkFu7SzDuPJNLhz1weY85Ave",
+              "C3fdysm97GggmaUgQddFdAKoxvyoiSxhP9VV4eeAe5V3",
+              "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 1,
+            "depthUsd": 27869.956015908258
+          },
+          "dlmm": {
+            "depthUsd": 35188.22231778087,
+            "worst1Usd": 10742.83920406831,
+            "quorum": 2,
+            "controllers": 60,
+            "coalition": [
+              "9LCaS74waxRZGU58sycxFWsBudse1mQVZ9k9qvAqSQa3",
+              "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 35688.120610427155,
+            "worst1Usd": 11196.119012031008,
+            "quorum": 2,
+            "controllers": 60,
+            "coalition": [
+              "9LCaS74waxRZGU58sycxFWsBudse1mQVZ9k9qvAqSQa3",
+              "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 35688.120610427155,
+            "worst1Usd": 11196.119012031008,
+            "quorum": 2,
+            "controllers": 71,
+            "coalition": [
+              "9LCaS74waxRZGU58sycxFWsBudse1mQVZ9k9qvAqSQa3",
+              "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4",
+      "panelPool": "HkPnLFyrPhFWyC1XTuaEEPMY7n4gDtu4zKDNsZc3Gjv7",
+      "name": "Warren / SOL",
+      "refUsd": 0.02908210491,
+      "venues": 20,
+      "modeledVenues": 14,
+      "dlmmPools": 5,
+      "sharedControllers": 7,
+      "coverage": {
+        "dlmmExact": 0.3521089980193303,
+        "cpmmApprox": 0.5887162433687708,
+        "excluded": 0.05917475861189891
+      },
+      "dexes": [
+        "raydium",
+        "meteora",
+        "raydium-clmm",
+        "meteora-dlmm-pro",
+        "orca",
+        "stonkfun",
+        "letsbonk-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 2,
+            "depthUsd": 2321.571658551467
+          },
+          "dlmm": {
+            "depthUsd": 2517.8942587754946,
+            "worst1Usd": 2293.175376982183,
+            "quorum": 3,
+            "controllers": 197,
+            "coalition": [
+              "DRX2VnnmpewbAjcRNwoJVujWk9gJxXmvjWZbop2QqxjJ",
+              "DaEJ6PERh3Fy1Vc9gJRff8yu6Bu28qWyVppPvPsksLr3",
+              "927qSdVeddGL2WUJvGKYkZkhnuAtHhBptLsHeqVKnhRU"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 10224.492875936954,
+            "worst1Usd": 9903.832308318197,
+            "quorum": null,
+            "controllers": 197,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 10224.492875936956,
+            "worst1Usd": 7024.084488061066,
+            "quorum": 8,
+            "controllers": 211,
+            "coalition": [
+              "venue:A3i8VC1rtetjgdq7YqzrBUZkH6X3sn5HfMyohkKmhYgg",
+              "venue:3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391",
+              "venue:GYUjVYcHEs3NgNGXDkLLr6iRkYtnQvP4SWL4ViGxGPPk",
+              "venue:9mqmfkrY7CQEmxyu3hj8VBCEbnZoGoqavLsx5Z7zy6Bi",
+              "venue:2CdqgNNqf5FtymXgrwzRD77uSHgKzmCWnGXXVzwmjPqM",
+              "DRX2VnnmpewbAjcRNwoJVujWk9gJxXmvjWZbop2QqxjJ",
+              "DaEJ6PERh3Fy1Vc9gJRff8yu6Bu28qWyVppPvPsksLr3",
+              "927qSdVeddGL2WUJvGKYkZkhnuAtHhBptLsHeqVKnhRU"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 4904.268732009818
+          },
+          "dlmm": {
+            "depthUsd": 5589.895779871001,
+            "worst1Usd": 5112.523442541295,
+            "quorum": 0,
+            "controllers": 197,
+            "coalition": []
+          },
+          "fixed": {
+            "depthUsd": 12866.08543971451,
+            "worst1Usd": 12315.887311610242,
+            "quorum": 13,
+            "controllers": 197,
+            "coalition": [
+              "927qSdVeddGL2WUJvGKYkZkhnuAtHhBptLsHeqVKnhRU",
+              "9ibgZH4coNPGsrLWdb68zRgTHEfUvRuFjQZFGt5DecGh",
+              "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+              "JCCHjYkL1hM546GHxqqPM1bc7ych8ErLrLDiCivfAexy",
+              "3sbL92FTvSUbUX7DxdVpNLiGE6LBkdZBSoog9nyewqEZ",
+              "DRX2VnnmpewbAjcRNwoJVujWk9gJxXmvjWZbop2QqxjJ",
+              "DaEJ6PERh3Fy1Vc9gJRff8yu6Bu28qWyVppPvPsksLr3",
+              "CbNKh5SAU3CwPHLuErZR9BPWsZUwBPhEM8kBrDRDCkdF",
+              "5v5kGSJScFLqqjqdZ98fR9NnbJTkAM5QKoMoTmzC3tFN",
+              "BocpMHmUePwamZcBxhRmb8YUVrqqhr6AkzdazosijSrM"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 12866.085439714507,
+            "worst1Usd": 9206.45594025211,
+            "quorum": 1,
+            "controllers": 211,
+            "coalition": [
+              "venue:3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "panelPool": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+      "name": "SPCX / SOL",
+      "refUsd": 140.6654022505,
+      "venues": 20,
+      "modeledVenues": 19,
+      "dlmmPools": 4,
+      "sharedControllers": 3,
+      "coverage": {
+        "dlmmExact": 0.3110271275517946,
+        "cpmmApprox": 0.5751049188964942,
+        "excluded": 0.1138679535517109
+      },
+      "dexes": [
+        "raydium-clmm",
+        "zerofi",
+        "meteora",
+        "orca",
+        "byreal",
+        "pumpswap"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 54,
+            "depthUsd": 268979.91154407605
+          },
+          "dlmm": {
+            "depthUsd": 590291.4804405284,
+            "worst1Usd": 417132.27257584786,
+            "quorum": 83,
+            "controllers": 166,
+            "coalition": [
+              "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+              "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+              "DB4m61pTXtAZmBqaMGiyZ8uz9kTT1o4KF3bJUo7D7cD9",
+              "3yioTbMMB39BAL52pcJjsNgY1HWRf2GvbUUDakkDCaKA",
+              "9tMtSeegR1VPaCqZ7bdsxpnXqx73sMMG9qtF82MgvPg3",
+              "EHJ1C7FxmBEUep4jjoj6VKqBSgJ3qkazyz47fWRf5Un6",
+              "C7gTgSzKLj5xGcJpfXdqtGXiekKi6rxfFrVFGwXAs6U4",
+              "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 1410135.8426232915,
+            "worst1Usd": 1218337.4545000708,
+            "quorum": null,
+            "controllers": 166,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 1410135.842623292,
+            "worst1Usd": 1073567.7129369304,
+            "quorum": 91,
+            "controllers": 185,
+            "coalition": [
+              "venue:58iQRQbAKgPU2ADzRLS4QJxBS2RsdUTEd567dPpMcLHe",
+              "venue:7tJVK2uEaK1tKEykDHQ8KHdaV3aXrVuSH1J4u3xgkS7U",
+              "venue:FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+              "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+              "venue:Dst2DqGYVfoPzReMtmzYncE4AEqm3ZPUYZjJR3gZhjqf",
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+              "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+              "venue:4XhCWxdmoRrUX4Kde4RQ2bmWWgNLur5DQJn9Jzt8pN3e",
+              "DB4m61pTXtAZmBqaMGiyZ8uz9kTT1o4KF3bJUo7D7cD9"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 27,
+            "depthUsd": 268979.91154407605
+          },
+          "dlmm": {
+            "depthUsd": 590291.4804405284,
+            "worst1Usd": 417132.27257584786,
+            "quorum": 46,
+            "controllers": 166,
+            "coalition": [
+              "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+              "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+              "DB4m61pTXtAZmBqaMGiyZ8uz9kTT1o4KF3bJUo7D7cD9",
+              "3yioTbMMB39BAL52pcJjsNgY1HWRf2GvbUUDakkDCaKA",
+              "9tMtSeegR1VPaCqZ7bdsxpnXqx73sMMG9qtF82MgvPg3",
+              "EHJ1C7FxmBEUep4jjoj6VKqBSgJ3qkazyz47fWRf5Un6",
+              "Bp6EFV5DNa4Wx795bg2gjPVJXEySUVujCxsSa1Xms4x6",
+              "C7gTgSzKLj5xGcJpfXdqtGXiekKi6rxfFrVFGwXAs6U4"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 1410135.8426232915,
+            "worst1Usd": 1218337.4545000708,
+            "quorum": null,
+            "controllers": 166,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 1410135.842623292,
+            "worst1Usd": 1073567.7129369304,
+            "quorum": 54,
+            "controllers": 185,
+            "coalition": [
+              "venue:58iQRQbAKgPU2ADzRLS4QJxBS2RsdUTEd567dPpMcLHe",
+              "venue:7tJVK2uEaK1tKEykDHQ8KHdaV3aXrVuSH1J4u3xgkS7U",
+              "venue:FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+              "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+              "venue:Dst2DqGYVfoPzReMtmzYncE4AEqm3ZPUYZjJR3gZhjqf",
+              "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+              "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+              "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+              "venue:4XhCWxdmoRrUX4Kde4RQ2bmWWgNLur5DQJn9Jzt8pN3e",
+              "DB4m61pTXtAZmBqaMGiyZ8uz9kTT1o4KF3bJUo7D7cD9"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "As3rxG4S3zAfWiKfxdJmZNP2YERkif94yio9MZ7Jpump",
+      "panelPool": "D7DPzy1DjHdHzMN57Kcu3WDu2zT37ffTUdmT7KxApRrA",
+      "name": "Jellykit / SOL",
+      "refUsd": 0.0006794250688,
+      "venues": 20,
+      "modeledVenues": 8,
+      "dlmmPools": 3,
+      "sharedControllers": 2,
+      "coverage": {
+        "dlmmExact": 0.23980178880995726,
+        "cpmmApprox": 0.41445156179364084,
+        "excluded": 0.3457466493964018
+      },
+      "dexes": [
+        "pumpswap",
+        "meteora",
+        "pump-fun",
+        "orca",
+        "meteora-dlmm-pro"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 570.6866274901605
+          },
+          "dlmm": {
+            "depthUsd": 576.75989519735,
+            "worst1Usd": 504.1344426135486,
+            "quorum": 0,
+            "controllers": 173,
+            "coalition": []
+          },
+          "fixed": {
+            "depthUsd": 2254.923349483916,
+            "worst1Usd": 2183.8392348082953,
+            "quorum": 7,
+            "controllers": 173,
+            "coalition": [
+              "6pmpBZfrvpZkjH6cFGnD9KAXYCMmppc8TeuUuoRrkaTn",
+              "BocpMHmUePwamZcBxhRmb8YUVrqqhr6AkzdazosijSrM",
+              "43S5gbuHtC3UQxhdEzJpts1S1afmCqoGUEFx5iUhMznM",
+              "9i13bWzfQniJ6ifB424we4jj8iVEFX72PPSQgDdXCtgv",
+              "5VkPkKwmUGfN7hMyGNocJCuyYRfjC9aPZWX1Psvr8qhX",
+              "BrNSkAe6q5xAqRb7GLqedAK1EEFDKFL8D4K73ZYagKef",
+              "5v5kGSJScFLqqjqdZ98fR9NnbJTkAM5QKoMoTmzC3tFN"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 2254.9233494839154,
+            "worst1Usd": 1032.3502486393688,
+            "quorum": 1,
+            "controllers": 180,
+            "coalition": [
+              "venue:uGJxymSRLaYrFMk2PKM4x9Q2oCFmYt3cKaQDvtcjwBU"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 570.6866274901605
+          },
+          "dlmm": {
+            "depthUsd": 576.75989519735,
+            "worst1Usd": 504.1344426135486,
+            "quorum": 0,
+            "controllers": 173,
+            "coalition": []
+          },
+          "fixed": {
+            "depthUsd": 2254.923349483916,
+            "worst1Usd": 2183.8392348082953,
+            "quorum": 0,
+            "controllers": 173,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 2254.9233494839154,
+            "worst1Usd": 1032.3502486393688,
+            "quorum": 0,
+            "controllers": 180,
+            "coalition": []
+          }
+        }
+      ]
+    },
+    {
+      "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+      "panelPool": "4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116",
+      "name": "CLAUDIA / SOL",
+      "refUsd": 0.01215761457,
+      "venues": 20,
+      "modeledVenues": 9,
+      "dlmmPools": 6,
+      "sharedControllers": 21,
+      "coverage": {
+        "dlmmExact": 0.4644906379074569,
+        "cpmmApprox": 0.49302647761958374,
+        "excluded": 0.042482884472959295
+      },
+      "dexes": [
+        "pumpswap",
+        "meteora",
+        "pump-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 92,
+            "depthUsd": 26390.937159474757
+          },
+          "dlmm": {
+            "depthUsd": 40162.784874705,
+            "worst1Usd": 37962.376076502864,
+            "quorum": 155,
+            "controllers": 408,
+            "coalition": [
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "Byw2rRz8p7gsa5Q62nabDuvswCmoxTxKgNAxBMdhTjBw",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "wYuQ3QUdE2TCYyfAXWtgdgCqyjDqPwsUy5X9Ug5eTkE",
+              "2PYUMQa7sexrkK5Tk6FDDmBP366SLyrdqrWYR9F2PBNo",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "C9wajKvbxkkMHbLyzUFfjwSiVHKkn3YjVZvkbWZuc1Ke",
+              "Heuv9ZfCRdopoEXUzU7hS3UyFFwSVWwAkEV63db3TWL8"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 63922.20603724638,
+            "worst1Usd": 61594.65007764824,
+            "quorum": null,
+            "controllers": 408,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 63922.20603724638,
+            "worst1Usd": 51645.4035242809,
+            "quorum": 158,
+            "controllers": 416,
+            "coalition": [
+              "venue:Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+              "venue:62rkHxEKbyX6q4oQYijtNcT24cCD78wUoqaFTa7GDQo8",
+              "venue:BJwn2UaM7Nz1LC69fMt3NnbvLPjeF5NkV5YqYiAtV3mU",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "Byw2rRz8p7gsa5Q62nabDuvswCmoxTxKgNAxBMdhTjBw",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "wYuQ3QUdE2TCYyfAXWtgdgCqyjDqPwsUy5X9Ug5eTkE",
+              "2PYUMQa7sexrkK5Tk6FDDmBP366SLyrdqrWYR9F2PBNo"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 23,
+            "depthUsd": 25452.13352509092
+          },
+          "dlmm": {
+            "depthUsd": 38600.83003632838,
+            "worst1Usd": 36481.95557752258,
+            "quorum": 51,
+            "controllers": 408,
+            "coalition": [
+              "Byw2rRz8p7gsa5Q62nabDuvswCmoxTxKgNAxBMdhTjBw",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "wYuQ3QUdE2TCYyfAXWtgdgCqyjDqPwsUy5X9Ug5eTkE",
+              "2PYUMQa7sexrkK5Tk6FDDmBP366SLyrdqrWYR9F2PBNo",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "C9wajKvbxkkMHbLyzUFfjwSiVHKkn3YjVZvkbWZuc1Ke",
+              "Heuv9ZfCRdopoEXUzU7hS3UyFFwSVWwAkEV63db3TWL8"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 62584.88602804723,
+            "worst1Usd": 60382.72797388471,
+            "quorum": null,
+            "controllers": 408,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 62584.88602804724,
+            "worst1Usd": 50344.31125682417,
+            "quorum": 54,
+            "controllers": 416,
+            "coalition": [
+              "venue:Fe7bpDYCs74GqiCUF14HwgUMToPKV1d9mDYVX5BTohFr",
+              "venue:62rkHxEKbyX6q4oQYijtNcT24cCD78wUoqaFTa7GDQo8",
+              "venue:BJwn2UaM7Nz1LC69fMt3NnbvLPjeF5NkV5YqYiAtV3mU",
+              "Byw2rRz8p7gsa5Q62nabDuvswCmoxTxKgNAxBMdhTjBw",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "wYuQ3QUdE2TCYyfAXWtgdgCqyjDqPwsUy5X9Ug5eTkE",
+              "2PYUMQa7sexrkK5Tk6FDDmBP366SLyrdqrWYR9F2PBNo"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "8f62NyJGo7He5uWeveTA2JJQf4xzf8aqxkmzxRQ3mxfU",
+      "panelPool": "6XAex22fAkvjenHg89jHzrcMKZdCU1nZJjdr25jsUaaa",
+      "name": "FIGHT / USDC",
+      "refUsd": 0.02412181509,
+      "venues": 20,
+      "modeledVenues": 20,
+      "dlmmPools": 4,
+      "sharedControllers": 0,
+      "coverage": {
+        "dlmmExact": 0.8128243769555489,
+        "cpmmApprox": 0.18717562304445146,
+        "excluded": 0
+      },
+      "dexes": [
+        "meteora",
+        "raydium-clmm",
+        "byreal",
+        "meteora-damm-v2",
+        "meteora-dlmm-pro"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 1,
+            "depthUsd": 6646.103783306679
+          },
+          "dlmm": {
+            "depthUsd": 6646.103783306679,
+            "worst1Usd": 45.729330943925625,
+            "quorum": 1,
+            "controllers": 9,
+            "coalition": [
+              "JCrndvwSdtnecfh9U9RdtotGeyFdKKYYtgwZGhy31kUg"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 7196.529111748759,
+            "worst1Usd": 550.4731273604917,
+            "quorum": 1,
+            "controllers": 9,
+            "coalition": [
+              "JCrndvwSdtnecfh9U9RdtotGeyFdKKYYtgwZGhy31kUg"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 7196.529111748759,
+            "worst1Usd": 550.473127360491,
+            "quorum": 1,
+            "controllers": 26,
+            "coalition": [
+              "JCrndvwSdtnecfh9U9RdtotGeyFdKKYYtgwZGhy31kUg"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 6646.103783306679
+          },
+          "dlmm": {
+            "depthUsd": 6646.103783306679,
+            "worst1Usd": 45.729330943925625,
+            "quorum": 0,
+            "controllers": 9,
+            "coalition": []
+          },
+          "fixed": {
+            "depthUsd": 7196.529111748759,
+            "worst1Usd": 550.4731273604917,
+            "quorum": 0,
+            "controllers": 9,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 7196.529111748759,
+            "worst1Usd": 550.473127360491,
+            "quorum": 0,
+            "controllers": 26,
+            "coalition": []
+          }
+        }
+      ]
+    },
+    {
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "panelPool": "8Xx3VeN92DsZksHs2nXMiJUcR5JBofqmbXqacoeUTj2g",
+      "name": "NVDAx / USDC",
+      "refUsd": 151.6461694588,
+      "venues": 20,
+      "modeledVenues": 19,
+      "dlmmPools": 6,
+      "sharedControllers": 11,
+      "coverage": {
+        "dlmmExact": 0.0766697898573801,
+        "cpmmApprox": 0.9227518244926176,
+        "excluded": 0.0005783856500021252
+      },
+      "dexes": [
+        "raydium-clmm",
+        "raydium",
+        "orca",
+        "meteora",
+        "byreal",
+        "pumpswap",
+        "pump-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 7,
+            "depthUsd": 9981.583685079573
+          },
+          "dlmm": {
+            "depthUsd": 184447.8594564051,
+            "worst1Usd": 151854.2233632634,
+            "quorum": 112,
+            "controllers": 178,
+            "coalition": [
+              "Gv9uoRqwJjEMVWYFWXqsadqVWNzZgH4SijbEfSVfkfhs",
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "FebLaEK4abRzK8hUFqzkxCZo5hVsDh6jejh2FSCFa2Nr",
+              "3Hof1fUC38A1gDjqvkhqvztxZNyd3e19HpHAPqnLK5di",
+              "47a7Z4Jk5XX4rVWx6UMk7zEof3aJgz9PFdaKBxUQdWtN",
+              "4BoPWjF1J6uSj4GCd7VGsWsGTuUDNpX7dsPFfUxmqzpA",
+              "CE8q8PXB6wHPWRdUKH8RgPVQJaP3F41zXk5jKSu1EiFB",
+              "7xRo6Tpga15qmFiwv3BwS2GVrLAjejpLy2U5CMaK1cmJ",
+              "C9XWunUxBPBXBrm4wwgKzSfgsYD5FnB7mjWRvWdeHQjW",
+              "FDqvNuWWAS3bMTa3tadPWtqvboYeqrnJ2qHWsLYcnvco"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 337404.4498856072,
+            "worst1Usd": 307985.67305738013,
+            "quorum": null,
+            "controllers": 178,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 337404.44988560706,
+            "worst1Usd": 266358.7245859731,
+            "quorum": 119,
+            "controllers": 197,
+            "coalition": [
+              "venue:2KAjdTbJU6BqSMrXdZpm1gaNxFSsT6HcWgssgmwN4Va6",
+              "venue:38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF",
+              "venue:8Vy5Rjb9vg5nLb8L1r4Di8p9py5BTkp8UJSMHG8AD2zs",
+              "Gv9uoRqwJjEMVWYFWXqsadqVWNzZgH4SijbEfSVfkfhs",
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "FebLaEK4abRzK8hUFqzkxCZo5hVsDh6jejh2FSCFa2Nr",
+              "venue:B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+              "3Hof1fUC38A1gDjqvkhqvztxZNyd3e19HpHAPqnLK5di",
+              "47a7Z4Jk5XX4rVWx6UMk7zEof3aJgz9PFdaKBxUQdWtN",
+              "4BoPWjF1J6uSj4GCd7VGsWsGTuUDNpX7dsPFfUxmqzpA"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 9979.40860650431
+          },
+          "dlmm": {
+            "depthUsd": 184554.55776962414,
+            "worst1Usd": 151949.78701622115,
+            "quorum": 67,
+            "controllers": 178,
+            "coalition": [
+              "Gv9uoRqwJjEMVWYFWXqsadqVWNzZgH4SijbEfSVfkfhs",
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "FebLaEK4abRzK8hUFqzkxCZo5hVsDh6jejh2FSCFa2Nr",
+              "3Hof1fUC38A1gDjqvkhqvztxZNyd3e19HpHAPqnLK5di",
+              "47a7Z4Jk5XX4rVWx6UMk7zEof3aJgz9PFdaKBxUQdWtN",
+              "CE8q8PXB6wHPWRdUKH8RgPVQJaP3F41zXk5jKSu1EiFB",
+              "4BoPWjF1J6uSj4GCd7VGsWsGTuUDNpX7dsPFfUxmqzpA",
+              "7xRo6Tpga15qmFiwv3BwS2GVrLAjejpLy2U5CMaK1cmJ",
+              "C9XWunUxBPBXBrm4wwgKzSfgsYD5FnB7mjWRvWdeHQjW",
+              "FDqvNuWWAS3bMTa3tadPWtqvboYeqrnJ2qHWsLYcnvco"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 337946.4575450558,
+            "worst1Usd": 308530.4143544494,
+            "quorum": null,
+            "controllers": 178,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 337946.4575450557,
+            "worst1Usd": 266463.4674357865,
+            "quorum": 74,
+            "controllers": 197,
+            "coalition": [
+              "venue:2KAjdTbJU6BqSMrXdZpm1gaNxFSsT6HcWgssgmwN4Va6",
+              "venue:38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF",
+              "Gv9uoRqwJjEMVWYFWXqsadqVWNzZgH4SijbEfSVfkfhs",
+              "venue:8Vy5Rjb9vg5nLb8L1r4Di8p9py5BTkp8UJSMHG8AD2zs",
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "venue:B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+              "FebLaEK4abRzK8hUFqzkxCZo5hVsDh6jejh2FSCFa2Nr",
+              "3Hof1fUC38A1gDjqvkhqvztxZNyd3e19HpHAPqnLK5di",
+              "47a7Z4Jk5XX4rVWx6UMk7zEof3aJgz9PFdaKBxUQdWtN",
+              "CE8q8PXB6wHPWRdUKH8RgPVQJaP3F41zXk5jKSu1EiFB"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+      "panelPool": "8uwFMFCUDi61rgT1e6bUuDEfaUcN6roSoL7qHkp2NtHk",
+      "name": "SI / SOL",
+      "refUsd": 0.01769152263,
+      "venues": 20,
+      "modeledVenues": 13,
+      "dlmmPools": 4,
+      "sharedControllers": 14,
+      "coverage": {
+        "dlmmExact": 0.39911816112469134,
+        "cpmmApprox": 0.5755958785380054,
+        "excluded": 0.02528596033730306
+      },
+      "dexes": [
+        "raydium",
+        "meteora",
+        "raydium-clmm",
+        "stonkfun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 14,
+            "depthUsd": 7613.731986096111
+          },
+          "dlmm": {
+            "depthUsd": 22884.672995223267,
+            "worst1Usd": 19241.75442895677,
+            "quorum": 72,
+            "controllers": 363,
+            "coalition": [
+              "kh2nraLYWPsGp5e46APm6oh8QqvbFf6Q2kzJ8rcnXfS",
+              "CUXEps8jaT2GbH8RzQrKo9amwjc6ZwrmtVZt63Rd3uwH",
+              "4RATHx9UEs8SjF1gZwR4LUNTjhhHUa1pmWTtuViD82De",
+              "HQxe14k3d1QLQLdCPvL3bZJMrztuPnvQmY9uTaiHXj1Y",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CPj5nFScAtYm3WJsMEqk1hAkUGX4xwEP6Kd5JKj7K7Qs",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 46512.65512580915,
+            "worst1Usd": 43086.76549665525,
+            "quorum": null,
+            "controllers": 363,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 46512.655125809135,
+            "worst1Usd": 26773.90598400284,
+            "quorum": 81,
+            "controllers": 375,
+            "coalition": [
+              "venue:B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+              "kh2nraLYWPsGp5e46APm6oh8QqvbFf6Q2kzJ8rcnXfS",
+              "CUXEps8jaT2GbH8RzQrKo9amwjc6ZwrmtVZt63Rd3uwH",
+              "4RATHx9UEs8SjF1gZwR4LUNTjhhHUa1pmWTtuViD82De",
+              "venue:54hEvv8UTMYUbkobQHnRudq73nH6vucF748og9V6otSR",
+              "HQxe14k3d1QLQLdCPvL3bZJMrztuPnvQmY9uTaiHXj1Y",
+              "venue:GFoqbauawKqFgMDu6xHbeqDLFPq46ped4LuY8p6GbpY5",
+              "venue:CdWRdNHYwVPLop4nJ8aLeSH4DsfXghVQJ3SDBFz9xHSK",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 7613.731986096111
+          },
+          "dlmm": {
+            "depthUsd": 22884.672995223267,
+            "worst1Usd": 19241.75442895677,
+            "quorum": 12,
+            "controllers": 363,
+            "coalition": [
+              "kh2nraLYWPsGp5e46APm6oh8QqvbFf6Q2kzJ8rcnXfS",
+              "CUXEps8jaT2GbH8RzQrKo9amwjc6ZwrmtVZt63Rd3uwH",
+              "4RATHx9UEs8SjF1gZwR4LUNTjhhHUa1pmWTtuViD82De",
+              "HQxe14k3d1QLQLdCPvL3bZJMrztuPnvQmY9uTaiHXj1Y",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CPj5nFScAtYm3WJsMEqk1hAkUGX4xwEP6Kd5JKj7K7Qs",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 46512.65512580915,
+            "worst1Usd": 43086.76549665525,
+            "quorum": null,
+            "controllers": 363,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 46512.655125809135,
+            "worst1Usd": 26773.90598400284,
+            "quorum": 19,
+            "controllers": 375,
+            "coalition": [
+              "venue:B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+              "kh2nraLYWPsGp5e46APm6oh8QqvbFf6Q2kzJ8rcnXfS",
+              "CUXEps8jaT2GbH8RzQrKo9amwjc6ZwrmtVZt63Rd3uwH",
+              "4RATHx9UEs8SjF1gZwR4LUNTjhhHUa1pmWTtuViD82De",
+              "venue:54hEvv8UTMYUbkobQHnRudq73nH6vucF748og9V6otSR",
+              "HQxe14k3d1QLQLdCPvL3bZJMrztuPnvQmY9uTaiHXj1Y",
+              "venue:GFoqbauawKqFgMDu6xHbeqDLFPq46ped4LuY8p6GbpY5",
+              "venue:CdWRdNHYwVPLop4nJ8aLeSH4DsfXghVQJ3SDBFz9xHSK",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "TTWofwAge91oFhZs7kpQdyrVRkmevgM88xijGvQFbKo",
+      "panelPool": "7qZPiJ2Lvwh9DV9gUBH2EwConBE3RUrAvGRjpN8vTjtT",
+      "name": "TTWO / SOL",
+      "refUsd": 239.7905246981,
+      "venues": 20,
+      "modeledVenues": 17,
+      "dlmmPools": 3,
+      "sharedControllers": 6,
+      "coverage": {
+        "dlmmExact": 0.06775027963374745,
+        "cpmmApprox": 0.7339541272244017,
+        "excluded": 0.19829559314185102
+      },
+      "dexes": [
+        "raydium-clmm",
+        "zerofi",
+        "pumpswap",
+        "meteora",
+        "orca",
+        "pump-fun",
+        "raydium",
+        "stonkfun",
+        "byreal"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 16,
+            "depthUsd": 41345.6863995361
+          },
+          "dlmm": {
+            "depthUsd": 48802.48106807029,
+            "worst1Usd": 38424.96081983412,
+            "quorum": 22,
+            "controllers": 62,
+            "coalition": [
+              "Aj7dCpdBg6Gvi2AdE96BhmkwS5kXjytb7ou2oW61LGUz",
+              "BvxaDXbES1VNa2zpX9qgjyjUwZeoC2SH5Rw85NNh34DB",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "3GKjn8BHB3T1d8EeHgQ4wsFeF7vUsTjapm7EW9pvAyxH",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "EgsunzZFhnNH8aDSnmaBzjRWHedqYNHgea6bNgaQs6FU",
+              "qQzBbLyZyPoNcB5f8BJmPAkEosNiFyNFv1GBiB51qiy",
+              "D9wiFN1ofDKFrvpKZku1tjnckhjjGn9ukjjt3j1pjC14",
+              "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+              "3sbL92FTvSUbUX7DxdVpNLiGE6LBkdZBSoog9nyewqEZ"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 250274.42516114167,
+            "worst1Usd": 240821.60190161018,
+            "quorum": null,
+            "controllers": 62,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 250274.4251611413,
+            "worst1Usd": 133488.497307216,
+            "quorum": 35,
+            "controllers": 79,
+            "coalition": [
+              "venue:6PTm7MkUmtsLU7w6dWrMHJAt8PnzoCgcZdKyTKEhUAPL",
+              "venue:27h3eFDS41Lhjranhnpiipnt64TLvw9hBBk6FAkDgqTP",
+              "venue:56QW1m7pe5TdbEg9hTqmCB943LT3PSauVyBdnX4UACXH",
+              "Aj7dCpdBg6Gvi2AdE96BhmkwS5kXjytb7ou2oW61LGUz",
+              "BvxaDXbES1VNa2zpX9qgjyjUwZeoC2SH5Rw85NNh34DB",
+              "venue:ARHG4m6dU6iFsdEwfZSkqtJgRV1HC41Wgb8iV83r9kS3",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "venue:7Te1wXcfeQjKLGHXFvxSCnGZTqunoZ9fxBn7KKjrkNEr",
+              "venue:FDamUzyiEA7Cq1VNiQcbhuHpfCmmcJfgA6DwQQ1hhLd2",
+              "venue:2EgUTKMqkeFQK3922TnSQbXMZZC6GnYUQAZBECmfK4eg"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 6,
+            "depthUsd": 41345.6863995361
+          },
+          "dlmm": {
+            "depthUsd": 48802.48106807029,
+            "worst1Usd": 38424.96081983412,
+            "quorum": 8,
+            "controllers": 62,
+            "coalition": [
+              "Aj7dCpdBg6Gvi2AdE96BhmkwS5kXjytb7ou2oW61LGUz",
+              "BvxaDXbES1VNa2zpX9qgjyjUwZeoC2SH5Rw85NNh34DB",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "3GKjn8BHB3T1d8EeHgQ4wsFeF7vUsTjapm7EW9pvAyxH",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "EgsunzZFhnNH8aDSnmaBzjRWHedqYNHgea6bNgaQs6FU",
+              "D9wiFN1ofDKFrvpKZku1tjnckhjjGn9ukjjt3j1pjC14",
+              "qQzBbLyZyPoNcB5f8BJmPAkEosNiFyNFv1GBiB51qiy"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 250274.42516114167,
+            "worst1Usd": 240821.60190161018,
+            "quorum": null,
+            "controllers": 62,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 250274.4251611413,
+            "worst1Usd": 133488.497307216,
+            "quorum": 21,
+            "controllers": 79,
+            "coalition": [
+              "venue:6PTm7MkUmtsLU7w6dWrMHJAt8PnzoCgcZdKyTKEhUAPL",
+              "venue:27h3eFDS41Lhjranhnpiipnt64TLvw9hBBk6FAkDgqTP",
+              "venue:56QW1m7pe5TdbEg9hTqmCB943LT3PSauVyBdnX4UACXH",
+              "Aj7dCpdBg6Gvi2AdE96BhmkwS5kXjytb7ou2oW61LGUz",
+              "BvxaDXbES1VNa2zpX9qgjyjUwZeoC2SH5Rw85NNh34DB",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "venue:FDamUzyiEA7Cq1VNiQcbhuHpfCmmcJfgA6DwQQ1hhLd2",
+              "venue:ARHG4m6dU6iFsdEwfZSkqtJgRV1HC41Wgb8iV83r9kS3",
+              "venue:7Te1wXcfeQjKLGHXFvxSCnGZTqunoZ9fxBn7KKjrkNEr",
+              "venue:2EgUTKMqkeFQK3922TnSQbXMZZC6GnYUQAZBECmfK4eg"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "C8fU5GdfAt5mnw2RK7HE6XJGFNxHpaskZMkXxdm88888",
+      "panelPool": "JCLQiP7t1uxHiZHPotpUoVvPFFE48UxpkXHsVJJJvUrJ",
+      "name": "CTM / SOL",
+      "refUsd": 0.17630911,
+      "venues": 6,
+      "modeledVenues": 6,
+      "dlmmPools": 5,
+      "sharedControllers": 0,
+      "coverage": {
+        "dlmmExact": 0.9999999999998873,
+        "cpmmApprox": 1.1276100707266746e-13,
+        "excluded": 0
+      },
+      "dexes": [
+        "meteora",
+        "meteora-damm-v2"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 1,
+            "depthUsd": 4754.414412699731
+          },
+          "dlmm": {
+            "depthUsd": 4754.414412699731,
+            "worst1Usd": 620.7211023628606,
+            "quorum": 1,
+            "controllers": 8,
+            "coalition": [
+              "6faScxsA4zZajMPsmehkKyg898TjjQnceNnYr1wxmyRh"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 4754.414414047989,
+            "worst1Usd": 620.7211025391397,
+            "quorum": 1,
+            "controllers": 8,
+            "coalition": [
+              "6faScxsA4zZajMPsmehkKyg898TjjQnceNnYr1wxmyRh"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 4754.414414047989,
+            "worst1Usd": 620.7211025391397,
+            "quorum": 1,
+            "controllers": 10,
+            "coalition": [
+              "6faScxsA4zZajMPsmehkKyg898TjjQnceNnYr1wxmyRh"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 4754.414412699731
+          },
+          "dlmm": {
+            "depthUsd": 4754.414412699731,
+            "worst1Usd": 620.7211023628606,
+            "quorum": 0,
+            "controllers": 8,
+            "coalition": []
+          },
+          "fixed": {
+            "depthUsd": 4754.414414047989,
+            "worst1Usd": 620.7211025391397,
+            "quorum": 0,
+            "controllers": 8,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 4754.414414047989,
+            "worst1Usd": 620.7211025391397,
+            "quorum": 0,
+            "controllers": 10,
+            "coalition": []
+          }
+        }
+      ]
+    },
+    {
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "panelPool": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
+      "name": "USELESS / SOL",
+      "refUsd": 0.09950726453,
+      "venues": 20,
+      "modeledVenues": 14,
+      "dlmmPools": 4,
+      "sharedControllers": 0,
+      "coverage": {
+        "dlmmExact": 0.08538134451272404,
+        "cpmmApprox": 0.9112035339571791,
+        "excluded": 0.0034151215300969088
+      },
+      "dexes": [
+        "raydium",
+        "meteora",
+        "orca",
+        "raydium-clmm",
+        "hadron",
+        "raydium-launchlab",
+        "letsbonk-fun",
+        "stonkfun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 10,
+            "depthUsd": 19814.98409002072
+          },
+          "dlmm": {
+            "depthUsd": 21048.291499094154,
+            "worst1Usd": 11048.689422683177,
+            "quorum": 14,
+            "controllers": 92,
+            "coalition": [
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "14VWatdYmrtV6ASfKkrLQqbNKCJPrPe2Z9Ecah9Tr3Zs",
+              "4EX3cfHYo1tg5bSpLyUGWdNwZFswTRrBg5PHH4F5eP7i",
+              "4daxRFKDKpnAj7eUKivevh3hKD6k1MbNeAwKo29u9cz5",
+              "CwH2roKgsj4SA56Jj6jzmwac6pzKVu9ZaW3icUzDCis3",
+              "HGhR8Z2iPjWbV71zcxZAgrFMKycXmiuyvu26veDyRLPL",
+              "FQDC23hLRGiyfTwzEseMhkwKHEDD8z4yY9PX7YfnVbTz",
+              "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+              "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+              "4JoTxikAaBs1eqfqZWcsoPPXgjnX5ebKdt7o6QN3p6KW"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 208906.40436427898,
+            "worst1Usd": 193611.5058998667,
+            "quorum": null,
+            "controllers": 92,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 208906.40436427918,
+            "worst1Usd": 95269.54494958036,
+            "quorum": 20,
+            "controllers": 106,
+            "coalition": [
+              "venue:FwzRabYpaNEbQBCTXsRZyExP9cjiw2zLasQTs5SnMind",
+              "venue:8jhbWjoYxKpPWfgBPtQkzkatFLFeAamxSXgAX2Sq8WQy",
+              "venue:Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "14VWatdYmrtV6ASfKkrLQqbNKCJPrPe2Z9Ecah9Tr3Zs",
+              "venue:FZuTAARDYJapX7HqniQEzzDboNY8RT4FXCrakVFJap2R",
+              "4EX3cfHYo1tg5bSpLyUGWdNwZFswTRrBg5PHH4F5eP7i",
+              "4daxRFKDKpnAj7eUKivevh3hKD6k1MbNeAwKo29u9cz5",
+              "CwH2roKgsj4SA56Jj6jzmwac6pzKVu9ZaW3icUzDCis3",
+              "HGhR8Z2iPjWbV71zcxZAgrFMKycXmiuyvu26veDyRLPL"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 1,
+            "depthUsd": 19814.98409002072
+          },
+          "dlmm": {
+            "depthUsd": 21048.291499094154,
+            "worst1Usd": 11048.689422683177,
+            "quorum": 2,
+            "controllers": 92,
+            "coalition": [
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "14VWatdYmrtV6ASfKkrLQqbNKCJPrPe2Z9Ecah9Tr3Zs"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 208906.40436427898,
+            "worst1Usd": 193611.5058998667,
+            "quorum": null,
+            "controllers": 92,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 208906.40436427918,
+            "worst1Usd": 95269.54494958036,
+            "quorum": 6,
+            "controllers": 106,
+            "coalition": [
+              "venue:FwzRabYpaNEbQBCTXsRZyExP9cjiw2zLasQTs5SnMind",
+              "venue:8jhbWjoYxKpPWfgBPtQkzkatFLFeAamxSXgAX2Sq8WQy",
+              "venue:Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "14VWatdYmrtV6ASfKkrLQqbNKCJPrPe2Z9Ecah9Tr3Zs",
+              "venue:FZuTAARDYJapX7HqniQEzzDboNY8RT4FXCrakVFJap2R"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "panelPool": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+      "name": "ZEC / USDC",
+      "refUsd": 778.2179333282,
+      "venues": 20,
+      "modeledVenues": 17,
+      "dlmmPools": 4,
+      "sharedControllers": 5,
+      "coverage": {
+        "dlmmExact": 0.08951899322297578,
+        "cpmmApprox": 0.8459159069756305,
+        "excluded": 0.0645650998013938
+      },
+      "dexes": [
+        "orca",
+        "zerofi",
+        "raydium-clmm",
+        "raydium",
+        "meteora",
+        "humidifi",
+        "pumpswap",
+        "meteora-dlmm-pro"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 18,
+            "depthUsd": 69236.13511519707
+          },
+          "dlmm": {
+            "depthUsd": 122168.28760728214,
+            "worst1Usd": 92520.73493704785,
+            "quorum": 65,
+            "controllers": 160,
+            "coalition": [
+              "A7U7FGxqZqEn5fhbVryrL7vNXR1UryjGZZMaS3Rcmf65",
+              "EeCcY7bengz6XvLe3uUKowM8gvzwb2eDebYF1R7Uszhj",
+              "Gmd1YD6Qwe1KEW7MFgoGSg61LXHTpcqU2XJuPr2o93gZ",
+              "FxfCTTm6fHiDB6EnJcbRJeNKoqQ95ZgyeSVTEeToFkCf",
+              "3LT2Y7pCDkwBwGxLn12TZ8Cs3aikjnVYz18epFMp1zBc",
+              "BeXGZP1QeLW7x1dRdyLPhmB2qgQeErCWzAEyYoQkEScu",
+              "AUcd1UQamVUM8egCQrKku1S5tv8NKeJ7v8fAECnzNCkc",
+              "HB3WgJy9YFxrfFHx75mSZ45cic4i9gSs3zzpCad1W92Z",
+              "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+              "GKK88htZNXqHQnHjUk9XHrXpFjv7jMPC4NGhBZmJsbQL"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 168874.14038263255,
+            "worst1Usd": 138172.59762266738,
+            "quorum": null,
+            "controllers": 160,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 168874.14038263255,
+            "worst1Usd": 138172.59762266735,
+            "quorum": 72,
+            "controllers": 177,
+            "coalition": [
+              "A7U7FGxqZqEn5fhbVryrL7vNXR1UryjGZZMaS3Rcmf65",
+              "EeCcY7bengz6XvLe3uUKowM8gvzwb2eDebYF1R7Uszhj",
+              "venue:6pm6pJ6wAGvRtrN4thGUijpKiJJPduJFzQQ6m5LqffUQ",
+              "venue:2AaazxqDtNvmsmsHgc4bsK3KTKqdM5jRZSYnrSx6vYBs",
+              "venue:4GWh5saKgzoukhhj4Rh3p5FmPU6yPuAexV6FaH5JQYfm",
+              "venue:6ejg4aYJM3Mk1t2zBKjbJ43df3s7rBMpC9mgo526K51G",
+              "Gmd1YD6Qwe1KEW7MFgoGSg61LXHTpcqU2XJuPr2o93gZ",
+              "FxfCTTm6fHiDB6EnJcbRJeNKoqQ95ZgyeSVTEeToFkCf",
+              "3LT2Y7pCDkwBwGxLn12TZ8Cs3aikjnVYz18epFMp1zBc",
+              "BeXGZP1QeLW7x1dRdyLPhmB2qgQeErCWzAEyYoQkEScu"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 9,
+            "depthUsd": 69236.13511519707
+          },
+          "dlmm": {
+            "depthUsd": 122168.28760728214,
+            "worst1Usd": 92520.73493704785,
+            "quorum": 29,
+            "controllers": 160,
+            "coalition": [
+              "EeCcY7bengz6XvLe3uUKowM8gvzwb2eDebYF1R7Uszhj",
+              "A7U7FGxqZqEn5fhbVryrL7vNXR1UryjGZZMaS3Rcmf65",
+              "Gmd1YD6Qwe1KEW7MFgoGSg61LXHTpcqU2XJuPr2o93gZ",
+              "FxfCTTm6fHiDB6EnJcbRJeNKoqQ95ZgyeSVTEeToFkCf",
+              "BeXGZP1QeLW7x1dRdyLPhmB2qgQeErCWzAEyYoQkEScu",
+              "3LT2Y7pCDkwBwGxLn12TZ8Cs3aikjnVYz18epFMp1zBc",
+              "AUcd1UQamVUM8egCQrKku1S5tv8NKeJ7v8fAECnzNCkc",
+              "HB3WgJy9YFxrfFHx75mSZ45cic4i9gSs3zzpCad1W92Z",
+              "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+              "7KHx2Uc5qsqz652eXbu8Qtabi5KLxWJLgxFzcaBzP32i"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 168874.14038263255,
+            "worst1Usd": 138172.59762266738,
+            "quorum": null,
+            "controllers": 160,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 168874.14038263255,
+            "worst1Usd": 138172.59762266735,
+            "quorum": 36,
+            "controllers": 177,
+            "coalition": [
+              "EeCcY7bengz6XvLe3uUKowM8gvzwb2eDebYF1R7Uszhj",
+              "A7U7FGxqZqEn5fhbVryrL7vNXR1UryjGZZMaS3Rcmf65",
+              "venue:6pm6pJ6wAGvRtrN4thGUijpKiJJPduJFzQQ6m5LqffUQ",
+              "venue:4GWh5saKgzoukhhj4Rh3p5FmPU6yPuAexV6FaH5JQYfm",
+              "venue:2AaazxqDtNvmsmsHgc4bsK3KTKqdM5jRZSYnrSx6vYBs",
+              "Gmd1YD6Qwe1KEW7MFgoGSg61LXHTpcqU2XJuPr2o93gZ",
+              "venue:6ejg4aYJM3Mk1t2zBKjbJ43df3s7rBMpC9mgo526K51G",
+              "FxfCTTm6fHiDB6EnJcbRJeNKoqQ95ZgyeSVTEeToFkCf",
+              "BeXGZP1QeLW7x1dRdyLPhmB2qgQeErCWzAEyYoQkEScu",
+              "3LT2Y7pCDkwBwGxLn12TZ8Cs3aikjnVYz18epFMp1zBc"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+      "panelPool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+      "name": "wNEAR / USDC",
+      "refUsd": 3.1355009845,
+      "venues": 20,
+      "modeledVenues": 18,
+      "dlmmPools": 4,
+      "sharedControllers": 1,
+      "coverage": {
+        "dlmmExact": 0.3451408949014049,
+        "cpmmApprox": 0.653266442172429,
+        "excluded": 0.0015926629261658579
+      },
+      "dexes": [
+        "orca",
+        "meteora",
+        "raydium",
+        "raydium-clmm",
+        "byreal",
+        "pump-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 7,
+            "depthUsd": 78038.73043179991
+          },
+          "dlmm": {
+            "depthUsd": 114898.41928590713,
+            "worst1Usd": 64297.175024229844,
+            "quorum": 36,
+            "controllers": 66,
+            "coalition": [
+              "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+              "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "FJh58axj1bHRCYAiWePGCsVV9bydvbuGyQEbga3JYh6b",
+              "GCP9KUMoVkCt5A4SFMS15gDWCoKWmh5r2k85bkxQjRk7",
+              "SSSSi1b2Ljqwt2WJPFpoADWf5rdgYiXoFt8KFa5mJX7",
+              "3Wqrcymogz84zuwVrt13jhzCWogqMj89ufZeJtF1HR27",
+              "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+              "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+              "72rKRVqVd2ihX72QUHzaEx3x7LWSRd833R6LB7bZMoSW",
+              "D9wiFN1ofDKFrvpKZku1tjnckhjjGn9ukjjt3j1pjC14"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 170492.51386816564,
+            "worst1Usd": 115484.71732282754,
+            "quorum": null,
+            "controllers": 66,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 170492.51386816555,
+            "worst1Usd": 115484.71732282756,
+            "quorum": 45,
+            "controllers": 83,
+            "coalition": [
+              "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+              "venue:6oRRewEDBVnrrUu9hira9j9KjDEh3xNHq8YXoGs4CpXi",
+              "venue:gyYigqG8vdEMkDNTTVL6at2msbHdTDWyb6bccyR238U",
+              "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "GCP9KUMoVkCt5A4SFMS15gDWCoKWmh5r2k85bkxQjRk7",
+              "FJh58axj1bHRCYAiWePGCsVV9bydvbuGyQEbga3JYh6b",
+              "SSSSi1b2Ljqwt2WJPFpoADWf5rdgYiXoFt8KFa5mJX7",
+              "3Wqrcymogz84zuwVrt13jhzCWogqMj89ufZeJtF1HR27",
+              "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+              "venue:G19cwhvY4teiUm3jgjrDX5RfzfCnSXe1s5upRXVmTQki"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 3,
+            "depthUsd": 78038.73043179991
+          },
+          "dlmm": {
+            "depthUsd": 114898.41928590713,
+            "worst1Usd": 64297.175024229844,
+            "quorum": 18,
+            "controllers": 66,
+            "coalition": [
+              "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+              "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "FJh58axj1bHRCYAiWePGCsVV9bydvbuGyQEbga3JYh6b",
+              "GCP9KUMoVkCt5A4SFMS15gDWCoKWmh5r2k85bkxQjRk7",
+              "SSSSi1b2Ljqwt2WJPFpoADWf5rdgYiXoFt8KFa5mJX7",
+              "3Wqrcymogz84zuwVrt13jhzCWogqMj89ufZeJtF1HR27",
+              "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+              "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+              "72rKRVqVd2ihX72QUHzaEx3x7LWSRd833R6LB7bZMoSW",
+              "D9wiFN1ofDKFrvpKZku1tjnckhjjGn9ukjjt3j1pjC14"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 170492.51386816564,
+            "worst1Usd": 115484.71732282754,
+            "quorum": null,
+            "controllers": 66,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 170492.51386816555,
+            "worst1Usd": 115484.71732282756,
+            "quorum": 26,
+            "controllers": 83,
+            "coalition": [
+              "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+              "venue:6oRRewEDBVnrrUu9hira9j9KjDEh3xNHq8YXoGs4CpXi",
+              "venue:gyYigqG8vdEMkDNTTVL6at2msbHdTDWyb6bccyR238U",
+              "95PfEjiNT7sftwcTsGFkfvPjad2Z5mb3N1iurFiMVDXT",
+              "FJh58axj1bHRCYAiWePGCsVV9bydvbuGyQEbga3JYh6b",
+              "GCP9KUMoVkCt5A4SFMS15gDWCoKWmh5r2k85bkxQjRk7",
+              "SSSSi1b2Ljqwt2WJPFpoADWf5rdgYiXoFt8KFa5mJX7",
+              "3Wqrcymogz84zuwVrt13jhzCWogqMj89ufZeJtF1HR27",
+              "venue:G19cwhvY4teiUm3jgjrDX5RfzfCnSXe1s5upRXVmTQki",
+              "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "CLoUDKc4Ane7HeQcPpE3YHnznRxhMimJ4MyaUqyHFzAu",
+      "panelPool": "F1KKNyUCsQcZLRjwQ4abX6Ri8gDAQ46nHwSHFKA5sFQv",
+      "name": "CLOUD / USDC",
+      "refUsd": 0.06047243922,
+      "venues": 20,
+      "modeledVenues": 18,
+      "dlmmPools": 6,
+      "sharedControllers": 1,
+      "coverage": {
+        "dlmmExact": 0.984374029404469,
+        "cpmmApprox": 0.013281657961415594,
+        "excluded": 0.002344312634115193
+      },
+      "dexes": [
+        "meteora",
+        "orca",
+        "raydium-clmm",
+        "meteora-damm-v2",
+        "byreal",
+        "raydium",
+        "pumpswap"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 1,
+            "depthUsd": 11100.440002771278
+          },
+          "dlmm": {
+            "depthUsd": 12254.653224590587,
+            "worst1Usd": 2272.8813334421066,
+            "quorum": 2,
+            "controllers": 37,
+            "coalition": [
+              "7rKSEG52uip8iQUeFABwFt8XoxcCFKDZpntVFTGaD8aq",
+              "FioXnCNaNfEmkx2d6xYMWvfvQ2AqSa9yPYFgeEaAZhym"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 16225.174943667065,
+            "worst1Usd": 4740.1687759071365,
+            "quorum": 3,
+            "controllers": 37,
+            "coalition": [
+              "7rKSEG52uip8iQUeFABwFt8XoxcCFKDZpntVFTGaD8aq",
+              "FioXnCNaNfEmkx2d6xYMWvfvQ2AqSa9yPYFgeEaAZhym",
+              "Bg3iZimbTCuC3kPoMC2XZABYu3PP9BkZQPEgcoSzEUYH"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 16225.174943667062,
+            "worst1Usd": 4740.168775907137,
+            "quorum": 3,
+            "controllers": 53,
+            "coalition": [
+              "7rKSEG52uip8iQUeFABwFt8XoxcCFKDZpntVFTGaD8aq",
+              "venue:FDMeG7GkvGixYyevUZ9y33xWsStk3B3Xk8v9X1CdoLcs",
+              "FioXnCNaNfEmkx2d6xYMWvfvQ2AqSa9yPYFgeEaAZhym"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 1,
+            "depthUsd": 11100.440002771278
+          },
+          "dlmm": {
+            "depthUsd": 12254.653224590587,
+            "worst1Usd": 2272.8813334421066,
+            "quorum": 1,
+            "controllers": 37,
+            "coalition": [
+              "7rKSEG52uip8iQUeFABwFt8XoxcCFKDZpntVFTGaD8aq"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 16225.174943667065,
+            "worst1Usd": 4740.1687759071365,
+            "quorum": 1,
+            "controllers": 37,
+            "coalition": [
+              "7rKSEG52uip8iQUeFABwFt8XoxcCFKDZpntVFTGaD8aq"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 16225.174943667062,
+            "worst1Usd": 4740.168775907137,
+            "quorum": 1,
+            "controllers": 53,
+            "coalition": [
+              "7rKSEG52uip8iQUeFABwFt8XoxcCFKDZpntVFTGaD8aq"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "WXMRyRZhsa19ety5erZhHg4N3xj3EVN92u94422teJp",
+      "panelPool": "BFKBQT4yFZPtzyttHQayNmjDJYduvFaPXuytMgnaqexV",
+      "name": "wXMR / SOL",
+      "refUsd": 392.7833801421,
+      "venues": 20,
+      "modeledVenues": 19,
+      "dlmmPools": 4,
+      "sharedControllers": 0,
+      "coverage": {
+        "dlmmExact": 0.49231795483086505,
+        "cpmmApprox": 0.5028429937612842,
+        "excluded": 0.004839051407850691
+      },
+      "dexes": [
+        "meteora",
+        "orca",
+        "raydium",
+        "raydium-clmm",
+        "meteora-damm-v2",
+        "pumpswap",
+        "pump-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 6,
+            "depthUsd": 9982.553595952928
+          },
+          "dlmm": {
+            "depthUsd": 12625.146900505222,
+            "worst1Usd": 8883.445698174191,
+            "quorum": 10,
+            "controllers": 32,
+            "coalition": [
+              "6DSqyhKdFc5C2AHcmnUV9jFCreXQLviwE9pittpQPuvX",
+              "6TQwSYiT3jZQefsjjo5HgMYN5ww5VAZaxZsK7GaCnkg1",
+              "FwHuEib8A75WUmVydXDMubM4y1Sjae7Rz9BKKrjTNcyM",
+              "EaXdaBNg4eZ1ErJKwhxn6GFrhxPqdrc3yR2DaunPoYek",
+              "AFvwSwLuuKeeSXcWK3QqX9L9qtqbUYz3rYGh3fhfWnJt",
+              "DUEgDwPg5YuomA4Y792dfVLwyo9tVcQL3orsd3vNJS8w",
+              "D6pPtNBYCPUjHSP3YncMWxYUAZhDvf8nFC57YfoRv7J1",
+              "8mrj9FqvYyJaJwoGYDjrQnrNRqc1oind8gan19PQuM6k",
+              "FhJFxHZAgNqYMP1izzCiDJ9DiwJ4cApPp5nPgdcBe69Q",
+              "BK6QDJdR67jmCcxNNzukY1kfNzAenZe5d91o1pUxj7jt"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 26946.953240250503,
+            "worst1Usd": 23561.370162609175,
+            "quorum": null,
+            "controllers": 32,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 26946.953240250514,
+            "worst1Usd": 22104.634865949498,
+            "quorum": 23,
+            "controllers": 50,
+            "coalition": [
+              "venue:6JfnGnpyaGWjbYDA2hsMaCosrFdBrRWexPLc7VQrMjDP",
+              "venue:75LT7z91Zh95X5UUDZgqsJrsBTqA714YgrTcLeBkFigB",
+              "6DSqyhKdFc5C2AHcmnUV9jFCreXQLviwE9pittpQPuvX",
+              "venue:2CTtz7kNDKnfrUDte7Wo3TZKvWAPz1ZFRYUzYahFKroB",
+              "6TQwSYiT3jZQefsjjo5HgMYN5ww5VAZaxZsK7GaCnkg1",
+              "FwHuEib8A75WUmVydXDMubM4y1Sjae7Rz9BKKrjTNcyM",
+              "venue:GgB61FHx6PbuCixFnVat2KrDMDA3kCKLjep9rGKUN2Wd",
+              "EaXdaBNg4eZ1ErJKwhxn6GFrhxPqdrc3yR2DaunPoYek",
+              "AFvwSwLuuKeeSXcWK3QqX9L9qtqbUYz3rYGh3fhfWnJt",
+              "venue:4misp3ZaffwuvK5tMoG9z3gKmmsa5XAEE2nW2mnxEY6H"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 0,
+            "depthUsd": 9982.553595952928
+          },
+          "dlmm": {
+            "depthUsd": 12625.146900505222,
+            "worst1Usd": 8883.445698174191,
+            "quorum": 1,
+            "controllers": 32,
+            "coalition": [
+              "6DSqyhKdFc5C2AHcmnUV9jFCreXQLviwE9pittpQPuvX"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 26946.953240250503,
+            "worst1Usd": 23561.370162609175,
+            "quorum": null,
+            "controllers": 32,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 26946.953240250514,
+            "worst1Usd": 22104.634865949498,
+            "quorum": 6,
+            "controllers": 50,
+            "coalition": [
+              "venue:6JfnGnpyaGWjbYDA2hsMaCosrFdBrRWexPLc7VQrMjDP",
+              "venue:75LT7z91Zh95X5UUDZgqsJrsBTqA714YgrTcLeBkFigB",
+              "6DSqyhKdFc5C2AHcmnUV9jFCreXQLviwE9pittpQPuvX",
+              "venue:2CTtz7kNDKnfrUDte7Wo3TZKvWAPz1ZFRYUzYahFKroB",
+              "6TQwSYiT3jZQefsjjo5HgMYN5ww5VAZaxZsK7GaCnkg1",
+              "FwHuEib8A75WUmVydXDMubM4y1Sjae7Rz9BKKrjTNcyM"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "DoGEV7LASBkQbibMc5k5vKnTZoMg423GpJ5QtJEGfm7R",
+      "panelPool": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
+      "name": "DOGE / SOL",
+      "refUsd": 0.05787532009,
+      "venues": 20,
+      "modeledVenues": 8,
+      "dlmmPools": 3,
+      "sharedControllers": 0,
+      "coverage": {
+        "dlmmExact": 0.5196290487289441,
+        "cpmmApprox": 0.3822430490537631,
+        "excluded": 0.09812790221729294
+      },
+      "dexes": [
+        "meteora",
+        "raydium-clmm",
+        "pump-fun",
+        "raydium",
+        "pumpswap",
+        "letsbonk-fun",
+        "stonkfun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 13,
+            "depthUsd": 75598.97562468074
+          },
+          "dlmm": {
+            "depthUsd": 99166.82634677173,
+            "worst1Usd": 36891.596785485744,
+            "quorum": 24,
+            "controllers": 47,
+            "coalition": [
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "2kVip1UDmGfG7wobgQmw5sQ84bfgtaHSAtWDWCfwrUGL",
+              "514PUmT9UUwky8vXL1YJwHE6KfwFDKPrQqJjyBfuvWvC",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "3frfTEtCm1M1ya9mE32wc2d13tKUZ8W95hkTnTSJ1rYG",
+              "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+              "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u",
+              "8bhAf9Y3PAnpywgV61SbezfrH71sV5WXr9PLpATU4c9x",
+              "EpdGjaKQufFgLjG2my7MCfrtHgEzD57LMfkP6AuKnyto",
+              "GCP9KUMoVkCt5A4SFMS15gDWCoKWmh5r2k85bkxQjRk7"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 102600.36700502907,
+            "worst1Usd": 39545.97739758565,
+            "quorum": null,
+            "controllers": 47,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 102600.36700502907,
+            "worst1Usd": 39545.97739758566,
+            "quorum": 28,
+            "controllers": 55,
+            "coalition": [
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "2kVip1UDmGfG7wobgQmw5sQ84bfgtaHSAtWDWCfwrUGL",
+              "514PUmT9UUwky8vXL1YJwHE6KfwFDKPrQqJjyBfuvWvC",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "3frfTEtCm1M1ya9mE32wc2d13tKUZ8W95hkTnTSJ1rYG",
+              "venue:EMHscJNh5YAxD7zXEcPiJgniLDdgM8rCbrJBNTnJbakw",
+              "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+              "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u",
+              "8bhAf9Y3PAnpywgV61SbezfrH71sV5WXr9PLpATU4c9x",
+              "EpdGjaKQufFgLjG2my7MCfrtHgEzD57LMfkP6AuKnyto"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 4,
+            "depthUsd": 75598.97562468074
+          },
+          "dlmm": {
+            "depthUsd": 99166.82634677173,
+            "worst1Usd": 36891.596785485744,
+            "quorum": 9,
+            "controllers": 47,
+            "coalition": [
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "2kVip1UDmGfG7wobgQmw5sQ84bfgtaHSAtWDWCfwrUGL",
+              "514PUmT9UUwky8vXL1YJwHE6KfwFDKPrQqJjyBfuvWvC",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "3frfTEtCm1M1ya9mE32wc2d13tKUZ8W95hkTnTSJ1rYG",
+              "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+              "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u",
+              "8bhAf9Y3PAnpywgV61SbezfrH71sV5WXr9PLpATU4c9x",
+              "EpdGjaKQufFgLjG2my7MCfrtHgEzD57LMfkP6AuKnyto"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 102600.36700502907,
+            "worst1Usd": 39545.97739758565,
+            "quorum": 13,
+            "controllers": 47,
+            "coalition": [
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "514PUmT9UUwky8vXL1YJwHE6KfwFDKPrQqJjyBfuvWvC",
+              "2kVip1UDmGfG7wobgQmw5sQ84bfgtaHSAtWDWCfwrUGL",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "3frfTEtCm1M1ya9mE32wc2d13tKUZ8W95hkTnTSJ1rYG",
+              "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+              "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u",
+              "8bhAf9Y3PAnpywgV61SbezfrH71sV5WXr9PLpATU4c9x",
+              "EpdGjaKQufFgLjG2my7MCfrtHgEzD57LMfkP6AuKnyto",
+              "2suijBDbofCtsZ14aK7d7PWNjPFMgRRD1SFUEwdwG7MP"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 102600.36700502907,
+            "worst1Usd": 39545.97739758566,
+            "quorum": 12,
+            "controllers": 55,
+            "coalition": [
+              "FiNb9PuVdZPD7wJwMrcvKp6ozpttGRERnb77NEcsu9TD",
+              "514PUmT9UUwky8vXL1YJwHE6KfwFDKPrQqJjyBfuvWvC",
+              "2kVip1UDmGfG7wobgQmw5sQ84bfgtaHSAtWDWCfwrUGL",
+              "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+              "3frfTEtCm1M1ya9mE32wc2d13tKUZ8W95hkTnTSJ1rYG",
+              "venue:EMHscJNh5YAxD7zXEcPiJgniLDdgM8rCbrJBNTnJbakw",
+              "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+              "BuekUk3YMmm7Agnb4ni1qMCmShVpeBTdQZYNyihyzr7u",
+              "8bhAf9Y3PAnpywgV61SbezfrH71sV5WXr9PLpATU4c9x",
+              "EpdGjaKQufFgLjG2my7MCfrtHgEzD57LMfkP6AuKnyto"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "panelPool": "2QDGj5BWMSNyEfmyDFx7eEvWWm4KujUPJ38Xdkntvxtd",
+      "name": "PUMP / SOL",
+      "refUsd": 0.002855704024,
+      "venues": 20,
+      "modeledVenues": 17,
+      "dlmmPools": 5,
+      "sharedControllers": 6,
+      "coverage": {
+        "dlmmExact": 0.10240969209797385,
+        "cpmmApprox": 0.8934283993745908,
+        "excluded": 0.004161908527435586
+      },
+      "dexes": [
+        "pumpswap",
+        "orca",
+        "raydium-clmm",
+        "meteora",
+        "humidifi",
+        "zerofi",
+        "pancakeswap-v3-solana",
+        "hadron"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 7,
+            "depthUsd": 35466.87640695704
+          },
+          "dlmm": {
+            "depthUsd": 141199.2528805693,
+            "worst1Usd": 118946.69862657678,
+            "quorum": 83,
+            "controllers": 282,
+            "coalition": [
+              "CJJjTvximT4FfUVNmbKTx21nvN786R7UVGnH4khJYt5r",
+              "7bAvDPmybUxnHE16aSUooFG5LxExc6DfAcjcRGfLXdJT",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "Bb3Yf3uBhRmAb4DpeSWfB2o1pdfnxy39KGhE6g3RvuuA",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8yZ8gxTB1kr46eZ4mEcNhGuf7D4qcQDvqw3oiZzXeQyH",
+              "E4bs6yWkaJKHM4fDeNERox5YKEd8rJuysWxzpp27TpKL",
+              "4cyfeGPBoKRhxRfffoJLTwJQe7MGXQqoyKAoKCbZqirj",
+              "JE9poxuAkGUGJXzXEajBJ7MkqgatvecVvwmnhzwXERhD",
+              "6TQwSYiT3jZQefsjjo5HgMYN5ww5VAZaxZsK7GaCnkg1"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 658789.8070354596,
+            "worst1Usd": 636501.7952097814,
+            "quorum": null,
+            "controllers": 282,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 658789.8070354596,
+            "worst1Usd": 179417.00458982712,
+            "quorum": 90,
+            "controllers": 299,
+            "coalition": [
+              "venue:2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+              "CJJjTvximT4FfUVNmbKTx21nvN786R7UVGnH4khJYt5r",
+              "7bAvDPmybUxnHE16aSUooFG5LxExc6DfAcjcRGfLXdJT",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "venue:CZvu2QuCFTLehnoynM3JghWMZYMLHYk6zd343pki73TR",
+              "venue:Cb7ZRgPLhji3Th7htXyKEqbXvNjPpeTvckXuWakBUhXu",
+              "Bb3Yf3uBhRmAb4DpeSWfB2o1pdfnxy39KGhE6g3RvuuA",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8yZ8gxTB1kr46eZ4mEcNhGuf7D4qcQDvqw3oiZzXeQyH",
+              "venue:5YPxToTobawvkbn5rkWKYDhZqHf5v6LAtRLNPGiq6U2A"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 2,
+            "depthUsd": 35466.87640695704
+          },
+          "dlmm": {
+            "depthUsd": 141199.2528805693,
+            "worst1Usd": 118946.69862657678,
+            "quorum": 43,
+            "controllers": 282,
+            "coalition": [
+              "CJJjTvximT4FfUVNmbKTx21nvN786R7UVGnH4khJYt5r",
+              "7bAvDPmybUxnHE16aSUooFG5LxExc6DfAcjcRGfLXdJT",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "Bb3Yf3uBhRmAb4DpeSWfB2o1pdfnxy39KGhE6g3RvuuA",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8yZ8gxTB1kr46eZ4mEcNhGuf7D4qcQDvqw3oiZzXeQyH",
+              "4cyfeGPBoKRhxRfffoJLTwJQe7MGXQqoyKAoKCbZqirj",
+              "E4bs6yWkaJKHM4fDeNERox5YKEd8rJuysWxzpp27TpKL",
+              "JE9poxuAkGUGJXzXEajBJ7MkqgatvecVvwmnhzwXERhD",
+              "6TQwSYiT3jZQefsjjo5HgMYN5ww5VAZaxZsK7GaCnkg1"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 658789.8070354596,
+            "worst1Usd": 636501.7952097814,
+            "quorum": null,
+            "controllers": 282,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 658789.8070354596,
+            "worst1Usd": 179417.00458982712,
+            "quorum": 50,
+            "controllers": 299,
+            "coalition": [
+              "venue:2uF4Xh61rDwxnG9woyxsVQP7zuA6kLFpb3NvnRQeoiSd",
+              "CJJjTvximT4FfUVNmbKTx21nvN786R7UVGnH4khJYt5r",
+              "7bAvDPmybUxnHE16aSUooFG5LxExc6DfAcjcRGfLXdJT",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "venue:CZvu2QuCFTLehnoynM3JghWMZYMLHYk6zd343pki73TR",
+              "venue:Cb7ZRgPLhji3Th7htXyKEqbXvNjPpeTvckXuWakBUhXu",
+              "Bb3Yf3uBhRmAb4DpeSWfB2o1pdfnxy39KGhE6g3RvuuA",
+              "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+              "8yZ8gxTB1kr46eZ4mEcNhGuf7D4qcQDvqw3oiZzXeQyH",
+              "venue:5YPxToTobawvkbn5rkWKYDhZqHf5v6LAtRLNPGiq6U2A"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "oreoU2P8bN6jkk3jbaiVxYnG1dCXcYxwhwyK9jSybcp",
+      "panelPool": "3Mt1bpU3fnSXyPEm66HKKXyQTpLWrwYziPLqwTqK4ZT7",
+      "name": "ORE / SOL",
+      "refUsd": 74.171030002,
+      "venues": 20,
+      "modeledVenues": 14,
+      "dlmmPools": 6,
+      "sharedControllers": 6,
+      "coverage": {
+        "dlmmExact": 0.5990040619514809,
+        "cpmmApprox": 0.255605933565068,
+        "excluded": 0.14539000448345107
+      },
+      "dexes": [
+        "meteora",
+        "orca",
+        "raydium",
+        "meteora-damm-v2"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 17,
+            "depthUsd": 16739.732755101315
+          },
+          "dlmm": {
+            "depthUsd": 104894.81417117179,
+            "worst1Usd": 30317.446493799325,
+            "quorum": 26,
+            "controllers": 103,
+            "coalition": [
+              "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+              "iqsobyCTnvKErPnQybqTY6ZvhQjpmCverBbxDJfTTWR",
+              "93hQJhMaTDnpaL61fiJ5ye9rWtbWcTVMevaNfy8TcU19",
+              "5mR8YLTNDLz8LQNtrYSisJbEAvNYpxmQ3CXZBNKYWfjx",
+              "J967aKLcEV3kaSNfQardtzaKuaj47cDNWmMgnN8SddM5",
+              "EFuPdStGMaGKnMhqktAg8xhN25rRTJ1CMHLKGTwqt3eA",
+              "AQGHQteLaEgo9WNU5b3VV9R1aw3nAXDr2TinviG2mWkm",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "4RGNSXy3QJTSeQgmhqKvvNhhkpD7KAb3rok2tWCSQ4zq",
+              "6wnr4ARv8JEN3C5ybri1rCtLzdQyx3Mp29cXye6DKhPX"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 107461.78885285805,
+            "worst1Usd": 32917.8445471237,
+            "quorum": null,
+            "controllers": 103,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 107461.78885285807,
+            "worst1Usd": 32917.84454712369,
+            "quorum": 30,
+            "controllers": 117,
+            "coalition": [
+              "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+              "iqsobyCTnvKErPnQybqTY6ZvhQjpmCverBbxDJfTTWR",
+              "93hQJhMaTDnpaL61fiJ5ye9rWtbWcTVMevaNfy8TcU19",
+              "5mR8YLTNDLz8LQNtrYSisJbEAvNYpxmQ3CXZBNKYWfjx",
+              "J967aKLcEV3kaSNfQardtzaKuaj47cDNWmMgnN8SddM5",
+              "EFuPdStGMaGKnMhqktAg8xhN25rRTJ1CMHLKGTwqt3eA",
+              "venue:FxeRAf7vpaHjH2pzPQhR5bdh85gMLni11k7izjwaJMAa",
+              "AQGHQteLaEgo9WNU5b3VV9R1aw3nAXDr2TinviG2mWkm",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "4RGNSXy3QJTSeQgmhqKvvNhhkpD7KAb3rok2tWCSQ4zq"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 3,
+            "depthUsd": 16739.732755101315
+          },
+          "dlmm": {
+            "depthUsd": 104894.81417117179,
+            "worst1Usd": 30317.446493799325,
+            "quorum": 6,
+            "controllers": 103,
+            "coalition": [
+              "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+              "iqsobyCTnvKErPnQybqTY6ZvhQjpmCverBbxDJfTTWR",
+              "93hQJhMaTDnpaL61fiJ5ye9rWtbWcTVMevaNfy8TcU19",
+              "5mR8YLTNDLz8LQNtrYSisJbEAvNYpxmQ3CXZBNKYWfjx",
+              "J967aKLcEV3kaSNfQardtzaKuaj47cDNWmMgnN8SddM5",
+              "EFuPdStGMaGKnMhqktAg8xhN25rRTJ1CMHLKGTwqt3eA"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 107461.78885285805,
+            "worst1Usd": 32917.8445471237,
+            "quorum": 9,
+            "controllers": 103,
+            "coalition": [
+              "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+              "iqsobyCTnvKErPnQybqTY6ZvhQjpmCverBbxDJfTTWR",
+              "93hQJhMaTDnpaL61fiJ5ye9rWtbWcTVMevaNfy8TcU19",
+              "5mR8YLTNDLz8LQNtrYSisJbEAvNYpxmQ3CXZBNKYWfjx",
+              "J967aKLcEV3kaSNfQardtzaKuaj47cDNWmMgnN8SddM5",
+              "EFuPdStGMaGKnMhqktAg8xhN25rRTJ1CMHLKGTwqt3eA",
+              "AQGHQteLaEgo9WNU5b3VV9R1aw3nAXDr2TinviG2mWkm",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "4RGNSXy3QJTSeQgmhqKvvNhhkpD7KAb3rok2tWCSQ4zq"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 107461.78885285807,
+            "worst1Usd": 32917.84454712369,
+            "quorum": 9,
+            "controllers": 117,
+            "coalition": [
+              "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+              "iqsobyCTnvKErPnQybqTY6ZvhQjpmCverBbxDJfTTWR",
+              "93hQJhMaTDnpaL61fiJ5ye9rWtbWcTVMevaNfy8TcU19",
+              "5mR8YLTNDLz8LQNtrYSisJbEAvNYpxmQ3CXZBNKYWfjx",
+              "J967aKLcEV3kaSNfQardtzaKuaj47cDNWmMgnN8SddM5",
+              "EFuPdStGMaGKnMhqktAg8xhN25rRTJ1CMHLKGTwqt3eA",
+              "venue:FxeRAf7vpaHjH2pzPQhR5bdh85gMLni11k7izjwaJMAa",
+              "AQGHQteLaEgo9WNU5b3VV9R1aw3nAXDr2TinviG2mWkm",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "CARDSccUMFKoPRZxt5vt3ksUbxEFEcnZ3H2pd3dKxYjp",
+      "panelPool": "DLZhgwhLVCQWucBVSmY7QwKgcDCQaVvNwQ3DnAoatYzy",
+      "name": "CARDS / SOL",
+      "refUsd": 0.1675985451,
+      "venues": 20,
+      "modeledVenues": 16,
+      "dlmmPools": 5,
+      "sharedControllers": 6,
+      "coverage": {
+        "dlmmExact": 0.18632726937760571,
+        "cpmmApprox": 0.8097219267168367,
+        "excluded": 0.003950803905557286
+      },
+      "dexes": [
+        "raydium-clmm",
+        "meteora",
+        "orca",
+        "pump-fun",
+        "pumpswap",
+        "stonkfun",
+        "meteora-damm-v2",
+        "raydium",
+        "letsbonk-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 26,
+            "depthUsd": 39049.515383089354
+          },
+          "dlmm": {
+            "depthUsd": 62649.508078388986,
+            "worst1Usd": 47481.379480107746,
+            "quorum": 60,
+            "controllers": 177,
+            "coalition": [
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5NEzWzC1TtdVymkf15ChLfF6FyTAEyWU7PqSZNp8yj8B",
+              "5KJsyMpMRCe7zdBxFiyJAyye49zxjYGxtWvEekoKQH46",
+              "HZYWwCsvH6MPfEENXxdX8gtmk9zBDHrtwCYup9HPmATs",
+              "HaRn6167N9tRH3XazRYfKmioE4okKhhxJ56FDirUnSq4",
+              "2E226xUV45V1eb6uVBxwEEuV7rswdso2W7Jjs17t1wnY",
+              "EXv9XjwhBEd5MXEEVYEriDMeYkaRiXhQkv9csNfEFVJk",
+              "h1kBvzwhh8h2LJDZ4w1CMqPBYXrNCF76VQD431GYnq5",
+              "FvRA5LjqGtHn4sgsJoN6yGhp3PKQFDmqeN943rJpt2zw",
+              "BKU6jJbUqVhUfEEvPenwGSwCPKNCwjVZPg2Vs5tW6aGr"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 76288.76718102922,
+            "worst1Usd": 61007.40750605368,
+            "quorum": null,
+            "controllers": 177,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 76288.76718102921,
+            "worst1Usd": 61007.407506053656,
+            "quorum": 67,
+            "controllers": 193,
+            "coalition": [
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5NEzWzC1TtdVymkf15ChLfF6FyTAEyWU7PqSZNp8yj8B",
+              "venue:A8JMWc6ijm7dUUBFTgRcPG9hqGsN9gipKj39q1hbhQZk",
+              "5KJsyMpMRCe7zdBxFiyJAyye49zxjYGxtWvEekoKQH46",
+              "venue:CxyUG8PvWbbKW41MLAq7J87ft3dryDJZV2A5pgwb31an",
+              "venue:Fd2JgWzgt5ba9WbnJnRqNuf9NNTTu6eMHWpFpEWwyPfQ",
+              "HZYWwCsvH6MPfEENXxdX8gtmk9zBDHrtwCYup9HPmATs",
+              "venue:FG59FpFVMtSQRDW1sp9svEzeXfQJ8NYhj9H3UBsq55EZ",
+              "HaRn6167N9tRH3XazRYfKmioE4okKhhxJ56FDirUnSq4",
+              "2E226xUV45V1eb6uVBxwEEuV7rswdso2W7Jjs17t1wnY"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 7,
+            "depthUsd": 39049.515383089354
+          },
+          "dlmm": {
+            "depthUsd": 62649.508078388986,
+            "worst1Usd": 47481.379480107746,
+            "quorum": 24,
+            "controllers": 177,
+            "coalition": [
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5NEzWzC1TtdVymkf15ChLfF6FyTAEyWU7PqSZNp8yj8B",
+              "5KJsyMpMRCe7zdBxFiyJAyye49zxjYGxtWvEekoKQH46",
+              "HZYWwCsvH6MPfEENXxdX8gtmk9zBDHrtwCYup9HPmATs",
+              "HaRn6167N9tRH3XazRYfKmioE4okKhhxJ56FDirUnSq4",
+              "2E226xUV45V1eb6uVBxwEEuV7rswdso2W7Jjs17t1wnY",
+              "EXv9XjwhBEd5MXEEVYEriDMeYkaRiXhQkv9csNfEFVJk",
+              "h1kBvzwhh8h2LJDZ4w1CMqPBYXrNCF76VQD431GYnq5",
+              "FvRA5LjqGtHn4sgsJoN6yGhp3PKQFDmqeN943rJpt2zw",
+              "BKU6jJbUqVhUfEEvPenwGSwCPKNCwjVZPg2Vs5tW6aGr"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 76288.76718102922,
+            "worst1Usd": 61007.40750605368,
+            "quorum": null,
+            "controllers": 177,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 76288.76718102921,
+            "worst1Usd": 61007.407506053656,
+            "quorum": 31,
+            "controllers": 193,
+            "coalition": [
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5NEzWzC1TtdVymkf15ChLfF6FyTAEyWU7PqSZNp8yj8B",
+              "venue:A8JMWc6ijm7dUUBFTgRcPG9hqGsN9gipKj39q1hbhQZk",
+              "5KJsyMpMRCe7zdBxFiyJAyye49zxjYGxtWvEekoKQH46",
+              "HZYWwCsvH6MPfEENXxdX8gtmk9zBDHrtwCYup9HPmATs",
+              "venue:CxyUG8PvWbbKW41MLAq7J87ft3dryDJZV2A5pgwb31an",
+              "venue:Fd2JgWzgt5ba9WbnJnRqNuf9NNTTu6eMHWpFpEWwyPfQ",
+              "HaRn6167N9tRH3XazRYfKmioE4okKhhxJ56FDirUnSq4",
+              "2E226xUV45V1eb6uVBxwEEuV7rswdso2W7Jjs17t1wnY",
+              "venue:FG59FpFVMtSQRDW1sp9svEzeXfQJ8NYhj9H3UBsq55EZ"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+      "panelPool": "5hbf9JP8k5zdrZp9pokPypFQoBse5mGCmW6nqodurGcd",
+      "name": "MET / USDC",
+      "refUsd": 0.1756458489,
+      "venues": 20,
+      "modeledVenues": 11,
+      "dlmmPools": 6,
+      "sharedControllers": 10,
+      "coverage": {
+        "dlmmExact": 0.46896775872529384,
+        "cpmmApprox": 0.45963665779933655,
+        "excluded": 0.07139558347536962
+      },
+      "dexes": [
+        "meteora",
+        "meteora-damm-v2",
+        "orca"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 10,
+            "depthUsd": 27485.206444067546
+          },
+          "dlmm": {
+            "depthUsd": 147701.77841632836,
+            "worst1Usd": 129119.98156929946,
+            "quorum": 141,
+            "controllers": 337,
+            "coalition": [
+              "4NwH7jcU4GtmvkCbNgCyKBu5GcFEGiXEdcknXWSfpMe1",
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5DaKxtrRwAD45fQuPD3CnLuFzdXxGxXhGHehTFLTfVe",
+              "FzULv8pR9Rd7cyVKjVkzmJ1eqEmgwDnzjYyNUcEJtoG9",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "7cwE6TN54RT9aX7198TEr6Ua58vipgCcqYrQVnKsVGMW",
+              "J5WDt44W145xNd1Vng8VqzjSd8YApz9PPRHXTctMUzA",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "4B6pmJbHwumxwmoUvfaKHD61NXFjzUnqRyFixirsjDd3",
+              "7ZnYaffBvde6rCBzvrmSGafbyn1NUC1aiL8RAvhtvTBy"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 148934.5562000693,
+            "worst1Usd": 130314.72397712493,
+            "quorum": 176,
+            "controllers": 337,
+            "coalition": [
+              "4NwH7jcU4GtmvkCbNgCyKBu5GcFEGiXEdcknXWSfpMe1",
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5DaKxtrRwAD45fQuPD3CnLuFzdXxGxXhGHehTFLTfVe",
+              "FzULv8pR9Rd7cyVKjVkzmJ1eqEmgwDnzjYyNUcEJtoG9",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "7cwE6TN54RT9aX7198TEr6Ua58vipgCcqYrQVnKsVGMW",
+              "J5WDt44W145xNd1Vng8VqzjSd8YApz9PPRHXTctMUzA",
+              "2CgV11dUQYGcSy2JQSKNKCUWhdydxuunxJuqWtL3agj2",
+              "Bj7ziNN5VBCHqy8msyAgp2nMwwwz6PDLaJirFuommaWK",
+              "4B6pmJbHwumxwmoUvfaKHD61NXFjzUnqRyFixirsjDd3"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 148934.55620006932,
+            "worst1Usd": 130314.72397712494,
+            "quorum": 143,
+            "controllers": 348,
+            "coalition": [
+              "4NwH7jcU4GtmvkCbNgCyKBu5GcFEGiXEdcknXWSfpMe1",
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5DaKxtrRwAD45fQuPD3CnLuFzdXxGxXhGHehTFLTfVe",
+              "FzULv8pR9Rd7cyVKjVkzmJ1eqEmgwDnzjYyNUcEJtoG9",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "7cwE6TN54RT9aX7198TEr6Ua58vipgCcqYrQVnKsVGMW",
+              "J5WDt44W145xNd1Vng8VqzjSd8YApz9PPRHXTctMUzA",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "4B6pmJbHwumxwmoUvfaKHD61NXFjzUnqRyFixirsjDd3",
+              "7ZnYaffBvde6rCBzvrmSGafbyn1NUC1aiL8RAvhtvTBy"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 2,
+            "depthUsd": 27415.968154087317
+          },
+          "dlmm": {
+            "depthUsd": 147582.32253779154,
+            "worst1Usd": 129042.76142506166,
+            "quorum": 62,
+            "controllers": 337,
+            "coalition": [
+              "4NwH7jcU4GtmvkCbNgCyKBu5GcFEGiXEdcknXWSfpMe1",
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5DaKxtrRwAD45fQuPD3CnLuFzdXxGxXhGHehTFLTfVe",
+              "FzULv8pR9Rd7cyVKjVkzmJ1eqEmgwDnzjYyNUcEJtoG9",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "7cwE6TN54RT9aX7198TEr6Ua58vipgCcqYrQVnKsVGMW",
+              "J5WDt44W145xNd1Vng8VqzjSd8YApz9PPRHXTctMUzA",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "4B6pmJbHwumxwmoUvfaKHD61NXFjzUnqRyFixirsjDd3",
+              "7ZnYaffBvde6rCBzvrmSGafbyn1NUC1aiL8RAvhtvTBy"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 148815.10032153246,
+            "worst1Usd": 130237.50383288715,
+            "quorum": 67,
+            "controllers": 337,
+            "coalition": [
+              "4NwH7jcU4GtmvkCbNgCyKBu5GcFEGiXEdcknXWSfpMe1",
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5DaKxtrRwAD45fQuPD3CnLuFzdXxGxXhGHehTFLTfVe",
+              "FzULv8pR9Rd7cyVKjVkzmJ1eqEmgwDnzjYyNUcEJtoG9",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "7cwE6TN54RT9aX7198TEr6Ua58vipgCcqYrQVnKsVGMW",
+              "J5WDt44W145xNd1Vng8VqzjSd8YApz9PPRHXTctMUzA",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "4B6pmJbHwumxwmoUvfaKHD61NXFjzUnqRyFixirsjDd3",
+              "7ZnYaffBvde6rCBzvrmSGafbyn1NUC1aiL8RAvhtvTBy"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 148815.10032153246,
+            "worst1Usd": 130237.50383288715,
+            "quorum": 64,
+            "controllers": 348,
+            "coalition": [
+              "4NwH7jcU4GtmvkCbNgCyKBu5GcFEGiXEdcknXWSfpMe1",
+              "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+              "5DaKxtrRwAD45fQuPD3CnLuFzdXxGxXhGHehTFLTfVe",
+              "FzULv8pR9Rd7cyVKjVkzmJ1eqEmgwDnzjYyNUcEJtoG9",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "7cwE6TN54RT9aX7198TEr6Ua58vipgCcqYrQVnKsVGMW",
+              "J5WDt44W145xNd1Vng8VqzjSd8YApz9PPRHXTctMUzA",
+              "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+              "4B6pmJbHwumxwmoUvfaKHD61NXFjzUnqRyFixirsjDd3",
+              "7ZnYaffBvde6rCBzvrmSGafbyn1NUC1aiL8RAvhtvTBy"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
+      "panelPool": "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
+      "name": "mihao / SOL",
+      "refUsd": 0.004209287203,
+      "venues": 20,
+      "modeledVenues": 9,
+      "dlmmPools": 5,
+      "sharedControllers": 7,
+      "coverage": {
+        "dlmmExact": 0.2754609082245666,
+        "cpmmApprox": 0.2718788358749652,
+        "excluded": 0.4526602559004681
+      },
+      "dexes": [
+        "pumpswap",
+        "meteora",
+        "pump-fun"
+      ],
+      "perSize": [
+        {
+          "sizeUsd": 2000,
+          "panelPool": {
+            "quorum": 47,
+            "depthUsd": 20188.69043375323
+          },
+          "dlmm": {
+            "depthUsd": 22258.666684983287,
+            "worst1Usd": 19063.72048287261,
+            "quorum": 63,
+            "controllers": 223,
+            "coalition": [
+              "BKU6jJbUqVhUfEEvPenwGSwCPKNCwjVZPg2Vs5tW6aGr",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "8t4nXUm3SiJAiWnjjcn96CEeAU324d5KYU4ptwTMjQXM",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "BNXL1R1acnUK24Xoz4i4h6KKN3Z8XjU8853VLE4yjyWk",
+              "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+              "6pjpQrfJvoqSoD7DH5pJgiSdNT73t4TvDYCZ7QpkxsDp"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 29290.63073356753,
+            "worst1Usd": 26095.684531456853,
+            "quorum": null,
+            "controllers": 223,
+            "coalition": []
+          },
+          "withdrawable": {
+            "depthUsd": 29290.630733567526,
+            "worst1Usd": 23968.58583435083,
+            "quorum": 67,
+            "controllers": 232,
+            "coalition": [
+              "venue:Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+              "BKU6jJbUqVhUfEEvPenwGSwCPKNCwjVZPg2Vs5tW6aGr",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "8t4nXUm3SiJAiWnjjcn96CEeAU324d5KYU4ptwTMjQXM",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "BNXL1R1acnUK24Xoz4i4h6KKN3Z8XjU8853VLE4yjyWk",
+              "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ"
+            ]
+          }
+        },
+        {
+          "sizeUsd": 10000,
+          "panelPool": {
+            "quorum": 7,
+            "depthUsd": 20188.69043375323
+          },
+          "dlmm": {
+            "depthUsd": 22258.666684983287,
+            "worst1Usd": 19063.72048287261,
+            "quorum": 8,
+            "controllers": 223,
+            "coalition": [
+              "BKU6jJbUqVhUfEEvPenwGSwCPKNCwjVZPg2Vs5tW6aGr",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "8t4nXUm3SiJAiWnjjcn96CEeAU324d5KYU4ptwTMjQXM",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "BNXL1R1acnUK24Xoz4i4h6KKN3Z8XjU8853VLE4yjyWk"
+            ]
+          },
+          "fixed": {
+            "depthUsd": 29290.63073356753,
+            "worst1Usd": 26095.684531456853,
+            "quorum": 47,
+            "controllers": 223,
+            "coalition": [
+              "BKU6jJbUqVhUfEEvPenwGSwCPKNCwjVZPg2Vs5tW6aGr",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "8t4nXUm3SiJAiWnjjcn96CEeAU324d5KYU4ptwTMjQXM",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "BNXL1R1acnUK24Xoz4i4h6KKN3Z8XjU8853VLE4yjyWk",
+              "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+              "6pjpQrfJvoqSoD7DH5pJgiSdNT73t4TvDYCZ7QpkxsDp"
+            ]
+          },
+          "withdrawable": {
+            "depthUsd": 29290.630733567526,
+            "worst1Usd": 23968.58583435083,
+            "quorum": 12,
+            "controllers": 232,
+            "coalition": [
+              "venue:Ho1aSG6WGH1FfXdEHrK2f4Ggt1Hoxo9s5jcLMDqeyeBz",
+              "BKU6jJbUqVhUfEEvPenwGSwCPKNCwjVZPg2Vs5tW6aGr",
+              "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+              "CmZpMHxTjZs2v17uhQ7umx6PnhzTsNK39A4YDkjy27QK",
+              "8t4nXUm3SiJAiWnjjcn96CEeAU324d5KYU4ptwTMjQXM",
+              "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+              "8RxdhdbsQ7yxLdL2QMVVAypCMUeHicRwU6VFhpEePVhT",
+              "4fVTsntX5B2qS2nRZW5KhZXRSicL3881efwwz3SrAmvH",
+              "BNXL1R1acnUK24Xoz4i4h6KKN3Z8XjU8853VLE4yjyWk",
+              "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ"
             ]
           }
         }
