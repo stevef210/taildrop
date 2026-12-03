@@ -1,0 +1,72 @@
+# Exit Quorum — method
+
+## 1. Definitions
+
+A seller wants to sell *q* units of token *A* into one Meteora DLMM pool. Bins on the seller's side of the active bin are indexed *j = 1…m* in order of execution (descending price for the seller).
+
+| Symbol | Meaning |
+|---|---|
+| `p_j` | net quote received per unit of A sold in bin j, **after the pool fee charged in that bin** |
+| `a_ij` | units of A that bin j can absorb from liquidity withdrawable by controller i |
+| `f_j` | capacity that cannot be withdrawn in the scenario (locked positions; unattributed liquidity in the optimistic policy) |
+| `P` | reference price (pool active bin, or CoinGecko market price) |
+| `ε` | maximum acceptable average discount; threshold `τ = P(1 − ε)` |
+| `S` | a set of withdrawing controllers |
+
+Capacity after withdrawals: `c_j(S) = f_j + Σ_{i∉S} a_ij`.
+
+**Executable depth** `E_ε(S)` is the largest q sellable with average net price ≥ τ:
+
+```
+E(S) = max Σ_j x_j   s.t.   0 ≤ x_j ≤ c_j(S),   Σ_j (p_j − τ) x_j ≥ 0
+```
+
+Because p_j is decreasing, the optimum fills bins in order (best first), which is exactly how a DLMM swap executes: empty bins are skipped, partially used bins are the last ones.
+
+**Worst-case depth** under a budget of k withdrawals: `R_k = min_{|S| ≤ k} E(S)`.
+
+**Exit Quorum**: `Q(q, ε) = min { k : R_k < q }` — 0 if the sale already fails; ∞ (shown as "∞") if no withdrawal set can make it fail.
+
+## 2. Exact computation for every k
+
+Strong LP duality on E(S):
+
+```
+E(S) = min_{λ ≥ 0}  Σ_j c_j(S) · w_j(λ),        w_j(λ) = max(0, 1 + λ (p_j − τ))
+```
+
+So `R_k = min_{|S|≤k} min_λ (…) = min_λ min_{|S|≤k} (…)`. For fixed λ, with `v_i(λ) = Σ_j a_ij w_j(λ) ≥ 0`, the inner minimum removes the k largest `v_i`:
+
+```
+R_k = min_λ [ Σ_j f_j w_j(λ) + Σ_{i=k+1..n} v_(i)(λ) ]        (v sorted descending)
+```
+
+Each `v_i` is affine in λ between consecutive breakpoints `1/(τ − p_j)` (for p_j < τ), so the bracket — a minimum over subsets of affine functions — is concave on each interval and attains its minimum at an endpoint. Past the last breakpoint all surviving weights are non-decreasing. Hence it suffices to evaluate
+
+```
+Λ = {0} ∪ { 1/(τ − p_j) : p_j < τ }
+```
+
+and for each λ ∈ Λ sort the owner values once and read every budget from suffix sums. Total cost `O(|Λ| · (nnz(a) + n log n))`. The minimizing λ for each k also yields an explicit worst coalition (the top-k owners at that λ), which the test suite verifies achieves `R_k` exactly.
+
+Tests (`tests/engine.test.ts`): 1,000 randomized markets (1–8 owners, 1–10 bins, fixed capacity, five tolerances) match exhaustive subset enumeration for every k to < 10⁻⁷; reported coalitions achieve the bound; monotonicity and homogeneity hold on a 2,000 × 100 market.
+
+## 3. Mapping DLMM state to the model
+
+- **Prices.** Bin price `(1 + binStep/10⁴)^binId`, decimal-adjusted. For selling X the seller receives Y; for selling Y the price is inverted.
+- **Fees.** The SDK quote applies `updateReference` once (time-based decay of the volatility reference), then at each bin sets `volatilityAccumulator = min(max, volatilityReference + |indexReference − binId|·10⁴)` and charges `baseFee + variableFee(volatilityAccumulator)`. Because the accumulator depends only on the bin id, the fee in each bin is a constant of the snapshot — so the per-bin net price `p_j = price_j · (1 − fee_j)` is exact for the static model. Capacity is converted to *gross* input units according to the pool's fee mode (fee on input vs on output).
+- **Attribution.** For each PositionV2 (extended positions included) and each bin it covers, the withdrawable amount is `floor(shares × reserve / liquiditySupply)` — the program's own pro-rata withdrawal rule. Resting limit orders (open + processed-remaining, on the side the seller consumes) are attributed pro rata to the LimitOrder accounts with amounts in that bin. Positions with `lockReleasePoint` beyond the current slot/timestamp contribute fixed capacity.
+- **Reconciliation.** For every bin, `liquiditySupply` must equal the sum of all position shares. Snapshots are re-read (up to 3 attempts) until it does; the slot of each read is reported.
+- **Partitions.** Address-level: one controller per owner address. Linked: union-find over owner ↔ operator ↔ fee-owner. Coarsening can only lower R_k (a merged group can remove a superset), so the address-level / unattributed-fixed scenario gives the high end of the bound and linked / unattributed-withdrawable the low end.
+
+## 4. Verification against the protocol
+
+`src/validate/sdk.ts` re-quotes sales with the official `@meteora-ag/dlmm` `swapQuote` on (a) the live bin arrays and (b) copies of the bin arrays where each worst coalition's unlocked shares are removed bin-by-bin with the program's rounding (`amount −= floor(shares·amount/supply)`, `supply −= shares`) and its open limit orders are cancelled. The engine's proceeds are compared at the same sizes. See `reports/GATE_LATEST.md`.
+
+## 5. Why the conventional stress test is not enough
+
+The usual dashboard removes the LPs with the largest total value. That is one feasible coalition, so it can never report *less* depth than `R_k`, and it reports more whenever the controller who matters most for *this* sale (the one concentrated in the bins this sale needs) is not the largest by total value. The research counterexample (`tests/engine.test.ts`, "E1") has two markets with identical HHI, per-LP value, active-bin shares and aggregate execution curve, and worst single-withdrawal depth 55 vs 81.25 — Exit Quorum 1 vs 2 for a 75-unit sale.
+
+## 6. Scope
+
+Exact for a static snapshot of one DLMM pool with independent fixed-price bins. Not modeled: liquidity re-entry and arbitrage during the sale; routing across pools or venues (shared reserves make independent quote sums double-count); Token-2022 transfer fees (flagged); probability or intent of withdrawal.

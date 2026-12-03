@@ -1,0 +1,130 @@
+/**
+ * Protocol-fidelity checks: compare the engine's static bin model with the
+ * official Meteora SDK swap quote, on the live state and on counterfactual
+ * states where a coalition's withdrawable liquidity is removed bin-by-bin.
+ */
+import BN from "bn.js";
+import { proceeds, capacityWithout, totalCapacity } from "../engine/quorum.js";
+import type { PoolSnapshot } from "../data/meteora.js";
+import type { BuiltMarket } from "../model/build.js";
+
+export interface QuoteCheck {
+  amountIn: number;
+  sdkOut: number | null;
+  sdkConsumedIn: number | null;
+  engineOut: number | null;
+  relError: number | null;
+  note?: string;
+}
+
+function toRaw(x: number, decimals: number): BN {
+  return new BN(BigInt(Math.floor(x * 10 ** decimals)).toString());
+}
+function fromRaw(x: BN, decimals: number): number {
+  return Number(BigInt(x.toString())) / 10 ** decimals;
+}
+
+function cloneBinArrays(binArrays: any[]): any[] {
+  return binArrays.map((ba) => ({
+    publicKey: ba.publicKey,
+    account: {
+      ...ba.account,
+      bins: ba.account.bins.map((b: any) => ({
+        ...b,
+        amountX: b.amountX.clone(),
+        amountY: b.amountY.clone(),
+        liquiditySupply: b.liquiditySupply.clone(),
+        openOrderAmount: b.openOrderAmount?.clone?.() ?? b.openOrderAmount,
+        processedOrderRemainingAmount: b.processedOrderRemainingAmount?.clone?.() ?? b.processedOrderRemainingAmount,
+      })),
+    },
+  }));
+}
+
+/**
+ * Remove withdrawable (unlocked) position liquidity and resting limit orders
+ * belonging to `owners` from a copy of the bin arrays.
+ */
+export function withdrawFromBinArrays(snap: PoolSnapshot, owners: Set<string>): any[] {
+  const arrays = cloneBinArrays(snap.binArrayAccounts);
+  const binRef = new Map<number, any>();
+  for (const ba of arrays) {
+    const lower = Number(ba.account.index.toString()) * 70;
+    ba.account.bins.forEach((b: any, i: number) => binRef.set(lower + i, b));
+  }
+  for (const p of snap.positions) {
+    if (!owners.has(p.owner)) continue;
+    if (p.lockReleasePoint > snap.currentPoint) continue;
+    p.shares.forEach((s, i) => {
+      if (s === 0n) return;
+      const b = binRef.get(p.lowerBinId + i);
+      if (!b) return;
+      const supply = BigInt(b.liquiditySupply.toString());
+      if (supply === 0n) return;
+      const ax = BigInt(b.amountX.toString()), ay = BigInt(b.amountY.toString());
+      const dx = (s * ax) / supply, dy = (s * ay) / supply;
+      b.amountX = new BN((ax - dx).toString());
+      b.amountY = new BN((ay - dy).toString());
+      b.liquiditySupply = new BN((supply - s).toString());
+    });
+  }
+  for (const lo of snap.limitOrders) {
+    if (!owners.has(lo.owner)) continue;
+    for (const lb of lo.bins) {
+      const b = binRef.get(lb.binId);
+      if (!b || !b.openOrderAmount) continue;
+      const open = BigInt(b.openOrderAmount.toString());
+      const cut = lb.amount < open ? lb.amount : open;
+      b.openOrderAmount = new BN((open - cut).toString());
+    }
+  }
+  return arrays;
+}
+
+function sdkQuote(snap: PoolSnapshot, built: BuiltMarket, amountIn: number, binArrays: any[]) {
+  const swapForY = built.side === "sellX";
+  const q = snap.dlmm.swapQuote(toRaw(amountIn, built.soldToken.decimals), swapForY, new BN(10_000), binArrays as any, true);
+  return { out: fromRaw(q.outAmount, built.quoteToken.decimals), consumed: fromRaw(q.consumedInAmount, built.soldToken.decimals) };
+}
+
+function check(snap: PoolSnapshot, built: BuiltMarket, cap: Float64Array, amountIn: number, binArrays: any[]): QuoteCheck {
+  const engineOut = proceeds(cap, built.market.prices, amountIn);
+  try {
+    const { out, consumed } = sdkQuote(snap, built, amountIn, binArrays);
+    const fullFill = consumed >= amountIn * (1 - 1e-9) - 10 ** -built.soldToken.decimals;
+    if (!fullFill) {
+      return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: engineOut === null ? 0 : null, note: engineOut === null ? "both report insufficient liquidity" : "SDK partial fill, engine full fill" };
+    }
+    const relError = engineOut === null ? null : Math.abs(engineOut - out) / Math.max(out, 1e-18);
+    return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError, note: engineOut === null ? "engine insufficient, SDK full fill" : undefined };
+  } catch (e) {
+    return { amountIn, sdkOut: null, sdkConsumedIn: null, engineOut, relError: engineOut === null ? 0 : null, note: `SDK: ${(e as Error).message.slice(0, 120)}` };
+  }
+}
+
+/** Ten log-spaced sale sizes from 0.1% to 90% of total side capacity. */
+export function testSizes(built: BuiltMarket, count = 10): number[] {
+  const total = totalCapacity(built.market).reduce((a, b) => a + b, 0);
+  if (total <= 0) return [];
+  const lo = Math.log(total * 0.001), hi = Math.log(total * 0.9);
+  return Array.from({ length: count }, (_, i) => Math.exp(lo + ((hi - lo) * i) / (count - 1)));
+}
+
+export function baselineChecks(snap: PoolSnapshot, built: BuiltMarket, sizes = testSizes(built)): QuoteCheck[] {
+  const cap = totalCapacity(built.market);
+  return sizes.map((s) => check(snap, built, cap, s, snap.binArrayAccounts));
+}
+
+/**
+ * Counterfactual check: remove coalition `ctrlIdx` (indices into built.market.controllers)
+ * from both the engine and the SDK state and compare quotes.
+ */
+export function counterfactualChecks(snap: PoolSnapshot, built: BuiltMarket, ctrlIdx: number[], addressesOf: (id: string) => string[], sizes?: number[]): QuoteCheck[] {
+  const owners = new Set<string>();
+  for (const i of ctrlIdx) for (const a of addressesOf(built.market.controllers[i].id)) owners.add(a);
+  const cap = capacityWithout(built.market, ctrlIdx);
+  const arrays = withdrawFromBinArrays(snap, owners);
+  const total = cap.reduce((a, b) => a + b, 0);
+  const s = sizes ?? Array.from({ length: 5 }, (_, i) => total * [0.01, 0.05, 0.2, 0.5, 0.85][i]);
+  return s.filter((x) => x > 0).map((x) => check(snap, built, cap, x, arrays));
+}

@@ -1,0 +1,181 @@
+/**
+ * Application service: joins CoinGecko market data with Solana pool state
+ * and the Exit Quorum engine.
+ */
+import type { Connection } from "@solana/web3.js";
+import { createConnection, type RpcStats } from "./data/rpc.js";
+import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
+import { loadPoolSnapshot, type PoolSnapshot } from "./data/meteora.js";
+import { analyzeSnapshot, type Analysis } from "./analysis.js";
+import type { Side } from "./model/build.js";
+
+export interface AnalyzeRequest {
+  pool: string;
+  /** mint to sell; defaults to the CoinGecko base token */
+  sell?: string;
+  eps: number;
+  size?: number;
+  sizeUsd?: number;
+  reference?: "pool" | "market";
+  verify?: boolean;
+}
+
+export class ExitQuorumService {
+  readonly cg: CoinGecko;
+  readonly conn: Connection;
+  readonly rpcStats: RpcStats;
+  private snaps = new Map<string, { at: number; snap: Promise<PoolSnapshot> }>();
+  /** CoinGecko pool summaries already seen (discovery, venue lists) — avoids refetching per analysis. */
+  private known = new Map<string, { at: number; pool: PoolSummary }>();
+
+  private remember(pools: PoolSummary[]) {
+    const at = Date.now();
+    for (const p of pools) this.known.set(p.address, { at, pool: p });
+    return pools;
+  }
+
+  private async cgPool(address: string): Promise<PoolSummary | null> {
+    const hit = this.known.get(address);
+    if (hit && Date.now() - hit.at < 120_000) return hit.pool;
+    const p = await this.cg.pool(address).catch(() => null);
+    if (p) this.remember([p]);
+    return p;
+  }
+
+  constructor(rpcUrl = process.env.RPC_URL ?? "https://api.mainnet-beta.solana.com", private snapshotTtlMs = 30_000) {
+    this.cg = new CoinGecko();
+    const { conn, stats } = createConnection(rpcUrl);
+    this.conn = conn;
+    this.rpcStats = stats;
+  }
+
+  snapshot(pool: string, fresh = false): Promise<PoolSnapshot> {
+    const hit = this.snaps.get(pool);
+    if (!fresh && hit && Date.now() - hit.at < this.snapshotTtlMs) return hit.snap;
+    const snap = loadPoolSnapshot(this.conn, pool);
+    this.snaps.set(pool, { at: Date.now(), snap });
+    snap.catch(() => this.snaps.delete(pool));
+    return snap;
+  }
+
+  async status() {
+    const tier = await this.cg.getTier();
+    let slot: number | null = null;
+    try { slot = await this.conn.getSlot(); } catch { /* reported as null */ }
+    return { coingeckoTier: tier, coingeckoCalls: this.cg.calls, rpc: new URL(this.conn.rpcEndpoint).host, rpcStats: this.rpcStats, slot };
+  }
+
+  async analyze(req: AnalyzeRequest) {
+    const t0 = Date.now();
+    try {
+      return await this.analyzeInner(req);
+    } finally {
+      console.log(`[analyze] ${req.pool} ${Date.now() - t0}ms rpc=${JSON.stringify(this.rpcStats)} cg=${this.cg.calls}`);
+    }
+  }
+
+  private async analyzeInner(req: AnalyzeRequest) {
+    const [snap, cgPool] = await Promise.all([this.snapshot(req.pool), this.cgPool(req.pool)]);
+    const sellMint = req.sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
+    if (sellMint !== snap.tokenX.mint && sellMint !== snap.tokenY.mint) throw new Error(`mint ${sellMint} is not in pool ${req.pool}`);
+    const side: Side = sellMint === snap.tokenX.mint ? "sellX" : "sellY";
+    const quoteMint = side === "sellX" ? snap.tokenY.mint : snap.tokenX.mint;
+
+    // USD context from CoinGecko
+    // USD prices: reuse the pool's own CoinGecko prices; only call the price endpoint when missing.
+    let prices: Record<string, number | null> = {};
+    if (cgPool) {
+      prices[cgPool.baseToken] = cgPool.baseTokenPriceUsd;
+      prices[cgPool.quoteToken] = cgPool.quoteTokenPriceUsd;
+    }
+    if (prices[sellMint] == null || prices[quoteMint] == null) {
+      prices = { ...prices, ...(await this.cg.tokenPrices([sellMint, quoteMint]).catch(() => ({}))) };
+    }
+    const soldUsd = prices[sellMint] ?? null;
+    const quoteUsd = prices[quoteMint] ?? null;
+    const marketRef = soldUsd && quoteUsd ? soldUsd / quoteUsd : undefined;
+    const refPrice = req.reference === "market" ? marketRef : undefined;
+    let size = req.size;
+    if (size === undefined && req.sizeUsd !== undefined && soldUsd) size = req.sizeUsd / soldUsd;
+
+    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify });
+    return {
+      ...a,
+      market: {
+        coingecko: cgPool,
+        soldUsd,
+        quoteUsd,
+        marketReference: marketRef ?? null,
+        poolVsMarket: marketRef ? a.params.spotPrice / marketRef - 1 : null,
+        referenceUsed: refPrice !== undefined ? "market" : "pool",
+      },
+      tokens: {
+        sold: { mint: sellMint, symbol: side === "sellX" ? (cgPool?.baseToken === snap.tokenX.mint ? cgPool?.baseSymbol : cgPool?.quoteSymbol) : (cgPool?.baseToken === snap.tokenY.mint ? cgPool?.baseSymbol : cgPool?.quoteSymbol) },
+        quote: { mint: quoteMint, symbol: cgPool ? (cgPool.baseToken === quoteMint ? cgPool.baseSymbol : cgPool.quoteSymbol) : undefined },
+      },
+    };
+  }
+
+  /** Every CoinGecko-indexed venue for a token, marking which ones this engine models. */
+  async venues(mint: string) {
+    const pools = this.remember(await this.cg.tokenPools(mint));
+    const total = pools.reduce((a, p) => a + (p.reserveUsd ?? 0), 0);
+    return {
+      mint,
+      totalReserveUsd: total,
+      pools: pools.map((p) => ({ ...p, supported: p.dex === "meteora", reserveShare: total > 0 ? (p.reserveUsd ?? 0) / total : null })),
+    };
+  }
+
+  async discover(minReserve: number, maxReserve: number, limit: number) {
+    return this.remember(await this.cg.discoverCohort({ minReserve, maxReserve, limit }));
+  }
+
+  /**
+   * Cohort comparison: same USD sale size and discount on each pool.
+   * Sequential to respect public RPC limits.
+   */
+  async compare(pools: PoolSummary[] | string[], eps: number, sizeUsd: number) {
+    const rows = [];
+    for (const p of pools) {
+      const address = typeof p === "string" ? p : p.address;
+      try {
+        const r = await this.analyze({ pool: address, eps, sizeUsd });
+        rows.push(summarize(r));
+      } catch (e) {
+        rows.push({ pool: address, error: (e as Error).message.slice(0, 200) });
+      }
+    }
+    return rows;
+  }
+}
+
+type FullAnalysis = Analysis & { market: { coingecko: PoolSummary | null; soldUsd: number | null; quoteUsd: number | null }; tokens: { sold: { symbol?: string }; quote: { symbol?: string } } };
+
+export function summarize(r: FullAnalysis) {
+  const soldUsd = r.market.soldUsd ?? null;
+  const toUsd = (q: number | undefined) => (q === undefined || soldUsd === null ? null : q * soldUsd);
+  return {
+    pool: r.pool,
+    name: r.market.coingecko?.name ?? null,
+    sold: r.tokens.sold.symbol ?? r.soldToken.mint.slice(0, 4),
+    quote: r.tokens.quote.symbol ?? r.quoteToken.mint.slice(0, 4),
+    reserveUsd: r.market.coingecko?.reserveUsd ?? null,
+    volume24hUsd: r.market.coingecko?.volume24hUsd ?? null,
+    controllers: r.controllers.count,
+    hhi: r.controllers.hhi,
+    topShare: r.controllers.top[0]?.share ?? null,
+    size: r.params.size,
+    sizeUsd: toUsd(r.params.size ?? undefined),
+    baselineDepthUsd: toUsd(r.baselineDepth),
+    worst1DepthUsd: toUsd(r.worstDepth[1]),
+    worst2DepthUsd: toUsd(r.worstDepth[2]),
+    naive1DepthUsd: toUsd(r.naiveDepth[1]),
+    quorum: r.quorum,
+    bounds: r.bounds,
+    attributedFraction: r.coverage.attributedFraction,
+    lockedShare: r.coverage.quoteTotal > 0 ? r.coverage.locked / r.coverage.quoteTotal : 0,
+    reconciled: r.coverage.shareReconciliation.mismatchedBins === 0,
+    activeFee: r.params.activeFee,
+  };
+}

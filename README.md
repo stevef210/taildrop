@@ -1,0 +1,120 @@
+# Exit Quorum
+
+**How many liquidity providers stand between you and an executable exit?**
+
+Exit Quorum is an executable-market-intelligence engine for Solana's long-tail tokens. For a sale of size *q* and a maximum average discount *ε*, it computes — exactly, from live onchain state — the **minimum number of independent liquidity controllers whose withdrawal would make that sale impossible**.
+
+TVL, LP concentration (HHI) and "remove the biggest LP" stress tests can't answer this: two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
+
+- **CoinGecko API** discovers the long-tail market cohort, supplies USD valuation, a market reference price and every other venue a token trades on.
+- **Solana / Meteora DLMM** supplies the executable state: every bin, every position, every limit order, every lock.
+- **The engine** computes worst-case executable depth for *every* withdrawal budget at once via an LP-duality reduction (no coalition enumeration), and certifies its quotes against the official Meteora SDK.
+
+Built for the Long Tail hackathon (Analytics, Data & Media track). All code in this repository was written from 2026-12-02 onward.
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env          # add COINGECKO_API_KEY (optional) and RPC_URL
+npm run build:web
+npm start                     # http://localhost:8787
+```
+
+| Command | What it does |
+|---|---|
+| `npm start` | API + web app on `PORT` (default 8787) |
+| `npm run dev:web` | Vite dev server for the UI on :5173 (proxies `/api`) |
+| `npm test` | Engine test suite (dual algorithm vs exhaustive enumeration, research counterexample, baselines) |
+| `npx tsx scripts/gate.ts [pool …]` | Real-world feasibility gate: reconciliation + SDK quote checks, writes `reports/` |
+| `npx tsx scripts/try-pool.ts <pool> [sellX\|sellY]` | One-pool console analysis |
+
+### Configuration (`.env`)
+
+| Variable | Default | Notes |
+|---|---|---|
+| `COINGECKO_API_KEY` | — | Analyst/Pro or Demo key. Tier is auto-detected. Without a key the public GeckoTerminal API is used (≈30 calls/min, responses cached in `cache/`). |
+| `COINGECKO_API_TIER` | auto | Force `pro` or `demo`. |
+| `RPC_URL` | public mainnet | Must allow `getProgramAccounts` on the DLMM program. The public endpoint works but is throttled; requests are queued and retried. A dedicated RPC is recommended for cohort scans. |
+| `PORT` | 8787 | |
+
+## What you see
+
+**Market scan** — CoinGecko discovers Meteora DLMM pools in a reserve band (majors excluded). One click computes, for the same USD sale and tolerance, each pool's executable depth now, after the exact worst single exit, the conventional "largest LP" estimate, and the Exit Quorum.
+
+**Pool certificate** — for a chosen sale size, tolerance, direction and reference (pool active bin or CoinGecko market price):
+
+- Exit Quorum with attribution bounds (address-level vs operator/fee-owner-linked owners; unattributed liquidity fixed vs withdrawable)
+- Executable depth as controllers withdraw: exact worst case vs conventional stress test
+- Exit Quorum map: every sale size × tolerance
+- Who holds the exit: bin liquidity by price, colored by the worst coalitions
+- The worst coalitions themselves (program-owned addresses flagged), largest controllers
+- Data coverage: share reconciliation, attribution, locks, snapshot slot spread, Token-2022 flags, pool-vs-market price
+- Protocol verification: engine vs Meteora SDK `swapQuote`, live and with the worst coalitions removed
+- Every other venue CoinGecko lists for the token, with the share this engine models
+
+## How it works
+
+```
+CoinGecko onchain API ──► cohort discovery, USD prices, market reference, venue map
+                                   │
+Solana RPC ──► LbPair + all BinArrays + all PositionV2 + all LimitOrders + Clock
+                                   │   (SDK decoders, bigint amounts, slot-stamped, retried until shares reconcile)
+                                   ▼
+        model/build.ts — per-bin net price (base + exact per-bin variable fee),
+                         per-controller withdrawable capacity (protocol pro-rata, round-down),
+                         locked → fixed, limit orders attributed to their owners
+                                   ▼
+        engine/quorum.ts — dual-breakpoint worst-case depth R_k for all k, coalitions, Q(q, ε)
+                                   ▼
+        validate/sdk.ts — re-quote with the official SDK on live + counterfactual bin arrays
+```
+
+The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth after withdrawals *S* is a small LP whose dual is
+`E(S) = min_{λ≥0} Σ_j c_j(S)·max(0, 1 + λ(p_j − τ))`. The two minimizations commute; for fixed λ the worst *k*-coalition removes the *k* largest weighted owner contributions; the objective only needs evaluating at λ ∈ {0} ∪ {1/(τ − p_j)}. All budgets *k = 0…n* cost `O(L·(nnz + n log n))`.
+
+## Validation status
+
+`reports/GATE_LATEST.md` — the research bundle's real-world feasibility gate, run on six live Meteora DLMM pools, both sale directions:
+
+- **12 / 12 pass.** Bin `liquiditySupply` equals the sum of position shares in every bin of every pool.
+- **300 SDK quotes** (10 live sizes + 5 sizes after removing each of the worst k = 1, 2, 3 coalitions, per pool and side). Max relative error **8.1 × 10⁻⁶** — under the 1 bp tolerance.
+- Liquidity attributed to an identifiable LP position or limit order: ≥ 99.9996 % in every case.
+
+Not yet exercised on live data: locked positions, Token-2022 transfer-fee tokens (flagged in the UI; quotes exclude transfer fees), pools where limit-order attribution is partial.
+
+## Limitations — what Exit Quorum does not claim
+
+- **No probability of withdrawal.** Q is a structural property of the current state, not a forecast or a rug-pull score.
+- **Controllers are addresses, not identities.** The linked scenario merges owners sharing an operator or fee owner; true common ownership may be broader, which can only lower Q.
+- **One venue type.** Only Meteora DLMM pools are modeled. Other venues are shown from CoinGecko but not added to depth; cross-pool routing is out of scope.
+- **Static snapshot.** No liquidity re-entry, arbitrage or new orders during the sale.
+- The dual reduction is exact for independent fixed-price bins; it does not generalize to arbitrary multi-hop AMM networks. Prior art: network interdiction (Wood 1993), optimal CFMM routing (Angeris et al. 2022), structural liquidity fragility in CLAMMs (Liu et al. 2026). No novelty claim beyond this application.
+
+## Repository layout
+
+```
+src/engine/quorum.ts     core math (dual curve, quorum, enumeration, baselines)
+src/model/build.ts       snapshot → market: fees, attribution, partitions, coverage
+src/data/meteora.ts      Solana snapshot loader + share reconciliation
+src/data/coingecko.ts    CoinGecko onchain client (pro/demo/public, throttle, cache)
+src/data/rpc.ts          throttled, retrying Solana connection
+src/validate/sdk.ts      SDK quote checks, counterfactual bin arrays
+src/analysis.ts          scenarios, bounds, coalitions, maps
+src/service.ts, server.ts  HTTP API
+web/                     React UI
+tests/                   vitest suite
+scripts/gate.ts          feasibility gate → reports/
+```
+
+## API
+
+| Endpoint | |
+|---|---|
+| `GET /api/status` | CoinGecko tier, RPC host, slot |
+| `GET /api/discover?min&max&limit` | CoinGecko long-tail DLMM cohort |
+| `GET /api/pool/:address?sizeUsd&size&eps&sell&ref=pool\|market&verify=1` | Full analysis |
+| `GET /api/venues/:mint` | All CoinGecko venues for a token |
+| `GET /api/compare?pools=a,b&sizeUsd&eps` | Cohort comparison rows |
+
+Market data: [CoinGecko API](https://www.coingecko.com/en/api). Analytics only — not financial advice.

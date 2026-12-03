@@ -1,0 +1,279 @@
+/**
+ * Exit Quorum engine — static independent-bin execution model.
+ *
+ * A market is a set of price bins (sorted by descending net execution price
+ * p_j for the asset being sold) and a set of liquidity controllers. Controller
+ * i can withdraw capacity a_ij (base units of the sold asset) from bin j.
+ * Fixed capacity f_j cannot be withdrawn under the modeled scenario (locked
+ * positions, or unattributed liquidity under the optimistic policy).
+ *
+ * Executable depth E_eps(S): the largest quantity q that can be sold, filling
+ * bins best-price-first, with average net price >= tau = P_ref * (1 - eps),
+ * after the controllers in S withdraw.
+ *
+ * R_k(eps) = min_{|S| <= k} E_eps(S)  (worst-case depth under budget k)
+ * Q(q, eps) = min{ k : R_k(eps) < q } (Exit Quorum)
+ *
+ * R_k is computed exactly for every k at once with the LP-dual breakpoint
+ * reduction (see docs/METHOD.md):
+ *   E(S) = min_{lambda >= 0} sum_j c_j(S) * max(0, 1 + lambda (p_j - tau))
+ * and for fixed lambda the worst k-coalition removes the k largest weighted
+ * owner contributions v_i(lambda) = sum_j a_ij w_j(lambda).
+ */
+
+export interface SparseAlloc {
+  /** bin indices (into Market.prices) */
+  bins: Int32Array;
+  /** capacity (base units of the sold asset) per listed bin */
+  caps: Float64Array;
+}
+
+export interface Controller {
+  id: string;
+  label?: string;
+  alloc: SparseAlloc;
+}
+
+export interface Market {
+  /** net execution price per bin, quote units per base unit, sorted descending */
+  prices: Float64Array;
+  /** non-withdrawable capacity per bin */
+  fixed: Float64Array;
+  controllers: Controller[];
+}
+
+export interface DualResult {
+  /** threshold price tau = refPrice * (1 - eps) */
+  tau: number;
+  /** worst-case depth for k = 0..n withdrawals */
+  worstDepth: Float64Array;
+  /** for each k, the indices (into market.controllers) of a worst coalition */
+  coalitions: number[][];
+  /** number of dual breakpoints evaluated */
+  breakpoints: number;
+}
+
+const PRICE_TOL = 1e-12;
+
+export function sparse(entries: Array<[number, number]>): SparseAlloc {
+  const filtered = entries.filter(([, c]) => c > 0);
+  return {
+    bins: Int32Array.from(filtered.map(([b]) => b)),
+    caps: Float64Array.from(filtered.map(([, c]) => c)),
+  };
+}
+
+export function totalCapacity(m: Market): Float64Array {
+  const cap = Float64Array.from(m.fixed);
+  for (const c of m.controllers) {
+    for (let t = 0; t < c.alloc.bins.length; t++) cap[c.alloc.bins[t]] += c.alloc.caps[t];
+  }
+  return cap;
+}
+
+export function capacityWithout(m: Market, removed: Iterable<number>): Float64Array {
+  const cap = totalCapacity(m);
+  for (const i of removed) {
+    const a = m.controllers[i].alloc;
+    for (let t = 0; t < a.bins.length; t++) cap[a.bins[t]] -= a.caps[t];
+  }
+  for (let j = 0; j < cap.length; j++) if (cap[j] < 0) cap[j] = 0;
+  return cap;
+}
+
+/**
+ * Primal executable depth: max base units sellable with average net price >= tau.
+ * Greedy best-price-first fill is optimal because prices are sorted descending,
+ * and it coincides with sequential bin-by-bin execution.
+ */
+export function depth(cap: ArrayLike<number>, prices: ArrayLike<number>, tau: number): number {
+  let q = 0;
+  let slack = 0;
+  for (let j = 0; j < prices.length; j++) {
+    const c = cap[j];
+    if (!(c > 0)) continue;
+    const p = prices[j];
+    let take: number;
+    if (p >= tau - PRICE_TOL) take = c;
+    else take = Math.min(c, Math.max(0, slack / (tau - p)));
+    q += take;
+    slack += take * (p - tau);
+    if (take < c * (1 - 1e-12)) break;
+  }
+  return q;
+}
+
+/** Proceeds (quote units) from selling q, best-price-first; null if capacity is insufficient. */
+export function proceeds(cap: ArrayLike<number>, prices: ArrayLike<number>, q: number): number | null {
+  let out = 0;
+  let rem = q;
+  for (let j = 0; j < prices.length && rem > 0; j++) {
+    const take = Math.min(cap[j], rem);
+    if (take > 0) {
+      out += take * prices[j];
+      rem -= take;
+    }
+  }
+  return rem > q * 1e-12 ? null : out;
+}
+
+/** Execution curve: cumulative (quantity, proceeds, average price) at each bin boundary. */
+export function executionCurve(cap: ArrayLike<number>, prices: ArrayLike<number>) {
+  const pts: Array<{ q: number; proceeds: number; avgPrice: number; marginalPrice: number }> = [];
+  let q = 0;
+  let out = 0;
+  for (let j = 0; j < prices.length; j++) {
+    if (!(cap[j] > 0)) continue;
+    q += cap[j];
+    out += cap[j] * prices[j];
+    pts.push({ q, proceeds: out, avgPrice: out / q, marginalPrice: prices[j] });
+  }
+  return pts;
+}
+
+/** Dual breakpoints Λ = {0} ∪ {1/(tau - p_j) : p_j < tau}. */
+function breakpoints(prices: Float64Array, tau: number): number[] {
+  const out = [0];
+  for (let j = 0; j < prices.length; j++) {
+    const p = prices[j];
+    if (p < tau - PRICE_TOL) out.push(1 / (tau - p));
+  }
+  return out;
+}
+
+/**
+ * Exact worst-case depth for every withdrawal budget k = 0..n via LP duality.
+ * Complexity O(L (nnz + n log n)), L <= m + 1.
+ */
+export function dualCurve(m: Market, tau: number): DualResult {
+  const n = m.controllers.length;
+  const nb = m.prices.length;
+  const lambdas = breakpoints(m.prices, tau);
+  const best = new Float64Array(n + 1).fill(Infinity);
+  const bestLambda = new Float64Array(n + 1).fill(0);
+  const w = new Float64Array(nb);
+  const v = new Float64Array(n);
+  const order = new Int32Array(n);
+  const suffix = new Float64Array(n + 1);
+
+  for (const lam of lambdas) {
+    for (let j = 0; j < nb; j++) {
+      const x = 1 + lam * (m.prices[j] - tau);
+      w[j] = x > 0 ? x : 0;
+    }
+    let fixedW = 0;
+    for (let j = 0; j < nb; j++) fixedW += m.fixed[j] * w[j];
+    for (let i = 0; i < n; i++) {
+      const a = m.controllers[i].alloc;
+      let s = 0;
+      for (let t = 0; t < a.bins.length; t++) s += a.caps[t] * w[a.bins[t]];
+      v[i] = s;
+      order[i] = i;
+    }
+    // sort descending by v
+    const sorted = Array.from(order).sort((x, y) => v[y] - v[x]);
+    // suffix[k] = sum of v over sorted positions k..n-1 (summed from the small end for accuracy)
+    suffix[n] = 0;
+    for (let k = n - 1; k >= 0; k--) suffix[k] = suffix[k + 1] + v[sorted[k]];
+    for (let k = 0; k <= n; k++) {
+      const val = fixedW + suffix[k];
+      if (val < best[k]) {
+        best[k] = val;
+        bestLambda[k] = lam;
+      }
+    }
+  }
+
+  // Recover a worst coalition for each k: top-k owners at the minimizing lambda.
+  // Group ks by lambda to avoid re-sorting per k.
+  const coalitions: number[][] = new Array(n + 1);
+  const byLambda = new Map<number, number[]>();
+  for (let k = 0; k <= n; k++) {
+    const key = bestLambda[k];
+    if (!byLambda.has(key)) byLambda.set(key, []);
+    byLambda.get(key)!.push(k);
+  }
+  for (const [lam, ks] of byLambda) {
+    for (let j = 0; j < nb; j++) {
+      const x = 1 + lam * (m.prices[j] - tau);
+      w[j] = x > 0 ? x : 0;
+    }
+    const vals = m.controllers.map((c, i) => {
+      let s = 0;
+      for (let t = 0; t < c.alloc.bins.length; t++) s += c.alloc.caps[t] * w[c.alloc.bins[t]];
+      return [i, s] as const;
+    });
+    vals.sort((a, b) => b[1] - a[1]);
+    for (const k of ks) coalitions[k] = vals.slice(0, k).map(([i]) => i);
+  }
+
+  // Numerical hygiene: depth cannot be negative and must be non-increasing in k.
+  for (let k = 0; k <= n; k++) {
+    if (best[k] < 0) best[k] = 0;
+    if (k > 0 && best[k] > best[k - 1]) best[k] = best[k - 1];
+  }
+  return { tau, worstDepth: best, coalitions, breakpoints: lambdas.length };
+}
+
+/** Exit Quorum from a worst-depth curve. Returns null for "no admissible withdrawal set causes failure". */
+export function quorumFromCurve(worstDepth: Float64Array, q: number, relTol = 1e-9): number | null {
+  const tol = Math.max(1e-12, q * relTol);
+  for (let k = 0; k < worstDepth.length; k++) if (worstDepth[k] < q - tol) return k;
+  return null;
+}
+
+/** Exhaustive enumeration for small markets — reference implementation for tests. */
+export function enumerateWorst(m: Market, tau: number): Float64Array {
+  const n = m.controllers.length;
+  if (n > 20) throw new Error("enumeration limited to n <= 20");
+  const out = new Float64Array(n + 1).fill(Infinity);
+  for (let mask = 0; mask < 1 << n; mask++) {
+    const removed: number[] = [];
+    for (let i = 0; i < n; i++) if (mask & (1 << i)) removed.push(i);
+    const d = depth(capacityWithout(m, removed), m.prices, tau);
+    if (d < out[removed.length]) out[removed.length] = d;
+  }
+  return out;
+}
+
+/**
+ * Conventional stress baseline: remove the k controllers with the largest
+ * total quote value (the "largest LPs" heuristic used by typical dashboards).
+ */
+export function largestByValueCurve(m: Market, tau: number, maxK = m.controllers.length): Float64Array {
+  const value = m.controllers.map((c, i) => {
+    let s = 0;
+    for (let t = 0; t < c.alloc.bins.length; t++) s += c.alloc.caps[t] * m.prices[c.alloc.bins[t]];
+    return [i, s] as const;
+  });
+  value.sort((a, b) => b[1] - a[1]);
+  const out = new Float64Array(Math.min(maxK, m.controllers.length) + 1);
+  const cap = totalCapacity(m);
+  out[0] = depth(cap, m.prices, tau);
+  for (let k = 1; k < out.length; k++) {
+    const a = m.controllers[value[k - 1][0]].alloc;
+    for (let t = 0; t < a.bins.length; t++) cap[a.bins[t]] = Math.max(0, cap[a.bins[t]] - a.caps[t]);
+    out[k] = depth(cap, m.prices, tau);
+  }
+  return out;
+}
+
+/** Herfindahl–Hirschman index of controller quote value (0..10000). Fixed capacity excluded. */
+export function hhi(m: Market): number {
+  const vals = m.controllers.map((c) => {
+    let s = 0;
+    for (let t = 0; t < c.alloc.bins.length; t++) s += c.alloc.caps[t] * m.prices[c.alloc.bins[t]];
+    return s;
+  });
+  const tot = vals.reduce((a, b) => a + b, 0);
+  if (tot <= 0) return 0;
+  return vals.reduce((a, v) => a + (100 * v / tot) ** 2, 0);
+}
+
+/** Convenience: full analysis at one (eps, reference) setting. */
+export function analyze(m: Market, refPrice: number, eps: number) {
+  const tau = refPrice * (1 - eps);
+  const dual = dualCurve(m, tau);
+  const naive = largestByValueCurve(m, tau, Math.min(m.controllers.length, 50));
+  return { tau, dual, naive };
+}

@@ -1,0 +1,162 @@
+/**
+ * High-level analysis: snapshot -> markets under several attribution
+ * scenarios -> Exit Quorum curves, bounds, coalitions and protocol checks.
+ */
+import type { PoolSnapshot } from "./data/meteora.js";
+import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
+import { dualCurve, quorumFromCurve, largestByValueCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
+import { baselineChecks, counterfactualChecks, type QuoteCheck } from "./validate/sdk.js";
+
+export interface AnalyzeParams {
+  side: Side;
+  /** max all-in average discount vs reference, e.g. 0.05 */
+  eps: number;
+  /** sale size in sold-asset UI units */
+  size?: number;
+  /** reference price (quote per sold unit); defaults to the pool's active-bin price */
+  refPrice?: number;
+  /** run SDK protocol checks (slower) */
+  verify?: boolean;
+  /** max k returned in curves */
+  maxK?: number;
+}
+
+const SCENARIOS = [
+  { key: "address/fixed", partition: "address", unknown: "fixed", label: "Address-level owners, unattributed liquidity stays" },
+  { key: "address/withdrawable", partition: "address", unknown: "withdrawable", label: "Address-level owners, unattributed liquidity can leave" },
+  { key: "linked/fixed", partition: "linked", unknown: "fixed", label: "Owners merged via operator / fee-owner links" },
+  { key: "linked/withdrawable", partition: "linked", unknown: "withdrawable", label: "Linked owners, unattributed liquidity can leave" },
+] as const;
+
+function curveSummary(built: BuiltMarket, tau: number, size: number | undefined, maxK: number) {
+  const dual = dualCurve(built.market, tau);
+  const n = built.market.controllers.length;
+  const kMax = Math.min(n, maxK);
+  return {
+    dual,
+    worstDepth: Array.from(dual.worstDepth.slice(0, kMax + 1)),
+    floorDepth: dual.worstDepth[n],
+    quorum: size === undefined ? undefined : quorumFromCurve(dual.worstDepth, size),
+  };
+}
+
+export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
+  const maxK = p.maxK ?? 25;
+  const nowSec = Date.now() / 1000;
+  const builds = Object.fromEntries(
+    SCENARIOS.map((s) => [s.key, buildMarket(snap, { side: p.side, partition: s.partition, unknown: s.unknown, nowSec })]),
+  ) as Record<(typeof SCENARIOS)[number]["key"], BuiltMarket>;
+  const primary = builds["address/fixed"];
+  const ref = p.refPrice ?? primary.spotPrice;
+  const tau = ref * (1 - p.eps);
+
+  const scen = SCENARIOS.map((s) => {
+    const b = builds[s.key];
+    const c = curveSummary(b, tau, p.size, maxK);
+    return { key: s.key, label: s.label, controllers: b.market.controllers.length, worstDepth: c.worstDepth, floorDepth: c.floorDepth, quorum: c.quorum };
+  });
+  const prim = curveSummary(primary, tau, p.size, maxK);
+  const naive = Array.from(largestByValueCurve(primary.market, tau, maxK));
+  const cap = totalCapacity(primary.market);
+  const baselineDepth = depth(cap, primary.market.prices, tau);
+
+  const quorums = scen.map((s) => s.quorum).filter((q) => q !== undefined) as Array<number | null>;
+  const asNum = (q: number | null) => (q === null ? Infinity : q);
+  const bounds = p.size === undefined ? null : {
+    low: Math.min(...quorums.map(asNum)),
+    high: Math.max(...quorums.map(asNum)),
+  };
+
+  const metaById = new Map(primary.controllers.map((c) => [c.id, c]));
+  const coalitions = prim.dual.coalitions.slice(1, Math.min(6, prim.dual.coalitions.length)).map((idx, i) => ({
+    k: i + 1,
+    worstDepth: prim.dual.worstDepth[i + 1],
+    members: idx.map((j) => {
+      const m = metaById.get(primary.market.controllers[j].id)!;
+      return { id: m.id, quoteValue: m.quoteValue, capacity: m.capacity, programOwned: m.programOwned, kind: m.kind, positions: m.positions };
+    }),
+  }));
+
+  // Quorum map: eps grid × size grid (primary scenario)
+  const epsGrid = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3];
+  const totalCap = cap.reduce((a, b) => a + b, 0);
+  const sizeGrid = totalCap > 0 ? Array.from({ length: 16 }, (_, i) => totalCap * Math.exp(Math.log(0.0005) + (Math.log(0.6 / 0.0005) * i) / 15)) : [];
+  const quorumMap = epsGrid.map((e) => {
+    const d = dualCurve(primary.market, ref * (1 - e)).worstDepth;
+    return { eps: e, baseline: d[0], row: sizeGrid.map((s) => quorumFromCurve(d, s)) };
+  });
+
+  let verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }> } = null;
+  if (p.verify) {
+    const addressesOf = (id: string) => metaById.get(id)?.addresses ?? [];
+    verification = {
+      baseline: baselineChecks(snap, primary),
+      counterfactual: [1, 2, 3]
+        .filter((k) => k < prim.dual.coalitions.length)
+        .map((k) => ({ k, checks: counterfactualChecks(snap, primary, prim.dual.coalitions[k], addressesOf) })),
+    };
+  }
+
+  // Liquidity map: bucket bins by net price between ref and ref*(1-0.5), split by who controls them.
+  const coalitionSets = [1, 2, 3].map((k) => new Set(prim.dual.coalitions[k] ?? []));
+  const nb = primary.market.prices.length;
+  const perBin = Array.from({ length: nb }, () => ({ c1: 0, c2: 0, c3: 0 }));
+  primary.market.controllers.forEach((c, i) => {
+    const which = coalitionSets[0].has(i) ? "c1" : coalitionSets[1].has(i) ? "c2" : coalitionSets[2].has(i) ? "c3" : null;
+    if (!which) return;
+    for (let t = 0; t < c.alloc.bins.length; t++) perBin[c.alloc.bins[t]][which] += c.alloc.caps[t];
+  });
+  const pHi = ref, pLo = ref * 0.5, B = 60;
+  const buckets = Array.from({ length: B }, (_, b) => ({
+    priceHigh: pHi - ((pHi - pLo) * b) / B, priceLow: pHi - ((pHi - pLo) * (b + 1)) / B,
+    total: 0, worst1: 0, worst2: 0, worst3: 0, locked: 0, unattributed: 0, limitOrders: 0, bins: 0,
+  }));
+  let aboveRef = 0;
+  primary.bins.forEach((row, j) => {
+    if (row.netPrice > pHi) { aboveRef += row.capacity; return; }
+    if (row.netPrice < pLo) return;
+    const b = Math.min(B - 1, Math.floor(((pHi - row.netPrice) / (pHi - pLo)) * B));
+    const k = buckets[b];
+    k.total += row.capacity; k.locked += row.lockedCapacity; k.unattributed += row.unattributedCapacity; k.limitOrders += row.limitOrderCapacity; k.bins++;
+    k.worst1 += perBin[j].c1; k.worst2 += perBin[j].c2; k.worst3 += perBin[j].c3;
+  });
+
+  const curve = executionCurve(cap, primary.market.prices);
+  const stride = Math.max(1, Math.ceil(curve.length / 300));
+  const curveDs = curve.filter((_, i) => i % stride === 0 || i === curve.length - 1);
+
+  const topControllers = [...primary.controllers].sort((a, b) => b.quoteValue - a.quoteValue).slice(0, 20);
+  const totalQuoteCtrl = primary.controllers.reduce((a, c) => a + c.quoteValue, 0);
+
+  return {
+    pool: snap.pool,
+    fetchedAt: snap.fetchedAt,
+    slots: snap.slots,
+    side: p.side,
+    soldToken: primary.soldToken,
+    quoteToken: primary.quoteToken,
+    params: { eps: p.eps, size: p.size ?? null, refPrice: ref, spotPrice: primary.spotPrice, tau, activeFee: primary.activeFee },
+    pair: { binStep: snap.binStep, activeId: snap.activeId, supportLimitOrder: snap.supportLimitOrder },
+    baselineDepth,
+    worstDepth: prim.worstDepth,
+    naiveDepth: naive,
+    quorum: prim.quorum ?? null,
+    bounds,
+    scenarios: scen,
+    coalitions,
+    quorumMap: { sizes: sizeGrid, rows: quorumMap },
+    executionCurve: curveDs,
+    liquidityMap: { aboveReference: aboveRef, buckets },
+    binCount: primary.bins.length,
+    controllers: {
+      count: primary.controllers.length,
+      hhi: hhi(primary.market),
+      top: topControllers.map((c) => ({ ...c, share: totalQuoteCtrl > 0 ? c.quoteValue / totalQuoteCtrl : 0 })),
+    },
+    coverage: primary.coverage,
+    breakpoints: prim.dual.breakpoints,
+    verification,
+  };
+}
+
+export type Analysis = ReturnType<typeof analyzeSnapshot>;
