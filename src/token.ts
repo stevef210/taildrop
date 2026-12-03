@@ -68,18 +68,51 @@ export function cpmmLevels(venue: string, x: number, y: number, fee: number, quo
   return levels;
 }
 
-export function marketFrom(levels: Level[], venueMode: "fixed" | "withdrawable"): { market: Market; ids: string[] } {
-  const sorted = [...levels].sort((a, b) => b.usdPrice - a.usdPrice);
-  const prices = Float64Array.from(sorted.map((l) => l.usdPrice));
-  const fixed = new Float64Array(sorted.length);
-  const byOwner = new Map<string, Array<[number, number]>>();
-  sorted.forEach((l, j) => {
+export interface Coarsen {
+  /** discount threshold price (USD) */
+  tau: number;
+  /** levels priced above tau·(1 − exactBelow) are kept exact (default 10%) */
+  exactBelow?: number;
+  /** relative width of the grid that lower levels are rounded down onto (default 0.1%) */
+  grid?: number;
+}
+
+/** Round a price down onto the geometric grid below tau·(1 − exactBelow); higher prices are unchanged. */
+export function coarsenPrice(p: number, c: Coarsen): number {
+  const edge = c.tau * (1 - (c.exactBelow ?? 0.1));
+  if (p >= edge || !(p > 0)) return p;
+  const g = Math.log(1 - (c.grid ?? 0.001));
+  return edge * Math.exp(Math.ceil(Math.log(p / edge) / g) * g);
+}
+
+/**
+ * Merge USD price levels into one market. Equal prices share one index, and an owner's
+ * capacity at one index is summed. With `coarsen`, levels well below the discount
+ * threshold are rounded down onto a coarse price grid first: lowering a price can only
+ * lower executable depth for every coalition, so the result is a conservative bound
+ * (Q can only be understated), and it keeps merged multi-pool markets small enough to
+ * solve on a small server.
+ */
+export function marketFrom(levels: Level[], venueMode: "fixed" | "withdrawable", coarsen?: Coarsen): { market: Market; ids: string[] } {
+  const priced = levels.map((l) => ({ l, p: coarsen ? coarsenPrice(l.usdPrice, coarsen) : l.usdPrice }));
+  priced.sort((a, b) => b.p - a.p);
+  const prices: number[] = [];
+  const index: number[] = [];
+  for (const x of priced) {
+    if (!prices.length || prices[prices.length - 1] !== x.p) prices.push(x.p);
+    index.push(prices.length - 1);
+  }
+  const fixed = new Float64Array(prices.length);
+  const byOwner = new Map<string, Map<number, number>>();
+  priced.forEach(({ l }, i) => {
+    const j = index[i];
     const owner = l.owner ?? (venueMode === "withdrawable" ? `venue:${l.venue}` : null);
     if (owner === null) { fixed[j] += l.cap; return; }
-    (byOwner.get(owner) ?? byOwner.set(owner, []).get(owner)!).push([j, l.cap]);
+    const m = byOwner.get(owner) ?? byOwner.set(owner, new Map()).get(owner)!;
+    m.set(j, (m.get(j) ?? 0) + l.cap);
   });
-  const controllers: Controller[] = [...byOwner.entries()].map(([id, e]) => ({ id, alloc: { bins: Int32Array.from(e.map((x) => x[0])), caps: Float64Array.from(e.map((x) => x[1])) } }));
-  return { market: { prices, fixed, controllers }, ids: controllers.map((c) => c.id) };
+  const controllers: Controller[] = [...byOwner.entries()].map(([id, m]) => ({ id, alloc: { bins: Int32Array.from(m.keys()), caps: Float64Array.from(m.values()) } }));
+  return { market: { prices: Float64Array.from(prices), fixed, controllers }, ids: controllers.map((c) => c.id) };
 }
 
 export async function tokenQuorum(
@@ -116,12 +149,13 @@ export async function tokenQuorum(
     if (isDlmm && loadDlmm.has(p.address)) {
       try {
         const snap = await loadSnapshot(p.address);
+        await new Promise((r) => setImmediate(r)); // let health checks and other requests through between pools
         const side = snap.tokenX.mint === mint ? "sellX" : "sellY";
         const b = buildMarket(snap, { side, partition: "address", unknown: "fixed" });
         const levels = marketLevels(b.market, quoteUsd, p.address);
         dlmmLevels.push(...levels);
         // the pool on its own, same USD reference and sale
-        const own = marketFrom(levels, "fixed");
+        const own = marketFrom(levels, "fixed", { tau });
         const R = dualCurve(own.market, tau).worstDepth;
         perPool.push({ pool: p.address, name: p.name, depthUsd: R[0] * refUsd, quorum: quorumFromCurve(R, size), controllers: own.market.controllers.length });
         v.model = "dlmm-exact";
@@ -145,7 +179,7 @@ export async function tokenQuorum(
 
   const summarize = (levels: Level[], mode: "fixed" | "withdrawable") => {
     if (!levels.length) return null;
-    const { market } = marketFrom(levels, mode);
+    const { market } = marketFrom(levels, mode, { tau });
     const d = dualCurve(market, tau);
     const Q = quorumFromCurve(d.worstDepth, size);
     const coalition = Q && Q > 0 && d.coalitions[Q] ? d.coalitions[Q].map((i) => market.controllers[i].id) : [];
@@ -157,6 +191,13 @@ export async function tokenQuorum(
   for (const l of dlmmLevels) if (l.owner && !l.owner.startsWith("unattributed:")) (poolsByOwner.get(l.owner) ?? poolsByOwner.set(l.owner, new Set()).get(l.owner)!).add(l.venue);
   const shared = [...poolsByOwner.values()].filter((s) => s.size > 1).length;
 
+  const tick = () => new Promise((r) => setImmediate(r));
+  const dlmm = summarize(dlmmLevels, "fixed");
+  await tick();
+  const allVenuesFixed = summarize([...dlmmLevels, ...otherLevels], "fixed");
+  await tick();
+  const allVenuesWithdrawable = summarize([...dlmmLevels, ...otherLevels], "withdrawable");
+
   const totalReserve = venues.reduce((s, v) => s + (v.reserveUsd ?? 0), 0);
   const share = (m: string) => venues.filter((v) => v.model === m).reduce((s, v) => s + (v.reserveUsd ?? 0), 0) / Math.max(1e-9, totalReserve);
   const largest = perPool.slice().sort((a, b) => b.depthUsd - a.depthUsd)[0] ?? null;
@@ -167,11 +208,11 @@ export async function tokenQuorum(
     sharedControllers: shared,
     token: {
       /** all DLMM pools read, exact, controllers merged across pools */
-      dlmm: summarize(dlmmLevels, "fixed"),
+      dlmm,
       /** plus other AMMs (constant-product approximation) that cannot leave */
-      allVenuesFixed: summarize([...dlmmLevels, ...otherLevels], "fixed"),
+      allVenuesFixed,
       /** plus other AMMs, each venue's liquidity withdrawable by one controller (pessimistic) */
-      allVenuesWithdrawable: summarize([...dlmmLevels, ...otherLevels], "withdrawable"),
+      allVenuesWithdrawable,
     },
     coverage: { venues: venues.length, reserveShare: { dlmmExact: share("dlmm-exact"), cpmmApprox: share("cpmm-approx"), excluded: share("excluded") } },
     venues,

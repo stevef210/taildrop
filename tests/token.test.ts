@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { buildMarket } from "../src/model/build.js";
 import { dualCurve, quorumFromCurve, depth, totalCapacity } from "../src/engine/quorum.js";
-import { marketLevels, marketFrom, cpmmLevels } from "../src/token.js";
+import { marketLevels, marketFrom, cpmmLevels, coarsenPrice } from "../src/token.js";
 import { fixtures } from "./load-fixtures.js";
 
 describe.each(fixtures.map((f: any) => [f.name, f] as const))("%s", (_n, f: any) => {
@@ -18,6 +18,21 @@ describe.each(fixtures.map((f: any) => [f.name, f] as const))("%s", (_n, f: any)
     for (let k = 0; k < Math.min(8, R.length); k++) expect(U[k]).toBeCloseTo(R[k], Math.max(0, 8 - Math.ceil(Math.log10(Math.max(1, R[k])))));
   });
 
+  it("coarsening far-below levels is conservative and close to exact", () => {
+    const L = marketLevels(b.market, quoteUsd, "p");
+    for (const e of [0.02, 0.05, 0.1]) {
+      const t = b.spotPrice * quoteUsd * (1 - e);
+      const exact = marketFrom(L, "fixed").market;
+      const coarse = marketFrom(L, "fixed", { tau: t }).market;
+      expect(coarse.prices.length).toBeLessThanOrEqual(exact.prices.length);
+      const R = dualCurve(exact, t).worstDepth, C = dualCurve(coarse, t).worstDepth;
+      for (let k = 0; k < Math.min(8, R.length); k++) {
+        expect(C[k]).toBeLessThanOrEqual(R[k] * (1 + 1e-9));
+        if (R[k] > 0) expect((R[k] - C[k]) / R[k]).toBeLessThan(0.001);
+      }
+    }
+  });
+
   it("two pools with the same LPs merge controllers by address; distinct venues do not", () => {
     const L = marketLevels(b.market, quoteUsd, "p");
     const shared = marketFrom([...L, ...L.map((l) => ({ ...l, venue: "q" }))], "fixed").market;
@@ -27,6 +42,19 @@ describe.each(fixtures.map((f: any) => [f.name, f] as const))("%s", (_n, f: any)
     // twice the liquidity, same owners: depth doubles at every k, so the quorum is unchanged
     for (let k = 0; k < Math.min(6, R1.length); k++) expect(R2[k]).toBeCloseTo(2 * R1[k], 3);
     for (const size of [R1[0] * 0.1, R1[0] * 0.5]) expect(quorumFromCurve(R2, 2 * size)).toBe(quorumFromCurve(R1, size));
+  });
+});
+
+describe("price coarsening", () => {
+  it("never raises a price, leaves near-threshold prices exact, and lands on a shared grid", () => {
+    const c = { tau: 100 };
+    for (const p of [150, 100, 95, 90.01]) expect(coarsenPrice(p, c)).toBe(p);
+    for (let p = 89.9; p > 1; p *= 0.987) {
+      const q = coarsenPrice(p, c);
+      expect(q).toBeLessThanOrEqual(p);
+      expect(q).toBeGreaterThan(p * (1 - 0.001) - 1e-9);
+    }
+    expect(coarsenPrice(80.00001, c)).toBe(coarsenPrice(80.00002, c));
   });
 });
 
