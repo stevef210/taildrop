@@ -84,9 +84,10 @@ function fullStudy(src: Row[]) {
       const nQ = quorumOf(e.naiveK, q), gQ = quorumOf(e.greedyK, q);
       if (nQ === Q) naiveAgree++; else if (nQ === null || nQ > Q) { naiveOver++; overPools.add(r.pool); }
       if (gQ === Q) greedyAgree++; else if (gQ === null || gQ > Q) greedyOver++;
-      for (let k = 1; k < e.Rk.length; k++) {
-        const ex = e.Rk[k], nv = e.naiveK[k], gr = e.greedyK[k];
-        if (ex > 0) { if (nv !== undefined) naiveGap.push(nv / ex - 1); if (gr !== undefined) greedyGap.push(gr / ex - 1); }
+      // depth gap at the budget where the answer changes (k = Q): what each method reports after Q exits
+      {
+        const ex = e.Rk[Q], nv = e.naiveK[Q], gr = e.greedyK[Q];
+        if (ex > 0) { if (nv !== undefined && nv !== null) naiveGap.push(nv / ex - 1); if (gr !== undefined && gr !== null) greedyGap.push(gr / ex - 1); }
         else if (nv !== undefined && nv > 0) naiveZeroUsd.push(nv * usdPer);
       }
       if (nQ !== Q && Q < e.naiveK.length) examples.push({ pool: r.pool, name: r.name, cycle: r.cycle, Q, naiveQ: nQ, greedyQ: gQ, naiveAtQUsd: e.naiveK[Q] * usdPer, exactAtQUsd: e.Rk[Q] * usdPer });
@@ -116,10 +117,10 @@ const pc = (x: number | null) => (x === null ? "—" : `${(x * 100).toFixed(1)}%
 const md: string[] = [];
 md.push("# Method study: largest-LP stress test and greedy vs the exact worst case", "");
 md.push(`Generated ${out.generatedAt}. Source: the collector panel (${rows.length} snapshots, ${cycles.length} cycles from ${cycles[0]} to ${cycles.at(-1)}). Every comparison is on the same pool, snapshot, sale and tolerance; only the method that picks the withdrawing LPs differs.`, "");
-md.push("Definitions: *false reassurance at k* = the method leaves at least the sale after k exits while the exact worst k leave less. *Quorum overstated* = the method's Exit Quorum is higher than the exact one (it needs more exits to break the sale, or finds none within k ≤ 10). Depth gap = method depth ÷ exact depth − 1, over k = 1…10.", "");
+md.push("Definitions: *false reassurance at k* = the method leaves at least the sale after k exits while the exact worst k leave less. *Quorum overstated* = the method's Exit Quorum is higher than the exact one (it needs more exits to break the sale, or finds none within k ≤ 10). Depth gap = method depth ÷ exact depth − 1 after Q exits (Q = the exact Exit Quorum), where the exact depth is above zero.", "");
 if (latestFull) {
   md.push(`## Latest cycle with full curves (${latestFull})`, "");
-  md.push("| ε | Sale | Pools Q in 1…10 | Largest-LP: Q overstated | Largest-LP depth gap (median / p90 / max) | Greedy: same Q | Greedy depth gap (median / max) |", "|---|---|---|---|---|---|---|");
+  md.push("| ε | Sale | Pools Q in 1…10 | Largest-LP: Q overstated | Largest-LP depth gap at k = Q (median / p90 / max) | Greedy: same Q | Greedy depth gap at k = Q (median / max) |", "|---|---|---|---|---|---|---|");
   for (const s of fullLatest) md.push(`| ${s.eps * 100}% | $${s.usd.toLocaleString("en-US")} | ${s.eligible} | ${s.largestLp.quorumOverstated} (${pc(s.largestLp.overstatedRate)}) | ${pc(s.largestLp.depthGapMedian)} / ${pc(s.largestLp.depthGapP90)} / ${pc(s.largestLp.depthGapMax)} | ${s.greedy.quorumAgrees} (${pc(s.greedy.agreeRate)}) | ${pc(s.greedy.depthGapMedian)} / ${pc(s.greedy.depthGapMax)} |`);
   md.push("");
   const head = fullLatest.find((s) => s.eps === 0.05 && s.usd === 2000);
