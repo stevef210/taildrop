@@ -2,6 +2,8 @@
 
 **How many liquidity providers stand between you and an executable exit?**
 
+**Live:** https://taildrop-vlsp.onrender.com — free Render instance, so the first request after a quiet spell can take ~50 s while it wakes up.
+
 Exit Quorum is an executable-market-intelligence engine for Solana's long-tail tokens. For a sale of size *q* and a maximum average discount *ε*, it computes — exactly, from live onchain state — the **minimum number of independent liquidity controllers whose withdrawal would make that sale impossible**.
 
 TVL, LP concentration (HHI) and "remove the biggest LP" stress tests can't answer this: two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
@@ -40,7 +42,7 @@ npm start                     # http://localhost:8787
 2. Select this repository.
 3. Enter `COINGECKO_API_KEY` and `RPC_URL` when prompted.
 
-Render builds with `npm ci && npm run build:web`, runs `npm start` and health-checks `/healthz`.
+Render builds with `npm ci && npm run build:web`, runs `npm start` and health-checks `/healthz`. The live instance was created from the public repository URL, so it does not auto-deploy on push: use **Manual Deploy → Deploy latest commit** (or connect GitHub in Render to enable auto-deploy).
 
 A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 units a minute; cohort scan and discovery cost 10), so visitors can't exhaust the CoinGecko or RPC quota. A dedicated RPC is strongly recommended: the public Solana endpoint limits `getProgramAccounts` per IP, and cloud IPs share that budget.
 

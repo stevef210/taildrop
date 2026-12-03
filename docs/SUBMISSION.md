@@ -1,7 +1,7 @@
 # TailDrop — Exit Quorum analytics · submission
 
 **Track:** Long Tail hackathon, Analytics, Data & Media (CoinGecko API + Solana)
-**Repo:** https://github.com/stevef210/taildrop · **Live demo:** _(Render URL, to be added)_
+**Repo:** https://github.com/stevef210/taildrop · **Live demo:** https://taildrop-vlsp.onrender.com (free instance: the first request after idle can take ~50 s)
 
 ## One line
 
