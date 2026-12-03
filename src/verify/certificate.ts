@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { decodeSnapshot } from "../fixture.js";
 import { buildMarket } from "../model/build.js";
-import { bracketAfterTopK, bruteForce, capacityWithout, exactCurve, fillDepth, fillProceeds, priceOrder, quorumOf, totalCapacity, type PlainMarket } from "./independent.js";
+import { bracketAfterTopK, bruteForce, capacityWithout, exactCurve, fillDepth, fillProceeds, priceOrder, quorumOf, quoteRoundingAllowance, totalCapacity, type PlainMarket } from "./independent.js";
 
 export interface Check { name: string; pass: boolean | null; detail: string }
 
@@ -137,14 +137,20 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
     const sets: Array<{ cap: Float64Array; checks: any[] }> = [{ cap: T, checks: sq.baseline }];
     for (const cf of sq.counterfactual) sets.push({ cap: capacityWithout(m, cf.removed.map((id: string) => ids.get(id)!)), checks: cf.checks });
     for (const d of sq.decisive ?? []) sets.push({ cap: capacityWithout(m, d.removed.map((id: string) => ids.get(id)!)), checks: [d.sale] });
-    let worst = 0, count = 0;
+    // each quote within 1e-4 relative, or within its integer-rounding allowance (dust quotes)
+    let worst = 0, count = 0, dust = 0, fails = 0;
     for (const s of sets) for (const x of s.checks) {
       if (x.note || x.sdkOut === null) continue;
       const out = fillProceeds(s.cap, m.prices, x.amountIn, order);
-      if (out === null) { worst = Infinity; continue; }
-      worst = Math.max(worst, rel(out, x.sdkOut)); count++;
+      count++;
+      if (out === null) { fails++; continue; }
+      const allowance = quoteRoundingAllowance(s.cap, m.prices, x.amountIn, built.soldToken.decimals, built.quoteToken.decimals, order);
+      if (Math.abs(out - x.sdkOut) > Math.max(1e-4 * x.sdkOut, allowance)) fails++;
+      if (allowance > 1e-4 * x.sdkOut) dust++;
+      else worst = Math.max(worst, rel(out, x.sdkOut));
     }
-    add("recorded Meteora SDK quotes agree with the market (live and with worst coalitions removed)", count > 0 && worst < 1e-4, `${count} quotes, max rel error ${worst.toExponential(2)}`);
+    add("recorded Meteora SDK quotes agree with the market (live and with worst coalitions removed)", count > 0 && fails === 0,
+      `${count} quotes, max rel error ${worst.toExponential(2)}${dust ? `; ${dust} dust-sized held to integer rounding` : ""}${fails ? `; ${fails} outside tolerance` : ""}`);
     // 5b. the decisive states: the worst Q−1 and Q coalitions removed
     const dec = (sq.decisive ?? []) as Array<{ k: number; removed: string[]; sdkDepth: number | null; sdkFeasible: boolean | null }>;
     if (Q !== null && Q >= 1) {

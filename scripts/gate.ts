@@ -39,7 +39,8 @@ async function main() {
         const a = analyzeSnapshot(snap, { side, eps: 0.05, verify: true });
         const checks = [...a.verification!.baseline.map((c) => ({ state: "live", ...c })), ...a.verification!.counterfactual.flatMap((cf) => cf.checks.map((c) => ({ state: `worst-k${cf.k}`, ...c })))];
         const errs = checks.map((c) => c.relError).filter((x): x is number => x !== null);
-        const unexplained = checks.filter((c) => c.relError === null || c.relError > TOLERANCE);
+        // a dust-sized quote passes within its integer-rounding allowance (src/validate/sdk.ts)
+        const unexplained = checks.filter((c) => c.relError === null || (c.relError > TOLERANCE && c.withinTolerance !== true));
         results.push({
           pool, name: names[pool] ?? "", side, loadMs, analyzeMs: Date.now() - t1,
           positions: snap.positions.length, limitOrders: snap.limitOrders.length, bins: a.binCount, controllers: a.controllers.count,

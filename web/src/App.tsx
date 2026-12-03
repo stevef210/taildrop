@@ -1383,7 +1383,7 @@ function Coverage({ a }: { a: Analysis }) {
 function VerificationStatus({ s }: { s: NonNullable<Analysis["status"]> }) {
   const items: Array<[string, boolean | null, string]> = [
     ["Model exact", s.modelExact, s.modelExact ? "worst case solved exactly for the bin model; swap order = price order" : "bins break price order: depth is an optimistic bound"],
-    ["SDK verified", s.sdkVerified, s.sdkVerified === null ? "not run" : s.sdkVerified ? `${s.quotesChecked} quotes, live and with worst coalitions removed, max error ${s.maxQuoteRelError?.toExponential(1)}` : `max error ${s.maxQuoteRelError?.toExponential(1)} exceeds 1e-4`],
+    ["SDK verified", s.sdkVerified, s.sdkVerified === null ? "not run" : s.sdkVerified ? `${s.quotesChecked} quotes, live and with worst coalitions removed, ${s.dustQuotes ? `${s.dustQuotes} of them dust-sized and within integer rounding, the rest to ${s.maxQuoteRelError?.toExponential(1) ?? "—"}` : `max error ${s.maxQuoteRelError?.toExponential(1)}`}` : "a quote differs by more than 1e-4 and its integer-rounding allowance"],
     ["Decisive coalitions confirmed", s.decisiveConfirmed ?? null, s.decisiveConfirmed === undefined || s.decisiveConfirmed === null ? "not run: needs a sale size with 1 ≤ Q < ∞ and an SDK quote in both states" : s.decisiveConfirmed ? "the SDK fills the sale with the worst Q−1 removed and fails it with the worst Q removed" : "the SDK disagrees with the model at Q−1 or Q"],
     ["Numerically stable at tested precision", s.numericallyStable ?? s.roundingSafe, (s.numericallyStable ?? s.roundingSafe) === null ? "needs a sale size and SDK check" : (s.numericallyStable ?? s.roundingSafe) ? "Q is further from flipping than 10× the largest quote error seen. A diagnostic, not a proof for every coalition" : "Q sits within quote error of flipping: treat as borderline"],
     ["Protocol certified", false, "not claimed: no independent on-chain execution"],
@@ -1401,14 +1401,16 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
   if (!a.verification) return <section className="panel"><h2>Protocol verification</h2><p className="muted">Enable “Verify against Meteora SDK” to compare engine quotes with the official SDK on live and counterfactual state.</p></section>;
   const decisive = a.verification.decisive ?? [];
   const all = [...a.verification.baseline, ...a.verification.counterfactual.flatMap((c) => c.checks), ...decisive.map((d) => d.sale)];
-  const errs = all.map((c) => c.relError).filter((x): x is number => x !== null);
+  const errs = all.filter((c) => !c.note && c.resolvable !== false).map((c) => c.relError).filter((x): x is number => x !== null);
   const maxErr = errs.length ? Math.max(...errs) : null;
+  const dust = all.filter((c) => !c.note && c.resolvable === false).length;
   return (
     <section className="panel">
       <h2>Protocol verification</h2>
       {a.status && <VerificationStatus s={a.status} />}
       <p className="sub">Engine proceeds vs the official Meteora SDK <code>swapQuote</code> — on live state and after removing each worst coalition's liquidity bin-by-bin.
-        Max relative error <b>{maxErr === null ? "—" : maxErr.toExponential(1)}</b> over {errs.length} quotes.</p>
+        Max relative error <b>{maxErr === null ? "—" : maxErr.toExponential(1)}</b> over {errs.length} quotes.
+        {dust > 0 && <> {dust} more {dust === 1 ? "quote is" : "quotes are"} dust-sized: a few raw token units per bin, where the program's whole-unit rounding exceeds 10⁻⁴, so {dust === 1 ? "it is" : "they are"} held to that rounding instead.</>}</p>
       <div className="table-card vtable">
         <table>
           <thead><tr><th>State</th><th className="r">Sell {sym}</th><th className="r">SDK {qsym}</th><th className="r">Engine {qsym}</th><th className="r">Rel. error</th></tr></thead>
@@ -1439,7 +1441,7 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
   );
 }
 function VRow({ label, c }: { label: string; c: QuoteCheck }) {
-  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r">{c.relError === null ? (c.note ?? "—") : c.relError.toExponential(1)}</td></tr>;
+  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r" title={c.resolvable === false ? `dust-sized: integer-rounding allowance ${c.allowance?.toExponential(1)}` : undefined}>{c.relError === null ? (c.note ?? "—") : c.relError.toExponential(1)}{c.resolvable === false && <small className="faint"> dust{c.withinTolerance ? ", within rounding" : ""}</small>}</td></tr>;
 }
 
 const fmtQ = (q: number | null | undefined) => (q === undefined ? "–" : q === null ? "∞" : String(q));

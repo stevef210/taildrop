@@ -7,7 +7,7 @@ import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
 import { lockSchedule } from "./locks.js";
-import { baselineChecks, counterfactualChecks, decisiveChecks, type DecisiveCheck, type QuoteCheck } from "./validate/sdk.js";
+import { baselineChecks, counterfactualChecks, decisiveChecks, QUOTE_REL_TOL, type DecisiveCheck, type QuoteCheck } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
   side: Side;
@@ -210,12 +210,18 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   //    roundingSafe: Q is further from flipping than the largest quote error, so protocol rounding
   //    (or a near-tied coalition under rounding) cannot change Q
   //  - protocolCertified: independent on-chain execution; not claimed
-  const quoteErrs = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks), ...verification.decisive.map((d) => d.sale)].filter((c) => !c.note).map((c) => c.relError).filter((x): x is number => x !== null) : [];
-  const maxQuoteRelError = quoteErrs.length ? Math.max(...quoteErrs) : null;
+  // A quote passes when engine and SDK agree to QUOTE_REL_TOL or within its integer-rounding
+  // allowance. Dust quotes (allowance above QUOTE_REL_TOL) are held to the allowance only and kept
+  // out of maxQuoteRelError, which reports the model's accuracy where it can be measured.
+  const compared = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks), ...verification.decisive.map((d) => d.sale)].filter((c) => !c.note && c.relError !== null) : [];
+  const resolvable = compared.filter((c) => c.resolvable !== false);
+  const maxQuoteRelError = resolvable.length ? Math.max(...resolvable.map((c) => c.relError!)) : null;
   const status = {
     modelExact: primary.coverage.traversalViolations === 0,
-    sdkVerified: verification ? maxQuoteRelError !== null && maxQuoteRelError < 1e-4 : null,
-    quotesChecked: quoteErrs.length,
+    sdkVerified: verification ? compared.length > 0 && compared.every((c) => c.withinTolerance ?? c.relError! < QUOTE_REL_TOL) : null,
+    quotesChecked: compared.length,
+    /** quotes too small to check to QUOTE_REL_TOL (integer resolution); held to their rounding allowance */
+    dustQuotes: compared.length - resolvable.length,
     maxQuoteRelError,
     /** Q is further from flipping than 10× the largest observed quote error. A numerical
      *  diagnostic at the tested quotes, not a proof that rounding cannot change Q. */

@@ -14,7 +14,38 @@ export interface QuoteCheck {
   sdkConsumedIn: number | null;
   engineOut: number | null;
   relError: number | null;
+  /** integer-rounding allowance for this quote, in quote units (see roundingAllowance) */
+  allowance?: number;
+  /** the quote is large enough to be checked to QUOTE_REL_TOL: its allowance is below that */
+  resolvable?: boolean;
+  /** |engine − SDK| ≤ max(QUOTE_REL_TOL × SDK, allowance); null when no comparison was made */
+  withinTolerance?: boolean | null;
   note?: string;
+}
+
+/** Relative tolerance for an engine quote against the SDK's. */
+export const QUOTE_REL_TOL = 1e-4;
+
+/**
+ * Integer-resolution allowance for one quote, in quote units. The program moves whole raw units in
+ * every bin it crosses: it rounds the output down and the input needed to empty a bin and its fee
+ * up, and a withdrawal leaves floor-rounded amounts behind. The engine's bins hold continuous
+ * amounts. So each bin crossed, plus the partial last one, can differ by about 2 raw quote units
+ * plus 2 raw sold units at that bin's price. Only matters for dust: once the worst LPs are removed a
+ * pool can be left with bins of 1–2 raw units, where the two differ by tens of percent.
+ * `cap` and `prices` are in fill order (best price first), as the engine's market keeps them.
+ */
+export function roundingAllowance(cap: ArrayLike<number>, prices: ArrayLike<number>, amountIn: number, soldDecimals: number, quoteDecimals: number): number {
+  const rawQ = 10 ** -quoteDecimals, rawS = 10 ** -soldDecimals;
+  let rem = amountIn, total = 0, last = 0;
+  for (let j = 0; j < prices.length && rem > 0; j++) {
+    if (!(cap[j] > 0)) continue;
+    rem -= Math.min(cap[j], rem);
+    last = prices[j];
+    total += 2 * rawQ + 2 * rawS * prices[j];
+  }
+  // the input is floored to whole raw units before the swap
+  return total + rawS * last;
 }
 
 function toRaw(x: number, decimals: number): BN {
@@ -95,8 +126,14 @@ function check(snap: PoolSnapshot, built: BuiltMarket, cap: Float64Array, amount
     if (!fullFill) {
       return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: engineOut === null ? 0 : null, note: engineOut === null ? "both report insufficient liquidity" : "SDK partial fill, engine full fill" };
     }
-    const relError = engineOut === null ? null : Math.abs(engineOut - out) / Math.max(out, 1e-18);
-    return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError, note: engineOut === null ? "engine insufficient, SDK full fill" : undefined };
+    if (engineOut === null) return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: null, note: "engine insufficient, SDK full fill" };
+    const relError = Math.abs(engineOut - out) / Math.max(out, 1e-18);
+    const allowance = roundingAllowance(cap, built.market.prices, amountIn, built.soldToken.decimals, built.quoteToken.decimals);
+    return {
+      amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError, allowance,
+      resolvable: allowance <= QUOTE_REL_TOL * out,
+      withinTolerance: Math.abs(engineOut - out) <= Math.max(QUOTE_REL_TOL * out, allowance),
+    };
   } catch (e) {
     return { amountIn, sdkOut: null, sdkConsumedIn: null, engineOut, relError: engineOut === null ? 0 : null, note: `SDK: ${(e as Error).message.slice(0, 120)}` };
   }

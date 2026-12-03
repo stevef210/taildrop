@@ -1,5 +1,5 @@
 export interface Member { id: string; quoteValue: number; capacity: number; programOwned: boolean; kind: string; positions: number }
-export interface QuoteCheck { amountIn: number; sdkOut: number | null; sdkConsumedIn: number | null; engineOut: number | null; relError: number | null; note?: string }
+export interface QuoteCheck { amountIn: number; sdkOut: number | null; sdkConsumedIn: number | null; engineOut: number | null; relError: number | null; allowance?: number; resolvable?: boolean; withinTolerance?: boolean | null; note?: string }
 export interface PoolSummary {
   address: string; name: string; dex: string; baseToken: string; quoteToken: string; baseSymbol?: string; quoteSymbol?: string;
   reserveUsd: number | null; volume24hUsd: number | null; baseTokenPriceUsd: number | null; createdAt: string | null; transactions24h: number | null;
@@ -40,7 +40,7 @@ export interface Analysis {
   referenceSensitivity?: Array<{ label: string; refPrice: number; relToRef: number; quorum: number | null; worstAtQ: number | null; depth: number }> | null;
   market: { coingecko: PoolSummary | null; soldUsd: number | null; quoteUsd: number | null; marketReference: number | null; poolVsMarket: number | null; referenceUsed: string };
   tokens: { sold: { mint: string; symbol?: string }; quote: { mint: string; symbol?: string } };
-  status?: { modelExact: boolean; sdkVerified: boolean | null; quotesChecked: number; maxQuoteRelError: number | null; roundingSafe: boolean | null; numericallyStable?: boolean | null; decisiveConfirmed?: boolean | null; protocolCertified: false };
+  status?: { modelExact: boolean; sdkVerified: boolean | null; quotesChecked: number; dustQuotes?: number; maxQuoteRelError: number | null; roundingSafe: boolean | null; numericallyStable?: boolean | null; decisiveConfirmed?: boolean | null; protocolCertified: false };
 }
 export interface LockSchedule {
   activation: "slot" | "timestamp"; lockedPositions: number; distinctReleases: number;

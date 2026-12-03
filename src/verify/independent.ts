@@ -71,6 +71,26 @@ export function fillProceeds(cap: ArrayLike<number>, prices: number[], amount: n
   return null;
 }
 
+/**
+ * Integer-rounding allowance (quote units) for an SDK quote of `amount`, re-derived here: the
+ * program moves whole raw units, so each bin the fill crosses can differ from the continuous
+ * model by about 2 raw quote units plus 2 raw sold units at that bin's price, and the input is
+ * floored to a raw unit. Matters only for dust-sized quotes.
+ */
+export function quoteRoundingAllowance(cap: ArrayLike<number>, prices: number[], amount: number, soldDecimals: number, quoteDecimals: number, order = priceOrder(prices)): number {
+  const rawQ = 10 ** -quoteDecimals, rawS = 10 ** -soldDecimals;
+  let rem = amount, total = 0, last = 0;
+  for (const j of order) {
+    if (rem <= 0) break;
+    const c = cap[j];
+    if (!(c > 0)) continue;
+    rem -= Math.min(c, rem);
+    last = prices[j];
+    total += 2 * rawQ + 2 * rawS * prices[j];
+  }
+  return total + rawS * last;
+}
+
 /** Exact worst-case depth R_0..R_n by enumerating the dual's breakpoints (see header). */
 export function exactCurve(m: PlainMarket, tau: number): { R: Float64Array; argLambda: Float64Array; candidates: number } {
   const n = m.controllers.length;

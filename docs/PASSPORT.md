@@ -22,7 +22,7 @@ A short, versioned JSON summary of one pool's exit liquidity for one sale. It is
 | `exitQuorum` | Q: the fewest LP withdrawals that make the sale impossible within ε; its range across attribution scenarios; the sale sizes over which Q stays the same; the least quote liquidity whose withdrawal stops the sale | engine |
 | `control` | Controllers (owner addresses), HHI, the largest one's share and whether it is a program; attributed, locked and unattributed shares of the sale-side liquidity | chain |
 | `venueCoverage` | How many pools CoinGecko lists for the sold token, their total reserve, and this pool's share of it | CoinGecko |
-| `verification` | Whether the engine's quotes match the Meteora SDK's, how many were checked, the largest relative error, whether the decisive checks agreed; the certificate's format, digest and download URL | SDK, certificate |
+| `verification` | Whether the engine's quotes match the Meteora SDK's (each within 10⁻⁴ or within the program's integer rounding), how many were checked, the largest relative error over quotes large enough to resolve 10⁻⁴ (dust-sized quotes, a few raw units per bin, are held to rounding only; see METHOD), whether the decisive checks agreed; the certificate's format, digest and download URL | SDK, certificate |
 | `strengthen` | Least locked liquidity that lets the sale survive any max(1, Q) withdrawals (quote, USD, share of side liquidity) and Q after adding it; optimality is proven by the certificate's dual | Architect |
 | `lockSchedule` | Locked positions and the next lock release, with Q after it | chain |
 | `routeDependency` | Whether the quote token is cash (SOL, USDC, USDT). If not, and `route=1` was asked, the route quorum through the quote token's own markets | route bound |
