@@ -1,0 +1,106 @@
+/**
+ * Checks an Exit Certificate (src/certificate.ts). Step 1 rebuilds the bin market from the
+ * certificate's snapshot with TailDrop's bin model; every later step uses only
+ * ./independent.ts, which shares no code with the engine that produced the certificate.
+ */
+import { createHash } from "node:crypto";
+import { decodeSnapshot } from "../fixture.js";
+import { buildMarket } from "../model/build.js";
+import { bruteForce, capacityWithout, exactCurve, fillDepth, fillProceeds, priceOrder, quorumOf, totalCapacity, type PlainMarket } from "./independent.js";
+
+export interface Check { name: string; pass: boolean | null; detail: string }
+
+const rel = (a: number, b: number, scale = Math.max(Math.abs(a), Math.abs(b))) => (scale > 0 ? Math.abs(a - b) / scale : 0);
+
+export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } = {}): { ok: boolean; checks: Check[] } {
+  const checks: Check[] = [];
+  const add = (name: string, pass: boolean | null, detail: string) => checks.push({ name, pass, detail });
+  const c = cert.claim, m: PlainMarket = cert.market;
+  const q: number = c.saleSize, tau: number = c.tau, Q: number | null = c.quorum;
+
+  // 0. integrity
+  add("format", cert.format === "taildrop-exit-certificate/1", String(cert.format));
+  const { digest, ...rest } = cert;
+  const recomputed = createHash("sha256").update(JSON.stringify(rest)).digest("hex");
+  add("digest matches content (sha256, no edits since generation)", recomputed === digest, recomputed.slice(0, 16) + "…");
+  const slots = Object.values(cert.snapshotRead.slots as Record<string, number>);
+  add("snapshot read within a bounded slot window", Math.max(...slots) - Math.min(...slots) <= 150, `slots ${JSON.stringify(cert.snapshotRead.slots)} (spread ${Math.max(...slots) - Math.min(...slots)})`);
+
+  // 1. model rebuild from the raw snapshot
+  const snap = decodeSnapshot(cert.snapshot);
+  const built = buildMarket(snap, { side: c.side, partition: "address", unknown: "fixed", nowSec: cert.snapshotRead.nowSec });
+  const bm = built.market;
+  let modelDiff = bm.prices.length === m.prices.length && bm.controllers.length === m.controllers.length ? 0 : Infinity;
+  if (Number.isFinite(modelDiff)) {
+    bm.prices.forEach((p, j) => { modelDiff = Math.max(modelDiff, rel(p, m.prices[j]), rel(bm.fixed[j], m.fixed[j], Math.max(1e-30, bm.fixed[j], m.fixed[j]))); });
+    bm.controllers.forEach((x, i) => {
+      const y = m.controllers[i];
+      if (x.id !== y.id || x.alloc.bins.length !== y.bins.length) { modelDiff = Infinity; return; }
+      x.alloc.bins.forEach((j, t) => { if (j !== y.bins[t]) modelDiff = Infinity; else modelDiff = Math.max(modelDiff, rel(x.alloc.caps[t], y.caps[t])); });
+    });
+  }
+  add("bin market rebuilt from the snapshot matches the certificate", modelDiff <= 1e-12, `${bm.prices.length} bins, ${bm.controllers.length} controllers, max rel diff ${modelDiff.toExponential(1)}`);
+  const ff = built.bins.length && built.bins[0].grossPrice > 0 ? built.bins[0].netPrice / built.bins[0].grossPrice : 1 - built.activeFee;
+  const refOk = c.reference === "market" || rel(c.refPrice, built.spotPrice) < 1e-12;
+  const tauExpected = c.refPrice * (c.epsBasis === "impact" ? ff : 1) * (1 - c.eps);
+  add("threshold τ = reference × (1 − ε)" + (c.epsBasis === "impact" ? " × active-bin fee factor" : ""), refOk && rel(tau, tauExpected) < 1e-12, `τ = ${tau}, reference ${c.reference} ${c.refPrice}`);
+  const traversal = built.coverage.traversalViolations;
+  add("net price never rises along the swap's traversal order (best-first fill = program's fill)", traversal === 0, `${traversal} bins out of order`);
+
+  // 2. independent curve
+  const order = priceOrder(m.prices);
+  const T = totalCapacity(m);
+  const R0p = fillDepth(T, m.prices, tau, order);
+  const { R, candidates } = exactCurve(m, tau);
+  const scale = Math.max(R0p, 1e-30);
+  add("R_0: primal fill equals independent dual", rel(R0p, R[0], scale) < 1e-9, `R_0 = ${R0p}`);
+  const n = m.controllers.length;
+  let curveDiff = c.worstDepth.length === n + 1 ? 0 : Infinity;
+  if (Number.isFinite(curveDiff)) for (let k = 0; k <= n; k++) curveDiff = Math.max(curveDiff, Math.abs(c.worstDepth[k] - R[k]) / scale);
+  add("worst-case depth curve R_0..R_n matches the independent dual", curveDiff < 1e-9, `${n + 1} values, ${candidates} dual breakpoints, max diff ${curveDiff.toExponential(1)} of R_0`);
+  const Qi = quorumOf(R, q);
+  add("Exit Quorum recomputed independently", Qi === Q, `certificate Q = ${Q ?? "∞"}, recomputed ${Qi ?? "∞"}`);
+
+  // 3. witness and bound
+  const tol = Math.max(1e-12, q * 1e-9);
+  if (Q !== null && Q >= 1) {
+    const idx = (c.witness as Array<{ index: number; id: string }>).map((w) => w.index);
+    const idsOk = (c.witness as Array<{ index: number; id: string }>).every((w) => m.controllers[w.index]?.id === w.id);
+    const left = fillDepth(capacityWithout(m, idx), m.prices, tau, order);
+    add(`witness: removing these ${idx.length} controllers leaves less than the sale`, idsOk && idx.length === Q && left < q - tol, `depth left ${left} < sale ${q}`);
+    add(`bound: no ${Q - 1} withdrawal${Q - 1 === 1 ? "" : "s"} can stop the sale (R_${Q - 1} ≥ sale)`, R[Q - 1] >= q - tol, `R_${Q - 1} = ${R[Q - 1]}`);
+  } else if (Q === 0) {
+    add("Q = 0: the pool cannot take the sale even with everyone present", R0p < q - tol, `R_0 = ${R0p} < sale ${q}`);
+  } else {
+    add("Q = ∞: even with every controller gone the sale fits", R[n] >= q - tol, `R_n = ${R[n]} ≥ sale ${q}`);
+  }
+
+  // 4. brute force over small coalitions
+  const limit = opts.bruteForceLimit ?? 3e8;
+  for (const k of [1, 2] as const) {
+    if (n < k) continue;
+    const work = (k === 1 ? n : (n * (n - 1)) / 2) * m.prices.length;
+    if (work > limit) { add(`brute force over every ${k}-coalition`, null, `skipped (${n} controllers)`); continue; }
+    const b = bruteForce(m, tau, k);
+    add(`brute force over every ${k}-coalition equals R_${k}`, rel(b, R[k], scale) < 1e-9, `${k === 1 ? n : (n * (n - 1)) / 2} coalitions, least depth ${b}`);
+  }
+
+  // 5. recorded Meteora SDK quotes against the certificate's market
+  const sq = cert.evidence?.sdkQuotes;
+  if (sq) {
+    const ids = new Map(m.controllers.map((x, i) => [x.id, i]));
+    const sets: Array<{ cap: Float64Array; checks: any[] }> = [{ cap: T, checks: sq.baseline }];
+    for (const cf of sq.counterfactual) sets.push({ cap: capacityWithout(m, cf.removed.map((id: string) => ids.get(id)!)), checks: cf.checks });
+    let worst = 0, count = 0;
+    for (const s of sets) for (const x of s.checks) {
+      if (x.note || x.sdkOut === null) continue;
+      const out = fillProceeds(s.cap, m.prices, x.amountIn, order);
+      if (out === null) { worst = Infinity; continue; }
+      worst = Math.max(worst, rel(out, x.sdkOut)); count++;
+    }
+    add("recorded Meteora SDK quotes agree with the market (live and with worst coalitions removed)", count > 0 && worst < 1e-4, `${count} quotes, max rel error ${worst.toExponential(2)}`);
+  } else add("recorded Meteora SDK quotes", null, "none recorded");
+
+  const ok = checks.every((x) => x.pass !== false);
+  return { ok, checks };
+}

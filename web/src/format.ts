@@ -5,8 +5,9 @@ export function usd(x: number | null | undefined, digits = 0): string {
   if (a >= 1e6) return `$${(x / 1e6).toFixed(1)}M`;
   if (a >= 1e4) return `$${(x / 1e3).toFixed(1)}K`;
   if (a >= 1) return `$${x.toLocaleString("en-US", { maximumFractionDigits: digits })}`;
+  // a caller asking for digits wants a price: keep significant figures even below a cent
+  if (digits > 0 && a > 0) return `$${Number(x.toPrecision(Math.min(digits, 4))).toLocaleString("en-US", { maximumSignificantDigits: Math.min(digits, 4), maximumFractionDigits: 20 })}`;
   if (a < 0.005) return "$0";
-  if (digits > 0) return `$${x.toPrecision(Math.min(digits, 4))}`;
   return `$${x.toFixed(2)}`;
 }
 

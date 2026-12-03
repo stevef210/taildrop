@@ -12,6 +12,7 @@ import { analyzeSnapshot, type Analysis } from "./analysis.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
+import { exitCertificate } from "./certificate.js";
 
 export interface AnalyzeRequest {
   pool: string;
@@ -84,8 +85,24 @@ export class ExitQuorumService {
     }
   }
 
-  private async analyzeInner(req: AnalyzeRequest) {
+  /**
+   * Exit Certificate for one sale: the analysis with SDK checks, plus the snapshot and the built
+   * market, so scripts/verify-certificate.ts can re-derive Q offline. Time is fixed at a whole second.
+   */
+  async certificate(req: AnalyzeRequest) {
+    const out: { snap?: PoolSnapshot; cgName?: string } = {};
+    const a = await this.analyzeInner({ ...req, verify: true }, Math.floor(Date.now() / 1000), out);
+    return exitCertificate(out.snap!, a, {
+      sizeUsd: req.sizeUsd ?? (a.params.size !== null && a.market.soldUsd ? a.params.size * a.market.soldUsd : null),
+      soldUsd: a.market.soldUsd, quoteUsd: a.market.quoteUsd,
+      referenceUsed: a.market.referenceUsed as "pool" | "market",
+      soldSymbol: a.tokens.sold.symbol, quoteSymbol: a.tokens.quote.symbol, poolName: out.cgName,
+    });
+  }
+
+  private async analyzeInner(req: AnalyzeRequest, nowSec?: number, out?: { snap?: PoolSnapshot; cgName?: string }) {
     const [snap, cgPool] = await Promise.all([this.snapshot(req.pool), this.cgPool(req.pool)]);
+    if (out) { out.snap = snap; out.cgName = cgPool?.name; }
     const sellMint = req.sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
     if (sellMint !== snap.tokenX.mint && sellMint !== snap.tokenY.mint) throw new Error(`mint ${sellMint} is not in pool ${req.pool}`);
     const side: Side = sellMint === snap.tokenX.mint ? "sellX" : "sellY";
@@ -108,7 +125,7 @@ export class ExitQuorumService {
     let size = req.size;
     if (size === undefined && req.sizeUsd !== undefined && soldUsd) size = req.sizeUsd / soldUsd;
 
-    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis });
+    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis, nowSec });
     return {
       ...a,
       market: {

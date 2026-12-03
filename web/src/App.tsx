@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type Featured, type FeaturedPair } from "./api";
 import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -152,6 +152,46 @@ export default function App() {
 
 function qNum(q: number | null | undefined) { return q === null ? Infinity : q ?? NaN; }
 
+/** Real pairs from the collector panel: same reserve and depth now, different Exit Quorum (reports/matched-markets.md). */
+function FeaturedPairs() {
+  const [f, setF] = useState<Featured | null>(null);
+  useEffect(() => { api.featured().then(setF).catch(() => setF(null)); }, []);
+  if (!f?.top) return null;
+  const at = new Date(f.latestCycle).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const pairs: Array<[string, string, FeaturedPair]> = [["Same reserve, same depth today", `Exit Quorum ${quorumText(f.top.fragile.q)} vs ${quorumText(f.top.resilient.q)}`, f.top]];
+  if (f.inverted && f.inverted !== f.top) pairs.push(["Concentration points the wrong way", "the less concentrated pool is the fragile one", f.inverted]);
+  const side = (s: FeaturedPair["fragile"], tone: "bad" | "good") => (
+    <div className={`fp-side ${tone}`}>
+      <div className="fp-name"><Avatar sym={s.name} /><b>{s.name}</b></div>
+      <div className="fp-q"><span className="fp-qn">{quorumText(s.q)}</span><span className="fp-ql">Exit Quorum</span></div>
+      <dl>
+        <dt>CoinGecko reserve</dt><dd>{usd(s.reserve)}</dd>
+        <dt>Executable depth now</dt><dd>{usd(s.depth)}</dd>
+        <dt>After the worst single exit</dt><dd>{usd(s.worst1)}</dd>
+        <dt>HHI · largest LP</dt><dd>{Math.round(s.hhi).toLocaleString()} · {pct(s.top1, 0)}</dd>
+      </dl>
+      <a className="link-pill" href={`#/pool/${s.pool}?sizeUsd=${f.sizeUsd}&eps=${f.eps}`}>Analyze live</a>
+    </div>
+  );
+  return (
+    <section className="panel featured">
+      <h2>Same liquidity, different exits — real pools</h2>
+      <p className="sub">
+        Sell {usd(f.sizeUsd)} within {pct(f.eps, 0)}. Out of {f.pools} CoinGecko-discovered Meteora pools, {f.pairCount} pairs have reserve and executable depth within {pct(f.tol, 0)} of each other
+        while one needs at least 3× as many withdrawals to break the sale, in every collector cycle where both pools were read ({f.top.cycles} cycles). Snapshot {at}; "Analyze live" recomputes from Solana now.
+      </p>
+      <div className="fp-grid">
+        {pairs.map(([title, sub, p]) => (
+          <div className="fp-pair" key={title}>
+            <div className="fp-title"><b>{title}</b><span className="muted"> · {sub}</span></div>
+            <div className="fp-sides">{side(p.fragile, "bad")}{side(p.resilient, "good")}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function ScanView() {
   const [min, setMin] = useState(20_000);
   const [max, setMax] = useState(1_000_000);
@@ -194,10 +234,11 @@ function ScanView() {
     const done = (rows ?? []).filter((r) => !r.error);
     const qs = done.map((r) => qNum(r.quorum)).filter((q) => !Number.isNaN(q)).sort((a, b) => a - b);
     const median = qs.length ? qs[Math.floor((qs.length - 1) / 2)] : undefined;
-    const fragile = done.filter((r) => r.quorum !== null && r.quorum !== undefined && r.quorum <= 1).length;
+    const fragile = done.filter((r) => r.quorum === 1).length;
+    const infeasible = done.filter((r) => r.quorum === 0).length;
     const overstated = done.filter((r) => r.naive1DepthUsd != null && r.worst1DepthUsd != null && r.naive1DepthUsd > r.worst1DepthUsd * 1.0001).length;
     const reserve = (pools ?? []).reduce((s, p) => s + (p.reserveUsd ?? 0), 0);
-    return { done: done.length, median: median === undefined ? undefined : median === Infinity ? null : median, fragile, overstated, reserve };
+    return { done: done.length, median: median === undefined ? undefined : median === Infinity ? null : median, fragile, infeasible, overstated, reserve };
   }, [rows, pools]);
 
   return (
@@ -208,10 +249,12 @@ function ScanView() {
           <p className="lead">
             TVL and LP concentration don't tell you whether you can sell. TailDrop reads every Meteora DLMM position on Solana, attributes each price bin's
             liquidity to the address that can withdraw it, and computes the <b>Exit Quorum</b>: the minimum number of controllers whose exit would make your sale
-            impossible within your price tolerance — exactly, for every withdrawal budget.
+            impossible within your price tolerance. Solved exactly for every withdrawal budget, and checked against Meteora's own quote engine.
           </p>
         </div>
       </div>
+
+      <FeaturedPairs />
 
       <div className="stat-cards">
         <div className="stat-card">
@@ -225,12 +268,12 @@ function ScanView() {
           <div className="stat-sub">{rows ? `${stats.done} of ${pools?.length ?? 0} pools computed` : "Run a scan to compute"} · sell {usd(sizeUsd)} within {pct(eps, 0)}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">One-withdrawal exits (Q ≤ 1)</div>
+          <div className="stat-label">Single-withdrawal exits (Q = 1)</div>
           <div className="stat-value">{stats.done ? stats.fragile : "—"}</div>
-          <div className="stat-sub">pools where a single controller can break the sale</div>
+          <div className="stat-sub">one controller can break the sale{stats.done ? ` · ${stats.infeasible} more can't take it at all (Q = 0)` : ""}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Conventional stress test overstates</div>
+          <div className="stat-label">Largest-LP stress test misses the worst case</div>
           <div className="stat-value">{stats.done ? `${stats.overstated} / ${stats.done}` : "—"}</div>
           <div className="stat-sub">"remove the largest LP" reports more depth than the exact worst case</div>
         </div>
@@ -430,7 +473,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
           </div>
 
-          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} /> : (
+          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} certUrl={api.certificateUrl(address, { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined })} /> : (
             <div className="hero-block">
               <div className="label">Exit Quorum</div>
               <div className="hero-q"><span className="hero-number faint">—</span></div>
@@ -714,7 +757,7 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
   );
 }
 
-function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number }) {
+function SideHero({ a, toUsd, sizeUsd, certUrl }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number; certUrl?: string }) {
   const sym = a.tokens.sold.symbol ?? "token";
   const q = a.quorum;
   const exact1 = a.worstDepth[1];
@@ -736,6 +779,12 @@ function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => nu
         </div>
         <p className="headline">{headline}</p>
         <Robustness a={a} toUsd={toUsd} />
+        {certUrl && (
+          <p className="cert-link">
+            <a className="btn-ghost" href={certUrl} download>Download Exit Certificate</a>
+            <span>One JSON file with the pool snapshot, the bin market, the depth curve, Q, a witness coalition and the Meteora SDK quotes. Re-derive it offline: <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code></span>
+          </p>
+        )}
         {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
       </div>
       {kept !== null && (
@@ -831,6 +880,7 @@ function Coverage({ a }: { a: Analysis }) {
     ["Locked (cannot withdraw now)", `${num(c.locked)} ${qsym}`, true],
     ["Unattributed", `${num(c.unattributed)} ${qsym} (${pct(c.quoteTotal ? c.unattributed / c.quoteTotal : 0, 3)})`, c.unattributed / Math.max(c.quoteTotal, 1e-18) < 0.01],
     ["Snapshot consistency", `reads within ${c.slotSpread} slots`, c.slotSpread < 50],
+    ["Swap order = price order", c.traversalViolations === undefined ? "—" : c.traversalViolations === 0 ? "net price never rises along the swap path, so the optimal fill is the sequential fill" : `${c.traversalViolations} bins break price order: depth is an optimistic bound`, !c.traversalViolations],
     ["Token-2022 transfer fee", c.transferFee ? "present — modeled in prices (cap ignored, conservative)" : c.token2022 ? "Token-2022, no transfer fee" : "none", !c.transferFee],
     ["Pool vs CoinGecko price", a.market.poolVsMarket === null ? "—" : `${a.market.poolVsMarket >= 0 ? "+" : ""}${pct(a.market.poolVsMarket, 2)}`, a.market.poolVsMarket === null || Math.abs(a.market.poolVsMarket) < 0.02],
   ];
@@ -854,6 +904,22 @@ function Coverage({ a }: { a: Analysis }) {
   );
 }
 
+function VerificationStatus({ s }: { s: NonNullable<Analysis["status"]> }) {
+  const items: Array<[string, boolean | null, string]> = [
+    ["Model exact", s.modelExact, s.modelExact ? "worst case solved exactly for the bin model; swap order = price order" : "bins break price order: depth is an optimistic bound"],
+    ["SDK verified", s.sdkVerified, s.sdkVerified === null ? "not run" : s.sdkVerified ? `${s.quotesChecked} quotes, live and with worst coalitions removed, max error ${s.maxQuoteRelError?.toExponential(1)}` : `max error ${s.maxQuoteRelError?.toExponential(1)} exceeds 1e-4`],
+    ["Rounding can't change Q", s.roundingSafe, s.roundingSafe === null ? "needs a sale size and SDK check" : s.roundingSafe ? "Q is further from flipping than 10× the largest quote error" : "Q sits within quote error of flipping: treat as borderline"],
+    ["Protocol certified", false, "not claimed: no independent on-chain execution"],
+  ];
+  return (
+    <ul className="vstatus">
+      {items.map(([label, ok, note]) => (
+        <li key={label} className={ok ? "ok" : ok === false ? "no" : "na"}><b>{ok ? "✓" : ok === false ? "✕" : "–"} {label}</b><span>{note}</span></li>
+      ))}
+    </ul>
+  );
+}
+
 function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string }) {
   if (!a.verification) return <section className="panel"><h2>Protocol verification</h2><p className="muted">Enable “Verify against Meteora SDK” to compare engine quotes with the official SDK on live and counterfactual state.</p></section>;
   const all = [...a.verification.baseline, ...a.verification.counterfactual.flatMap((c) => c.checks)];
@@ -862,6 +928,7 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
   return (
     <section className="panel">
       <h2>Protocol verification</h2>
+      {a.status && <VerificationStatus s={a.status} />}
       <p className="sub">Engine proceeds vs the official Meteora SDK <code>swapQuote</code> — on live state and after removing each worst coalition's liquidity bin-by-bin.
         Max relative error <b>{maxErr === null ? "—" : maxErr.toExponential(1)}</b> over {errs.length} quotes.</p>
       <div className="table-card">
@@ -989,7 +1056,13 @@ function Method() {
           <p>Two markets can share total liquidity, every LP's total value, the aggregate price curve and HHI, yet have different exit quorums — resilience lives in the <i>joint</i> distribution of who owns which price bins. The conventional "remove the biggest LP" stress test can never report less depth than the exact worst case, and often reports more.</p>
           <div className="callout"><p>Exit Quorum is a property of <b>who owns which price bins</b>, not of how much liquidity there is.</p></div>
           <h2 id="m-verify">Verification</h2>
-          <p>Every pool view re-quotes sales with the official Meteora SDK, on the live state and on counterfactual states where the worst coalition's liquidity is removed bin-by-bin with protocol rounding. Bin supplies are reconciled against the sum of all position shares.</p>
+          <p>"Exact" is never used for more than it covers. Each pool view reports three levels separately:</p>
+          <ul>
+            <li><b>Model exact.</b> The worst case is the exact optimum of the bin model above, and net price never rises along the order the swap visits bins, so the best-first optimum is the program's own sequential fill. Checked per analysis; on 60 live pools in both directions (56,540 bins) there were no exceptions.</li>
+            <li><b>SDK verified.</b> Sales are re-quoted with the official Meteora SDK, on the live state and on states where each worst coalition's liquidity is removed bin-by-bin with protocol rounding. <i>Rounding-safe</i> means Q is further from flipping than ten times the largest quote error. Bin supplies are reconciled against the sum of all position shares.</li>
+            <li><b>Protocol certified.</b> Not claimed: nothing is executed on chain.</li>
+          </ul>
+          <p><b>Exit Certificate.</b> Any pool result downloads as one JSON file: the decoded snapshot with the slots it was read at, the bin market, the curve R<sub>0</sub>…R<sub>n</sub>, Q, a witness coalition of size Q, the SDK quotes and a sha256 digest. <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code> rebuilds the market from the snapshot, then re-derives the curve, Q, the witness and the bound R<sub>Q−1</sub> ≥ q with its own dual and brute force over every one- and two-LP coalition, without the engine's code.</p>
           <h2 id="m-limits">What this does not claim</h2>
           <ul>
             <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>

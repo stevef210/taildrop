@@ -75,6 +75,13 @@ export interface BuiltMarket {
     transferFee: boolean;
     transferFeeBps: { sold: number; quote: number };
     slotSpread: number;
+    /**
+     * Bins where the net price is higher than in the bin the swap crosses before it. 0 means
+     * net price never rises along the swap's traversal order, so the best-price-first
+     * optimum the engine solves is exactly the sequential fill the program executes
+     * (no bin can be used before the bins the swap must cross first).
+     */
+    traversalViolations: number;
   };
 }
 
@@ -347,6 +354,7 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
       transferFee: snap.tokenX.hasTransferFee || snap.tokenY.hasTransferFee,
       transferFeeBps: { sold: soldInfo.transferFeeBps, quote: quoteInfo.transferFeeBps },
       slotSpread: Math.max(...slots) - Math.min(...slots),
+      traversalViolations: net.reduce((n, p, j) => n + (j > 0 && p > net[j - 1] * (1 + 1e-12) ? 1 : 0), 0),
     },
   };
 }

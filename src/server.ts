@@ -23,7 +23,7 @@ const usage = new Map<string, { start: number; used: number }>();
 setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
 app.use("/api", (req, res, next) => {
   if (!(API_PER_MIN > 0)) return next();
-  const cost = /^\/(compare|discover|token)/.test(req.path) ? 10 : 1;
+  const cost = /^\/(compare|discover|token|certificate)/.test(req.path) ? 10 : 1;
   const key = req.ip ?? "?";
   const now = Date.now();
   let u = usage.get(key);
@@ -63,9 +63,37 @@ app.get("/api/pool/:address", wrap((req) =>
   }),
 ));
 
+// Exit Certificate: downloadable JSON that scripts/verify-certificate.ts re-derives offline
+app.get("/api/certificate/:address", async (req, res) => {
+  try {
+    const cert = await svc.certificate({
+      pool: String(req.params.address),
+      sell: req.query.sell ? String(req.query.sell) : undefined,
+      eps: n(req.query.eps, 0.05)!,
+      size: n(req.query.size),
+      sizeUsd: n(req.query.sizeUsd, req.query.size === undefined ? 2000 : undefined),
+      reference: req.query.ref === "market" ? "market" : "pool",
+      epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
+    });
+    const name = `exit-certificate-${cert.pool.address.slice(0, 8)}-${cert.snapshotRead.slots.pair}.json`;
+    res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
+    res.type("application/json").send(JSON.stringify(cert));
+  } catch (e) {
+    console.error(e);
+    res.status(400).json({ error: (e as Error).message });
+  }
+});
+
 app.get("/api/venues/:mint", wrap((req) => svc.venues(String(req.params.mint))));
 app.get("/api/token/:mint", wrap((req) => svc.token(String(req.params.mint), n(req.query.eps, 0.05)!, n(req.query.sizeUsd, 2000)!, Math.min(5, n(req.query.maxDlmm, 5)!), req.query.pool ? String(req.query.pool) : undefined)));
 app.get("/api/context/:address", wrap((req) => svc.context(String(req.params.address), req.query.sell ? String(req.query.sell) : undefined)));
+// Real matched-market pairs from the collector panel (reports/matched-markets.json, committed with the repo)
+app.get("/api/featured", wrap(async () => {
+  const file = path.resolve(here, "../reports/matched-markets.json");
+  if (!fs.existsSync(file)) return null;
+  const j = JSON.parse(fs.readFileSync(file, "utf8"));
+  return { latestCycle: j.latestCycle, sizeUsd: j.sizeUsd, eps: j.eps, tol: j.tol, pools: j.pools, pairCount: j.pairs.length, invertedCount: j.inverted.length, top: j.pairs[0] ?? null, inverted: j.inverted[0] ?? null };
+}));
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 
 app.get("/api/compare", wrap(async (req) => {

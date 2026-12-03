@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-03T14:46:21.834Z",
+  "pools": 60,
+  "sides": 120,
+  "bins": 56540,
+  "sidesWithViolations": 0,
+  "failed": 0,
+  "bad": []
+}

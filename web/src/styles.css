@@ -439,3 +439,35 @@ td.bad { color: var(--critical-ink); width: 24px; font-weight: 700; }
 
 /* token-level quorum panel */
 .tq-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 4px; }
+
+/* featured matched pairs on the landing page */
+.featured .fp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin-top: 12px; }
+.featured .fp-title { margin-bottom: 8px; font-size: 14px; }
+.featured .fp-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.featured .fp-side { border: 1px solid var(--border, rgba(255,255,255,.08)); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.featured .fp-side.bad { border-color: color-mix(in srgb, var(--critical, #e5484d) 45%, transparent); }
+.featured .fp-side.good { border-color: color-mix(in srgb, var(--good, #3fb950) 45%, transparent); }
+.featured .fp-name { display: flex; align-items: center; gap: 8px; }
+.featured .fp-q { display: flex; align-items: baseline; gap: 8px; }
+.featured .fp-qn { font-size: 34px; font-weight: 700; line-height: 1; }
+.featured .fp-ql { font-size: 12px; color: var(--text-secondary, #9aa4b2); }
+.featured dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 0; font-size: 12.5px; }
+.featured dt { color: var(--text-secondary, #9aa4b2); }
+.featured dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.featured .link-pill { align-self: flex-start; }
+@media (max-width: 520px) { .featured .fp-grid { grid-template-columns: 1fr; } .featured .fp-sides { grid-template-columns: 1fr; } }
+
+/* verification status levels */
+.vstatus { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 6px; }
+.vstatus li { display: grid; grid-template-columns: 190px 1fr; gap: 10px; font-size: 13px; align-items: baseline; }
+.vstatus li.ok b { color: var(--good-ink); }
+.vstatus li.no b { color: var(--text-secondary); }
+.vstatus li span { color: var(--text-secondary); }
+@media (max-width: 520px) { .vstatus li { grid-template-columns: 1fr; gap: 0; } }
+
+/* ---------- exit certificate link ---------- */
+.cert-link { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0 0; font-size: 12px; color: var(--text-secondary); }
+.cert-link span { flex: 1 1 280px; }
+.cert-link code { font-size: 11px; }
+.btn-ghost { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-weight: 600; font-size: 13px; text-decoration: none; white-space: nowrap; }
+.btn-ghost:hover { background: var(--surface-2); text-decoration: none; }

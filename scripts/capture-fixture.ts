@@ -11,24 +11,15 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
-import BN from "bn.js";
 import { PublicKey } from "@solana/web3.js";
 import { createConnection } from "../src/data/rpc.js";
 import { loadPoolSnapshot } from "../src/data/meteora.js";
 import { buildMarket } from "../src/model/build.js";
 import { dualCurve } from "../src/engine/quorum.js";
 import { baselineChecks } from "../src/validate/sdk.js";
+import { encodeSnapshot } from "../src/fixture.js";
 
-/** JSON encoding that keeps bigint, BN, PublicKey and Map round-trippable. */
-export function encode(v: any): any {
-  if (typeof v === "bigint") return { $big: v.toString() };
-  if (BN.isBN(v)) return { $bn: v.toString() };
-  if (v instanceof PublicKey) return { $pk: v.toBase58() };
-  if (v instanceof Map) return { $map: [...v.entries()].map(([k, x]) => [encode(k), encode(x)]) };
-  if (Array.isArray(v)) return v.map(encode);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, encode(x)]));
-  return v;
-}
+export { encode } from "../src/fixture.js";
 
 async function main() {
   const { conn } = createConnection(process.env.RPC_URL ?? "https://api.mainnet-beta.solana.com");
@@ -56,12 +47,9 @@ async function main() {
       };
       console.log(`${name} ${side}: ${quotes.length} SDK quotes, max rel err ${Math.max(0, ...quotes.map((c) => c.relError!)).toExponential(2)}, controllers ${b.market.controllers.length}`);
     }
-    const { dlmm, binArrayAccounts, ...rest } = snap;
-    const lbPair: any = (dlmm as any).lbPair;
     const fixture = {
       name, pool, capturedAt: new Date().toISOString(), nowSec, epoch,
-      snapshot: encode(rest),
-      lbPair: encode({ parameters: lbPair.parameters, vParameters: lbPair.vParameters }),
+      ...encodeSnapshot(snap),
       mints, sides,
     };
     fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify(fixture));

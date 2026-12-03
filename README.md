@@ -4,7 +4,9 @@
 
 **Live:** https://taildrop-vlsp.onrender.com — free Render instance, so the first request after a quiet spell can take ~50 s while it wakes up.
 
-Exit Quorum is an executable-market-intelligence engine for Solana's long-tail tokens. For a sale of size *q* and a maximum average discount *ε*, it computes — exactly, from live onchain state — the **minimum number of independent liquidity controllers whose withdrawal would make that sale impossible**.
+Exit Quorum is an executable-market-intelligence engine for Solana's long-tail tokens. For a sale of size *q* and a maximum average discount *ε*, it computes, from a live onchain snapshot, the **minimum number of independent liquidity controllers whose withdrawal would make that sale impossible**.
+
+What "exact" covers is stated in three levels, never merged: **model exact** (the worst case is the exact optimum of a bin model of the pool, and the swap fills bins in the same order the model does), **SDK verified** (Meteora's own quote engine reproduces the model's proceeds, live and with the worst coalitions removed), and **protocol certified** (not claimed: nothing is executed on chain). Every pool result can be downloaded as an **Exit Certificate** and re-derived offline by an independent checker: see [docs/METHOD.md](docs/METHOD.md#exit-certificate).
 
 TVL, LP concentration (HHI) and "remove the biggest LP" stress tests can't answer this: two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
 
@@ -33,6 +35,10 @@ npm start                     # http://localhost:8787
 | `npx tsx scripts/collector.ts --panel 200 --cadence 30` | Time-series collector for the predictive test (frozen CoinGecko panel → `data/collector/*.jsonl`) |
 | `npx tsx scripts/collector-eval.ts` | Pre-registered T1/T2 analysis of collector data → `reports/` |
 | `npx tsx scripts/token-quorum.ts --n 25` | T3: pool-level vs token-level quorum on panel tokens → `reports/token-quorum.md` |
+| `npx tsx scripts/verify-certificate.ts <file>` | Re-derive a downloaded Exit Certificate offline: rebuild, independent dual, witness, brute force, SDK quotes |
+| `npx tsx scripts/matched-markets.ts` | Real pairs with matched reserve and depth but different Q, stable across every collector cycle → `reports/matched-markets.md` |
+| `npx tsx scripts/explain-pair.ts <poolA> <poolB>` | Why two matched pools differ: each LP's share of the in-band capacity vs of all liquidity |
+| `npx tsx scripts/traversal-check.ts` | Swap traversal order = price order on live panel pools → `reports/traversal-check.json` |
 | `npx tsx scripts/capture-fixture.ts name=<pool>` | Capture a live pool as an offline regression fixture (`tests/fixtures/`) |
 
 ### Deploy (Render)
@@ -59,7 +65,7 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 
 ## What you see
 
-**Market scan** — CoinGecko discovers Meteora DLMM pools in a reserve band (majors excluded). One click computes, for the same USD sale and tolerance, each pool's executable depth now, after the exact worst single exit, the conventional "largest LP" estimate, and the Exit Quorum.
+**Market scan** — opens on a real matched pair from the collector panel: two pools with near-identical CoinGecko reserve and executable depth whose Exit Quorums differ (1 vs 43 for $2,000 within 5%) in every cycle both were read, plus a pair where concentration (HHI) points the wrong way. Then CoinGecko discovers Meteora DLMM pools in a reserve band (majors excluded). One click computes, for the same USD sale and tolerance, each pool's executable depth now, after the exact worst single exit, the conventional "largest LP" estimate, and the Exit Quorum.
 
 **Pool certificate** — for a chosen sale size, tolerance, direction and reference (pool active bin or CoinGecko market price):
 
@@ -70,7 +76,8 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 - Who holds the exit: bin liquidity by price, colored by the worst coalitions
 - The worst coalitions themselves (program-owned addresses flagged), largest controllers
 - Data coverage: share reconciliation, attribution, locks, snapshot slot spread, Token-2022 flags, pool-vs-market price
-- Protocol verification: engine vs Meteora SDK `swapQuote`, live and with the worst coalitions removed
+- Verification status (model exact / SDK verified / rounding-safe / protocol certified: not claimed), and engine vs Meteora SDK `swapQuote`, live and with the worst coalitions removed
+- **Download Exit Certificate**: one JSON file that `scripts/verify-certificate.ts` re-derives offline
 - Across every venue (on demand): the same sale routed across all the token's pools: other Meteora DLMM pools exactly, with an LP present in several pools counted once, and other AMMs approximated from CoinGecko balances
 - Every other venue CoinGecko lists for the token, with the share this engine models
 
@@ -102,7 +109,7 @@ The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth
 - **400 SDK quotes** (10 live sizes + 5 sizes after removing each of the worst k = 1, 2, 3 coalitions, per pool and side). Max relative error **8.2 × 10⁻⁶** — under the 1 bp tolerance.
 - On live pools, the dual algorithm matches brute force for k = 1, 2 (559,601 pairs, max error 6 × 10⁻¹¹).
 
-**Read [docs/AUDIT.md](docs/AUDIT.md) before quoting results.** It records what is verified, what is not (predictive value, time stability, controller independence), the defects it found, and the test plan. Not yet exercised on live data: locked positions, the Token-2022 transfer-fee cap, limit-order-heavy pools. Attribution "bounds" are currently near point estimates: Meteora positions in the pools sampled never set an operator or fee owner, so the linked scenario merges nothing.
+**Read [docs/AUDIT.md](docs/AUDIT.md) before quoting results.** It records what is verified, what is not (predictive value, time stability, controller independence), the defects it found, and the test plan. Limit-order-heavy pools now pass the gate (AUDIT §11, T11). Still not exercised on live data: locked positions (none of the 191 panel pools has any) and the Token-2022 transfer-fee cap. Attribution "bounds" are currently near point estimates: Meteora positions in the pools sampled never set an operator or fee owner, so the linked scenario merges nothing.
 
 ## Limitations — what Exit Quorum does not claim
 
@@ -123,6 +130,8 @@ src/data/rpc.ts          throttled, retrying Solana connection
 src/validate/sdk.ts      SDK quote checks, counterfactual bin arrays
 src/analysis.ts          scenarios, robustness, coalitions, maps
 src/token.ts             token-level multi-venue quorum (T3)
+src/certificate.ts       Exit Certificate builder
+src/verify/independent.ts  engine-free re-derivation (own dual + brute force) for the verifier
 src/service.ts, server.ts  HTTP API
 web/                     React UI
 tests/                   vitest suite (engine; model regression on captured live pools; token merge)
@@ -137,6 +146,8 @@ scripts/collector.ts     snapshot collector (T1/T2), collector-eval.ts analysis
 | `GET /api/status` | CoinGecko tier, RPC host, slot |
 | `GET /api/discover?min&max&limit` | CoinGecko long-tail DLMM cohort |
 | `GET /api/pool/:address?sizeUsd&size&eps&sell&ref=pool\|market&basis=impact&verify=1` | Full analysis (robustness interval, greedy cross-check, attribution scenarios) |
+| `GET /api/certificate/:address?sizeUsd&eps&sell&ref&basis` | Exit Certificate (JSON download): snapshot, bin market, R_0…R_n, Q, witness coalition, SDK quotes, sha256 digest. Check offline with `scripts/verify-certificate.ts` |
+| `GET /api/featured` | The strongest real matched-market pair from `reports/matched-markets.json` |
 | `GET /api/venues/:mint` | All CoinGecko venues for a token |
 | `GET /api/token/:mint?sizeUsd&eps&pool` | Token-level Exit Quorum across venues: DLMM pools merged exactly (an LP in several pools counted once), other AMMs as constant-product approximations from CoinGecko balances, fixed or withdrawable |
 | `GET /api/context/:address` | CoinGecko context: GT score and holders, top holders vs executable depth, composition cross-check vs chain, recent sell sizes, OHLCV volatility, holder trend, CEX/DEX ±2 % depth from tickers |

@@ -187,3 +187,22 @@ The −18% SI composition gap was hypothesized to be withheld Token-2022 transfe
 ### Robustness and ε basis (from §3 items 3, 7, 8)
 
 Each pool analysis now reports the sale-size interval over which Q holds, Q at ε ± 1 pt, a greedy cross-check (greedy can only overstate depth; the exact curve is a lower bound on it at every k), and the min–max of Q across the four attribution scenarios. The UI no longer presents those scenarios as "bounds". ε can be measured on price impact only (fees excluded), which removes the "every ε ≤ fee gives Q = 0" artifact. All of this is covered by `tests/model.test.ts`, which pins the model to SDK quotes captured from four live pools (including a Token-2022 transfer-fee pool and a limit-order pool).
+
+## 12. Response to the judge review (2026-12-03)
+
+An external-style judge review asked for a real matched-market comparison with a reproducible "why", narrower exactness claims, a check that the optimizer cannot pick bins the swap would not reach, downloadable certificates, and a landing page that shows a result at once. Status of each item:
+
+| Review item | Done | Evidence |
+|---|---|---|
+| Two real markets, same liquidity, different verified Q, with the reason | Yes | `scripts/matched-markets.ts` → [matched-markets.md](../reports/matched-markets.md): 24 pairs in 190 panel pools with CoinGecko reserve and depth within 15 %, both able to take $2,000, fragile Q ≤ ⅓ of the other in **every** shared collector cycle (9 cycles). Top: tOpenAI/USDC Q = 1 vs ANT/SOL Q = 43. `scripts/explain-pair.ts` gives the mechanism; on BTC/SOL vs baton/SOL (HHI 517 vs 749, Q 2 vs 9) one BTC/SOL LP holds 14 % of all liquidity but 81 % of the in-band capacity. |
+| Separate "model exact", "SDK verified", "protocol certified" | Yes | `status` in every analysis; UI Verification panel; README, METHOD, SUBMISSION and the Method page now scope "exact" to the model. Protocol certification is stated as not claimed. |
+| Can the optimizer pick bins the swap can't reach? | Checked: no | `coverage.traversalViolations` counts bins whose net price rises along the swap's bin-id order. 0 on all four fixtures (test) and on 60 live panel pools × both directions, 56,540 bins (`scripts/traversal-check.ts`, [traversal-check.json](../reports/traversal-check.json)). If it were ever non-zero, "model exact" is reported false and depth is an optimistic bound. |
+| Exit Certificates | Yes | `/api/certificate/:pool`, "Download Exit Certificate" in the pool view; `scripts/verify-certificate.ts` re-derives the curve, Q, witness, bound and k ≤ 2 brute force with `src/verify/independent.ts` (no engine imports) and checks the recorded SDK quotes. Live BTC/SOL certificate: 14/14 checks, 2,628 two-LP coalitions brute-forced. Tests: the independent dual equals the engine on every fixture, side and three ε; edited certificates fail. |
+| Landing page shows a result first, splits Q = 0 from Q = 1 | Yes | Real pair from `/api/featured` above the scan; tiles count Q = 1 and Q = 0 separately; "largest-LP stress test misses the worst case" tile renamed. |
+| Snapshot slot integrity | Partly | Each read records its slots; the certificate checks that they span ≤ 150 slots (the reads checked so far span 1–4). Reads are not pinned to one slot (RPC `getProgramAccounts` cannot be), so the reconciliation check (§3) remains the consistency guarantee. |
+| Limit orders as cancellable | Already | Limit orders are attributed to their owner and removed in counterfactual SDK states (§11 T11). |
+| Uncertainty bounds | Already | Sale-size interval for Q, Q at ε ± 1 pt, scenario spread, greedy cross-check (§11). |
+| Lock-expiry curve | Not built | No panel pool has locked liquidity (§11 T11); a curve over lock expiry would be flat on every pool we can show. |
+| Capital threshold, redundancy premium, robust position capacity, cohort study | Not built | Out of scope before Dec 15; listed as future work. The quorum map (every size × ε) covers part of the "quorum surface" ask. |
+
+**Collector gap.** The collector stopped after the 04:00 UTC cycle on Dec 3 (the host slept, then rebooted) and was restarted at 14:54 UTC; cycles 04:30–14:00 UTC are missing. T1 uses whatever cycles exist and will report the gap.

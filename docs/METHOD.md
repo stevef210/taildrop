@@ -21,7 +21,7 @@ Capacity after withdrawals: `c_j(S) = f_j + Σ_{i∉S} a_ij`.
 E(S) = max Σ_j x_j   s.t.   0 ≤ x_j ≤ c_j(S),   Σ_j (p_j − τ) x_j ≥ 0
 ```
 
-Because p_j is decreasing, the optimum fills bins in order (best first), which is exactly how a DLMM swap executes: empty bins are skipped, partially used bins are the last ones.
+Because p_j is decreasing, the optimum fills bins in order (best first). A DLMM swap fills bins in *bin-id* order outward from the active bin, so the two agree only if net price never rises along that traversal order (fees could in principle break it). This is checked rather than assumed: every analysis reports `coverage.traversalViolations`, and on 60 live panel pools × both directions (56,540 bins) there were none (`scripts/traversal-check.ts`, `reports/traversal-check.json`). With zero violations the best-first optimum is the program's sequential fill, so the optimizer cannot pick a bin the swap would not reach.
 
 **Worst-case depth** under a budget of k withdrawals: `R_k = min_{|S| ≤ k} E(S)`.
 
@@ -63,10 +63,30 @@ Tests (`tests/engine.test.ts`): 1,000 randomized markets (1–8 owners, 1–10 b
 
 `src/validate/sdk.ts` re-quotes sales with the official `@meteora-ag/dlmm` `swapQuote` on (a) the live bin arrays and (b) copies of the bin arrays where each worst coalition's unlocked shares are removed bin-by-bin with the program's rounding (`amount −= floor(shares·amount/supply)`, `supply −= shares`) and its open limit orders are cancelled. The engine's proceeds are compared at the same sizes. See `reports/GATE_LATEST.md`.
 
+### Three levels, stated separately
+
+"Exact" is never used for more than it covers. Each analysis reports (`status` in the API, "Verification" in the UI):
+
+| Level | Meaning | How it is established |
+|---|---|---|
+| **Model exact** | R_k and Q are the exact optimum of the bin model above, and the model's best-first fill is the program's sequential fill | dual reduction (§2), and zero traversal-order violations |
+| **SDK verified** | Meteora's own `swapQuote` reproduces the model's proceeds, live and with the worst coalitions removed; *rounding-safe* when Q is further from flipping than 10× the largest quote error | 10 live quotes + 5 per worst coalition (k = 1…3), max relative error < 10⁻⁴ |
+| **Protocol certified** | an independent on-chain execution confirms it | **not claimed**: no transaction is sent |
+
+### Exit Certificate
+
+`GET /api/certificate/:pool?sizeUsd&eps` (the "Download Exit Certificate" button on a pool) returns one JSON file: the decoded pool snapshot with the slots it was read at and the clock used for fees, the parameters, the bin market built from it, the full curve R_0…R_n, Q, a witness coalition of size Q, the Meteora SDK quotes, and a sha256 digest of the content. `npx tsx scripts/verify-certificate.ts <file>` checks it offline:
+
+1. the digest, and the snapshot's slot window;
+2. the bin market rebuilt from the snapshot matches the certificate (this step uses TailDrop's bin model);
+3. everything after uses only `src/verify/independent.ts`, which imports nothing from the engine: the primal best-first fill, R_0…R_n from its own enumeration of the dual's breakpoints (`R_k = min_λ [Σ_j T_j g_j(λ) − top-k w_i(λ)]`), Q, the witness (removing it leaves less than the sale), the bound R_{Q−1} ≥ q, brute force over every 1- and 2-coalition, and the recorded SDK quotes against the market.
+
+On BTC/SOL (`2tFYCT…`, Q = 3 for $2,000 within 5 %) all 14 checks pass, including all 2,628 two-LP coalitions. What it cannot check: on-chain execution, and whether the reference price is fair.
+
 ## 5. Why the conventional stress test is not enough
 
 The usual dashboard removes the LPs with the largest total value. That is one feasible coalition, so it can never report *less* depth than `R_k`, and it reports more whenever the controller who matters most for *this* sale (the one concentrated in the bins this sale needs) is not the largest by total value. The research counterexample (`tests/engine.test.ts`, "E1") has two markets with identical HHI, per-LP value, active-bin shares and aggregate execution curve, and worst single-withdrawal depth 55 vs 81.25 — Exit Quorum 1 vs 2 for a 75-unit sale.
 
 ## 6. Scope
 
-Exact for a static snapshot of one DLMM pool with independent fixed-price bins. Not modeled: liquidity re-entry and arbitrage during the sale; routing across pools or venues (shared reserves make independent quote sums double-count); Token-2022 transfer fees (flagged); probability or intent of withdrawal.
+Model-exact for a static snapshot of one DLMM pool with independent fixed-price bins (Token-2022 transfer fees included), SDK-verified per analysis, not protocol-certified. Not modeled: liquidity re-entry and arbitrage during the sale; probability or intent of withdrawal. Routing across venues is only in the token-level view, where other DLMM pools are exact and other AMMs are constant-product approximations.

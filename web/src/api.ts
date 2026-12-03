@@ -31,11 +31,13 @@ export interface Analysis {
     quoteTotal: number; attributedLp: number; attributedLimitOrders: number; locked: number; unattributed: number; attributedFraction: number;
     shareReconciliation: { binsWithSupply: number; mismatchedBins: number; overAttributedBins: number; relativeShareGap: number };
     unknownAccounts: number; lockedPositions: number; token2022: boolean; transferFee: boolean; slotSpread: number;
+    traversalViolations?: number;
   };
   breakpoints: number;
   verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }> };
   market: { coingecko: PoolSummary | null; soldUsd: number | null; quoteUsd: number | null; marketReference: number | null; poolVsMarket: number | null; referenceUsed: string };
   tokens: { sold: { mint: string; symbol?: string }; quote: { mint: string; symbol?: string } };
+  status?: { modelExact: boolean; sdkVerified: boolean | null; quotesChecked: number; maxQuoteRelError: number | null; roundingSafe: boolean | null; protocolCertified: false };
 }
 export interface CompareRow {
   pool: string; name?: string | null; sold?: string; quote?: string; reserveUsd?: number | null; volume24hUsd?: number | null;
@@ -82,6 +84,10 @@ export interface MarketContext {
   > | null;
 }
 
+export interface FeaturedSide { pool: string; name: string; reserve: number; depth: number; q: number | null; hhi: number; top1: number; controllers: number; worst1: number }
+export interface FeaturedPair { fragile: FeaturedSide; resilient: FeaturedSide; cycles: number }
+export interface Featured { latestCycle: string; sizeUsd: number; eps: number; tol: number; pools: number; pairCount: number; invertedCount: number; top: FeaturedPair | null; inverted: FeaturedPair | null }
+
 export interface TokenScenario { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[] }
 export interface TokenQuorum {
   mint: string; refUsd: number; eps: number; sizeUsd: number;
@@ -107,8 +113,14 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<Analysis>(`/api/pool/${address}?${qs}`);
   },
+  /** Exit Certificate download link (same parameters as the pool analysis; SDK checks always on) */
+  certificateUrl: (address: string, q: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return `/api/certificate/${address}?${qs}`;
+  },
   context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
+  featured: () => get<Featured | null>("/api/featured"),
   token: (mint: string, q: { eps: number; sizeUsd: number; pool?: string }) =>
     get<TokenQuorum>(`/api/token/${mint}?eps=${q.eps}&sizeUsd=${q.sizeUsd}${q.pool ? `&pool=${q.pool}` : ""}`),
   compare: (q: { pools?: string; min?: number; max?: number; limit?: number; eps: number; sizeUsd: number }) => {

@@ -25,6 +25,8 @@ export interface AnalyzeParams {
    * active bin's fees, so ε measures price impact only.
    */
   epsBasis?: "all-in" | "impact";
+  /** unix seconds for the fee reference update; defaults to now (pass it to make a result reproducible) */
+  nowSec?: number;
 }
 
 const SCENARIOS = [
@@ -48,7 +50,7 @@ function curveSummary(built: BuiltMarket, tau: number, size: number | undefined,
 
 export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   const maxK = p.maxK ?? 25;
-  const nowSec = Date.now() / 1000;
+  const nowSec = p.nowSec ?? Date.now() / 1000;
   const builds = Object.fromEntries(
     SCENARIOS.map((s) => [s.key, buildMarket(snap, { side: p.side, partition: s.partition, unknown: s.unknown, nowSec })]),
   ) as Record<(typeof SCENARIOS)[number]["key"], BuiltMarket>;
@@ -146,6 +148,24 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     };
   }
 
+  // Three levels of verification (stated separately, never merged into one "exact" claim):
+  //  - modelExact: the dual solves the bin model exactly, and net price never rises along the swap's
+  //    traversal order, so the best-first optimum is the program's sequential fill
+  //  - sdkVerified: Meteora's SDK reproduces the quotes, live and with the worst coalitions removed;
+  //    roundingSafe: Q is further from flipping than the largest quote error, so protocol rounding
+  //    (or a near-tied coalition under rounding) cannot change Q
+  //  - protocolCertified: independent on-chain execution; not claimed
+  const quoteErrs = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks)].filter((c) => !c.note).map((c) => c.relError).filter((x): x is number => x !== null) : [];
+  const maxQuoteRelError = quoteErrs.length ? Math.max(...quoteErrs) : null;
+  const status = {
+    modelExact: primary.coverage.traversalViolations === 0,
+    sdkVerified: verification ? maxQuoteRelError !== null && maxQuoteRelError < 1e-4 : null,
+    quotesChecked: quoteErrs.length,
+    maxQuoteRelError,
+    roundingSafe: robustness && maxQuoteRelError !== null ? robustness.margin === null || robustness.margin > 10 * maxQuoteRelError : null,
+    protocolCertified: false as const,
+  };
+
   // Liquidity map: bucket bins by net price between ref and ref*(1-0.5), split by who controls them.
   const coalitionSets = [1, 2, 3].map((k) => new Set(prim.dual.coalitions[k] ?? []));
   const nb = primary.market.prices.length;
@@ -184,7 +204,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     side: p.side,
     soldToken: primary.soldToken,
     quoteToken: primary.quoteToken,
-    params: { eps: p.eps, epsBasis, feeFactor, size: p.size ?? null, refPrice: ref, spotPrice: primary.spotPrice, tau, activeFee: primary.activeFee },
+    params: { nowSec, eps: p.eps, epsBasis, feeFactor, size: p.size ?? null, refPrice: ref, spotPrice: primary.spotPrice, tau, activeFee: primary.activeFee },
     pair: { binStep: snap.binStep, activeId: snap.activeId, supportLimitOrder: snap.supportLimitOrder },
     baselineDepth,
     worstDepth: prim.worstDepth,
@@ -209,6 +229,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     coverage: primary.coverage,
     breakpoints: prim.dual.breakpoints,
     verification,
+    status,
   };
 }
 

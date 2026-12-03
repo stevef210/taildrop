@@ -74,6 +74,11 @@ describe.each(fixtures.map((f) => [f.name, f] as const))("%s", (_name, f) => {
         for (const r of b.bins.slice(0, 50)) expect(r.netPrice).toBeCloseTo(r.grossPrice * (1 - r.fee) * k, 12);
       });
 
+      it("net price never rises along the swap's traversal order (best-first fill = sequential fill)", () => {
+        expect(b.coverage.traversalViolations).toBe(0);
+        for (let j = 1; j < b.market.prices.length; j++) expect(b.market.prices[j]).toBeLessThanOrEqual(b.market.prices[j - 1] * (1 + 1e-12));
+      });
+
       it("variable fee never decreases moving away from the active bin", () => {
         for (let j = 1; j < b.bins.length; j++) expect(b.bins[j].fee).toBeGreaterThanOrEqual(b.bins[j - 1].fee - 1e-15);
       });
