@@ -1,4 +1,4 @@
-# Exit Quorum
+# TailDrop — Exit Quorum analytics
 
 **How many liquidity providers stand between you and an executable exit?**
 
@@ -31,6 +31,17 @@ npm start                     # http://localhost:8787
 | `npx tsx scripts/collector.ts --panel 200 --cadence 30` | Time-series collector for the predictive test (frozen CoinGecko panel → `data/collector/*.jsonl`) |
 | `npx tsx scripts/collector-eval.ts` | Pre-registered T1/T2 analysis of collector data → `reports/` |
 
+### Deploy (Render)
+
+`render.yaml` is a Render Blueprint:
+1. Open dashboard.render.com → **New → Blueprint**.
+2. Select this repository.
+3. Enter `COINGECKO_API_KEY` and `RPC_URL` when prompted.
+
+Render builds with `npm ci && npm run build:web`, runs `npm start` and health-checks `/healthz`.
+
+A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 units a minute; cohort scan and discovery cost 10), so visitors can't exhaust the CoinGecko or RPC quota. A dedicated RPC is strongly recommended: the public Solana endpoint limits `getProgramAccounts` per IP, and cloud IPs share that budget.
+
 ### Configuration (`.env`)
 
 | Variable | Default | Notes |
@@ -39,6 +50,8 @@ npm start                     # http://localhost:8787
 | `COINGECKO_API_TIER` | auto | Force `pro` or `demo`. |
 | `RPC_URL` | public mainnet | Must allow `getProgramAccounts` on the DLMM program. The public endpoint works but is throttled; requests are queued and retried. A dedicated RPC is recommended for cohort scans. |
 | `PORT` | 8787 | |
+| `API_RATE_PER_MIN` | 60 | Per-IP API budget for public deployments (0 disables). |
+| `RPC_RPS`, `RPC_GPA_RPS` | profile | Override the RPC limiter's request rates (see `src/data/rpc.ts`). |
 
 ## What you see
 

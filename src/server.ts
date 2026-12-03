@@ -8,6 +8,33 @@ import { ExitQuorumService } from "./service.js";
 const svc = new ExitQuorumService();
 const app = express();
 const here = path.dirname(fileURLToPath(import.meta.url));
+// behind a hosting proxy (Render), req.ip is the client address only with trust proxy
+app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
+
+// Cheap liveness check for the host; touches neither Solana nor CoinGecko.
+app.get("/healthz", (_req, res) => { res.json({ ok: true }); });
+
+/**
+ * Per-IP API budget for a public deployment: every /api call costs Solana RPC and
+ * CoinGecko quota. Default 60 units per minute; cohort scans and discovery cost 10.
+ */
+const API_PER_MIN = Number(process.env.API_RATE_PER_MIN ?? 60);
+const usage = new Map<string, { start: number; used: number }>();
+setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
+app.use("/api", (req, res, next) => {
+  if (!(API_PER_MIN > 0)) return next();
+  const cost = /^\/(compare|discover)/.test(req.path) ? 10 : 1;
+  const key = req.ip ?? "?";
+  const now = Date.now();
+  let u = usage.get(key);
+  if (!u || now - u.start > 60_000) usage.set(key, (u = { start: now, used: 0 }));
+  if (u.used + cost > API_PER_MIN) {
+    res.setHeader("Retry-After", String(Math.ceil((u.start + 60_000 - now) / 1000)));
+    return res.status(429).json({ error: "Too many requests: this public demo allows a limited number of analyses per minute. Please retry shortly." });
+  }
+  u.used += cost;
+  next();
+});
 
 const n = (v: unknown, d?: number) => (v === undefined || v === "" ? d : Number(v));
 const wrap = (fn: (req: express.Request) => Promise<unknown>) => async (req: express.Request, res: express.Response) => {

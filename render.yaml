@@ -1,0 +1,21 @@
+# Render Blueprint: dashboard.render.com → New → Blueprint → select this repo.
+# Secrets marked sync: false are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: taildrop
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci && npm run build:web
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: COINGECKO_API_KEY
+        sync: false          # your CoinGecko API key (pro/demo tier auto-detected)
+      - key: RPC_URL
+        sync: false          # a dedicated Solana RPC (e.g. Helius) is strongly recommended
+      - key: API_RATE_PER_MIN
+        value: "60"          # per-IP API budget; cohort scan/discover cost 10 units
