@@ -38,6 +38,8 @@ export interface TokenQuorumOptions {
   maxDlmm?: number;
   /** DLMM pools to read whatever their rank (e.g. the pool the user is looking at) */
   include?: string[];
+  /** where merged markets are solved; the server passes a worker thread so its event loop stays free */
+  solve?: (a: SolveArgs) => Promise<Summary | null>;
 }
 
 /** A pool market's price levels in USD; controller ids are kept so they merge across pools. */
@@ -115,10 +117,24 @@ export function marketFrom(levels: Level[], venueMode: "fixed" | "withdrawable",
   return { market: { prices: Float64Array.from(prices), fixed, controllers }, ids: controllers.map((c) => c.id) };
 }
 
+export interface SolveArgs { levels: Level[]; mode: "fixed" | "withdrawable"; tau: number; size: number; refUsd: number }
+export interface Summary { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[] }
+
+/** Merge levels into one market (coarsened below the threshold) and solve its worst-case depth curve. */
+export function solveLevels({ levels, mode, tau, size, refUsd }: SolveArgs): Summary | null {
+  if (!levels.length) return null;
+  const { market } = marketFrom(levels, mode, { tau });
+  const d = dualCurve(market, tau);
+  const Q = quorumFromCurve(d.worstDepth, size);
+  const coalition = Q && Q > 0 && d.coalitions[Q] ? d.coalitions[Q].map((i) => market.controllers[i].id) : [];
+  return { depthUsd: d.worstDepth[0] * refUsd, worst1Usd: (d.worstDepth[1] ?? d.worstDepth[0]) * refUsd, quorum: Q, controllers: market.controllers.length, coalition: coalition.slice(0, 10) };
+}
+
 export async function tokenQuorum(
   cg: CoinGecko, conn: Connection, loadSnapshot: (pool: string) => Promise<PoolSnapshot>, mint: string, o: TokenQuorumOptions,
 ) {
   const maxDlmm = o.maxDlmm ?? 6;
+  const solve = o.solve ?? (async (a: SolveArgs) => solveLevels(a));
   const listed = (await cg.tokenPools(mint)).filter((p) => p.baseToken === mint || p.quoteToken === mint);
   const owners = await poolPrograms(conn, listed.map((p) => p.address));
   // CoinGecko composition (balances) for every venue, one batched call
@@ -155,9 +171,8 @@ export async function tokenQuorum(
         const levels = marketLevels(b.market, quoteUsd, p.address);
         dlmmLevels.push(...levels);
         // the pool on its own, same USD reference and sale
-        const own = marketFrom(levels, "fixed", { tau });
-        const R = dualCurve(own.market, tau).worstDepth;
-        perPool.push({ pool: p.address, name: p.name, depthUsd: R[0] * refUsd, quorum: quorumFromCurve(R, size), controllers: own.market.controllers.length });
+        const own = (await solve({ levels, mode: "fixed", tau, size, refUsd }))!;
+        perPool.push({ pool: p.address, name: p.name, depthUsd: own.depthUsd, quorum: own.quorum, controllers: own.controllers });
         v.model = "dlmm-exact";
       } catch (e) {
         v.model = "excluded"; v.note = `snapshot failed: ${(e as Error).message.slice(0, 80)}`;
@@ -177,26 +192,16 @@ export async function tokenQuorum(
     venues.push(v);
   }
 
-  const summarize = (levels: Level[], mode: "fixed" | "withdrawable") => {
-    if (!levels.length) return null;
-    const { market } = marketFrom(levels, mode, { tau });
-    const d = dualCurve(market, tau);
-    const Q = quorumFromCurve(d.worstDepth, size);
-    const coalition = Q && Q > 0 && d.coalitions[Q] ? d.coalitions[Q].map((i) => market.controllers[i].id) : [];
-    return { depthUsd: d.worstDepth[0] * refUsd, worst1Usd: (d.worstDepth[1] ?? d.worstDepth[0]) * refUsd, quorum: Q, controllers: market.controllers.length, coalition: coalition.slice(0, 10) };
-  };
+  const summarize = (levels: Level[], mode: "fixed" | "withdrawable") => solve({ levels, mode, tau, size, refUsd });
 
   // controllers that provide liquidity in more than one DLMM pool
   const poolsByOwner = new Map<string, Set<string>>();
   for (const l of dlmmLevels) if (l.owner && !l.owner.startsWith("unattributed:")) (poolsByOwner.get(l.owner) ?? poolsByOwner.set(l.owner, new Set()).get(l.owner)!).add(l.venue);
   const shared = [...poolsByOwner.values()].filter((s) => s.size > 1).length;
 
-  const tick = () => new Promise((r) => setImmediate(r));
-  const dlmm = summarize(dlmmLevels, "fixed");
-  await tick();
-  const allVenuesFixed = summarize([...dlmmLevels, ...otherLevels], "fixed");
-  await tick();
-  const allVenuesWithdrawable = summarize([...dlmmLevels, ...otherLevels], "withdrawable");
+  const dlmm = await summarize(dlmmLevels, "fixed");
+  const allVenuesFixed = await summarize([...dlmmLevels, ...otherLevels], "fixed");
+  const allVenuesWithdrawable = await summarize([...dlmmLevels, ...otherLevels], "withdrawable");
 
   const totalReserve = venues.reduce((s, v) => s + (v.reserveUsd ?? 0), 0);
   const share = (m: string) => venues.filter((v) => v.model === m).reduce((s, v) => s + (v.reserveUsd ?? 0), 0) / Math.max(1e-9, totalReserve);

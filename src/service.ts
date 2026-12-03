@@ -5,7 +5,8 @@
 import type { Connection } from "@solana/web3.js";
 import { createConnection, withRpcPriority, type RpcStats } from "./data/rpc.js";
 import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
-import { tokenQuorum } from "./token.js";
+import { Worker } from "node:worker_threads";
+import { tokenQuorum, type SolveArgs, type Summary } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, type Analysis } from "./analysis.js";
 import { buildMarket, type Side } from "./model/build.js";
@@ -163,7 +164,30 @@ export class ExitQuorumService {
 
   /** Token-level Exit Quorum across every venue the token trades on (T3). */
   async token(mint: string, eps: number, sizeUsd: number, maxDlmm = 5, include?: string) {
-    return tokenQuorum(this.cg, this.conn, (pool) => this.snapshot(pool), mint, { eps, sizeUsd, maxDlmm, include: include ? [include] : undefined });
+    return tokenQuorum(this.cg, this.conn, (pool) => this.snapshot(pool), mint, { eps, sizeUsd, maxDlmm, include: include ? [include] : undefined, solve: (a) => this.solveInWorker(a) });
+  }
+
+  private worker: Worker | null = null;
+  private jobs = new Map<number, { resolve: (s: Summary | null) => void; reject: (e: Error) => void }>();
+  private nextJob = 0;
+
+  /** Solve merged markets on a worker thread so health checks and other requests aren't blocked on a small host. */
+  private solveInWorker(args: SolveArgs): Promise<Summary | null> {
+    if (!this.worker) {
+      const w = new Worker(new URL("./token-worker.ts", import.meta.url));
+      w.unref();
+      w.on("message", ({ id, result, error }) => {
+        const job = this.jobs.get(id);
+        this.jobs.delete(id);
+        if (error) job?.reject(new Error(error)); else job?.resolve(result);
+      });
+      const fail = (e: Error) => { for (const j of this.jobs.values()) j.reject(e); this.jobs.clear(); this.worker = null; };
+      w.on("error", fail);
+      w.on("exit", (code) => { if (code !== 0) fail(new Error(`token worker exited (${code})`)); else this.worker = null; });
+      this.worker = w;
+    }
+    const id = this.nextJob++;
+    return new Promise((resolve, reject) => { this.jobs.set(id, { resolve, reject }); this.worker!.postMessage({ id, args }); });
   }
 
   /** CoinGecko cohort, restricted on chain to DLMM pools (CoinGecko's "meteora" id also covers Dynamic AMM pools). */
