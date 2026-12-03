@@ -336,6 +336,13 @@ td.bad { color: var(--critical-ink); width: 24px; font-weight: 700; }
 .robust dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .robust dd small { display: block; font-weight: 500; color: var(--text-secondary); font-size: 12px; }
 .robust dd small.warn-text { color: var(--text-primary); }
+fieldset.side-card { margin: 0; min-width: 0; }
+fieldset.side-card:disabled .field { opacity: 0.6; }
+.recorded-banner { display: flex; gap: 12px 16px; align-items: flex-start; justify-content: space-between; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5;
+  background: color-mix(in srgb, var(--warning) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); }
+.recorded-banner code { font-size: 12px; word-break: break-all; }
+.recorded-banner .link-pill { flex: none; }
+@media (max-width: 640px) { .recorded-banner { flex-direction: column; } }
 .side-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--surface-1); display: flex; flex-direction: column; gap: 12px; }
 .side-card h3 { margin: 0; font-size: 15px; }
 .side-card .field select, .side-card .field input[type="number"] { width: 100%; }
@@ -550,7 +557,9 @@ button.link-btn:hover:not(:disabled) { background: transparent; border: 0; text-
 }
 
 /* ---------- landing: pre-filled from the latest collector cycle ---------- */
-.cta-row { display: flex; }
+.cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.cta-alt { font-size: 13.5px; font-weight: 600; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
+.cta-alt:hover { color: var(--text-primary); }
 .btn-cta { display: inline-flex; align-items: center; min-height: 40px; padding: 8px 16px; border-radius: 10px; background: var(--brand); color: var(--brand-ink); font-weight: 650; font-size: 14px; line-height: 1.3; }
 .btn-cta:hover { background: var(--brand-strong); text-decoration: none; }
 .stat-source { font-size: 12.5px; color: var(--text-secondary); margin-bottom: -6px; }

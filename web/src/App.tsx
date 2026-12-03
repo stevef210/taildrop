@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, type PanelLatest, type PanelPool, SETTLEMENT_MINTS } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, type PanelLatest, type PanelPool, type RecordedManifest, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
 import { ChangeBridge, DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -77,6 +77,9 @@ export default function App() {
   useEffect(() => { api.status().then(setStatus).catch(() => setStatus(null)); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [parts[0], parts[1]]);
   const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : "scan";
+  const recordedView = page === "pool" && query.get("recorded") === "1";
+  // before the pool page's effects run, so its first request already goes to the recorded files
+  setRecordedMode(recordedView);
   return (
     <div className="viz-root app">
       <div className="topbar">
@@ -89,6 +92,7 @@ export default function App() {
           <span className="stat">Venue<b>Meteora DLMM</b></span>
           <span className="stat">Solana RPC<b>{status?.rpc ?? "—"}</b></span>
           <span className={`stat live${status?.slot ? "" : " off"}`}>Slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>
+          {recordedView && <span className="stat" title="This page reads committed files: no Solana RPC or CoinGecko call">Data<b>Recorded example</b></span>}
           <span className="spacer" />
           <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
@@ -290,6 +294,7 @@ function ScanView() {
       <FeaturedPairs />
       <div className="cta-row">
         <a className="btn-cta" href={`#/pool/${BTC_SOL}?sizeUsd=2000&eps=0.05`}>Open BTC/SOL: the usual stress test gives the opposite answer →</a>
+        <a className="cta-alt" href={`#/pool/${BTC_SOL}?recorded=1`} title="One committed read of this pool: opens instantly, without Solana RPC or CoinGecko, and its Exit Certificate verifies offline">or open the recorded example (loads instantly)</a>
       </div>
 
       <div className="stat-source">
@@ -496,9 +501,10 @@ const POOL_TABS: Array<[PoolTab, string]> = [
 ];
 const asPoolTab = (t: string | null): PoolTab => (POOL_TABS.some(([id]) => id === t) ? (t as PoolTab) : "overview");
 
-/** The pool page's shareable URL: #/pool/<address>?tab=…&sizeUsd=…&eps=… (plus sell, ref, basis when not the default). */
-function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: number; sell?: string; ref: "pool" | "market"; basis: "all-in" | "impact" }) {
+/** The pool page's shareable URL: #/pool/<address>?tab=…&sizeUsd=…&eps=… (plus sell, ref, basis when not the default, and recorded=1 for the recorded example). */
+function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: number; sell?: string; ref: "pool" | "market"; basis: "all-in" | "impact"; recorded?: boolean }) {
   const qs = new URLSearchParams();
+  if (p.recorded) qs.set("recorded", "1");
   if (p.tab !== "overview") qs.set("tab", p.tab);
   qs.set("sizeUsd", String(p.sizeUsd));
   qs.set("eps", String(p.eps));
@@ -509,6 +515,24 @@ function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: numb
 }
 
 type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
+
+/** Above the recorded example: when it was read, that nothing on it is live, how to check it, and the way back to live. */
+function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; address: string; liveHref: string }) {
+  return (
+    <div className="recorded-banner" role="note">
+      <div>
+        <b>Recorded example.</b>{" "}
+        {m ? <>
+          Read from Solana on {utcTime(m.read.fetchedAt)} (slot {m.read.slot.toLocaleString()}), with CoinGecko prices from the same minute: sell {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)}.
+          This page makes no Solana or CoinGecko call, so its numbers do not move with the market. The Exit Certificate behind it re-derives offline:{" "}
+          <code>npx tsx scripts/verify-certificate.ts examples/btc-sol/certificate.json</code>.
+          {m.pool !== address && <> This pool is not the recorded one.</>}
+        </> : <>Loading which read was recorded…</>}
+      </div>
+      <a className="link-pill" href={liveHref}>Analyze live</a>
+    </div>
+  );
+}
 type Req = Record<string, string | number | undefined>;
 
 function PoolView({ address, query }: { address: string; query: URLSearchParams }) {
@@ -532,6 +556,21 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [marketOpened, setMarketOpened] = useState(tab === "market");
   const [arch, setArch] = useState<ArchState | null>(null);
   const mainRef = useRef<HTMLDivElement>(null);
+  // Recorded example: the scenario is the one recorded (examples/btc-sol/manifest.json) and cannot change here.
+  const recorded = query.get("recorded") === "1";
+  const [manifest, setManifest] = useState<RecordedManifest | null>(null);
+  const [manifestErr, setManifestErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!recorded) { setManifest(null); setManifestErr(null); return; }
+    let cancel = false;
+    api.recordedManifest().then((m) => {
+      if (cancel) return;
+      setManifest(m);
+      if (m.pool !== address) return;
+      setSizeUsd(m.scenario.sizeUsd); setEps(m.scenario.eps); setSell(m.scenario.sell); setReference(m.scenario.ref); setBasis(m.scenario.basis); setVerify(true);
+    }).catch((e) => { if (!cancel) setManifestErr((e as Error).message); });
+    return () => { cancel = true; };
+  }, [recorded, address]);
 
   // Back/forward or an edited link: take the scenario from the URL.
   useEffect(() => { const v = Number(qSize); if (qSize !== null && v > 0) setSizeUsd(v); }, [qSize]);
@@ -541,18 +580,24 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   useEffect(() => { setBasis(qBasis === "impact" ? "impact" : "all-in"); }, [qBasis]);
   // And write it back, so a copied link reopens the same tab and sale.
   useEffect(() => {
-    setRoute(poolHash(address, { tab, sizeUsd, eps, sell, ref: reference, basis }), "replace");
-  }, [address, tab, sizeUsd, eps, sell, reference, basis]);
+    setRoute(poolHash(address, { tab, sizeUsd, eps, sell, ref: reference, basis, recorded }), "replace");
+  }, [address, tab, sizeUsd, eps, sell, reference, basis, recorded]);
   useEffect(() => { if (tab === "market") setMarketOpened(true); }, [tab]);
 
   const selectTab = (t: PoolTab) => {
-    setRoute(poolHash(address, { tab: t, sizeUsd, eps, sell, ref: reference, basis }), "push");
+    setRoute(poolHash(address, { tab: t, sizeUsd, eps, sell, ref: reference, basis, recorded }), "push");
     // keep the tab bar in view when switching from far down a long tab
     const el = mainRef.current;
     if (el) { const top = el.getBoundingClientRect().top + window.scrollY - 72; if (window.scrollY > top) window.scrollTo({ top }); }
   };
 
   useEffect(() => {
+    if (recorded && !manifest) { if (manifestErr) { setErr(manifestErr); setLoading(false); } return; }
+    if (recorded && manifest && manifest.pool !== address) {
+      setA(null); setLoading(false);
+      setErr(`The recorded example is ${manifest.name} only. Use "Analyze live" to compute this pool from Solana now.`);
+      return;
+    }
     let cancel = false;
     setLoading(true); setErr(null);
     const req: Req = { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined };
@@ -563,7 +608,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
         .finally(() => !cancel && setLoading(false));
     }, 250);
     return () => { cancel = true; clearTimeout(t); };
-  }, [address, sizeUsd, eps, sell, reference, basis, verify]);
+  }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr]);
 
   // Strengthen (architect): fetched once per analysis and shared by the Overview line and the Strengthen tab.
   const archKey = a && aReq ? JSON.stringify({ address, aReq, at: a.fetchedAt }) : null;
@@ -604,6 +649,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   return (
     <div className="stack">
       <div className="crumbs"><a href="#/">Market scan</a><span aria-hidden>›</span><span className="here">{title}</span></div>
+      {recorded && <RecordedBanner m={manifest} address={address} liveHref={poolHash(address, { tab, sizeUsd, eps, sell, ref: reference, basis })} />}
       <div className="coin-layout">
         <aside className="coin-side">
           <div className="coin-title">
@@ -620,8 +666,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             </div>
           )}
 
-          <div className="side-card">
-            <h3>Scenario</h3>
+          <fieldset className="side-card" disabled={recorded} title={recorded ? "The recorded example has a fixed scenario. Use Analyze live to change it." : undefined}>
+            <h3>Scenario{recorded && <span className="faint"> · fixed in the recording</span>}</h3>
             {a && (
               <label className="field">Sell
                 <select value={sellMint} onChange={(e) => setSell(e.target.value)}>
@@ -648,8 +694,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
               </select>
             </label>
             <label className="field check"><input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} /> Verify against Meteora SDK</label>
-            {loading && <span className="busy inline"><span className="spinner" />Reading Solana…</span>}
-          </div>
+            {loading && <span className="busy inline"><span className="spinner" />{recorded ? "Loading the recording…" : "Reading Solana…"}</span>}
+          </fieldset>
 
           <dl className="kvlist">
             <div><dt>CoinGecko reserve</dt><dd>{usd(cg?.reserveUsd)}</dd></div>
@@ -674,7 +720,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           </div>
 
           {err && <div className="error">{err}</div>}
-          {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />Reading every position in this pool from Solana…</div></div>}
+          {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded example…" : "Reading every position in this pool from Solana…"}</div></div>}
 
           {a && aReq && (
             <div id="pool-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
@@ -964,7 +1010,12 @@ function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a: Analys
     <section className="panel changes">
       <h2>What changed</h2>
       <p className="sub">State-change attribution: which part of the pool's state moved the {sym} sale's worst-case depth and Exit Quorum since an earlier snapshot. Each change is split exactly into three parts: trades (the price moved through the bins), fees, and LP actions. A pure description of two states: it does not say why anyone traded or withdrew.</p>
-      {r && r.available.length > 0 && (
+      {r && r.available.length > 0 && isRecordedMode() && r.from && (
+        <div className="toolbar">
+          <span>Compared with {new Date(r.from.at).toLocaleString()} · {r.from.source === "baseline" ? "committed baseline" : "kept by this server"}{t ? ` · ${since(t.observed.minutes)} earlier` : ""} (the recording holds this one comparison)</span>
+        </div>
+      )}
+      {r && r.available.length > 0 && !isRecordedMode() && (
         <div className="toolbar">
           <label>Compared with{" "}
             <select value={r.from?.at ?? ""} onChange={(e) => { setFrom(e.target.value); }} aria-label="Earlier snapshot">

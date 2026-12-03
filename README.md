@@ -20,6 +20,8 @@ Built for the Long Tail hackathon (Analytics, Data & Media track). All code in t
 
 TailDrop measures what the current market can withstand; it does not predict who withdraws. Its first users are market researchers and listing reviewers comparing long-tail pools.
 
+**Recorded example.** The landing page also links to one committed read of BTC/SOL (`#/pool/<BTC/SOL>?recorded=1`, files in [examples/btc-sol](examples/btc-sol)). It opens instantly and makes no Solana or CoinGecko call, so it works when the public RPC is slow or the free host is waking up. Its Exit Certificate verifies offline: `npx tsx scripts/verify-certificate.ts examples/btc-sol/certificate.json`. Re-record with `npx tsx scripts/record-example.ts`.
+
 ## Screenshots
 
 Captured from the app on Dec 3, 2026, 18:24–18:33 UTC (landing 18:24, BTC/SOL 18:32; live chain and CoinGecko data; the numbers move with the market). Sale: $2,000 within 5 %.

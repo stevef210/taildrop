@@ -15,6 +15,49 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
 app.get("/healthz", (_req, res) => { res.json({ ok: true }); });
 
 /**
+ * Recorded example: one committed BTC/SOL read and every pool-page response computed from it
+ * (examples/btc-sol, written by scripts/record-example.ts). Served from disk, without Solana RPC
+ * or CoinGecko, so the demo works when the public RPC is slow or the host has just woken up.
+ * The query string is ignored: the recorded scenario is fixed and named in the manifest.
+ */
+const exampleDir = path.resolve(here, "../examples/btc-sol");
+const recordedCache = new Map<string, string>();
+const recorded = (name: string): string | null => {
+  if (!recordedCache.has(name)) {
+    const file = path.join(exampleDir, `${name}.json`);
+    if (!fs.existsSync(file)) return null;
+    recordedCache.set(name, fs.readFileSync(file, "utf8"));
+  }
+  return recordedCache.get(name)!;
+};
+const RECORDED = new Set(["pool", "architect", "changes", "context", "venues", "token", "passport", "certificate"]);
+app.get("/api/recorded/manifest", (_req, res) => {
+  const m = recorded("manifest");
+  if (!m) return res.status(404).json({ error: "No recorded example in this build." });
+  res.type("application/json").send(m);
+});
+app.get("/api/recorded/:name/:id", (req, res) => {
+  const name = String(req.params.name), id = String(req.params.id);
+  const m = recorded("manifest");
+  if (!m) return res.status(404).json({ error: "No recorded example in this build." });
+  const man = JSON.parse(m) as { pool: string; soldMint: string; name: string; read: { slot: number } };
+  const body = RECORDED.has(name) ? recorded(name) : null;
+  // venues and token are keyed by the sold token's mint, the rest by the pool
+  if (!body || id !== (name === "venues" || name === "token" ? man.soldMint : man.pool)) {
+    return res.status(404).json({ error: `Not part of the recorded example (${man.name}). Use "Analyze live" to compute this from Solana now.` });
+  }
+  if (name === "passport" && req.query.withCertificate === "1") {
+    const cert = recorded("certificate");
+    if (!cert) return res.status(404).json({ error: "The recorded example has no certificate." });
+    return res.type("application/json").send(`{"passport":${body},"certificate":${cert}}`);
+  }
+  if (name === "certificate" || (name === "passport" && req.query.download === "1")) {
+    res.setHeader("Content-Disposition", `attachment; filename="${name === "certificate" ? "exit-certificate" : "liquidity-passport"}-recorded-${man.pool.slice(0, 8)}-${man.read.slot}.json"`);
+  }
+  res.type("application/json").send(body);
+});
+
+/**
  * Per-IP API budget for a public deployment: every /api call costs Solana RPC and
  * CoinGecko quota. Default 60 units per minute; cohort scans and discovery cost 10.
  */

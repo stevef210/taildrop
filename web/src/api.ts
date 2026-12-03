@@ -168,8 +168,25 @@ export interface TokenQuorum {
   venues: Array<{ pool: string; name: string; dex: string; reserveUsd: number | null; model: string; note?: string }>;
 }
 
+/** examples/btc-sol/manifest.json: the recorded example's pool, scenario and chain read */
+export interface RecordedManifest {
+  format: string; name: string; note?: string; pool: string; soldMint: string; quoteMint: string;
+  scenario: { sizeUsd: number; eps: number; sell: string; ref: "pool" | "market"; basis: "all-in" | "impact" };
+  read: { fetchedAt: string; slot: number }; recordedAt: string; certificateDigest: string; quorum: number | null;
+}
+
+/**
+ * Recorded mode: the pool page's requests go to /api/recorded/… (committed files, no Solana RPC
+ * or CoinGecko). Set by App from the link (#/pool/<address>?recorded=1) before the page renders.
+ */
+let recordedMode = false;
+export const setRecordedMode = (on: boolean) => { recordedMode = on; };
+export const isRecordedMode = () => recordedMode;
+const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate)\//;
+const src = (url: string) => (recordedMode && RECORDABLE.test(url) ? url.replace(/^\/api\//, "/api/recorded/") : url);
+
 async function get<T>(url: string): Promise<T> {
-  const r = await fetch(url);
+  const r = await fetch(src(url));
   const text = await r.text();
   let j: any;
   try { j = JSON.parse(text); } catch {
@@ -190,12 +207,12 @@ export const api = {
   /** Exit Certificate download link (same parameters as the pool analysis; SDK checks always on) */
   certificateUrl: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
-    return `/api/certificate/${address}?${qs}`;
+    return src(`/api/certificate/${address}?${qs}`);
   },
   /** Liquidity Passport download link (same parameters as the pool analysis) */
   passportUrl: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries({ ...q, download: "1" } as Record<string, string | number | undefined>).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
-    return `/api/passport/${address}?${qs}`;
+    return src(`/api/passport/${address}?${qs}`);
   },
   architect: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
@@ -213,6 +230,7 @@ export const api = {
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
   featured: () => get<Featured | null>("/api/featured"),
   panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),
+  recordedManifest: () => get<RecordedManifest>("/api/recorded/manifest"),
   token: (mint: string, q: { eps: number; sizeUsd: number; pool?: string }) =>
     get<TokenQuorum>(`/api/token/${mint}?eps=${q.eps}&sizeUsd=${q.sizeUsd}${q.pool ? `&pool=${q.pool}` : ""}`),
   compare: (q: { pools?: string; min?: number; max?: number; limit?: number; eps: number; sizeUsd: number }) => {
