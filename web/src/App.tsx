@@ -157,7 +157,7 @@ function FeaturedPairs() {
   const [f, setF] = useState<Featured | null>(null);
   useEffect(() => { api.featured().then(setF).catch(() => setF(null)); }, []);
   if (!f?.top) return null;
-  const at = new Date(f.latestCycle).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const at = `${new Date(f.latestCycle).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC`;
   const pairs: Array<[string, string, FeaturedPair]> = [["Same reserve, same depth today", `Exit Quorum ${quorumText(f.top.fragile.q)} vs ${quorumText(f.top.resilient.q)}`, f.top]];
   if (f.inverted && f.inverted !== f.top) pairs.push(["Concentration points the wrong way", "the less concentrated pool is the fragile one", f.inverted]);
   const side = (s: FeaturedPair["fragile"], tone: "bad" | "good") => (

@@ -112,6 +112,8 @@ const num = (x: unknown) => {
 };
 const mapNum = (o: any): Record<string, number | null> => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, num(v)]));
 const str = (x: unknown) => (x === null || x === undefined || x === "null" ? null : String(x));
+/** mint/freeze authority: null when none; CoinGecko writes "no" for none and "yes" (or an address) when present */
+const authority = (x: unknown) => { const v = str(x); return v === null || /^(no|none|false|)$/i.test(v.trim()) ? null : v; };
 
 export class CoinGecko {
   private tier: Tier | null = null;
@@ -289,7 +291,8 @@ export class CoinGecko {
       gtVerified: typeof a.gt_verified === "boolean" ? a.gt_verified : null,
       holdersCount: num(a.holders?.count),
       holdersDistribution: dist ? (mapNum(dist) as Record<string, number>) : null,
-      mintAuthority: str(a.mint_authority), freezeAuthority: str(a.freeze_authority),
+      // CoinGecko reports a renounced authority as the string "no"; keep null for none
+      mintAuthority: authority(a.mint_authority), freezeAuthority: authority(a.freeze_authority),
       isHoneypot: str(a.is_honeypot), developerHoldingPct: num(a.developer_holding_percentage),
       categories: Array.isArray(a.categories) ? a.categories : [],
     };

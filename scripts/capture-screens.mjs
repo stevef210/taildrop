@@ -1,0 +1,182 @@
+/**
+ * Full-page and per-section screenshots of the TailDrop UI, for the submission and for review.
+ * Drives a headless Chrome (throwaway profile) over the DevTools protocol, no extra packages.
+ *
+ *   node scripts/capture-screens.mjs [--base http://localhost:8788] [--out showcase/screens] [--only name,...]
+ *
+ * Each shot writes <out>/<name>.png (whole page) and <out>/<name>/<NN>-<section>.png (each panel),
+ * and appends to <out>/manifest.json.
+ */
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+const BASE = arg("base", "http://localhost:8788");
+const OUT = path.resolve(arg("out", "showcase/screens"));
+const ONLY = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
+const CHROME = arg("chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe");
+const WIDTH = 1440, PORT = 9333;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+fs.mkdirSync(OUT, { recursive: true });
+
+const matched = JSON.parse(fs.readFileSync("reports/matched-markets.json", "utf8"));
+const POOLS = {
+  btc: "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL", // BTC / SOL
+  tOpenAI: "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY", // tOpenAI / USDC
+  fragile: matched.pairs[0].fragile.pool,
+  resilient: matched.pairs[0].resilient.pool,
+};
+
+// ---------- Chrome + CDP ----------
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "taildrop-shots-"));
+const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, `--window-size=${WIDTH},1000`, "--hide-scrollbars", "--force-device-scale-factor=1", "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
+let ws, seq = 0;
+const pending = new Map();
+async function connect() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+      const page = list.find((t) => t.type === "page");
+      if (page) { ws = new WebSocket(page.webSocketDebuggerUrl); break; }
+    } catch { /* not up yet */ }
+    await sleep(200);
+  }
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  ws.onmessage = (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const { res, rej } = pending.get(m.id); pending.delete(m.id); m.error ? rej(new Error(m.error.message)) : res(m.result); } };
+}
+const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pending.set(id, { res, rej }); ws.send(JSON.stringify({ id, method, params })); });
+async function js(expr) {
+  const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+  return r.result.value;
+}
+async function go(hash) {
+  // via a blank page, so a new hash always mounts the app fresh (no stale content passing the waits)
+  await send("Page.navigate", { url: "about:blank" });
+  await sleep(200);
+  await send("Page.navigate", { url: `${BASE}/${hash}` });
+  for (let i = 0; i < 100 && (await js("document.readyState").catch(() => "")) !== "complete"; i++) await sleep(100);
+}
+/** wait until nothing on the page says it is loading, for 1.5 s in a row */
+async function settle(timeoutMs = 180_000, extra = "true") {
+  const t0 = Date.now(); let quiet = 0;
+  while (Date.now() - t0 < timeoutMs) {
+    const busy = await js(`(() => { const t = document.body.innerText; return !!document.querySelector('.spinner') || /Reading every position|Reading Solana|Loading CoinGecko|connecting…|Reading pool \\d|Discovering/.test(t) || !(${extra}); })()`).catch(() => true);
+    quiet = busy ? 0 : quiet + 1;
+    if (quiet >= 3) return true;
+    await sleep(500);
+  }
+  console.warn("  (settle timed out)");
+  return false;
+}
+const click = (text, sel = "button") => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.textContent.trim().includes(${JSON.stringify(text)}) && !x.disabled); if (b) b.click(); return !!b; })()`);
+async function setTheme(t) { if (!(await js("location.origin")).startsWith("http")) await go("#/"); await js(`localStorage.setItem("taildrop-theme", "${t}")`); }
+
+const manifest = fs.existsSync(path.join(OUT, "manifest.json")) ? JSON.parse(fs.readFileSync(path.join(OUT, "manifest.json"), "utf8")) : {};
+const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "section";
+
+async function shot(name, description) {
+  await js("window.scrollTo(0, 0)");
+  await sleep(300);
+  const { cssContentSize } = await send("Page.getLayoutMetrics");
+  const H = Math.min(16000, Math.ceil(cssContentSize.height));
+  const full = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { x: 0, y: 0, width: WIDTH, height: H, scale: 1 } });
+  fs.writeFileSync(path.join(OUT, `${name}.png`), Buffer.from(full.data, "base64"));
+  // top-level panels: sections, the pool sidebar, the hero
+  const parts = await js(`(() => {
+    const sel = "main .stack > .page-head, main .stack > .stat-cards, main .stack > .toolbar, main .stack > .table-card, main section, main .coin-side > *, main article";
+    const all = [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 60 && r.width > 200; });
+    const top = all.filter((e) => !all.some((o) => o !== e && o.contains(e)));
+    const out = [];
+    for (const e of top) {
+      const r = e.getBoundingClientRect();
+      const heads = e.tagName === "ARTICLE" ? [...e.querySelectorAll("h2")] : [];
+      if (heads.length > 1) { // long article: one crop per h2 block
+        heads.forEach((h, i) => {
+          const y0 = h.getBoundingClientRect().top, y1 = i + 1 < heads.length ? heads[i + 1].getBoundingClientRect().top : r.bottom;
+          out.push({ x: r.left + scrollX, y: y0 + scrollY, w: r.width, h: y1 - y0, title: h.textContent.trim() });
+        });
+        continue;
+      }
+      const h = e.querySelector("h1,h2,h3,.label,.fp-title,.coin-title,th");
+      const name = e.classList.contains("stat-cards") ? "headline tiles" : e.classList.contains("toolbar") ? "cohort controls" : e.classList.contains("table-card") && !e.closest("section") ? "cohort table" : (h?.textContent || e.className || e.tagName);
+      out.push({ x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, title: String(name).trim() });
+    }
+    return out;
+  })()`);
+  const dir = path.join(OUT, name);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, f));
+  const files = [];
+  for (const [i, p] of parts.entries()) {
+    const pad = 8;
+    const clip = { x: Math.max(0, p.x - pad), y: Math.max(0, p.y - pad), width: Math.min(WIDTH, p.w + 2 * pad), height: Math.min(8000, p.h + 2 * pad), scale: 1 };
+    const img = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip });
+    const file = `${String(i + 1).padStart(2, "0")}-${slug(p.title)}.png`;
+    fs.writeFileSync(path.join(dir, file), Buffer.from(img.data, "base64"));
+    files.push({ file: `${name}/${file}`, title: p.title });
+  }
+  manifest[name] = { description, file: `${name}.png`, height: H, url: await js("location.href"), sections: files, capturedAt: new Date().toISOString() };
+  fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2));
+  console.log(`${name}: full ${WIDTH}×${H}, ${files.length} sections`);
+}
+
+const SHOTS = [
+  ["01-landing", "Landing page (dark): headline, the real matched-market pair from the latest collector cycle, cohort controls", async () => {
+    await go("#/"); await settle(60_000, "!!document.querySelector('.featured')");
+  }],
+  ["02-scan-cohort", "Market scan after 'Scan cohort': CoinGecko-discovered Meteora DLMM pools, each with executable depth now, after the exact worst single exit, the conventional largest-LP estimate, and Exit Quorum", async () => {
+    await go("#/"); await settle(60_000, "!!document.querySelector('.featured')");
+    await settle(120_000, "[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Scan cohort') && !b.disabled)");
+    await click("Scan cohort");
+    await sleep(2000);
+    await settle(1_200_000, "[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Scan cohort') && !b.disabled)");
+  }],
+  ["04-pool-btc-sol", "One pool, full analysis (BTC/SOL, sell $2,000 within 5%): Exit Quorum and robustness, least capital that stops the sale, largest sale surviving k exits, depth curve vs conventional stress test, quorum map, who holds the exit, coalitions, market context from CoinGecko, coverage and the three verification levels, venues", async () => {
+    await go(`#/pool/${POOLS.btc}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
+    await sleep(4000); await settle(120_000);
+  }],
+  ["05-pool-tOpenAI-token-view", "A Q = 1 pool (tOpenAI/USDC) with the token-level view computed: the same sale across every venue the token trades on, depth after the worst 1/2/3 exits per scope, and the redundancy premium", async () => {
+    await go(`#/pool/${POOLS.tOpenAI}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
+    await click("Compute token-level quorum"); await sleep(2000);
+    await settle(300_000, "!!document.querySelector('.redundancy')");
+  }],
+  ["06-pool-matched-fragile", `Matched pair, fragile side: ${matched.pairs[0].fragile.name} (Exit Quorum ${matched.pairs[0].fragile.q} in the collector)`, async () => {
+    await go(`#/pool/${POOLS.fragile}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')"); await sleep(3000); await settle(120_000);
+  }],
+  ["07-pool-matched-resilient", `Matched pair, resilient side: ${matched.pairs[0].resilient.name} (Exit Quorum ${matched.pairs[0].resilient.q} in the collector)`, async () => {
+    await go(`#/pool/${POOLS.resilient}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')"); await sleep(3000); await settle(120_000);
+  }],
+  ["08-method", "Method page: the question, market model, exact computation, why it isn't TVL or HHI, verification levels and Exit Certificate, derived measures, limits, data sources", async () => {
+    await go("#/method"); await settle(30_000);
+  }],
+  ["09-landing-light", "Landing page in light mode", async () => {
+    await setTheme("light"); await go("#/"); await send("Page.reload"); await sleep(1500); await settle(60_000, "!!document.querySelector('.featured')");
+  }],
+  ["10-pool-btc-sol-light", "BTC/SOL pool analysis in light mode", async () => {
+    await go(`#/pool/${POOLS.btc}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')"); await sleep(3000); await settle(120_000);
+  }],
+];
+
+try {
+  await connect();
+  await send("Page.enable"); await send("Runtime.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await go("#/"); await setTheme("dark");
+  for (const [name, desc, prep] of SHOTS) {
+    if (ONLY && !ONLY.has(name)) continue;
+    const t0 = Date.now();
+    await prep();
+    await shot(name, desc);
+    console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  }
+} catch (e) {
+  console.error(e);
+  process.exitCode = 1;
+} finally {
+  chrome.kill();
+  await sleep(500);
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* chrome may still hold files */ }
+}

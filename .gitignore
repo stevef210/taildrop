@@ -5,3 +5,6 @@ web/dist/
 cache/
 *.log
 /data/
+
+# screenshots and example outputs (regenerate with scripts/capture-screens.mjs)
+showcase/
