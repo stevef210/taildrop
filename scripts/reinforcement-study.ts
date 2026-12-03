@@ -18,69 +18,21 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
-import { createConnection } from "../src/data/rpc.js";
-import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "../src/data/meteora.js";
-import { CoinGecko, type PoolSummary } from "../src/data/coingecko.js";
+import type { PoolSummary } from "../src/data/coingecko.js";
 import { buildMarket } from "../src/model/build.js";
 import { capacityWithout, depth, totalCapacity } from "../src/engine/quorum.js";
 import { designReinforcement } from "../src/architect.js";
-import { encodeSnapshot, decodeSnapshot } from "../src/fixture.js";
+import { loadPanel, loadStudy, defaultStamp } from "./snapshot-cache.js";
 
 const args = process.argv.slice(2);
 const arg = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
-const STAMP = arg("stamp", new Date().toISOString().slice(0, 13).replace(/[:T]/g, "-"));
+const STAMP = arg("stamp", defaultStamp());
 const LIMIT = Number(arg("limit", "100000"));
-const STUDY = path.resolve("data/study", STAMP);
-const SNAPS = path.join(STUDY, "snapshots.jsonl");
-const PRICES = path.join(STUDY, "coingecko.json");
-fs.mkdirSync(STUDY, { recursive: true });
 
 const EPS = [0.02, 0.05, 0.1], SIZES = [500, 2000, 5000], KS = [1, 2, 3];
 const NEXUS_EPS = 0.05;
 
-type Panel = { pools: PoolSummary[] };
-const panel = (JSON.parse(fs.readFileSync("data/collector/panel.json", "utf8")) as Panel).pools.slice(0, LIMIT);
-
-async function loadAll() {
-  const cached = new Map<string, { at: number; snap: PoolSnapshot }>();
-  if (fs.existsSync(SNAPS)) {
-    for (const line of fs.readFileSync(SNAPS, "utf8").split("\n")) {
-      if (!line.trim()) continue;
-      const j = JSON.parse(line);
-      if (j.error) continue;
-      cached.set(j.address, { at: j.at, snap: decodeSnapshot(j) });
-    }
-  }
-  let prices: PoolSummary[];
-  if (fs.existsSync(PRICES)) prices = JSON.parse(fs.readFileSync(PRICES, "utf8"));
-  else {
-    const cg = new CoinGecko(undefined, undefined, 30_000);
-    prices = await cg.poolsMulti(panel.map((p) => p.address));
-    fs.writeFileSync(PRICES, JSON.stringify(prices));
-  }
-  const missing = panel.filter((p) => !cached.has(p.address));
-  if (missing.length) {
-    const rpcUrl = process.env.RPC_URL ?? "https://api.mainnet-beta.solana.com";
-    const { conn } = createConnection(rpcUrl);
-    const owners = await poolPrograms(conn, missing.map((p) => p.address));
-    let i = 0;
-    for (const p of missing) {
-      i++;
-      if (owners.get(p.address) !== DLMM_PROGRAM_ID) continue;
-      const at = Date.now();
-      try {
-        const snap = await loadPoolSnapshot(conn, p.address);
-        fs.appendFileSync(SNAPS, JSON.stringify({ address: p.address, at, ...encodeSnapshot(snap) }) + "\n");
-        cached.set(p.address, { at, snap: decodeSnapshot(JSON.parse(JSON.stringify(encodeSnapshot(snap)))) });
-        process.stdout.write(`\r  snapshots ${i}/${missing.length}   `);
-      } catch (e) {
-        fs.appendFileSync(SNAPS, JSON.stringify({ address: p.address, at, error: (e as Error).message.slice(0, 200) }) + "\n");
-      }
-    }
-    process.stdout.write("\n");
-  }
-  return { cached, prices: new Map(prices.map((p) => [p.address, p])) };
-}
+const panel: PoolSummary[] = loadPanel(LIMIT);
 
 const quant = (xs: number[], p: number) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
 const r4 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? null : Number(x.toPrecision(4)));
@@ -90,7 +42,7 @@ interface PoolResult { address: string; name: string; at: number; sideUsd: numbe
 
 async function main() {
   const t0 = Date.now();
-  const { cached, prices } = await loadAll();
+  const { cached, prices } = await loadStudy(STAMP, panel);
   const results: PoolResult[] = [];
   let skipped = 0;
   for (const p of panel) {

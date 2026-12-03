@@ -62,6 +62,26 @@ export interface ArchitectResult {
   soldUsd: number | null; quoteUsd: number | null; sideQuoteTotal: number; candidates: number; controllers: number; floor: number; bandBelowSpot: number | null;
   frontier: ArchitectStep[]; assumptions: string[];
 }
+export type ChangeFactor = "market" | "fees" | "lps";
+export interface ChangeOwner { owner: string; change: "new" | "exited" | "added" | "reduced" | "moved" | "rebalanced"; capacityBefore: number; capacityAfter: number; quoteBefore: number; quoteAfter: number; effect: number[] }
+export interface ChangeState { fetchedAt: string; slots: Record<string, number>; worstDepth: number[]; quorum: number | null; spot: number; tau: number }
+export interface ChangeAttribution {
+  params: { side: string; eps: number; size: number; kMax: number };
+  before: ChangeState; after: ChangeState; delta: number[];
+  shapley: Record<ChangeFactor, number[]>;
+  quorumOnly: Record<ChangeFactor, number | null>; quorumAllBut: Record<ChangeFactor, number | null>;
+  owners: ChangeOwner[];
+  observed: { minutes: number; spotBefore: number; spotAfter: number; poolValueQuoteBefore: number; poolValueQuoteAfter: number; sideQuoteBefore: number; sideQuoteAfter: number; controllersBefore: number; controllersAfter: number; positionsBefore: number; positionsAfter: number; activeBefore: number; activeAfter: number; ownersChanged: number };
+  patterns: Array<{ key: string; text: string }>;
+  note: string;
+}
+export interface ChangesResult {
+  pool: string; side: string; soldUsd: number | null; quoteUsd: number | null; size: number | null;
+  tokens: { sold: string; quote: string };
+  available: Array<{ at: string; source: "history" | "baseline" }>;
+  from: { at: string; source: "history" | "baseline" } | null;
+  attribution: ChangeAttribution | null; message?: string;
+}
 export interface DecisiveCheck { k: number; removed: string[]; modelDepth: number; sdkDepth: number | null; relDiff: number | null; sale: QuoteCheck; sdkFeasible: boolean | null; modelFeasible: boolean; agree: boolean | null }
 export interface CompareRow {
   pool: string; name?: string | null; sold?: string; quote?: string; reserveUsd?: number | null; volume24hUsd?: number | null;
@@ -145,6 +165,10 @@ export const api = {
   architect: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ArchitectResult>(`/api/architect/${address}?${qs}`);
+  },
+  changes: (address: string, q: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return get<ChangesResult>(`/api/changes/${address}?${qs}`);
   },
   context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),

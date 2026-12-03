@@ -23,7 +23,7 @@ const usage = new Map<string, { start: number; used: number }>();
 setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
 app.use("/api", (req, res, next) => {
   if (!(API_PER_MIN > 0)) return next();
-  const cost = /^\/(compare|discover|token|certificate)/.test(req.path) ? 10 : /^\/architect/.test(req.path) ? 3 : 1;
+  const cost = /^\/(compare|discover|token|certificate)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
   const key = req.ip ?? "?";
   const now = Date.now();
   let u = usage.get(key);
@@ -74,6 +74,21 @@ app.get("/api/architect/:address", wrap((req) =>
     reference: req.query.ref === "market" ? "market" : "pool",
     epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
     kMax: n(req.query.kMax, 5),
+  }),
+));
+
+// Change attribution: why depth and Q moved since an earlier kept snapshot of this pool
+app.get("/api/changes/:address", wrap((req) =>
+  svc.changes({
+    pool: String(req.params.address),
+    sell: req.query.sell ? String(req.query.sell) : undefined,
+    eps: n(req.query.eps, 0.05)!,
+    size: n(req.query.size),
+    sizeUsd: n(req.query.sizeUsd),
+    reference: req.query.ref === "market" ? "market" : "pool",
+    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
+    from: req.query.from ? String(req.query.from) : undefined,
+    owners: n(req.query.owners, 8),
   }),
 ));
 

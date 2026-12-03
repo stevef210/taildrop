@@ -14,6 +14,8 @@ import { buildMarket, type Side } from "./model/build.js";
 import { dualCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
 import { exitCertificate } from "./certificate.js";
+import { SnapshotHistory } from "./history.js";
+import { attributeChange } from "./attribution.js";
 
 export interface AnalyzeRequest {
   pool: string;
@@ -34,6 +36,8 @@ export class ExitQuorumService {
   private snaps = new Map<string, { at: number; pending: boolean; snap: Promise<PoolSnapshot> }>();
   /** CoinGecko pool summaries already seen (discovery, venue lists) — avoids refetching per analysis. */
   private known = new Map<string, { at: number; pool: PoolSummary }>();
+  /** full snapshots kept for change attribution (and committed baselines) */
+  readonly history = new SnapshotHistory();
 
   private remember(pools: PoolSummary[]) {
     const at = Date.now();
@@ -64,7 +68,7 @@ export class ExitQuorumService {
     const entry = { at: Date.now(), pending: true, snap };
     this.snaps.set(pool, entry);
     snap.then(
-      () => { entry.at = Date.now(); entry.pending = false; },
+      (s) => { entry.at = Date.now(); entry.pending = false; this.history.record(s); },
       () => { if (this.snaps.get(pool) === entry) this.snaps.delete(pool); },
     );
     return snap;
@@ -120,6 +124,38 @@ export class ExitQuorumService {
       tokens: { sold: r.sellMint, quote: r.quoteMint },
       ...res,
     };
+  }
+
+  /**
+   * Why did worst-case depth and Exit Quorum change since an earlier snapshot of this pool? Splits
+   * the change among market (trades), fees and LP actions, and measures each LP's own change.
+   * `from` picks the earlier snapshot (the closest kept one at or before that time); by default the
+   * oldest one kept in the last 24 h, else the most recent older one.
+   */
+  async changes(req: AnalyzeRequest & { from?: string; owners?: number }) {
+    const r = await this.resolve(req);
+    const now = Date.parse(r.snap.fetchedAt);
+    const available = this.history.list(req.pool).filter((e) => Date.parse(e.at) < now - 60_000);
+    const base = { pool: req.pool, side: r.side, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, size: r.size ?? null, tokens: { sold: r.sellMint, quote: r.quoteMint }, available: available.map((e) => ({ at: e.at, source: e.source })) };
+    if (!available.length) return { ...base, from: null, attribution: null, message: "No earlier snapshot of this pool is kept on this server yet. TailDrop keeps one each time a pool is read, at most every 10 minutes: open the pool again later to see what changed." };
+    if (r.size === undefined) throw new Error("change attribution needs a sale size (size or sizeUsd with a CoinGecko price)");
+    let pick = available[0];
+    if (req.from) {
+      const t = Date.parse(req.from);
+      if (!Number.isFinite(t)) throw new Error("from must be an ISO time");
+      pick = [...available].reverse().find((e) => Date.parse(e.at) <= t) ?? available[0];
+    } else {
+      const day = available.filter((e) => Date.parse(e.at) >= now - 24 * 3.6e6);
+      pick = day[0] ?? available.at(-1)!;
+    }
+    const A = this.history.load(pick);
+    const t0 = Date.now();
+    const attribution = attributeChange(A, r.snap, {
+      side: r.side, eps: req.eps, size: r.size, kMax: 5, ownersMax: Math.max(0, Math.min(15, req.owners ?? 8)),
+      reference: req.reference === "market" && r.refPrice ? r.refPrice : "pool",
+    });
+    console.log(`[changes] ${req.pool} vs ${pick.at} (${pick.source}) ${Date.now() - t0}ms`);
+    return { ...base, from: { at: pick.at, source: pick.source }, attribution };
   }
 
   private async resolve(req: AnalyzeRequest) {

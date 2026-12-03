@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep } from "./api";
-import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor } from "./api";
+import { ChangeBridge, DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
 
@@ -402,7 +402,7 @@ function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { lo
 /* ---------------- Pool view ---------------- */
 
 const POOL_TABS: Array<[string, string]> = [
-  ["sec-overview", "Overview"], ["sec-context", "Market context"], ["sec-liquidity", "Who holds the exit"], ["sec-coalitions", "Coalitions"], ["sec-strengthen", "Strengthen"], ["sec-coverage", "Coverage & verification"], ["sec-venues", "Venues"],
+  ["sec-overview", "Overview"], ["sec-context", "Market context"], ["sec-liquidity", "Who holds the exit"], ["sec-coalitions", "Coalitions"], ["sec-changes", "What changed"], ["sec-strengthen", "Strengthen"], ["sec-coverage", "Coverage & verification"], ["sec-venues", "Venues"],
 ];
 
 function PoolView({ address, query }: { address: string; query: URLSearchParams }) {
@@ -613,6 +613,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           )}
 
           {a && (
+            <div id="sec-changes" style={{ scrollMarginTop: 120 }}>
+              <ChangesPanel address={address} a={a} q={{ sizeUsd, eps, sell, ref: reference }} sym={sym} qsym={qsym} />
+            </div>
+          )}
+
+          {a && (
             <div id="sec-strengthen" style={{ scrollMarginTop: 120 }}>
               <StrengthenPanel address={address} a={a} q={{ sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined }} sym={sym} />
               <LockSchedulePanel a={a} toUsd={toUsd} sym={sym} />
@@ -635,6 +641,161 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
         </div>
       </div>
     </div>
+  );
+}
+
+/* ---------------- What changed: change attribution between two snapshots ---------------- */
+
+const FACTOR_META: Array<[ChangeFactor, string, string, string]> = [
+  ["market", "Trades", "var(--series-1)", "Trades moved the active bin and the token mix of each bin (share values conserved)"],
+  ["fees", "Fees", "var(--series-2)", "Fee parameters and the volatility state, which decays with time"],
+  ["lps", "LPs", "var(--series-3)", "Positions added, withdrawn or moved; limit orders; lock state"],
+];
+const CHANGE_TEXT: Record<string, string> = { new: "new LP", exited: "withdrew all", added: "added", reduced: "reduced", moved: "moved bins", rebalanced: "rebalanced" };
+const since = (min: number) => (min < 90 ? `${Math.round(min)} min` : min < 48 * 60 ? `${(min / 60).toFixed(1)} h` : `${(min / 1440).toFixed(1)} days`);
+const signedUsd = (x: number | null) => (x === null ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : "±"}${usd(Math.abs(x))}`);
+
+/**
+ * Why the worst-case depth and Exit Quorum moved since an earlier snapshot of this pool: the change
+ * in each R_k split exactly into trades, fees and LP actions (Shapley over 8 mixed states), with
+ * each LP's own effect measured alone.
+ */
+function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a: Analysis; q: Record<string, string | number | undefined>; sym: string; qsym: string }) {
+  const [from, setFrom] = useState<string | undefined>(undefined);
+  const [r, setR] = useState<ChangesResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [k, setK] = useState<number | null>(null);
+  const key = JSON.stringify({ address, q, from, at: a.fetchedAt });
+  useEffect(() => {
+    let cancel = false;
+    setBusy(true); setErr(null);
+    api.changes(address, { ...q, from })
+      .then((x) => {
+        if (cancel) return;
+        setR(x);
+        const t = x.attribution;
+        if (t) setK((prev) => prev ?? Math.max(0, Math.min(t.params.kMax, (t.before.quorum ?? t.params.kMax + 1) - 1)));
+      })
+      .catch((e) => { if (!cancel) setErr((e as Error).message); })
+      .finally(() => { if (!cancel) setBusy(false); });
+    return () => { cancel = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const t = r?.attribution ?? null;
+  const sUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
+  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
+  const kk = t && k !== null ? Math.min(k, t.params.kMax) : 0;
+  const exitsLabel = (n: number) => (n === 0 ? "no withdrawals" : `worst ${n} exit${n === 1 ? "" : "s"}`);
+  const rel = (x0: number, x1: number) => (x0 > 0 ? x1 / x0 - 1 : null);
+  return (
+    <section className="panel changes">
+      <h2>What changed</h2>
+      <p className="sub">Why the {sym} sale's worst-case depth and Exit Quorum moved since an earlier snapshot of this pool. Each change is split exactly into three parts: trades (the price moved through the bins), fees, and LP actions. A pure description of two states: it does not say why anyone traded or withdrew.</p>
+      {r && r.available.length > 0 && (
+        <div className="toolbar">
+          <label>Compared with{" "}
+            <select value={r.from?.at ?? ""} onChange={(e) => { setFrom(e.target.value); }} aria-label="Earlier snapshot">
+              {[...r.available].reverse().map((e) => (
+                <option key={e.at} value={e.at}>{new Date(e.at).toLocaleString()} · {e.source === "baseline" ? "committed baseline" : "kept by this server"}</option>
+              ))}
+            </select>
+          </label>
+          {t && <span>{since(t.observed.minutes)} earlier · {r.available.length} snapshot{r.available.length === 1 ? "" : "s"} kept</span>}
+          {busy && <span className="spinner" aria-label="Loading" />}
+        </div>
+      )}
+      {busy && !r && <div className="busy"><span className="spinner" /> Comparing with the earlier snapshot…</div>}
+      {err && <div className="error">{err}</div>}
+      {r && !t && <p className="faint">{r.message}</p>}
+      {t && (
+        <>
+          <div className="stat-cards">
+            <div className="stat-card">
+              <div className="stat-label">Exit Quorum</div>
+              <div className="stat-value">{quorumText(t.before.quorum)} → {quorumText(t.after.quorum)}</div>
+              <div className="stat-sub">withdrawals that break the sale</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Depth after {exitsLabel(kk)}</div>
+              <div className="stat-value">{usd(sUsd(t.before.worstDepth[kk]))} → {usd(sUsd(t.after.worstDepth[kk]))}</div>
+              <div className="stat-sub">{signedUsd(sUsd(t.delta[kk]))} ({pct(rel(t.before.worstDepth[kk], t.after.worstDepth[kk]), 1)})</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">Pool value</div>
+              <div className="stat-value">{usd(qUsd(t.observed.poolValueQuoteAfter))}</div>
+              <div className="stat-sub">{pct(rel(t.observed.poolValueQuoteBefore, t.observed.poolValueQuoteAfter), 1)} · price {pct(rel(t.observed.spotBefore, t.observed.spotAfter), 2)}</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">LPs who changed</div>
+              <div className="stat-value">{t.observed.ownersChanged}</div>
+              <div className="stat-sub">{t.observed.controllersBefore} → {t.observed.controllersAfter} controllers on the sale's side</div>
+            </div>
+          </div>
+
+          <div className="only-row" aria-label="Exit Quorum with one factor changed">
+            {FACTOR_META.map(([f]) => <span key={f}>{f === "market" ? "Only the trades" : f === "fees" ? "Only the fees" : "Only the LPs"}: Q <b>{quorumText(t.quorumOnly[f])}</b></span>)}
+          </div>
+
+          <div className="table-card">
+            <div className="table-wrap">
+              <table className="vtable">
+                <thead><tr><th>Depth after</th><th className="r">Before</th>{FACTOR_META.map(([f, label, color, tip]) => <th key={f} className="r" title={tip}><span className="factor-key" style={{ background: color }} />{label}</th>)}<th className="r">After</th></tr></thead>
+                <tbody>
+                  {t.delta.map((_, i) => (
+                    <tr key={i} className={i === kk ? "current" : undefined} onClick={() => setK(i)} style={{ cursor: "pointer" }}>
+                      <td><b>{exitsLabel(i)}</b></td>
+                      <td className="r">{usd(sUsd(t.before.worstDepth[i]))}</td>
+                      {FACTOR_META.map(([f]) => <td key={f} className="r">{signedUsd(sUsd(t.shapley[f][i]))}</td>)}
+                      <td className="r"><b>{usd(sUsd(t.after.worstDepth[i]))}</b></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="chart-frame" style={{ marginTop: 14 }}>
+            <ChangeBridge
+              caption={`Depth after ${exitsLabel(kk)}, from the earlier snapshot to now`}
+              sale={sUsd(t.params.size)}
+              steps={[
+                { key: "before", label: "Before", value: sUsd(t.before.worstDepth[kk]) ?? 0, total: true, detail: new Date(t.before.fetchedAt).toLocaleString() },
+                ...FACTOR_META.map(([f, label, color, tip]) => ({ key: f, label, value: sUsd(t.shapley[f][kk]) ?? 0, color, detail: tip })),
+                { key: "after", label: "Now", value: sUsd(t.after.worstDepth[kk]) ?? 0, total: true, detail: new Date(t.after.fetchedAt).toLocaleString() },
+              ]}
+            />
+          </div>
+
+          {t.owners.length > 0 && (
+            <>
+              <h3 style={{ marginTop: 18 }}>LPs whose positions changed</h3>
+              <p className="sub">Each one's own effect: today's trades, fees and other LPs, with only this LP as before versus as now. Largest change in capacity first{t.observed.ownersChanged > t.owners.length ? ` (top ${t.owners.length} of ${t.observed.ownersChanged})` : ""}.</p>
+              <div className="table-card">
+                <div className="table-wrap">
+                  <table className="vtable">
+                    <thead><tr><th>LP</th><th>Change</th><th className="r">{qsym} side value</th><th className="r">Effect on depth after {exitsLabel(kk)}</th></tr></thead>
+                    <tbody>
+                      {t.owners.map((o) => (
+                        <tr key={o.owner}>
+                          <td><span className="addr"><a href={`https://solscan.io/account/${o.owner}`} target="_blank" rel="noreferrer" className="mono">{short(o.owner, 4)}</a></span></td>
+                          <td>{CHANGE_TEXT[o.change] ?? o.change}</td>
+                          <td className="r">{usd(qUsd(o.quoteBefore))} → {usd(qUsd(o.quoteAfter))}</td>
+                          <td className="r">{signedUsd(sUsd(o.effect[kk]))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+
+          {t.patterns.length > 0 && <ul className="patterns">{t.patterns.map((p) => <li key={p.key}>{p.text}.</li>)}</ul>}
+          <p className="faint" style={{ marginTop: 10 }}>{t.note} The three parts are Shapley values: they always add up to the observed change; the per-LP effects need not, because LP actions interact.</p>
+        </>
+      )}
+    </section>
   );
 }
 

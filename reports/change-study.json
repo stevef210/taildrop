@@ -1,0 +1,12272 @@
+{
+ "summary": {
+  "stamps": {
+   "a": "2026-12-03-panel",
+   "b": "2026-12-03-b"
+  },
+  "sale": {
+   "usd": 2000,
+   "eps": 0.05
+  },
+  "pools": 189,
+  "skipped": 11,
+  "minutes": {
+   "min": 28.35,
+   "median": 29.46,
+   "max": 29.64
+  },
+  "moved": {
+   "depth0": 158,
+   "depth1": 154,
+   "threshold": 0.01
+  },
+  "dominant": {
+   "depth0": {
+    "market": 125,
+    "fees": 12,
+    "lps": 21
+   },
+   "depth1": {
+    "market": 119,
+    "fees": 12,
+    "lps": 23
+   }
+  },
+  "quorum": {
+   "changed": 51,
+   "up": 36,
+   "down": 15,
+   "aloneSufficient": {
+    "market": 25,
+    "fees": 0,
+    "lps": 2
+   },
+   "severalAlone": 4,
+   "onlyJointly": 20
+  },
+  "feesMatter": 27,
+  "lpsOffsetTrades": 28,
+  "poolsWithLpChanges": 104,
+  "lpChangeKinds": {
+   "added": 87,
+   "exited": 75,
+   "reduced": 35,
+   "rebalanced": 76,
+   "new": 50,
+   "moved": 35
+  },
+  "patterns": {
+   "tvl-flat-depth-falls": 40,
+   "tvl-falls-depth-rises": 0,
+   "tvl-rises-quorum-falls": 1,
+   "price-rises-depth-falls": 9,
+   "price-falls-depth-falls": 15,
+   "more-lps-same-resilience": 7
+  },
+  "maxShapleyResidual": 4.426e-16,
+  "msMedian": 31,
+  "collector": {
+   "files": [
+    "2026-12-03.jsonl"
+   ],
+   "pools": 191,
+   "pairs": 2809,
+   "qMoves": 695,
+   "depthMoves": 1316,
+   "tvlMoves": 239,
+   "tvlFlatDepthMoves": 757,
+   "counts": {
+    "tvl-flat-depth-falls": 544,
+    "tvl-falls-depth-rises": 36,
+    "tvl-rises-quorum-falls": 15,
+    "price-rises-depth-falls": 203,
+    "price-falls-depth-falls": 138,
+    "more-lps-same-resilience": 141
+   },
+   "examples": {
+    "tvl-flat-depth-falls": [
+     {
+      "name": "ANT / USDC",
+      "from": "2026-12-03T02:30:00.000Z",
+      "to": "2026-12-03T03:00:00.000Z"
+     },
+     {
+      "name": "BRK.Bx / SOL",
+      "from": "2026-12-03T00:00:00.000Z",
+      "to": "2026-12-03T00:30:00.000Z"
+     },
+     {
+      "name": "HYPE / SOL",
+      "from": "2026-12-03T00:00:00.000Z",
+      "to": "2026-12-03T00:30:00.000Z"
+     }
+    ],
+    "price-rises-depth-falls": [
+     {
+      "name": "ANT / USDC",
+      "from": "2026-12-03T04:00:00.000Z",
+      "to": "2026-12-03T14:30:00.000Z"
+     },
+     {
+      "name": "BRK.Bx / SOL",
+      "from": "2026-12-03T04:00:00.000Z",
+      "to": "2026-12-03T14:30:00.000Z"
+     },
+     {
+      "name": "HYPE / SOL",
+      "from": "2026-12-03T14:30:00.000Z",
+      "to": "2026-12-03T15:00:00.000Z"
+     }
+    ],
+    "more-lps-same-resilience": [
+     {
+      "name": "ANT / USDC",
+      "from": "2026-12-03T14:30:00.000Z",
+      "to": "2026-12-03T15:00:00.000Z"
+     },
+     {
+      "name": "BRK.Bx / SOL",
+      "from": "2026-12-03T00:30:00.000Z",
+      "to": "2026-12-03T00:30:00.000Z"
+     },
+     {
+      "name": "HYPE / SOL",
+      "from": "2026-12-03T00:30:00.000Z",
+      "to": "2026-12-03T00:30:00.000Z"
+     }
+    ],
+    "tvl-rises-quorum-falls": [
+     {
+      "name": "ANT / USDC",
+      "from": "2026-12-03T16:30:00.000Z",
+      "to": "2026-12-03T17:00:00.000Z"
+     },
+     {
+      "name": "HYPE / SOL",
+      "from": "2026-12-03T16:30:00.000Z",
+      "to": "2026-12-03T17:00:00.000Z"
+     },
+     {
+      "name": "SI / SOL",
+      "from": "2026-12-03T00:00:00.000Z",
+      "to": "2026-12-03T00:30:00.000Z"
+     }
+    ],
+    "price-falls-depth-falls": [
+     {
+      "name": "BRK.Bx / SOL",
+      "from": "2026-12-03T14:30:00.000Z",
+      "to": "2026-12-03T15:00:00.000Z"
+     },
+     {
+      "name": "STONK / SOL",
+      "from": "2026-12-03T04:00:00.000Z",
+      "to": "2026-12-03T14:30:00.000Z"
+     },
+     {
+      "name": "Bonk / USDC",
+      "from": "2026-12-03T04:00:00.000Z",
+      "to": "2026-12-03T14:30:00.000Z"
+     }
+    ],
+    "tvl-falls-depth-rises": [
+     {
+      "name": "Warren / SOL",
+      "from": "2026-12-03T01:30:00.000Z",
+      "to": "2026-12-03T02:00:00.000Z"
+     },
+     {
+      "name": "Jellykit / SOL",
+      "from": "2026-12-03T00:30:00.000Z",
+      "to": "2026-12-03T01:00:00.000Z"
+     },
+     {
+      "name": "FIGHT / USDC",
+      "from": "2026-12-03T04:00:00.000Z",
+      "to": "2026-12-03T14:30:00.000Z"
+     }
+    ]
+   }
+  }
+ },
+ "rows": [
+  {
+   "address": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+   "name": "ANT / USDC",
+   "minutes": 28.35,
+   "soldUsd": 120.2,
+   "quorumBefore": 9,
+   "quorumAfter": 9,
+   "before": [
+    201800,
+    80920,
+    18080,
+    12030,
+    7753,
+    5352
+   ],
+   "after": [
+    215800,
+    80260,
+    18890,
+    12670,
+    8236,
+    5422
+   ],
+   "parts": {
+    "market": [
+     -68090,
+     -3233,
+     -551.6,
+     -832.8,
+     -836.5,
+     -1221
+    ],
+    "fees": [
+     -25.93,
+     37.73,
+     9.588,
+     5.205,
+     3.438,
+     3.05
+    ],
+    "lps": [
+     82130,
+     2533,
+     1358,
+     1470,
+     1317,
+     1288
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": null,
+   "ownersChanged": 8,
+   "ownerKinds": {
+    "added": 4,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "CrpBf1LgNdFkexCU7SvDsSJNtEwPwf3nVMFtQ3tYeUbv",
+    "change": "added",
+    "effect1Usd": 2420
+   },
+   "patterns": [
+    "more-lps-same-resilience"
+   ],
+   "maxResidual": 2.116e-18,
+   "ms": 414
+  },
+  {
+   "address": "9heAJ37E1MGBKUmSGXkXrj7N745RjFHB6ND2SeXnNVwC",
+   "name": "BRK.Bx / SOL",
+   "minutes": 28.52,
+   "soldUsd": 571.1,
+   "quorumBefore": 3,
+   "quorumAfter": 4,
+   "before": [
+    22430,
+    4402,
+    2391,
+    1723,
+    1201,
+    722.2
+   ],
+   "after": [
+    23960,
+    6279,
+    3831,
+    2332,
+    1735,
+    1158
+   ],
+   "parts": {
+    "market": [
+     1716,
+     2007,
+     1545,
+     713.9,
+     639,
+     540.4
+    ],
+    "fees": [
+     -37.39,
+     -2.591,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     -156.2,
+     -127.7,
+     -104.9,
+     -104.9,
+     -104.9,
+     -104.9
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "exited": 5
+   },
+   "topOwner": {
+    "owner": "BzuKBFaPd7EjAiYFAYadSbZ3HaLzdph3z399GVhVRHZ1",
+    "change": "exited",
+    "effect1Usd": -77.78
+   },
+   "patterns": [],
+   "maxResidual": 2.261e-17,
+   "ms": 28
+  },
+  {
+   "address": "Bxmqw98rbnVUBX4FdzqZVY1HiYwsomh2oek93dkHeers",
+   "name": "BRK.Bx / SOL",
+   "minutes": 28.51,
+   "soldUsd": 567.5,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    11980,
+    7359,
+    3683,
+    1580,
+    1166,
+    751.7
+   ],
+   "after": [
+    11850,
+    7223,
+    3555,
+    1433,
+    1019,
+    605.3
+   ],
+   "parts": {
+    "market": [
+     6.556e-7,
+     3.643e-7,
+     1.418e-7,
+     2.98e-8,
+     2.98e-8,
+     2.98e-8
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     -133.6,
+     -135.7,
+     -128.4,
+     -146.4,
+     -146.4,
+     -146.4
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "exited": 3
+   },
+   "topOwner": {
+    "owner": "BzuKBFaPd7EjAiYFAYadSbZ3HaLzdph3z399GVhVRHZ1",
+    "change": "exited",
+    "effect1Usd": -79.5
+   },
+   "patterns": [],
+   "maxResidual": 1.314e-18,
+   "ms": 41
+  },
+  {
+   "address": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+   "name": "HYPE / SOL",
+   "minutes": 28.86,
+   "soldUsd": 65.35,
+   "quorumBefore": 77,
+   "quorumAfter": 79,
+   "before": [
+    571200,
+    409200,
+    305300,
+    259800,
+    236700,
+    213600
+   ],
+   "after": [
+    552600,
+    392200,
+    279900,
+    234900,
+    212200,
+    189600
+   ],
+   "parts": {
+    "market": [
+     -18680,
+     -16810,
+     -25290,
+     -24670,
+     -24280,
+     -23680
+    ],
+    "fees": [
+     1059,
+     720.9,
+     895.7,
+     808,
+     763.9,
+     684.2
+    ],
+    "lps": [
+     -962.6,
+     -931.5,
+     -1007,
+     -1009,
+     -1021,
+     -1055
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 12,
+   "ownerKinds": {
+    "reduced": 1,
+    "rebalanced": 2,
+    "exited": 1,
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "7sFz8RiF5mn96ZSVFskvz5fCXBP13HVsKgbDx6TP4afW",
+    "change": "reduced",
+    "effect1Usd": -488.6
+   },
+   "patterns": [],
+   "maxResidual": 1.301e-17,
+   "ms": 709
+  },
+  {
+   "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+   "name": "STONK / SOL",
+   "minutes": 29.06,
+   "soldUsd": 0.05753,
+   "quorumBefore": 84,
+   "quorumAfter": 93,
+   "before": [
+    34850,
+    32040,
+    29480,
+    26990,
+    24840,
+    23510
+   ],
+   "after": [
+    35600,
+    32910,
+    30390,
+    28070,
+    26130,
+    24550
+   ],
+   "parts": {
+    "market": [
+     319.4,
+     447.5,
+     484.3,
+     658.6,
+     853.1,
+     624.6
+    ],
+    "fees": [
+     0.04639,
+     0.04377,
+     0.0403,
+     0.03643,
+     0.03208,
+     0.03129
+    ],
+    "lps": [
+     428.5,
+     424.1,
+     424.1,
+     427,
+     433.4,
+     418.4
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "market",
+   "ownersChanged": 34,
+   "ownerKinds": {
+    "new": 1,
+    "added": 3,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+    "change": "added",
+    "effect1Usd": 271
+   },
+   "patterns": [
+    "more-lps-same-resilience"
+   ],
+   "maxResidual": 0,
+   "ms": 1389
+  },
+  {
+   "address": "31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+   "name": "Bonk / USDC",
+   "minutes": 29.24,
+   "soldUsd": 0.000002065,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    24590,
+    4958,
+    3031,
+    1337,
+    383.1,
+    235.5
+   ],
+   "after": [
+    17930,
+    4178,
+    2531,
+    1083,
+    274.6,
+    170.5
+   ],
+   "parts": {
+    "market": [
+     -6655,
+     -779.8,
+     -500,
+     -253.8,
+     -108.5,
+     -64.92
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 4.005e-17,
+   "ms": 27
+  },
+  {
+   "address": "3p56hq3LRGtzREyEqfr7RxTt9v4UHiTezY6YLpw4kM3E",
+   "name": "ANT / USDC",
+   "minutes": 29.42,
+   "soldUsd": 119.6,
+   "quorumBefore": 16,
+   "quorumAfter": 13,
+   "before": [
+    65610,
+    15240,
+    12560,
+    10790,
+    9254,
+    7762
+   ],
+   "after": [
+    106900,
+    13430,
+    10990,
+    9205,
+    7768,
+    6396
+   ],
+   "parts": {
+    "market": [
+     40390,
+     -2276,
+     -2051,
+     -2058,
+     -1871,
+     -1704
+    ],
+    "fees": [
+     -6.829,
+     -0.497,
+     -0.4711,
+     -0.3645,
+     -0.3202,
+     -0.2804
+    ],
+    "lps": [
+     908.7,
+     466.4,
+     480.2,
+     472.1,
+     385.9,
+     338.8
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 8,
+   "ownerKinds": {
+    "new": 1,
+    "exited": 1,
+    "rebalanced": 2,
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "8ZjvX1TYUfCdbdSYrbt7RnUccfBDcfkGAtzCBsbTT61f",
+    "change": "exited",
+    "effect1Usd": -286.8
+   },
+   "patterns": [],
+   "maxResidual": 3.239e-18,
+   "ms": 81
+  },
+  {
+   "address": "HkPnLFyrPhFWyC1XTuaEEPMY7n4gDtu4zKDNsZc3Gjv7",
+   "name": "Warren / SOL",
+   "minutes": 29.45,
+   "soldUsd": 0.0184,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    421.5,
+    349.3,
+    289.2,
+    248.4,
+    219.4,
+    192.5
+   ],
+   "after": [
+    270,
+    194.8,
+    147.5,
+    121.5,
+    102.5,
+    88.68
+   ],
+   "parts": {
+    "market": [
+     -80.88,
+     -88.97,
+     -82.34,
+     -72.97,
+     -66.65,
+     -59
+    ],
+    "fees": [
+     -61.39,
+     -56.36,
+     -50.08,
+     -45.41,
+     -42.53,
+     -37.84
+    ],
+    "lps": [
+     -9.251,
+     -9.24,
+     -9.339,
+     -8.465,
+     -7.705,
+     -6.962
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 17,
+   "ownerKinds": {
+    "exited": 4,
+    "new": 1
+   },
+   "topOwner": {
+    "owner": "7TeiTB2Ld4reYRWYiYrtwHEJ5roWQtuYp5JMXM3TbBBS",
+    "change": "exited",
+    "effect1Usd": -2.298
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 3.971e-17,
+   "ms": 117
+  },
+  {
+   "address": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+   "name": "SPCX / SOL",
+   "minutes": 29.44,
+   "soldUsd": 138.6,
+   "quorumBefore": 28,
+   "quorumAfter": 29,
+   "before": [
+    143300,
+    61330,
+    51090,
+    43810,
+    37840,
+    33530
+   ],
+   "after": [
+    190800,
+    63640,
+    53240,
+    45190,
+    38760,
+    34110
+   ],
+   "parts": {
+    "market": [
+     7133,
+     -2143,
+     -2229,
+     -2696,
+     -2983,
+     -2747
+    ],
+    "fees": [
+     -127.5,
+     -30.32,
+     -24.14,
+     -17.9,
+     -13.86,
+     -12.18
+    ],
+    "lps": [
+     40490,
+     4484,
+     4403,
+     4085,
+     3918,
+     3341
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 11,
+   "ownerKinds": {
+    "added": 5
+   },
+   "topOwner": {
+    "owner": "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+    "change": "added",
+    "effect1Usd": 3879
+   },
+   "patterns": [],
+   "maxResidual": 3.435e-18,
+   "ms": 286
+  },
+  {
+   "address": "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+   "name": "SPCX / ANT",
+   "minutes": 29.44,
+   "soldUsd": 138.7,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    4360,
+    0.0001208,
+    0.0001208,
+    0.0001208,
+    0.0001208,
+    0.0001208
+   ],
+   "after": [
+    13070,
+    0.0004819,
+    0.0004819,
+    0.0004819,
+    0.0004819,
+    0.0004819
+   ],
+   "parts": {
+    "market": [
+     8710,
+     0.0003611,
+     0.0003611,
+     0.0003611,
+     0.0003611,
+     0.0003611
+    ],
+    "fees": [
+     0.1224,
+     3.507e-9,
+     3.507e-9,
+     3.507e-9,
+     3.507e-9,
+     3.507e-9
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.26e-16,
+   "ms": 4
+  },
+  {
+   "address": "D7DPzy1DjHdHzMN57Kcu3WDu2zT37ffTUdmT7KxApRrA",
+   "name": "Jellykit / SOL",
+   "minutes": 29.6,
+   "soldUsd": 0.0001779,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    366,
+    312.2,
+    259.4,
+    212.6,
+    166,
+    142.6
+   ],
+   "after": [
+    314.5,
+    263.7,
+    218.9,
+    174.7,
+    152.4,
+    130.3
+   ],
+   "parts": {
+    "market": [
+     -24.29,
+     -21.31,
+     -18.21,
+     -15.99,
+     -7.879,
+     -6.581
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     -27.22,
+     -27.22,
+     -22.32,
+     -21.85,
+     -5.756,
+     -5.649
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "new": 1,
+    "reduced": 1,
+    "rebalanced": 1,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "2Dm6BmjFyCxMce3MmXxUPLkahgybHLUKjC7Mf98PF51v",
+    "change": "reduced",
+    "effect1Usd": -43.24
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 7.075e-18,
+   "ms": 51
+  },
+  {
+   "address": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+   "name": "HYPE / SOL",
+   "minutes": 29.44,
+   "soldUsd": 65.37,
+   "quorumBefore": 202,
+   "quorumAfter": 207,
+   "before": [
+    713700,
+    566600,
+    508400,
+    462000,
+    416200,
+    370800
+   ],
+   "after": [
+    784900,
+    636700,
+    571800,
+    512900,
+    454600,
+    405700
+   ],
+   "parts": {
+    "market": [
+     70930,
+     70020,
+     63230,
+     50870,
+     38350,
+     34930
+    ],
+    "fees": [
+     353,
+     296.6,
+     257.9,
+     237.6,
+     210.5,
+     176.3
+    ],
+    "lps": [
+     -154.6,
+     -167.4,
+     -166.6,
+     -175.1,
+     -166.6,
+     -153.7
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 15,
+   "ownerKinds": {
+    "new": 1,
+    "exited": 1,
+    "added": 2,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "92WwNjraDWeiG9xR3Q5rSPhoQu187QDS9AMHUiPgetJV",
+    "change": "new",
+    "effect1Usd": 2709
+   },
+   "patterns": [],
+   "maxResidual": 2.082e-17,
+   "ms": 1260
+  },
+  {
+   "address": "XcATqTyxC2JCT8mUqC1buEEiBWEpaBUPXg81ErnBvWD",
+   "name": "ANT / SOL",
+   "minutes": 29.44,
+   "soldUsd": 119.7,
+   "quorumBefore": 29,
+   "quorumAfter": 30,
+   "before": [
+    43570,
+    32380,
+    27870,
+    23570,
+    19660,
+    16920
+   ],
+   "after": [
+    45240,
+    33710,
+    28660,
+    23680,
+    20090,
+    17690
+   ],
+   "parts": {
+    "market": [
+     -3540,
+     -3673,
+     -4036,
+     -4446,
+     -4167,
+     -3346
+    ],
+    "fees": [
+     316.8,
+     218.1,
+     173.4,
+     120.7,
+     102,
+     97.14
+    ],
+    "lps": [
+     4892,
+     4791,
+     4650,
+     4440,
+     4497,
+     4014
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 15,
+   "ownerKinds": {
+    "reduced": 1,
+    "added": 2,
+    "new": 1,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+    "change": "reduced",
+    "effect1Usd": 1097
+   },
+   "patterns": [],
+   "maxResidual": 1.952e-17,
+   "ms": 289
+  },
+  {
+   "address": "GeUkx21Vc6yg63YZ1BdXY95ZATm9LeBYCgSN1uJ3o18S",
+   "name": "MUSK / USDC",
+   "minutes": 29.43,
+   "soldUsd": 1.566,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    9315,
+    76.17,
+    6.313,
+    0.6759,
+    0.0000192,
+    0.00001293
+   ],
+   "after": [
+    9604,
+    89.17,
+    25.57,
+    3.807,
+    0.00001579,
+    0.00001118
+   ],
+   "parts": {
+    "market": [
+     289,
+     13,
+     19.26,
+     3.131,
+     -0.000003403,
+     -0.000001756
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.987e-19,
+   "ms": 4
+  },
+  {
+   "address": "4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116",
+   "name": "CLAUDIA / SOL",
+   "minutes": 29.45,
+   "soldUsd": 0.01067,
+   "quorumBefore": 62,
+   "quorumAfter": 65,
+   "before": [
+    18020,
+    16370,
+    15330,
+    14340,
+    13760,
+    13180
+   ],
+   "after": [
+    18840,
+    17170,
+    16060,
+    15360,
+    14750,
+    14130
+   ],
+   "parts": {
+    "market": [
+     758.4,
+     745.1,
+     671,
+     964,
+     931.5,
+     899
+    ],
+    "fees": [
+     -12.2,
+     -11.1,
+     -10.38,
+     -9.83,
+     -9.432,
+     -9.036
+    ],
+    "lps": [
+     67.27,
+     67.27,
+     67.27,
+     67.27,
+     67.27,
+     67.27
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 17,
+   "ownerKinds": {
+    "added": 3,
+    "exited": 1,
+    "new": 1
+   },
+   "topOwner": {
+    "owner": "zmpMLRAH2Nt5ZDaax1jXH9QdmVRzw7rHm84sKpZa6wy",
+    "change": "added",
+    "effect1Usd": 87.22
+   },
+   "patterns": [],
+   "maxResidual": 8.616e-18,
+   "ms": 641
+  },
+  {
+   "address": "6XAex22fAkvjenHg89jHzrcMKZdCU1nZJjdr25jsUaaa",
+   "name": "FIGHT / USDC",
+   "minutes": 29.45,
+   "soldUsd": 0.0196,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    6434,
+    168.9,
+    34.65,
+    5.291,
+    1.342,
+    0.00005719
+   ],
+   "after": [
+    6545,
+    176.6,
+    33.68,
+    4.036,
+    0.3024,
+    0.00004893
+   ],
+   "parts": {
+    "market": [
+     -79.05,
+     5.489,
+     -1.94,
+     -1.35,
+     -1.039,
+     -0.000009451
+    ],
+    "fees": [
+     190.2,
+     2.274,
+     0.9684,
+     0.09555,
+     0.000077,
+     0.000001189
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 8.659e-20,
+   "ms": 127
+  },
+  {
+   "address": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+   "name": "HYPE / USDC",
+   "minutes": 29.44,
+   "soldUsd": 65.35,
+   "quorumBefore": 72,
+   "quorumAfter": 72,
+   "before": [
+    312200,
+    210900,
+    152500,
+    120400,
+    100400,
+    84500
+   ],
+   "after": [
+    302300,
+    201100,
+    148500,
+    114700,
+    93920,
+    82440
+   ],
+   "parts": {
+    "market": [
+     -10270,
+     -9958,
+     -4164,
+     -5771,
+     -6518,
+     -2125
+    ],
+    "fees": [
+     389.4,
+     254.5,
+     239.1,
+     167.7,
+     131.8,
+     122.3
+    ],
+    "lps": [
+     -57.56,
+     -53.38,
+     -51.21,
+     -51.96,
+     -50.64,
+     -53.03
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 9,
+   "ownerKinds": {
+    "reduced": 1,
+    "rebalanced": 4
+   },
+   "topOwner": {
+    "owner": "5i7KizuEqUwkqvooCseA2aprPCtePJZfZYy3py5eucpB",
+    "change": "reduced",
+    "effect1Usd": 9.893
+   },
+   "patterns": [],
+   "maxResidual": 1.487e-18,
+   "ms": 480
+  },
+  {
+   "address": "8Xx3VeN92DsZksHs2nXMiJUcR5JBofqmbXqacoeUTj2g",
+   "name": "NVDAx / USDC",
+   "minutes": 29.44,
+   "soldUsd": 152.1,
+   "quorumBefore": 7,
+   "quorumAfter": 8,
+   "before": [
+    10260,
+    8253,
+    6633,
+    5328,
+    4253,
+    3279
+   ],
+   "after": [
+    11590,
+    8948,
+    6782,
+    5529,
+    4490,
+    3474
+   ],
+   "parts": {
+    "market": [
+     1464,
+     829.8,
+     303.3,
+     325.3,
+     358.1,
+     311.8
+    ],
+    "fees": [
+     -51.2,
+     -53.4,
+     -63.48,
+     -40.32,
+     -36.07,
+     -30.26
+    ],
+    "lps": [
+     -76.46,
+     -81.34,
+     -91.49,
+     -83.95,
+     -84.99,
+     -86.53
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "reduced": 1,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ",
+    "change": "reduced",
+    "effect1Usd": -63.81
+   },
+   "patterns": [],
+   "maxResidual": 3.293e-18,
+   "ms": 34
+  },
+  {
+   "address": "8uwFMFCUDi61rgT1e6bUuDEfaUcN6roSoL7qHkp2NtHk",
+   "name": "SI / SOL",
+   "minutes": 29.45,
+   "soldUsd": 0.01899,
+   "quorumBefore": 0,
+   "quorumAfter": 3,
+   "before": [
+    1615,
+    1379,
+    1228,
+    1118,
+    1011,
+    906.9
+   ],
+   "after": [
+    5708,
+    2673,
+    2160,
+    1971,
+    1822,
+    1710
+   ],
+   "parts": {
+    "market": [
+     3130,
+     813.3,
+     546.7,
+     501.5,
+     484.4,
+     494.3
+    ],
+    "fees": [
+     962.4,
+     480.1,
+     384.7,
+     350.8,
+     326.6,
+     308.8
+    ],
+    "lps": [
+     0.6123,
+     0.5074,
+     0.5086,
+     0.5086,
+     0.5086,
+     0.5079
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 12,
+   "ownerKinds": {
+    "added": 3,
+    "new": 2
+   },
+   "topOwner": {
+    "owner": "EuPt2FBxWGRRf5vyX2UTauXYXYmjFnBqTwC4LkDh4kwK",
+    "change": "added",
+    "effect1Usd": 2.743
+   },
+   "patterns": [],
+   "maxResidual": 3.422e-16,
+   "ms": 443
+  },
+  {
+   "address": "7qZPiJ2Lvwh9DV9gUBH2EwConBE3RUrAvGRjpN8vTjtT",
+   "name": "TTWO / SOL",
+   "minutes": 29.45,
+   "soldUsd": 230.2,
+   "quorumBefore": 10,
+   "quorumAfter": 11,
+   "before": [
+    14430,
+    11400,
+    8902,
+    7498,
+    6135,
+    4852
+   ],
+   "after": [
+    20120,
+    13210,
+    10330,
+    8821,
+    7430,
+    6127
+   ],
+   "parts": {
+    "market": [
+     5929,
+     2023,
+     1675,
+     1612,
+     1591,
+     1541
+    ],
+    "fees": [
+     -24.4,
+     -47.91,
+     -27.58,
+     -33.46,
+     -27.64,
+     -19.15
+    ],
+    "lps": [
+     -212.6,
+     -168.7,
+     -220.5,
+     -255,
+     -268.8,
+     -246.9
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 10,
+   "ownerKinds": {
+    "moved": 4,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+    "change": "moved",
+    "effect1Usd": 144.5
+   },
+   "patterns": [],
+   "maxResidual": 2.834e-17,
+   "ms": 173
+  },
+  {
+   "address": "JCLQiP7t1uxHiZHPotpUoVvPFFE48UxpkXHsVJJJvUrJ",
+   "name": "CTM / SOL",
+   "minutes": 29.44,
+   "soldUsd": 0.1695,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    5671,
+    1164,
+    495.6,
+    3.331,
+    1.472,
+    0.6254
+   ],
+   "after": [
+    5162,
+    897,
+    385.7,
+    3.239,
+    1.426,
+    0.6062
+   ],
+   "parts": {
+    "market": [
+     -508.9,
+     -266.8,
+     -109.9,
+     -0.09221,
+     -0.04537,
+     -0.01928
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 16
+  },
+  {
+   "address": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
+   "name": "USELESS / SOL",
+   "minutes": 29.43,
+   "soldUsd": 0.08754,
+   "quorumBefore": 14,
+   "quorumAfter": 12,
+   "before": [
+    18420,
+    8716,
+    7671,
+    6885,
+    6157,
+    5466
+   ],
+   "after": [
+    16730,
+    7215,
+    6199,
+    5357,
+    4720,
+    4240
+   ],
+   "parts": {
+    "market": [
+     -2527,
+     -2315,
+     -2280,
+     -2316,
+     -2185,
+     -1953
+    ],
+    "fees": [
+     17.97,
+     6.961,
+     5.722,
+     5.232,
+     4.569,
+     3.795
+    ],
+    "lps": [
+     819.4,
+     806.7,
+     803.5,
+     782.2,
+     743,
+     722.7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 8,
+   "ownerKinds": {
+    "added": 4,
+    "new": 1
+   },
+   "topOwner": {
+    "owner": "HGhR8Z2iPjWbV71zcxZAgrFMKycXmiuyvu26veDyRLPL",
+    "change": "added",
+    "effect1Usd": 252.1
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 268
+  },
+  {
+   "address": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+   "name": "ZEC / USDC",
+   "minutes": 29.45,
+   "soldUsd": 876.7,
+   "quorumBefore": 16,
+   "quorumAfter": 20,
+   "before": [
+    60820,
+    20810,
+    16310,
+    13220,
+    10100,
+    7782
+   ],
+   "after": [
+    24160,
+    19560,
+    16540,
+    13830,
+    12130,
+    10860
+   ],
+   "parts": {
+    "market": [
+     -3650,
+     1790,
+     2399,
+     2649,
+     3567,
+     3902
+    ],
+    "fees": [
+     70.54,
+     58.88,
+     53.19,
+     50.22,
+     45.16,
+     43.34
+    ],
+    "lps": [
+     -33080,
+     -3097,
+     -2217,
+     -2086,
+     -1581,
+     -864.8
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 6,
+   "ownerKinds": {
+    "exited": 2,
+    "added": 2,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "A7U7FGxqZqEn5fhbVryrL7vNXR1UryjGZZMaS3Rcmf65",
+    "change": "exited",
+    "effect1Usd": -4615
+   },
+   "patterns": [
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 6.401e-18,
+   "ms": 247
+  },
+  {
+   "address": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+   "name": "wNEAR / USDC",
+   "minutes": 29.45,
+   "soldUsd": 3.408,
+   "quorumBefore": 4,
+   "quorumAfter": 5,
+   "before": [
+    49460,
+    6277,
+    4498,
+    2925,
+    1884,
+    1542
+   ],
+   "after": [
+    49310,
+    7479,
+    5226,
+    3628,
+    2400,
+    1791
+   ],
+   "parts": {
+    "market": [
+     -3.817,
+     1237,
+     755.9,
+     727,
+     536.4,
+     264.4
+    ],
+    "fees": [
+     -140.6,
+     -27,
+     -19.37,
+     -15.81,
+     -11.6,
+     -7.51
+    ],
+    "lps": [
+     -7.899,
+     -8.14,
+     -8.14,
+     -8.317,
+     -8.426,
+     -8.112
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": null,
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "7nS8RaRuF7T6c5AFNKG9rBn6FRUmP84xzeXEmR6DfhdL",
+    "change": "exited",
+    "effect1Usd": -8.089
+   },
+   "patterns": [],
+   "maxResidual": 3.916e-18,
+   "ms": 39
+  },
+  {
+   "address": "F1KKNyUCsQcZLRjwQ4abX6Ri8gDAQ46nHwSHFKA5sFQv",
+   "name": "CLOUD / USDC",
+   "minutes": 29.44,
+   "soldUsd": 0.05355,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    8913,
+    273.2,
+    3.878,
+    0.00008697,
+    0.00008697,
+    0.00008697
+   ],
+   "after": [
+    9342,
+    499,
+    3.984,
+    0.00009558,
+    0.00009479,
+    0.00009479
+   ],
+   "parts": {
+    "market": [
+     80.83,
+     -3.583,
+     0.05076,
+     0.000008048,
+     0.000007368,
+     0.000007368
+    ],
+    "fees": [
+     124,
+     4.888,
+     0.05519,
+     0.000001486,
+     0.000001379,
+     0.000001379
+    ],
+    "lps": [
+     224.6,
+     224.5,
+     -9.298e-7,
+     -9.203e-7,
+     -9.203e-7,
+     -9.203e-7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "6qAVJrTsPMaw6X6JNqSpnRygBL4CyRxnHHGYR6yEnjyd",
+    "change": "added",
+    "effect1Usd": 224.7
+   },
+   "patterns": [],
+   "maxResidual": 5.465e-18,
+   "ms": 62
+  },
+  {
+   "address": "AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ",
+   "name": "SI / SOL",
+   "minutes": 29.61,
+   "soldUsd": 0.01913,
+   "quorumBefore": 1,
+   "quorumAfter": 5,
+   "before": [
+    3193,
+    1860,
+    1424,
+    1306,
+    1195,
+    1097
+   ],
+   "after": [
+    4071,
+    2848,
+    2448,
+    2248,
+    2069,
+    1930
+   ],
+   "parts": {
+    "market": [
+     1283,
+     1293,
+     1296,
+     1193,
+     1105,
+     1047
+    ],
+    "fees": [
+     -415.9,
+     -316.3,
+     -283.7,
+     -262.3,
+     -242.8,
+     -225.8
+    ],
+    "lps": [
+     11.39,
+     11.38,
+     11.37,
+     11.37,
+     11.37,
+     11.37
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 15,
+   "ownerKinds": {
+    "exited": 3,
+    "reduced": 1,
+    "new": 1
+   },
+   "topOwner": {
+    "owner": "RZFSRM6TGYeJdyE1wyca8DsSefftiJTRMDQYoSofATK",
+    "change": "exited",
+    "effect1Usd": -2.677
+   },
+   "patterns": [],
+   "maxResidual": 4.358e-17,
+   "ms": 528
+  },
+  {
+   "address": "BFKBQT4yFZPtzyttHQayNmjDJYduvFaPXuytMgnaqexV",
+   "name": "wXMR / SOL",
+   "minutes": 29.49,
+   "soldUsd": 351.6,
+   "quorumBefore": 4,
+   "quorumAfter": 4,
+   "before": [
+    5756,
+    4227,
+    3114,
+    2195,
+    1697,
+    1014
+   ],
+   "after": [
+    6863,
+    4359,
+    3070,
+    2457,
+    1678,
+    1364
+   ],
+   "parts": {
+    "market": [
+     2775,
+     1349,
+     1016,
+     977.5,
+     781.9,
+     684.9
+    ],
+    "fees": [
+     -27.5,
+     -28.03,
+     -23.06,
+     -9.842,
+     2.202,
+     1.382
+    ],
+    "lps": [
+     -1640,
+     -1188,
+     -1038,
+     -705.3,
+     -803.3,
+     -335.7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 13,
+   "ownerKinds": {
+    "exited": 2,
+    "reduced": 2,
+    "new": 1
+   },
+   "topOwner": {
+    "owner": "2VFqgxuKk2WvqbDD39A84F43RdnUzkcKFsvcGafr14jx",
+    "change": "exited",
+    "effect1Usd": -901.1
+   },
+   "patterns": [
+    "more-lps-same-resilience"
+   ],
+   "maxResidual": 2.713e-17,
+   "ms": 52
+  },
+  {
+   "address": "7qqxVznunrtJKv4E9qvjJGnaLx4XbuNqKAY6WxwL9J8P",
+   "name": "NVDAx / SOL",
+   "minutes": 29.48,
+   "soldUsd": 152.2,
+   "quorumBefore": 7,
+   "quorumAfter": 6,
+   "before": [
+    12900,
+    9146,
+    6345,
+    4892,
+    3471,
+    2893
+   ],
+   "after": [
+    11660,
+    8048,
+    5421,
+    4040,
+    2699,
+    2118
+   ],
+   "parts": {
+    "market": [
+     -893.7,
+     -764.1,
+     -594.4,
+     -518,
+     -425.6,
+     -413.9
+    ],
+    "fees": [
+     -75.81,
+     -54.09,
+     -36.89,
+     -27.94,
+     -18.86,
+     -15.02
+    ],
+    "lps": [
+     -269.4,
+     -280.3,
+     -293.5,
+     -306.8,
+     -328,
+     -345.7
+    ]
+   },
+   "qAlone": [
+    "market",
+    "lps"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "reduced": 3,
+    "rebalanced": 1,
+    "moved": 1
+   },
+   "topOwner": {
+    "owner": "DErwPBbY85PuFYEemcPR9s2uUTFA13p6dfGRTQuT5V3C",
+    "change": "reduced",
+    "effect1Usd": -40.57
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 37
+  },
+  {
+   "address": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
+   "name": "DOGE / SOL",
+   "minutes": 29.62,
+   "soldUsd": 0.05626,
+   "quorumBefore": 6,
+   "quorumAfter": 6,
+   "before": [
+    17870,
+    10600,
+    7683,
+    5156,
+    3687,
+    2441
+   ],
+   "after": [
+    13770,
+    9164,
+    6775,
+    4827,
+    3461,
+    2186
+   ],
+   "parts": {
+    "market": [
+     -4521,
+     -1850,
+     -1322,
+     -742.7,
+     -639.7,
+     -668.9
+    ],
+    "fees": [
+     -0.3998,
+     -0.3565,
+     -0.297,
+     -0.2378,
+     -0.1916,
+     0.2838
+    ],
+    "lps": [
+     414.2,
+     414.2,
+     414.2,
+     414.2,
+     414.2,
+     414.2
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "rebalanced": 1,
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "f3LpmHatpVfQ6j9fdwCyt6kPk12BgeJysVQtU62rufG",
+    "change": "rebalanced",
+    "effect1Usd": 0.01578
+   },
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 4.581e-17,
+   "ms": 15
+  },
+  {
+   "address": "2QDGj5BWMSNyEfmyDFx7eEvWWm4KujUPJ38Xdkntvxtd",
+   "name": "PUMP / SOL",
+   "minutes": 29.62,
+   "soldUsd": 0.002636,
+   "quorumBefore": 5,
+   "quorumAfter": 5,
+   "before": [
+    28000,
+    12950,
+    4765,
+    3545,
+    2520,
+    1544
+   ],
+   "after": [
+    27660,
+    12210,
+    3904,
+    2895,
+    2067,
+    1653
+   ],
+   "parts": {
+    "market": [
+     -917.6,
+     -1283,
+     -1301,
+     -1112,
+     -884.6,
+     -368.3
+    ],
+    "fees": [
+     15.31,
+     6.082,
+     1.018,
+     0.9572,
+     0.5586,
+     0.6184
+    ],
+    "lps": [
+     562.3,
+     539.7,
+     439,
+     460.8,
+     431.5,
+     476.7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "added": 2
+   },
+   "topOwner": {
+    "owner": "BDeQbQS1QAhUFovhFPRZnxHiDo7e3HbR2o9UKSZm6WC5",
+    "change": "added",
+    "effect1Usd": 392.9
+   },
+   "patterns": [],
+   "maxResidual": 5.481e-18,
+   "ms": 62
+  },
+  {
+   "address": "FCn5zw4gAcfRpQgst5ThFuzBGXbbJ6RocVErgC4vJ9j1",
+   "name": "NVDAx / SOL",
+   "minutes": 29.5,
+   "soldUsd": 152.5,
+   "quorumBefore": 42,
+   "quorumAfter": 42,
+   "before": [
+    52350,
+    44430,
+    37770,
+    33130,
+    29460,
+    26210
+   ],
+   "after": [
+    50990,
+    43580,
+    38190,
+    34480,
+    30800,
+    27580
+   ],
+   "parts": {
+    "market": [
+     -3865,
+     -3394,
+     -2148,
+     -1240,
+     -1278,
+     -1264
+    ],
+    "fees": [
+     -255,
+     -218.5,
+     -181.2,
+     -159.3,
+     -143.4,
+     -133.1
+    ],
+    "lps": [
+     2759,
+     2758,
+     2755,
+     2750,
+     2759,
+     2760
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 12,
+   "ownerKinds": {
+    "added": 2,
+    "new": 1,
+    "rebalanced": 1,
+    "moved": 1
+   },
+   "topOwner": {
+    "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+    "change": "added",
+    "effect1Usd": 1059
+   },
+   "patterns": [
+    "more-lps-same-resilience"
+   ],
+   "maxResidual": 1.035e-17,
+   "ms": 192
+  },
+  {
+   "address": "3Mt1bpU3fnSXyPEm66HKKXyQTpLWrwYziPLqwTqK4ZT7",
+   "name": "ORE / SOL",
+   "minutes": 29.48,
+   "soldUsd": 66.48,
+   "quorumBefore": 11,
+   "quorumAfter": 11,
+   "before": [
+    8892,
+    7118,
+    6239,
+    5500,
+    4774,
+    4090
+   ],
+   "after": [
+    8704,
+    7173,
+    6124,
+    5289,
+    4530,
+    3806
+   ],
+   "parts": {
+    "market": [
+     -1212,
+     -1111,
+     -895.7,
+     -901.8,
+     -856.9,
+     -814.6
+    ],
+    "fees": [
+     106.8,
+     77.88,
+     74.86,
+     65.69,
+     59.73,
+     58.46
+    ],
+    "lps": [
+     917.1,
+     1088,
+     705.3,
+     625.3,
+     552.4,
+     472.5
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 9,
+   "ownerKinds": {
+    "reduced": 1,
+    "exited": 1,
+    "added": 3
+   },
+   "topOwner": {
+    "owner": "AQGHQteLaEgo9WNU5b3VV9R1aw3nAXDr2TinviG2mWkm",
+    "change": "added",
+    "effect1Usd": 1086
+   },
+   "patterns": [],
+   "maxResidual": 1.328e-17,
+   "ms": 198
+  },
+  {
+   "address": "DLZhgwhLVCQWucBVSmY7QwKgcDCQaVvNwQ3DnAoatYzy",
+   "name": "CARDS / SOL",
+   "minutes": 29.63,
+   "soldUsd": 0.1486,
+   "quorumBefore": 31,
+   "quorumAfter": 32,
+   "before": [
+    44500,
+    30840,
+    26120,
+    23590,
+    21160,
+    18830
+   ],
+   "after": [
+    47060,
+    32870,
+    28480,
+    24390,
+    22030,
+    19990
+   ],
+   "parts": {
+    "market": [
+     3394,
+     2744,
+     2965,
+     1462,
+     1512,
+     1758
+    ],
+    "fees": [
+     -424.3,
+     -299.8,
+     -213.2,
+     -246.2,
+     -219.4,
+     -186.7
+    ],
+    "lps": [
+     -405.8,
+     -411.5,
+     -391.4,
+     -414.4,
+     -416.1,
+     -412.6
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "reduced": 1,
+    "moved": 4
+   },
+   "topOwner": {
+    "owner": "87emYxzBvkTSeAjrGdqBzEciwnVYvp1kTuCR4UxE4kX8",
+    "change": "moved",
+    "effect1Usd": 66.64
+   },
+   "patterns": [],
+   "maxResidual": 6.074e-18,
+   "ms": 244
+  },
+  {
+   "address": "5hbf9JP8k5zdrZp9pokPypFQoBse5mGCmW6nqodurGcd",
+   "name": "MET / USDC",
+   "minutes": 29.63,
+   "soldUsd": 0.1606,
+   "quorumBefore": 9,
+   "quorumAfter": 9,
+   "before": [
+    12470,
+    9180,
+    6227,
+    4954,
+    3956,
+    3247
+   ],
+   "after": [
+    16980,
+    12880,
+    9440,
+    6309,
+    4780,
+    3728
+   ],
+   "parts": {
+    "market": [
+     1135,
+     659.3,
+     330.3,
+     56.16,
+     -145.5,
+     -138.2
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     3375,
+     3044,
+     2883,
+     1298,
+     969.8,
+     619.7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "added": 1,
+    "exited": 1,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "AU2myQWVKTCfSthGGyLEUCHgoYr9g7LmxhftDRFBrtng",
+    "change": "added",
+    "effect1Usd": 3443
+   },
+   "patterns": [],
+   "maxResidual": 4.685e-17,
+   "ms": 124
+  },
+  {
+   "address": "8GTCUyGQsVNq7cdWEszyNb6w9uiUo727BdGu6v7UmpdX",
+   "name": "ANT / USDC",
+   "minutes": 29.51,
+   "soldUsd": 120.1,
+   "quorumBefore": 12,
+   "quorumAfter": 12,
+   "before": [
+    30030,
+    21590,
+    15650,
+    11500,
+    7877,
+    5960
+   ],
+   "after": [
+    44880,
+    36100,
+    28210,
+    19890,
+    14080,
+    8482
+   ],
+   "parts": {
+    "market": [
+     6833,
+     6457,
+     5553,
+     2877,
+     1153,
+     207.8
+    ],
+    "fees": [
+     1161,
+     975.1,
+     796.5,
+     570.3,
+     452.9,
+     233.7
+    ],
+    "lps": [
+     6851,
+     7075,
+     6212,
+     4944,
+     4600,
+     2080
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "new": 1,
+    "reduced": 1,
+    "added": 1,
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "WiechrR6YfcHv9ncZPsp14yasD1KrtJZE8v15rGYWUe",
+    "change": "new",
+    "effect1Usd": 7015
+   },
+   "patterns": [],
+   "maxResidual": 5.684e-17,
+   "ms": 97
+  },
+  {
+   "address": "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
+   "name": "mihao / SOL",
+   "minutes": 29.64,
+   "soldUsd": 0.003734,
+   "quorumBefore": 30,
+   "quorumAfter": 32,
+   "before": [
+    10840,
+    9807,
+    8815,
+    8006,
+    7209,
+    6459
+   ],
+   "after": [
+    11860,
+    10610,
+    9548,
+    8708,
+    7871,
+    7047
+   ],
+   "parts": {
+    "market": [
+     508.8,
+     372.7,
+     341.5,
+     332.6,
+     320.8,
+     280.9
+    ],
+    "fees": [
+     517.3,
+     434.9,
+     392.8,
+     370.4,
+     342.7,
+     308.6
+    ],
+    "lps": [
+     -1.264,
+     -1.264,
+     -1.264,
+     -1.264,
+     -1.264,
+     -1.264
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 6,
+   "ownerKinds": {
+    "new": 2,
+    "exited": 3
+   },
+   "topOwner": {
+    "owner": "LPTRpWGJWrnMqhFY9ajZMQjUaUjHP3iss2Tu6kxQXxB",
+    "change": "new",
+    "effect1Usd": 3.576
+   },
+   "patterns": [],
+   "maxResidual": 2.005e-17,
+   "ms": 303
+  },
+  {
+   "address": "HbjYfcWZBjCBYTJpZkLGxqArVmZVu3mQcRudb6Wg1sVh",
+   "name": "PUMP / SOL",
+   "minutes": 29.64,
+   "soldUsd": 0.002639,
+   "quorumBefore": 33,
+   "quorumAfter": 31,
+   "before": [
+    80420,
+    58020,
+    41010,
+    30540,
+    24100,
+    22030
+   ],
+   "after": [
+    79540,
+    57840,
+    41360,
+    30010,
+    24530,
+    21780
+   ],
+   "parts": {
+    "market": [
+     -4437,
+     -3666,
+     -3073,
+     -3777,
+     -2923,
+     -2760
+    ],
+    "fees": [
+     215,
+     155.1,
+     108.8,
+     67.96,
+     64.22,
+     53.71
+    ],
+    "lps": [
+     3338,
+     3329,
+     3313,
+     3181,
+     3289,
+     2461
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 6,
+   "ownerKinds": {
+    "added": 1,
+    "moved": 3,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "AQGHQteLaEgo9WNU5b3VV9R1aw3nAXDr2TinviG2mWkm",
+    "change": "added",
+    "effect1Usd": 1842
+   },
+   "patterns": [],
+   "maxResidual": 7.639e-18,
+   "ms": 503
+  },
+  {
+   "address": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+   "name": "MET / SOL",
+   "minutes": 29.64,
+   "soldUsd": 0.1606,
+   "quorumBefore": 54,
+   "quorumAfter": 53,
+   "before": [
+    80900,
+    53670,
+    40680,
+    33700,
+    29640,
+    25930
+   ],
+   "after": [
+    83650,
+    55720,
+    41310,
+    34250,
+    30210,
+    26290
+   ],
+   "parts": {
+    "market": [
+     2663,
+     1995,
+     597.9,
+     531.1,
+     539.6,
+     341.5
+    ],
+    "fees": [
+     86.64,
+     58.05,
+     37.7,
+     31.64,
+     27.84,
+     23.64
+    ],
+    "lps": [
+     -1.433,
+     -1.434,
+     -10.45,
+     -7.803,
+     -6.51,
+     -7.79
+    ]
+   },
+   "qAlone": [
+    "lps"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 8,
+   "ownerKinds": {
+    "exited": 1,
+    "added": 2,
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "6GkqBeAkAen5UmwCGBXQ7sZyUuTymifaYDU4jpowQVi8",
+    "change": "exited",
+    "effect1Usd": -74.95
+   },
+   "patterns": [],
+   "maxResidual": 1.805e-18,
+   "ms": 439
+  },
+  {
+   "address": "HDojZeCdUee8nczxsc9MeiMKVF961HqEFeKEvHw74xVR",
+   "name": "PEPE / SOL",
+   "minutes": 29.46,
+   "soldUsd": 0.000003351,
+   "quorumBefore": 9,
+   "quorumAfter": 10,
+   "before": [
+    17690,
+    12960,
+    9058,
+    5794,
+    4440,
+    3688
+   ],
+   "after": [
+    17730,
+    13410,
+    9382,
+    6203,
+    4619,
+    3805
+   ],
+   "parts": {
+    "market": [
+     -3061,
+     -2793,
+     -2793,
+     -2554,
+     -2524,
+     -2266
+    ],
+    "fees": [
+     22.18,
+     18.62,
+     11.73,
+     6.507,
+     3.222,
+     1.737
+    ],
+    "lps": [
+     3076,
+     3218,
+     3105,
+     2957,
+     2700,
+     2381
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": "lps",
+   "ownersChanged": 11,
+   "ownerKinds": {
+    "added": 5
+   },
+   "topOwner": {
+    "owner": "5bHiy7gEy9v7UtL2bV6L877wqa2ozguCAc1qH442eHVn",
+    "change": "added",
+    "effect1Usd": 327.8
+   },
+   "patterns": [
+    "more-lps-same-resilience"
+   ],
+   "maxResidual": 2.258e-17,
+   "ms": 47
+  },
+  {
+   "address": "48M3tRdbVYmEbf5rCTFVAgqCCaZdChVmeg3VPBrmgT8m",
+   "name": "STONK / SOL",
+   "minutes": 29.59,
+   "soldUsd": 0.05787,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2525,
+    1381,
+    847.8,
+    724.2,
+    610.4,
+    536.2
+   ],
+   "after": [
+    2090,
+    1119,
+    627.2,
+    522.6,
+    428.8,
+    380.8
+   ],
+   "parts": {
+    "market": [
+     -374,
+     -187.6,
+     -140.1,
+     -119.7,
+     -98.38,
+     -84.99
+    ],
+    "fees": [
+     28.02,
+     15.16,
+     8.975,
+     7.641,
+     6.365,
+     5.678
+    ],
+    "lps": [
+     -89.41,
+     -89.41,
+     -89.52,
+     -89.62,
+     -89.59,
+     -76.1
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 6,
+   "ownerKinds": {
+    "new": 1,
+    "exited": 4
+   },
+   "topOwner": {
+    "owner": "Gkb9H6dWPrarMaFPRmDyR7CvoeEYdEb2eosmVAuQjXap",
+    "change": "exited",
+    "effect1Usd": -57.94
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 2.084e-17,
+   "ms": 128
+  },
+  {
+   "address": "8AW7UaDsPZCshkAXVn2uGvLixZHZy9dHgKc43rVHnCPt",
+   "name": "DJT / SOL",
+   "minutes": 29.6,
+   "soldUsd": 4.356,
+   "quorumBefore": 4,
+   "quorumAfter": 4,
+   "before": [
+    9418,
+    4946,
+    3358,
+    2131,
+    821.7,
+    533.5
+   ],
+   "after": [
+    12020,
+    7199,
+    4848,
+    3226,
+    1834,
+    1084
+   ],
+   "parts": {
+    "market": [
+     3416,
+     2853,
+     2021,
+     1719,
+     1123,
+     619.5
+    ],
+    "fees": [
+     12.88,
+     1.742,
+     2.7,
+     1.326,
+     0.9173,
+     0.7986
+    ],
+    "lps": [
+     -830.7,
+     -601.2,
+     -533.9,
+     -624.3,
+     -111.7,
+     -69.53
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 6,
+   "ownerKinds": {
+    "rebalanced": 3,
+    "moved": 1,
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "2suijBDbofCtsZ14aK7d7PWNjPFMgRRD1SFUEwdwG7MP",
+    "change": "moved",
+    "effect1Usd": -16.12
+   },
+   "patterns": [],
+   "maxResidual": 5.259e-17,
+   "ms": 31
+  },
+  {
+   "address": "8obGpjiUu7QTJHK58YHCoz5HxobmrVP2x5zpMZu3c4BT",
+   "name": "tSpaceX / USDC",
+   "minutes": 29.45,
+   "soldUsd": 541.7,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    19820,
+    3.692,
+    1.12,
+    0.00002046,
+    0.00002046,
+    0.00002046
+   ],
+   "after": [
+    20080,
+    3.705,
+    1.124,
+    0.00002217,
+    0.00002217,
+    0.00002217
+   ],
+   "parts": {
+    "market": [
+     259.4,
+     0.01318,
+     0.004157,
+     0.000001709,
+     0.000001709,
+     0.000001709
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 3
+  },
+  {
+   "address": "7o3bfXjeDL6Wzuwk1VR8nvEwSJTA2hHJhBgUA95nFDDa",
+   "name": "BP / SOL",
+   "minutes": 29.45,
+   "soldUsd": 0.7392,
+   "quorumBefore": 26,
+   "quorumAfter": 26,
+   "before": [
+    30940,
+    26620,
+    22490,
+    19570,
+    17560,
+    15670
+   ],
+   "after": [
+    31850,
+    27370,
+    23110,
+    20090,
+    18000,
+    15970
+   ],
+   "parts": {
+    "market": [
+     945.4,
+     779.4,
+     651,
+     539.1,
+     459.8,
+     320
+    ],
+    "fees": [
+     -44.27,
+     -37.9,
+     -31.84,
+     -27.55,
+     -24.08,
+     -20.18
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 165
+  },
+  {
+   "address": "AQeDM5qkQnr3Eq17k8ntLzSGLBjuooN45gufviUkWFmX",
+   "name": "SI / USDC",
+   "minutes": 29.58,
+   "soldUsd": 0.0189,
+   "quorumBefore": 0,
+   "quorumAfter": 1,
+   "before": [
+    621.3,
+    453.1,
+    305.5,
+    180.1,
+    108.9,
+    47.06
+   ],
+   "after": [
+    2012,
+    644.5,
+    469.2,
+    315.2,
+    218.4,
+    126.6
+   ],
+   "parts": {
+    "market": [
+     1081,
+     80.9,
+     75.59,
+     68.48,
+     54.22,
+     37.35
+    ],
+    "fees": [
+     282.5,
+     84.92,
+     62.57,
+     40.77,
+     28.81,
+     16.04
+    ],
+    "lps": [
+     26.98,
+     25.54,
+     25.52,
+     25.84,
+     26.43,
+     26.2
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "fees",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "rebalanced": 1,
+    "added": 2
+   },
+   "topOwner": {
+    "owner": "BswdZXecf3CUXL2P7DyxUKmHwv1jG27nuxTVkJ1WcWDF",
+    "change": "added",
+    "effect1Usd": 5.514
+   },
+   "patterns": [],
+   "maxResidual": 4.426e-16,
+   "ms": 65
+  },
+  {
+   "address": "9AbygmHotU7Q929vqCcUrsoXwRDSxzJB2eEzCGzwyyBe",
+   "name": "ANT / SOL",
+   "minutes": 29.59,
+   "soldUsd": 120.3,
+   "quorumBefore": 5,
+   "quorumAfter": 5,
+   "before": [
+    9949,
+    6597,
+    4380,
+    3069,
+    2251,
+    1851
+   ],
+   "after": [
+    8442,
+    5091,
+    3879,
+    2971,
+    2184,
+    1780
+   ],
+   "parts": {
+    "market": [
+     -462.5,
+     -466.6,
+     -375.5,
+     30.59,
+     64.78,
+     64.77
+    ],
+    "fees": [
+     4.913,
+     2.802,
+     3.199,
+     2.958,
+     2.488,
+     2.575
+    ],
+    "lps": [
+     -1049,
+     -1042,
+     -129.2,
+     -131.7,
+     -133.8,
+     -138
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "reduced": 1,
+    "exited": 1,
+    "added": 1,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "8RBHK6BUdWMZRCTNmByg41cgFhdCL9n9amgbdiEHc1NZ",
+    "change": "reduced",
+    "effect1Usd": -875.8
+   },
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 2.148e-17,
+   "ms": 67
+  },
+  {
+   "address": "Aq7nhS8pDPRvPA2uWotwyk79aG8Hfegf5CdA3iXABxAR",
+   "name": "NVDA / NVDAx",
+   "minutes": 29.44,
+   "soldUsd": 152,
+   "quorumBefore": 10,
+   "quorumAfter": 10,
+   "before": [
+    38870,
+    17300,
+    12580,
+    9206,
+    7126,
+    5792
+   ],
+   "after": [
+    39870,
+    17820,
+    12970,
+    9488,
+    7375,
+    6020
+   ],
+   "parts": {
+    "market": [
+     1000,
+     516.4,
+     384,
+     281.7,
+     249,
+     227.7
+    ],
+    "fees": [
+     -0.07032,
+     -0.03201,
+     -0.02175,
+     -0.01467,
+     -0.01209,
+     -0.01041
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 3.473e-18,
+   "ms": 10
+  },
+  {
+   "address": "GvR6ZGhxFrh2MDdzX2wLtEhCwaFKZPCRE1e2Hn4gFhtr",
+   "name": "CLAUDIA / SOL",
+   "minutes": 29.44,
+   "soldUsd": 0.01067,
+   "quorumBefore": 6,
+   "quorumAfter": 7,
+   "before": [
+    4610,
+    3981,
+    3457,
+    2943,
+    2432,
+    2049
+   ],
+   "after": [
+    5244,
+    4485,
+    3900,
+    3328,
+    2762,
+    2337
+   ],
+   "parts": {
+    "market": [
+     663.7,
+     532.5,
+     471.1,
+     413.1,
+     356.5,
+     314.3
+    ],
+    "fees": [
+     -4.218,
+     -3.598,
+     -3.161,
+     -2.744,
+     -1.498,
+     -0.3628
+    ],
+    "lps": [
+     -25.36,
+     -25.26,
+     -25.26,
+     -25.27,
+     -25.37,
+     -25.37
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "added": 1,
+    "exited": 1,
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "AYC7NKU8PAP9HCko3ah8ie7JnQXfAKd5ryBQCBuQWoLZ",
+    "change": "exited",
+    "effect1Usd": -20.06
+   },
+   "patterns": [],
+   "maxResidual": 3.368e-17,
+   "ms": 89
+  },
+  {
+   "address": "FnsdnWLAgEqdm1FmK9FzfoWhhVYKKTqKvTZe88JWhqM",
+   "name": "ANT / USDC",
+   "minutes": 29.57,
+   "soldUsd": 120.3,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    25590,
+    168.1,
+    0.00001783,
+    0.00001783,
+    0.00001783,
+    0.00001783
+   ],
+   "after": [
+    31830,
+    244.8,
+    0.00002613,
+    0.00002613,
+    0.00002613,
+    0.00002613
+   ],
+   "parts": {
+    "market": [
+     6299,
+     77.07,
+     0.000008337,
+     0.000008337,
+     0.000008337,
+     0.000008337
+    ],
+    "fees": [
+     -53.73,
+     -0.3692,
+     -4.104e-8,
+     -4.104e-8,
+     -4.104e-8,
+     -4.104e-8
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 6.683e-17,
+   "ms": 3
+  },
+  {
+   "address": "GYqytuXSiX3GaPuCkLMY4jeRR3mAtyAuQqhD32d45g5y",
+   "name": "MET / SOL",
+   "minutes": 29.43,
+   "soldUsd": 0.1608,
+   "quorumBefore": 4,
+   "quorumAfter": 4,
+   "before": [
+    10900,
+    6180,
+    3885,
+    2685,
+    1676,
+    840.7
+   ],
+   "after": [
+    10780,
+    6324,
+    3993,
+    2725,
+    1682,
+    969
+   ],
+   "parts": {
+    "market": [
+     -326.1,
+     -79.88,
+     -99.44,
+     -127.2,
+     -130.9,
+     -57.46
+    ],
+    "fees": [
+     17.5,
+     13.79,
+     7.834,
+     2.662,
+     -0.3304,
+     1.744
+    ],
+    "lps": [
+     185.6,
+     210.8,
+     199.6,
+     164.8,
+     137.2,
+     184
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "lps",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "added": 2
+   },
+   "topOwner": {
+    "owner": "5jGEgM3SmWiJtqoSHUSwvs4PAp6e9bRF9Du7gb3k1VQJ",
+    "change": "added",
+    "effect1Usd": 189
+   },
+   "patterns": [],
+   "maxResidual": 3.353e-18,
+   "ms": 95
+  },
+  {
+   "address": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+   "name": "FLOAT / SOL",
+   "minutes": 29.43,
+   "soldUsd": 0.001565,
+   "quorumBefore": 24,
+   "quorumAfter": 22,
+   "before": [
+    8126,
+    6673,
+    6132,
+    5662,
+    5229,
+    4799
+   ],
+   "after": [
+    7521,
+    6177,
+    5676,
+    5241,
+    4841,
+    4445
+   ],
+   "parts": {
+    "market": [
+     -672.2,
+     -551.8,
+     -507.1,
+     -468.2,
+     -431.1,
+     -394
+    ],
+    "fees": [
+     67.31,
+     55.28,
+     50.8,
+     46.9,
+     43.32,
+     39.76
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 128
+  },
+  {
+   "address": "6e7V9eegCHw997T72MxgwwJipZ6GJyZF8NvjkzT1rvpN",
+   "name": "ANSEM / SOL",
+   "minutes": 29.26,
+   "soldUsd": 0.01637,
+   "quorumBefore": 3,
+   "quorumAfter": 5,
+   "before": [
+    6039,
+    3227,
+    2357,
+    1892,
+    1432,
+    1038
+   ],
+   "after": [
+    5671,
+    4451,
+    3622,
+    2801,
+    2274,
+    1867
+   ],
+   "parts": {
+    "market": [
+     -371.2,
+     1271,
+     1270,
+     899.5,
+     830.7,
+     810
+    ],
+    "fees": [
+     -42.92,
+     -85.91,
+     -59.6,
+     -44.85,
+     -43.95,
+     -36.19
+    ],
+    "lps": [
+     46.19,
+     38.64,
+     54.62,
+     54.61,
+     55.14,
+     54.61
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "exited": 1,
+    "added": 1,
+    "reduced": 1
+   },
+   "topOwner": {
+    "owner": "8A2ndSfnRAB3JT95fiFaEwnKNzicDL7YBVuC4aR1eQPZ",
+    "change": "added",
+    "effect1Usd": 98.7
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 1.973e-17,
+   "ms": 111
+  },
+  {
+   "address": "BTQ1WyQ2pA4xC6LLGT8EwPgkFwftptBfQEEui5VsD53m",
+   "name": "KOx / SOL",
+   "minutes": 29.38,
+   "soldUsd": 97.64,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    313.5,
+    241.6,
+    209.3,
+    181.5,
+    158.3,
+    135.1
+   ],
+   "after": [
+    300.3,
+    229,
+    201.2,
+    173.7,
+    150.7,
+    127.6
+   ],
+   "parts": {
+    "market": [
+     -12.99,
+     -12.35,
+     -7.908,
+     -7.632,
+     -7.455,
+     -7.374
+    ],
+    "fees": [
+     -0.2218,
+     -0.1811,
+     -0.1484,
+     -0.1284,
+     -0.119,
+     -0.1076
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 8.645e-18,
+   "ms": 14
+  },
+  {
+   "address": "BrxKsMhe5cweBWC1RLzWMmH5ufKLCU1FpygTkSiapnHN",
+   "name": "ZEC / SOL",
+   "minutes": 29.39,
+   "soldUsd": 880.2,
+   "quorumBefore": 11,
+   "quorumAfter": 13,
+   "before": [
+    47270,
+    12960,
+    10070,
+    8391,
+    6947,
+    6019
+   ],
+   "after": [
+    47760,
+    14800,
+    11900,
+    10310,
+    8916,
+    7602
+   ],
+   "parts": {
+    "market": [
+     -972.9,
+     1438,
+     1544,
+     1680,
+     1784,
+     1445
+    ],
+    "fees": [
+     1682,
+     640.6,
+     542.8,
+     495.5,
+     443.6,
+     404.8
+    ],
+    "lps": [
+     -223.7,
+     -244.2,
+     -250.3,
+     -259.2,
+     -259.4,
+     -266.9
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "fees",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "reduced": 1,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "GRpDryP4MYgcR54UwGTy9A9BQCEyhqxkxWXXskxXT2zR",
+    "change": "reduced",
+    "effect1Usd": -380.8
+   },
+   "patterns": [],
+   "maxResidual": 8.269e-18,
+   "ms": 84
+  },
+  {
+   "address": "B9kcGT9QgjjVwTbyurvhvNiEFi6aYxupXJBFbvdDRiL9",
+   "name": "wNEAR / SOL",
+   "minutes": 29.25,
+   "soldUsd": 3.416,
+   "quorumBefore": 23,
+   "quorumAfter": 23,
+   "before": [
+    45810,
+    32890,
+    28290,
+    24180,
+    21220,
+    18410
+   ],
+   "after": [
+    47210,
+    34140,
+    29490,
+    25340,
+    22340,
+    19380
+   ],
+   "parts": {
+    "market": [
+     868.3,
+     738.4,
+     692.1,
+     652,
+     620.2,
+     468.4
+    ],
+    "fees": [
+     53.08,
+     38.53,
+     33.36,
+     29.26,
+     25.96,
+     22.26
+    ],
+    "lps": [
+     476.3,
+     476.3,
+     476.3,
+     477.7,
+     480.8,
+     477
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "added": 1,
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "9LQnqDayYjr8HMcNNnCor6tqL3RZqgQuHyBhokCE9iru",
+    "change": "added",
+    "effect1Usd": 289.2
+   },
+   "patterns": [],
+   "maxResidual": 8.476e-18,
+   "ms": 105
+  },
+  {
+   "address": "DJHsH1tkdo4LKgoxptBy61dQoyCTSB4hwRwvzVXSY77a",
+   "name": "SPCXx / USDC",
+   "minutes": 29.24,
+   "soldUsd": 138.7,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    188.2,
+    17.56,
+    0.00002108,
+    0.00002108,
+    0.00002108,
+    0.00002108
+   ],
+   "after": [
+    134.9,
+    9.431,
+    0.0000121,
+    0.0000121,
+    0.0000121,
+    0.0000121
+   ],
+   "parts": {
+    "market": [
+     -53.26,
+     -8.128,
+     -0.000008985,
+     -0.000008985,
+     -0.000008985,
+     -0.000008985
+    ],
+    "fees": [
+     -0.002439,
+     -0.0001817,
+     -1.624e-10,
+     -1.624e-10,
+     -1.624e-10,
+     -1.624e-10
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 4.091e-17,
+   "ms": 2
+  },
+  {
+   "address": "5zXu4FATpAK1fEfReQYCUuxAydo4eUTLEpeYAPuzWzbn",
+   "name": "Rings / SOL",
+   "minutes": 29.37,
+   "soldUsd": 0.001552,
+   "quorumBefore": 8,
+   "quorumAfter": 5,
+   "before": [
+    4221,
+    3809,
+    3413,
+    3048,
+    2810,
+    2559
+   ],
+   "after": [
+    3042,
+    2730,
+    2457,
+    2188,
+    2025,
+    1863
+   ],
+   "parts": {
+    "market": [
+     -1026,
+     -940.8,
+     -832.5,
+     -764.1,
+     -700.3,
+     -629.4
+    ],
+    "fees": [
+     43.64,
+     37.58,
+     34.53,
+     40,
+     35.13,
+     30.73
+    ],
+    "lps": [
+     -196.9,
+     -175.2,
+     -158.1,
+     -136.5,
+     -120.3,
+     -97.87
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 37,
+   "ownerKinds": {
+    "new": 1,
+    "exited": 3,
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "2g9bUUSRp5zXPx2ECwygUZ97DCGMfw2hDVCLdad6Rtsu",
+    "change": "exited",
+    "effect1Usd": -5.967
+   },
+   "patterns": [
+    "tvl-rises-quorum-falls",
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 4.28e-17,
+   "ms": 235
+  },
+  {
+   "address": "Cokh3k8e1yqXUkekLjeVrHhH6sQkJAJbpKuuYfQ1DYG5",
+   "name": "SKHY / MU",
+   "minutes": 29.39,
+   "soldUsd": 142.6,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    108400,
+    29040,
+    660.8,
+    368.6,
+    163.9,
+    6.835
+   ],
+   "after": [
+    105300,
+    28410,
+    651.4,
+    359.1,
+    160.3,
+    6.864
+   ],
+   "parts": {
+    "market": [
+     -3351,
+     -695.3,
+     -9.48,
+     -9.48,
+     -3.619,
+     -0.00003417
+    ],
+    "fees": [
+     247.1,
+     69.41,
+     0,
+     0,
+     0,
+     0.02948
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 4.562e-21,
+   "ms": 7
+  },
+  {
+   "address": "3kMGXzS33hQNzbn6sXHbYNzxs95LHYv1UpK326f1phfW",
+   "name": "ANT / ANTx",
+   "minutes": 29.25,
+   "soldUsd": 119.5,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    4834,
+    3137,
+    1732,
+    1009,
+    392.1,
+    261.6
+   ],
+   "after": [
+    4455,
+    2828,
+    1514,
+    913,
+    354.8,
+    243.9
+   ],
+   "parts": {
+    "market": [
+     -378.8,
+     -308.7,
+     -218.2,
+     -96.31,
+     -37.27,
+     -17.68
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 5.488e-18,
+   "ms": 7
+  },
+  {
+   "address": "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd",
+   "name": "CLAUDIA / USDC",
+   "minutes": 29.24,
+   "soldUsd": 0.0105,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    448,
+    286.7,
+    193.9,
+    130.1,
+    73,
+    52.14
+   ],
+   "after": [
+    649.8,
+    440.7,
+    317.1,
+    222.8,
+    141.7,
+    68.84
+   ],
+   "parts": {
+    "market": [
+     145,
+     99.89,
+     70.53,
+     47.04,
+     27.41,
+     -0.6816
+    ],
+    "fees": [
+     3.672,
+     2.496,
+     1.713,
+     1.037,
+     0.5763,
+     0.3225
+    ],
+    "lps": [
+     53.06,
+     51.6,
+     51.01,
+     44.68,
+     40.7,
+     17.05
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "new": 1,
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "HSzp3FTWuSicUUBrn8BT6Lsrw7QUmQH48s85P7GShubx",
+    "change": "rebalanced",
+    "effect1Usd": 0.01852
+   },
+   "patterns": [],
+   "maxResidual": 4.262e-17,
+   "ms": 20
+  },
+  {
+   "address": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+   "name": "ZEC / SOL",
+   "minutes": 29.39,
+   "soldUsd": 880.3,
+   "quorumBefore": 11,
+   "quorumAfter": 13,
+   "before": [
+    48250,
+    23020,
+    14290,
+    9363,
+    8004,
+    6768
+   ],
+   "after": [
+    53460,
+    28180,
+    18290,
+    13550,
+    11820,
+    10150
+   ],
+   "parts": {
+    "market": [
+     879.8,
+     1240,
+     -289.5,
+     -58,
+     -354.9,
+     -723.1
+    ],
+    "fees": [
+     863.8,
+     449,
+     248.6,
+     182.7,
+     146.2,
+     121
+    ],
+    "lps": [
+     3466,
+     3472,
+     4044,
+     4067,
+     4026,
+     3987
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 12,
+   "ownerKinds": {
+    "new": 3,
+    "added": 2
+   },
+   "topOwner": {
+    "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+    "change": "new",
+    "effect1Usd": 1434
+   },
+   "patterns": [],
+   "maxResidual": 1.62e-17,
+   "ms": 193
+  },
+  {
+   "address": "8e8EiakqpXzeJoZ1h5ZrTSN6SsXXukP2JN2E9N6cFwKm",
+   "name": "JLP / SOL",
+   "minutes": 29.4,
+   "soldUsd": 3.568,
+   "quorumBefore": 4,
+   "quorumAfter": 4,
+   "before": [
+    137500,
+    42650,
+    9035,
+    2469,
+    602.8,
+    302.5
+   ],
+   "after": [
+    134000,
+    44990,
+    9449,
+    2376,
+    556.5,
+    279.8
+   ],
+   "parts": {
+    "market": [
+     -3488,
+     2344,
+     413.3,
+     -93.24,
+     -46.35,
+     -22.68
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 3.686e-19,
+   "ms": 51
+  },
+  {
+   "address": "D8YtN2CJXodE17hhh7zARVKEKbNkPuK4hu31ZjCeNmpL",
+   "name": "MET / USDC",
+   "minutes": 29.26,
+   "soldUsd": 0.1605,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    4020,
+    2998,
+    2138,
+    1513,
+    1036,
+    856.1
+   ],
+   "after": [
+    3502,
+    2773,
+    2092,
+    1503,
+    1016,
+    832.7
+   ],
+   "parts": {
+    "market": [
+     -517.4,
+     -225.2,
+     -45.96,
+     -9.389,
+     -19.58,
+     -23.41
+    ],
+    "fees": [
+     -0.02392,
+     -0.01904,
+     -0.01705,
+     -0.01467,
+     -0.009982,
+     -0.008217
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 1.816e-17,
+   "ms": 19
+  },
+  {
+   "address": "CcG3fyDZn6uXTV5p2TV9cceCA2YhE3bUMLeXGn6vZSNr",
+   "name": "CATE / SOL",
+   "minutes": 29.38,
+   "soldUsd": 0.01965,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2288,
+    817.5,
+    477.8,
+    355.4,
+    278.3,
+    231.6
+   ],
+   "after": [
+    2665,
+    838.5,
+    500.7,
+    367.6,
+    291,
+    242.3
+   ],
+   "parts": {
+    "market": [
+     316.7,
+     0.6775,
+     7.371,
+     -1.132,
+     0.4247,
+     -0.856
+    ],
+    "fees": [
+     52.2,
+     12.57,
+     7.889,
+     5.637,
+     4.582,
+     3.772
+    ],
+    "lps": [
+     7.72,
+     7.746,
+     7.73,
+     7.719,
+     7.728,
+     7.703
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "fees",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "GivSNJnzyFuPS84TALTQUc8pt5CjybAakK9eChWSMH2a",
+    "change": "rebalanced",
+    "effect1Usd": 9.209
+   },
+   "patterns": [],
+   "maxResidual": 1.953e-18,
+   "ms": 101
+  },
+  {
+   "address": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+   "name": "Pois / SOL",
+   "minutes": 29.39,
+   "soldUsd": 0.0009317,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1234,
+    1139,
+    1047,
+    969.9,
+    898.8,
+    831.9
+   ],
+   "after": [
+    642.7,
+    435.5,
+    314.5,
+    262.5,
+    232.9,
+    203.7
+   ],
+   "parts": {
+    "market": [
+     -84.11,
+     -248.2,
+     -286.3,
+     -301.3,
+     -299.6,
+     -293.6
+    ],
+    "fees": [
+     -495.6,
+     -431.1,
+     -397.1,
+     -365.4,
+     -339.6,
+     -318.8
+    ],
+    "lps": [
+     -11.36,
+     -23.96,
+     -48.9,
+     -40.76,
+     -26.74,
+     -15.87
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 79,
+   "ownerKinds": {
+    "added": 1,
+    "exited": 1,
+    "new": 3
+   },
+   "topOwner": {
+    "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+    "change": "added",
+    "effect1Usd": -17.8
+   },
+   "patterns": [
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 8.791e-17,
+   "ms": 235
+  },
+  {
+   "address": "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8",
+   "name": "DCTY / SOL",
+   "minutes": 29.39,
+   "soldUsd": 0.0008889,
+   "quorumBefore": 4,
+   "quorumAfter": 5,
+   "before": [
+    2636,
+    2332,
+    2186,
+    2063,
+    1940,
+    1826
+   ],
+   "after": [
+    2877,
+    2583,
+    2417,
+    2251,
+    2097,
+    1975
+   ],
+   "parts": {
+    "market": [
+     115.3,
+     134.1,
+     118.2,
+     80.67,
+     55.08,
+     50.37
+    ],
+    "fees": [
+     82.89,
+     73.98,
+     69.62,
+     64.27,
+     58.98,
+     55.59
+    ],
+    "lps": [
+     42.66,
+     42.66,
+     42.66,
+     42.66,
+     42.66,
+     42.66
+    ]
+   },
+   "qAlone": [
+    "market",
+    "fees",
+    "lps"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "exited": 1,
+    "new": 2,
+    "moved": 1
+   },
+   "topOwner": {
+    "owner": "DXscJMcg245dLZApusY8ECq4gwXiuKMmnQvjtgWfrJKJ",
+    "change": "exited",
+    "effect1Usd": -3.272
+   },
+   "patterns": [],
+   "maxResidual": 9.813e-18,
+   "ms": 177
+  },
+  {
+   "address": "5zpKxLAdxPYnaSFLLnuBkYXYQaaZXcTovs8SWLC4PTPe",
+   "name": "MoonBoy / SOL",
+   "minutes": 29.26,
+   "soldUsd": 0.000296,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    263,
+    121.1,
+    44.22,
+    36.22,
+    28.91,
+    22.47
+   ],
+   "after": [
+    370.3,
+    165.1,
+    67.6,
+    58,
+    48.42,
+    39.35
+   ],
+   "parts": {
+    "market": [
+     102.6,
+     40.65,
+     20.87,
+     19.36,
+     17.18,
+     14.61
+    ],
+    "fees": [
+     2.605,
+     1.35,
+     0.5247,
+     0.4414,
+     0.3615,
+     0.2881
+    ],
+    "lps": [
+     2.037,
+     1.976,
+     1.976,
+     1.976,
+     1.976,
+     1.976
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "new": 2,
+    "added": 1,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "856W7YxYvzj736wKPP2opoRNWNKsYrRUqFPkNd6N4tZ4",
+    "change": "new",
+    "effect1Usd": 1.221
+   },
+   "patterns": [],
+   "maxResidual": 1.31e-16,
+   "ms": 32
+  },
+  {
+   "address": "92iqiEu5XADScMugFLSjaQUqS1uAKWeCsstNuJo35Cbs",
+   "name": "mihao / SOL",
+   "minutes": 29.38,
+   "soldUsd": 0.003692,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1278,
+    802.3,
+    615.5,
+    509,
+    423.1,
+    337
+   ],
+   "after": [
+    1537,
+    1064,
+    852.3,
+    708.2,
+    573.2,
+    438.3
+   ],
+   "parts": {
+    "market": [
+     212.9,
+     228.1,
+     209.9,
+     176.8,
+     132.2,
+     87.71
+    ],
+    "fees": [
+     45.98,
+     33.09,
+     26.88,
+     22.35,
+     17.92,
+     13.51
+    ],
+    "lps": [
+     0.04824,
+     0.04912,
+     0.04953,
+     0.04953,
+     0.04912,
+     0.04912
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "Eji7SzHYTYPpYMpG1wC8Vjv22NmHGueffa6SL7oSRzdx",
+    "change": "rebalanced",
+    "effect1Usd": 0.04615
+   },
+   "patterns": [],
+   "maxResidual": 2.102e-17,
+   "ms": 48
+  },
+  {
+   "address": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+   "name": "TROLL / SOL",
+   "minutes": 29.39,
+   "soldUsd": 0.02248,
+   "quorumBefore": 4,
+   "quorumAfter": 4,
+   "before": [
+    9367,
+    4375,
+    3360,
+    2630,
+    1989,
+    1494
+   ],
+   "after": [
+    8596,
+    4134,
+    3113,
+    2383,
+    1832,
+    1374
+   ],
+   "parts": {
+    "market": [
+     -840.6,
+     -269.6,
+     -270.1,
+     -266.4,
+     -172.9,
+     -132.2
+    ],
+    "fees": [
+     69.77,
+     28.17,
+     23.01,
+     19.21,
+     15.73,
+     12.05
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "9y98WWC6iK4n1kQY71ra2APmfGS5XAEpM75zexN8coCi",
+    "change": "rebalanced",
+    "effect1Usd": 0
+   },
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 2.183e-18,
+   "ms": 101
+  },
+  {
+   "address": "qhJ7kLjrE68sbDF11CpwMt3P9rqiwZtretM5ZzeAX6o",
+   "name": "CATE / SOL",
+   "minutes": 29.26,
+   "soldUsd": 0.0197,
+   "quorumBefore": 7,
+   "quorumAfter": 8,
+   "before": [
+    9367,
+    6081,
+    4996,
+    4075,
+    3163,
+    2592
+   ],
+   "after": [
+    11050,
+    7642,
+    6301,
+    5180,
+    4070,
+    3357
+   ],
+   "parts": {
+    "market": [
+     1771,
+     1630,
+     1363,
+     1154,
+     945.1,
+     797.2
+    ],
+    "fees": [
+     -83.67,
+     -68.17,
+     -57.65,
+     -49.02,
+     -38.91,
+     -32.27
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 3.06e-17,
+   "ms": 80
+  },
+  {
+   "address": "2ZFSKYNYsgxmLDiKd9bFPh17fV7c9bdGkGYF8AEMhmpq",
+   "name": "ANTHRP / USDC",
+   "minutes": 29.38,
+   "soldUsd": 870.9,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1061,
+    671.1,
+    301.7,
+    234.4,
+    169.7,
+    113.6
+   ],
+   "after": [
+    1631,
+    1077,
+    674.8,
+    314.2,
+    233.8,
+    165.4
+   ],
+   "parts": {
+    "market": [
+     325.4,
+     231.7,
+     205.9,
+     54.59,
+     44.57,
+     36.77
+    ],
+    "fees": [
+     -25.89,
+     -20.18,
+     -9.776,
+     -4.889,
+     -3.904,
+     -2.896
+    ],
+    "lps": [
+     269.8,
+     194.3,
+     176.9,
+     30.1,
+     23.42,
+     17.89
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "added": 2
+   },
+   "topOwner": {
+    "owner": "67Z4J3UtS3hqdAmXrN9xSPey384ix5ScSHQwGsGH2eFE",
+    "change": "added",
+    "effect1Usd": 196.1
+   },
+   "patterns": [],
+   "maxResidual": 4.555e-17,
+   "ms": 17
+  },
+  {
+   "address": "GuPbekwP9MqB23CghhiMQZTaigPdUJooovo1neCErhM8",
+   "name": "ZCAT / SOL",
+   "minutes": 29.39,
+   "soldUsd": 0.02118,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1652,
+    1392,
+    1134,
+    925.4,
+    719.4,
+    621.2
+   ],
+   "after": [
+    1242,
+    998.9,
+    765.1,
+    543.4,
+    459,
+    392.4
+   ],
+   "parts": {
+    "market": [
+     -511.5,
+     -470.2,
+     -424,
+     -412.1,
+     -291.6,
+     -255
+    ],
+    "fees": [
+     103.7,
+     80.02,
+     57.94,
+     32.93,
+     33.88,
+     29.06
+    ],
+    "lps": [
+     -2.773,
+     -2.773,
+     -2.773,
+     -2.773,
+     -2.773,
+     -2.773
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "exited": 1,
+    "new": 2,
+    "added": 1,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "5rftVC4aPkvfpnESwgwEmZrMkgLJubYMNgVKAZhGXTZr",
+    "change": "added",
+    "effect1Usd": 4.249
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 4.663e-17,
+   "ms": 205
+  },
+  {
+   "address": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+   "name": "BTC / SOL",
+   "minutes": 29.39,
+   "soldUsd": 0.00145,
+   "quorumBefore": 4,
+   "quorumAfter": 4,
+   "before": [
+    15550,
+    4286,
+    2685,
+    2068,
+    1503,
+    1346
+   ],
+   "after": [
+    15640,
+    4293,
+    2693,
+    2074,
+    1509,
+    1352
+   ],
+   "parts": {
+    "market": [
+     91.52,
+     7.152,
+     8.264,
+     6.05,
+     6.511,
+     5.674
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 113
+  },
+  {
+   "address": "bFsVzSMig72r5fBBTzXRpkvpbntKnj9VMrtA7EVwJrU",
+   "name": "baton / SOL",
+   "minutes": 29.22,
+   "soldUsd": 0.004339,
+   "quorumBefore": 6,
+   "quorumAfter": 8,
+   "before": [
+    5439,
+    4316,
+    3775,
+    3239,
+    2808,
+    2379
+   ],
+   "after": [
+    7057,
+    5860,
+    5141,
+    4428,
+    3751,
+    3193
+   ],
+   "parts": {
+    "market": [
+     1626,
+     1551,
+     1372,
+     1194,
+     947,
+     817.4
+    ],
+    "fees": [
+     -9.269,
+     -7.537,
+     -6.603,
+     -5.678,
+     -4.86,
+     -4.129
+    ],
+    "lps": [
+     0.8603,
+     0.8603,
+     0.8603,
+     0.8603,
+     0.8603,
+     0.8603
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "rebalanced": 3
+   },
+   "topOwner": {
+    "owner": "4HwBWe5NC6fYW7fXV9Nn3UnKt7JXfPJY9kDg3EjvQfue",
+    "change": "rebalanced",
+    "effect1Usd": 1.241
+   },
+   "patterns": [],
+   "maxResidual": 4.644e-17,
+   "ms": 157
+  },
+  {
+   "address": "CGYxcqLiJEoYapZrU7uVGBGfEE15pXDV4mB9AQ8Fsuff",
+   "name": "tKalshi / USDC",
+   "minutes": 29.34,
+   "soldUsd": 666.5,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    9821,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    10300,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     481.3,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 4
+  },
+  {
+   "address": "DXAbc6Q3BzfnWbJKVdVyEdLfvMprMNtxb8iz36W2ttZj",
+   "name": "AMZNx / SOL",
+   "minutes": 29.36,
+   "soldUsd": 260.2,
+   "quorumBefore": 2,
+   "quorumAfter": 1,
+   "before": [
+    3148,
+    2024,
+    1205,
+    570.8,
+    326.8,
+    214.9
+   ],
+   "after": [
+    2388,
+    1227,
+    721.4,
+    459.7,
+    292.5,
+    153.5
+   ],
+   "parts": {
+    "market": [
+     392,
+     334.3,
+     218.5,
+     219.3,
+     169.6,
+     106
+    ],
+    "fees": [
+     -5.524,
+     -3.655,
+     -2.286,
+     -0.7196,
+     -0.2897,
+     -0.3827
+    ],
+    "lps": [
+     -1146,
+     -1128,
+     -699.4,
+     -329.6,
+     -203.7,
+     -167
+    ]
+   },
+   "qAlone": [
+    "lps"
+   ],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "exited": 1,
+    "moved": 3
+   },
+   "topOwner": {
+    "owner": "8RHPDtZh8XeTyS2HVAA9Qey9Bbrib4bfDhWhCigo2zwb",
+    "change": "exited",
+    "effect1Usd": -1163
+   },
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 3.67e-17,
+   "ms": 27
+  },
+  {
+   "address": "DXfnX2oCJAcfBC8A7MB1UamcrT9eeERxWP2RduHkrbN",
+   "name": "HYPE / USDC",
+   "minutes": 29.21,
+   "soldUsd": 65.53,
+   "quorumBefore": 7,
+   "quorumAfter": 7,
+   "before": [
+    10720,
+    7158,
+    5175,
+    4098,
+    3361,
+    2805
+   ],
+   "after": [
+    10420,
+    6766,
+    5248,
+    4077,
+    3232,
+    2677
+   ],
+   "parts": {
+    "market": [
+     -243.9,
+     -351.6,
+     108.2,
+     6.471,
+     -105.9,
+     -108.1
+    ],
+    "fees": [
+     -59.43,
+     -40.79,
+     -34.99,
+     -28.06,
+     -23.5,
+     -19.7
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 5.429e-18,
+   "ms": 31
+  },
+  {
+   "address": "8k2c9Kiavx5pbWc2dmzhL7vFp11sLgMcKFfSueq8haAh",
+   "name": "TSLA / TSLAx",
+   "minutes": 29.38,
+   "soldUsd": 427.8,
+   "quorumBefore": 4,
+   "quorumAfter": 3,
+   "before": [
+    36660,
+    11300,
+    4415,
+    2362,
+    510.3,
+    0.0002355
+   ],
+   "after": [
+    34330,
+    10000,
+    3476,
+    1704,
+    373.7,
+    0.0002099
+   ],
+   "parts": {
+    "market": [
+     -2333,
+     -1294,
+     -939.2,
+     -658,
+     -136.6,
+     -0.00002566
+    ],
+    "fees": [
+     -0.04803,
+     -0.02316,
+     -0.01482,
+     -0.008082,
+     -0.001623,
+     -3.913e-10
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 2.591e-18,
+   "ms": 4
+  },
+  {
+   "address": "Ad36eQiYRSJEKdTjCYR1UhFBKkWWr9MUf3iG4zM5pwHB",
+   "name": "SPYx / SOL",
+   "minutes": 29.38,
+   "soldUsd": 746.6,
+   "quorumBefore": 2,
+   "quorumAfter": 4,
+   "before": [
+    4851,
+    3002,
+    1781,
+    1068,
+    615.1,
+    430.9
+   ],
+   "after": [
+    6793,
+    4816,
+    3393,
+    2379,
+    1666,
+    1098
+   ],
+   "parts": {
+    "market": [
+     -202.6,
+     173.4,
+     482.6,
+     583,
+     524.9,
+     334.4
+    ],
+    "fees": [
+     -21.23,
+     -13.14,
+     -6.112,
+     -2.889,
+     -1.532,
+     -1.268
+    ],
+    "lps": [
+     2166,
+     1654,
+     1135,
+     731,
+     527.5,
+     334.2
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "new": 2
+   },
+   "topOwner": {
+    "owner": "HL81qSsskotftWTbvYZW44MoEcZy4UrhBSaH2squjPQG",
+    "change": "new",
+    "effect1Usd": 1423
+   },
+   "patterns": [],
+   "maxResidual": 6.835e-17,
+   "ms": 36
+  },
+  {
+   "address": "C4LZ1YcqVbbCh3WqDuig7zQpG24o4UUDXwdJjhoy7PjR",
+   "name": "GOLD / XAUt0",
+   "minutes": 29.23,
+   "soldUsd": 3730,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    63580,
+    2867,
+    805.3,
+    413.9,
+    194,
+    109.9
+   ],
+   "after": [
+    65190,
+    2924,
+    861.5,
+    423.2,
+    198.2,
+    112.9
+   ],
+   "parts": {
+    "market": [
+     1617,
+     56.83,
+     56.2,
+     9.261,
+     4.204,
+     2.952
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 6.361e-21,
+   "ms": 4
+  },
+  {
+   "address": "BfREfuTGykiqPN7323eRWRVisU1BBYNrkUZ9Ubca4fje",
+   "name": "BITGOIN / SOL",
+   "minutes": 29.39,
+   "soldUsd": 11050,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    168.2,
+    94.9,
+    70.93,
+    53.76,
+    39.22,
+    27.57
+   ],
+   "after": [
+    234.3,
+    141.5,
+    110.7,
+    89.31,
+    70.67,
+    56.13
+   ],
+   "parts": {
+    "market": [
+     -128.1,
+     -126.7,
+     -90.73,
+     -44.35,
+     -16.12,
+     -11.75
+    ],
+    "fees": [
+     21.56,
+     13.49,
+     10.89,
+     8.926,
+     6.586,
+     5.482
+    ],
+    "lps": [
+     172.6,
+     159.8,
+     119.6,
+     70.98,
+     40.98,
+     34.83
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 12,
+   "ownerKinds": {
+    "added": 2,
+    "new": 1,
+    "exited": 2
+   },
+   "topOwner": {
+    "owner": "Gt5rkUDYeeErG7yUcPXACkPTcFtZfVqMPVzWeTkFKL72",
+    "change": "new",
+    "effect1Usd": 11.81
+   },
+   "patterns": [],
+   "maxResidual": 2.279e-16,
+   "ms": 48
+  },
+  {
+   "address": "5cvcHrD2uh2CXhmZnMHsTVWJW1qtyikVaN3MCJNaCKMh",
+   "name": "JupSOL / JitoSOL",
+   "minutes": 29.39,
+   "soldUsd": 83.8,
+   "quorumBefore": 21,
+   "quorumAfter": 21,
+   "before": [
+    220500,
+    86180,
+    63130,
+    49540,
+    39290,
+    30840
+   ],
+   "after": [
+    221300,
+    86910,
+    63500,
+    49790,
+    39420,
+    30970
+   ],
+   "parts": {
+    "market": [
+     759.4,
+     759.4,
+     405.4,
+     272.6,
+     164.7,
+     134.3
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     -29.93,
+     -29.93,
+     -29.93,
+     -29.93,
+     -29.93,
+     0.000001126
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "5ZFzD9d2A7gVR6SXLakzqhJwsPfrfhXCyVXQ2hHmwaNc",
+    "change": "rebalanced",
+    "effect1Usd": -20.67
+   },
+   "patterns": [],
+   "maxResidual": 1.687e-19,
+   "ms": 33
+  },
+  {
+   "address": "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY",
+   "name": "tOpenAI / USDC",
+   "minutes": 29.39,
+   "soldUsd": 1025,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    60800,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    60480,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     -322.4,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 3
+  },
+  {
+   "address": "7nVQtYQipN564E9oBi6yZFGox4WL6CR4zsLyYipqgTWu",
+   "name": "SPCX / USDC",
+   "minutes": 29.24,
+   "soldUsd": 139.9,
+   "quorumBefore": 13,
+   "quorumAfter": 13,
+   "before": [
+    194100,
+    88930,
+    13120,
+    9368,
+    7717,
+    6708
+   ],
+   "after": [
+    178200,
+    82180,
+    11930,
+    8537,
+    7030,
+    6108
+   ],
+   "parts": {
+    "market": [
+     -15900,
+     -6750,
+     -1195,
+     -831.4,
+     -687.3,
+     -599.8
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 1.024e-17,
+   "ms": 37
+  },
+  {
+   "address": "7U8DUKAds4SKeKU9zWNdM6iVXrsLc7fx8VUY5sw2zjWz",
+   "name": "ZBCN / SOL",
+   "minutes": 29.39,
+   "soldUsd": 0.001574,
+   "quorumBefore": 11,
+   "quorumAfter": 4,
+   "before": [
+    10100,
+    8112,
+    6326,
+    5486,
+    4779,
+    4199
+   ],
+   "after": [
+    6384,
+    4530,
+    3078,
+    2505,
+    1925,
+    1571
+   ],
+   "parts": {
+    "market": [
+     -6069,
+     -5717,
+     -5211,
+     -4588,
+     -4345,
+     -3975
+    ],
+    "fees": [
+     -0.02875,
+     -0.01489,
+     -0.005463,
+     -0.006267,
+     -0.007091,
+     -0.006077
+    ],
+    "lps": [
+     2349,
+     2135,
+     1962,
+     1607,
+     1492,
+     1347
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 10,
+   "ownerKinds": {
+    "added": 1,
+    "rebalanced": 2,
+    "moved": 2
+   },
+   "topOwner": {
+    "owner": "Gzr5ucj1tXTnSzMzXHS7KKgWniRjdNewhLRo53Dst3i6",
+    "change": "added",
+    "effect1Usd": 69.3
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 7.256e-17,
+   "ms": 56
+  },
+  {
+   "address": "3p9Mpy5twZcbvHB6Qsuu7tLvfoqzZjdXjBMtcG6S8Xhu",
+   "name": "BRS / USDC",
+   "minutes": 29.21,
+   "soldUsd": 0.1777,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    51400,
+    7436,
+    0.000035,
+    0.000035,
+    0.000035,
+    0.000035
+   ],
+   "after": [
+    43760,
+    6687,
+    0.000009015,
+    0.000009015,
+    0.000009015,
+    0.000009015
+   ],
+   "parts": {
+    "market": [
+     -5675,
+     -748.7,
+     -0.00002449,
+     -0.00002449,
+     -0.00002449,
+     -0.00002449
+    ],
+    "fees": [
+     -5.071,
+     -0.6669,
+     3.978e-11,
+     3.978e-11,
+     3.978e-11,
+     3.978e-11
+    ],
+    "lps": [
+     -1960,
+     -0.0000015,
+     -0.0000015,
+     -0.0000015,
+     -0.0000015,
+     -0.0000015
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "BHnkoWTYeUKT8cjn1j3X4XEgMqMiepRSjYjpk8vDhMq3",
+    "change": "rebalanced",
+    "effect1Usd": 0
+   },
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 2.515e-17,
+   "ms": 3
+  },
+  {
+   "address": "6QMHKtrN8f6aqDphoFFcbYWAm7m2KwXyfFFRDUiA9bum",
+   "name": "XAUt0 / USDT",
+   "minutes": 29.22,
+   "soldUsd": 3729,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    58490,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    58470,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     -21.22,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     -0.6264,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 18
+  },
+  {
+   "address": "B1ZJJDY63cZabq2HdG3tfYLHi56wvJuNZibJSdVtFKLr",
+   "name": "NIO / SOL",
+   "minutes": 29.4,
+   "soldUsd": 0.0009323,
+   "quorumBefore": 3,
+   "quorumAfter": 2,
+   "before": [
+    3297,
+    2443,
+    2133,
+    1966,
+    1823,
+    1714
+   ],
+   "after": [
+    2955,
+    2188,
+    1911,
+    1779,
+    1661,
+    1564
+   ],
+   "parts": {
+    "market": [
+     -128.8,
+     -68.31,
+     -45.8,
+     -35.39,
+     -35.84,
+     -26.97
+    ],
+    "fees": [
+     -106.4,
+     -79.45,
+     -69.39,
+     -64.35,
+     -59.95,
+     -56.41
+    ],
+    "lps": [
+     -106.6,
+     -107.4,
+     -107.4,
+     -87.39,
+     -66.87,
+     -66.87
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "lps",
+   "ownersChanged": 24,
+   "ownerKinds": {
+    "new": 2,
+    "added": 2,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "HQxe14k3d1QLQLdCPvL3bZJMrztuPnvQmY9uTaiHXj1Y",
+    "change": "new",
+    "effect1Usd": 118.1
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 228
+  },
+  {
+   "address": "88LoXa6pK8RjStugRxTwz3scTHMc986y7xE1DLNbwfPy",
+   "name": "PUMP / USDC",
+   "minutes": 29.4,
+   "soldUsd": 0.002645,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    11940,
+    3434,
+    1122,
+    485.8,
+    326.7,
+    220.3
+   ],
+   "after": [
+    11610,
+    2977,
+    1124,
+    478.1,
+    316.6,
+    227
+   ],
+   "parts": {
+    "market": [
+     -319.3,
+     -456.5,
+     2.81,
+     -7.414,
+     -9.95,
+     6.791
+    ],
+    "fees": [
+     -5.807,
+     -0.9402,
+     -0.6707,
+     -0.2878,
+     -0.1921,
+     -0.1336
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 6.449e-18,
+   "ms": 15
+  },
+  {
+   "address": "A8sbqhcCcQGnitLQwJAfvMzTb9fPctDVgRe2Ys8dJANV",
+   "name": "BP / SOL",
+   "minutes": 29.25,
+   "soldUsd": 0.7456,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    20480,
+    666.5,
+    251.2,
+    137.6,
+    77.33,
+    27.51
+   ],
+   "after": [
+    20560,
+    677.4,
+    254.3,
+    132.1,
+    67.12,
+    29.06
+   ],
+   "parts": {
+    "market": [
+     120.3,
+     12.16,
+     3.578,
+     -5.309,
+     -10.11,
+     1.612
+    ],
+    "fees": [
+     -36.05,
+     -1.267,
+     -0.4795,
+     -0.254,
+     -0.1056,
+     -0.06685
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 6.468e-20,
+   "ms": 17
+  },
+  {
+   "address": "E4hubXJx4vtJebyVqat4Q2WKTXGPHjCa16iqcBg8YEok",
+   "name": "JIMMY / SOL",
+   "minutes": 29.39,
+   "soldUsd": 0.0001313,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    198.6,
+    153,
+    115.7,
+    83.26,
+    54.2,
+    47.65
+   ],
+   "after": [
+    210.1,
+    162.6,
+    123.1,
+    90.15,
+    58.43,
+    51.29
+   ],
+   "parts": {
+    "market": [
+     -0.9987,
+     -0.4081,
+     -0.9592,
+     0.2915,
+     -0.5323,
+     -0.759
+    ],
+    "fees": [
+     10.28,
+     7.891,
+     6.232,
+     4.397,
+     2.569,
+     2.191
+    ],
+    "lps": [
+     2.201,
+     2.201,
+     2.201,
+     2.201,
+     2.201,
+     2.207
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "7nS8RaRuF7T6c5AFNKG9rBn6FRUmP84xzeXEmR6DfhdL",
+    "change": "added",
+    "effect1Usd": 2.296
+   },
+   "patterns": [],
+   "maxResidual": 9.619e-18,
+   "ms": 24
+  },
+  {
+   "address": "D1rDVEp78cvBctREKZmpLdRnPNe3Ufmgq6ZjMYye9kmq",
+   "name": "MASK / SOL",
+   "minutes": 29.4,
+   "soldUsd": 0.01405,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    729.3,
+    550.4,
+    517.3,
+    487.1,
+    457.4,
+    428.6
+   ],
+   "after": [
+    714,
+    572.5,
+    515.6,
+    482.7,
+    456.8,
+    431.2
+   ],
+   "parts": {
+    "market": [
+     -21.73,
+     15.7,
+     -8.158,
+     -10.83,
+     -6.958,
+     -3.821
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     6.38,
+     6.38,
+     6.38,
+     6.38,
+     6.38,
+     6.38
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 7,
+   "ownerKinds": {
+    "added": 2,
+    "reduced": 2,
+    "new": 1
+   },
+   "topOwner": {
+    "owner": "3KtnAnQCgYepVf9HHDF8qu6X56sKHyHuZve27h81PSfD",
+    "change": "reduced",
+    "effect1Usd": 5.361
+   },
+   "patterns": [
+    "more-lps-same-resilience"
+   ],
+   "maxResidual": 0,
+   "ms": 130
+  },
+  {
+   "address": "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a",
+   "name": "GTA6 / SOL",
+   "minutes": 29.24,
+   "soldUsd": 0.001126,
+   "quorumBefore": 1,
+   "quorumAfter": 0,
+   "before": [
+    2055,
+    1839,
+    1642,
+    1476,
+    1373,
+    1259
+   ],
+   "after": [
+    1630,
+    1418,
+    1243,
+    1091,
+    1022,
+    956.3
+   ],
+   "parts": {
+    "market": [
+     -471.8,
+     -471.6,
+     -450.2,
+     -438.8,
+     -376.9,
+     -306.2
+    ],
+    "fees": [
+     -26.71,
+     -22.9,
+     -22.31,
+     -19.55,
+     -20.08,
+     -18.5
+    ],
+    "lps": [
+     73.65,
+     73.25,
+     73.26,
+     73.26,
+     45.7,
+     21.52
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "exited": 1,
+    "added": 1,
+    "moved": 2
+   },
+   "topOwner": {
+    "owner": "2X2huAYrPUvPCMVkkgktqMJ7U6QmnKBTCM3H6t8J5wgA",
+    "change": "exited",
+    "effect1Usd": -0.225
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 6.381e-17,
+   "ms": 120
+  },
+  {
+   "address": "5VXPSSnSxa2bP9HPdHXt9pCXVyfwXwRN8HRE2pyoN88M",
+   "name": "ZBCN / USDC",
+   "minutes": 29.24,
+   "soldUsd": 0.001568,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    4944,
+    1581,
+    576.8,
+    335.2,
+    216.5,
+    159.4
+   ],
+   "after": [
+    3212,
+    1897,
+    983.8,
+    245.6,
+    131.1,
+    76.73
+   ],
+   "parts": {
+    "market": [
+     -2585,
+     -297.9,
+     -168.4,
+     -203.5,
+     -185,
+     -149.7
+    ],
+    "fees": [
+     45.74,
+     14.61,
+     21.71,
+     5.264,
+     3.182,
+     1.872
+    ],
+    "lps": [
+     807.3,
+     599.2,
+     553.7,
+     108.6,
+     96.48,
+     65.16
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "lps",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "added": 2,
+    "moved": 3
+   },
+   "topOwner": {
+    "owner": "BswdZXecf3CUXL2P7DyxUKmHwv1jG27nuxTVkJ1WcWDF",
+    "change": "added",
+    "effect1Usd": 328.5
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 1.846e-17,
+   "ms": 27
+  },
+  {
+   "address": "H1tk6dsTZniLopJPnHnNQ4L2PDSp7he1vS7sTLeNLZMo",
+   "name": "JupSOL / INF",
+   "minutes": 29.38,
+   "soldUsd": 83.93,
+   "quorumBefore": 7,
+   "quorumAfter": 6,
+   "before": [
+    120700,
+    31310,
+    17630,
+    12190,
+    8623,
+    5910
+   ],
+   "after": [
+    105000,
+    21740,
+    9933,
+    7471,
+    5101,
+    2747
+   ],
+   "parts": {
+    "market": [
+     -15680,
+     -9569,
+     -7699,
+     -4724,
+     -3522,
+     -3163
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 15
+  },
+  {
+   "address": "3eDLxhhkW95xpaBMdGuNTCaP8T1QCPYT3jbM9zZgV5qZ",
+   "name": "JLP / JitoSOL",
+   "minutes": 29.24,
+   "soldUsd": 3.582,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    46500,
+    2107,
+    564.6,
+    204.3,
+    96.23,
+    18.46
+   ],
+   "after": [
+    46600,
+    2047,
+    581.5,
+    216.6,
+    108.5,
+    32.48
+   ],
+   "parts": {
+    "market": [
+     -99.62,
+     -68.68,
+     14.45,
+     11.3,
+     11.75,
+     13.84
+    ],
+    "fees": [
+     198.7,
+     8.731,
+     2.479,
+     1.042,
+     0.5221,
+     0.1745
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.736e-19,
+   "ms": 17
+  },
+  {
+   "address": "9sRL56L93yiyCJbn3a8WCDQ4dYZxiyzUPoh7uYZbwhQN",
+   "name": "SPY / SPYx",
+   "minutes": 29.24,
+   "soldUsd": 741.9,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    29340,
+    9574,
+    0.0002541,
+    0.0002541,
+    0.0002541,
+    0.0002541
+   ],
+   "after": [
+    29230,
+    9546,
+    0.0002467,
+    0.0002467,
+    0.0002467,
+    0.0002467
+   ],
+   "parts": {
+    "market": [
+     -108.1,
+     -27.94,
+     -0.000007462,
+     -0.000007462,
+     -0.000007462,
+     -0.000007462
+    ],
+    "fees": [
+     -0.08314,
+     -0.02269,
+     -1.13e-9,
+     -1.13e-9,
+     -1.13e-9,
+     -1.13e-9
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 7.018e-19,
+   "ms": 2
+  },
+  {
+   "address": "Cqqm1KxwAELT6t21dUQfDEecZrqZ6dgA7dK2ptK9oj5g",
+   "name": "FIONA / SOL",
+   "minutes": 29.24,
+   "soldUsd": 0.000498,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    177.6,
+    139.2,
+    110.5,
+    93.59,
+    77.4,
+    61.44
+   ],
+   "after": [
+    211.4,
+    183.4,
+    158.5,
+    134.2,
+    112.7,
+    97.85
+   ],
+   "parts": {
+    "market": [
+     -18.08,
+     -15.21,
+     -5.559,
+     -7.479,
+     -7.896,
+     -4.953
+    ],
+    "fees": [
+     66.94,
+     48.55,
+     41.25,
+     35.03,
+     28.89,
+     24.4
+    ],
+    "lps": [
+     -14.98,
+     10.81,
+     12.34,
+     13.04,
+     14.36,
+     16.95
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 17,
+   "ownerKinds": {
+    "new": 2,
+    "exited": 3
+   },
+   "topOwner": {
+    "owner": "DcHcr34Q9CbvZaSs58r4UJGsxqWLrkvDEcxbWZuxonCJ",
+    "change": "exited",
+    "effect1Usd": -1.276
+   },
+   "patterns": [],
+   "maxResidual": 4.081e-17,
+   "ms": 120
+  },
+  {
+   "address": "6F4rVnmVc1A2QDqpHn5cpQZfXugapFbGZTXEyaakpvVQ",
+   "name": "HYPE / USDC",
+   "minutes": 29.38,
+   "soldUsd": 65.22,
+   "quorumBefore": 4,
+   "quorumAfter": 5,
+   "before": [
+    7669,
+    4625,
+    3070,
+    2486,
+    1972,
+    1506
+   ],
+   "after": [
+    8550,
+    4719,
+    3651,
+    2914,
+    2215,
+    1604
+   ],
+   "parts": {
+    "market": [
+     782.2,
+     23.48,
+     513.8,
+     363.8,
+     180.8,
+     46.53
+    ],
+    "fees": [
+     64.16,
+     34.37,
+     29.6,
+     25.49,
+     22.1,
+     13.73
+    ],
+    "lps": [
+     34.87,
+     35.46,
+     37.06,
+     38.23,
+     39.86,
+     37.85
+    ]
+   },
+   "qAlone": [
+    "market",
+    "fees",
+    "lps"
+   ],
+   "dominant0": "market",
+   "dominant1": "lps",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "rebalanced": 1,
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "jGqn1YHw3SL27fPgCNAivVF9NmETJYWVjPLhLvHr2fQ",
+    "change": "rebalanced",
+    "effect1Usd": 0.2726
+   },
+   "patterns": [],
+   "maxResidual": 3.021e-17,
+   "ms": 63
+  },
+  {
+   "address": "6iMKsFAkkvXS6E1Q4hyHARQkLn3HFLrwTo1JStLw5q2p",
+   "name": "ORE / GLDx",
+   "minutes": 29.23,
+   "soldUsd": 66.25,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    18730,
+    49.33,
+    0.3961,
+    0.00002389,
+    0.00002389,
+    0.00002389
+   ],
+   "after": [
+    19350,
+    8.206,
+    0.1764,
+    0.00001377,
+    0.00001377,
+    0.00001377
+   ],
+   "parts": {
+    "market": [
+     644.2,
+     -41.13,
+     -0.2197,
+     -0.00001012,
+     -0.00001012,
+     -0.00001012
+    ],
+    "fees": [
+     -25.72,
+     0.0005044,
+     0.000006416,
+     3.349e-10,
+     3.349e-10,
+     3.349e-10
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 1.534e-21,
+   "ms": 15
+  },
+  {
+   "address": "9SMp4yLKGtW9TnLimfVPkDARsyNSfJw43WMke4r7KoZj",
+   "name": "PUMP / USDC",
+   "minutes": 29.23,
+   "soldUsd": 0.00263,
+   "quorumBefore": 1,
+   "quorumAfter": 2,
+   "before": [
+    2678,
+    1816,
+    1186,
+    772.8,
+    514.3,
+    259.8
+   ],
+   "after": [
+    2837,
+    2045,
+    1267,
+    916.9,
+    633.1,
+    362.2
+   ],
+   "parts": {
+    "market": [
+     -186.4,
+     -108.7,
+     -223.8,
+     -165.9,
+     -120.4,
+     -129.8
+    ],
+    "fees": [
+     53.98,
+     42.15,
+     23.58,
+     21.36,
+     19.26,
+     12.15
+    ],
+    "lps": [
+     291.1,
+     295.7,
+     281.1,
+     288.6,
+     219.9,
+     220
+    ]
+   },
+   "qAlone": [
+    "market",
+    "lps"
+   ],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "moved": 2
+   },
+   "topOwner": {
+    "owner": "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ",
+    "change": "moved",
+    "effect1Usd": 0
+   },
+   "patterns": [],
+   "maxResidual": 1.429e-17,
+   "ms": 48
+  },
+  {
+   "address": "7G7ZbHSus9n4QmTcMNHiMGxVcP6ykbj6ejyuQ7eLk2Rg",
+   "name": "SIDOOR / SOL",
+   "minutes": 29.41,
+   "soldUsd": 0.0001839,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    229.5,
+    195.1,
+    168.9,
+    143.5,
+    120.9,
+    103.3
+   ],
+   "after": [
+    273.7,
+    233.5,
+    202.9,
+    172.6,
+    145.8,
+    124.9
+   ],
+   "parts": {
+    "market": [
+     -1.054,
+     -0.5578,
+     -0.2882,
+     -0.5965,
+     -0.8694,
+     1.2
+    ],
+    "fees": [
+     45.25,
+     38.99,
+     34.27,
+     29.76,
+     25.77,
+     20.38
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.332e-17,
+   "ms": 33
+  },
+  {
+   "address": "HKfE9AfRahft9ZLzGPeigNSGb19FqeauucUuqnAw2Fae",
+   "name": "Huss / SOL",
+   "minutes": 29.41,
+   "soldUsd": 0.0001523,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    186.4,
+    150.9,
+    118.7,
+    87.29,
+    71.97,
+    59.52
+   ],
+   "after": [
+    273.9,
+    221.2,
+    173.4,
+    126.6,
+    103.8,
+    85.08
+   ],
+   "parts": {
+    "market": [
+     91.9,
+     73.8,
+     57.39,
+     41.34,
+     33.51,
+     26.85
+    ],
+    "fees": [
+     -4.362,
+     -3.526,
+     -2.769,
+     -2.027,
+     -1.665,
+     -1.289
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 4.756e-17,
+   "ms": 26
+  },
+  {
+   "address": "5pw5tNUaZJpUCnYjZ1V3gd7XkLbrb4zA9pir4LFph2mj",
+   "name": "SPCX / SPCXx",
+   "minutes": 29.27,
+   "soldUsd": 140.1,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    22890,
+    6106,
+    163.6,
+    63.06,
+    8.957,
+    0.0001656
+   ],
+   "after": [
+    22900,
+    6108,
+    163.7,
+    63.08,
+    8.959,
+    0.0001642
+   ],
+   "parts": {
+    "market": [
+     6.747,
+     1.787,
+     0.06422,
+     0.01688,
+     0.001974,
+     -0.000001401
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 8.295e-23,
+   "ms": 4
+  },
+  {
+   "address": "38XwbJPewvxWkcaW78YtLyVg6ZUUWttkALTykmUmSiWk",
+   "name": "Rings / SOL",
+   "minutes": 29.45,
+   "soldUsd": 0.001459,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    447.1,
+    354.6,
+    294.2,
+    235,
+    178.1,
+    133.7
+   ],
+   "after": [
+    347.4,
+    277.9,
+    231.8,
+    188.5,
+    147.7,
+    114.8
+   ],
+   "parts": {
+    "market": [
+     31.46,
+     28.61,
+     26.01,
+     25.71,
+     27,
+     26.34
+    ],
+    "fees": [
+     -132.4,
+     -106.6,
+     -89.57,
+     -73.49,
+     -58.63,
+     -46.5
+    ],
+    "lps": [
+     1.226,
+     1.226,
+     1.226,
+     1.226,
+     1.226,
+     1.226
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "4AQDrTyBnZkTpXjCRLnmaSYeDc4RFE9eeMX5z75YJ22t",
+    "change": "rebalanced",
+    "effect1Usd": 1.597
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 2.374e-17,
+   "ms": 111
+  },
+  {
+   "address": "5wA2qjsigK29arVDutgC3JScvpoBGiE2Xy3z4K3Mf3RJ",
+   "name": "NVDAx / SOL",
+   "minutes": 29.45,
+   "soldUsd": 152.9,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    9378,
+    3493,
+    2312,
+    1623,
+    1264,
+    950.6
+   ],
+   "after": [
+    10910,
+    4083,
+    2532,
+    1909,
+    1447,
+    1088
+   ],
+   "parts": {
+    "market": [
+     1626,
+     694.1,
+     307.7,
+     340.3,
+     256.2,
+     211.5
+    ],
+    "fees": [
+     -1.544,
+     -1.064,
+     -1.403,
+     -1.313,
+     -0.6179,
+     -0.5022
+    ],
+    "lps": [
+     -90.5,
+     -103.5,
+     -86,
+     -53,
+     -72.2,
+     -73.89
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "rebalanced": 1,
+    "reduced": 2
+   },
+   "topOwner": {
+    "owner": "BaN2WzPd4Qkjh4RHDoU947XG2erU4htnA75YmBeuyC6t",
+    "change": "rebalanced",
+    "effect1Usd": 18.17
+   },
+   "patterns": [],
+   "maxResidual": 3.619e-18,
+   "ms": 33
+  },
+  {
+   "address": "E8NTyKJzdaTHSftbkEZPHQ1a32s58z2bR5jZ7WxAFnWN",
+   "name": "TTWO / SOL",
+   "minutes": 29.61,
+   "soldUsd": 231.4,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2940,
+    1407,
+    141.8,
+    39.46,
+    19.72,
+    0.000009797
+   ],
+   "after": [
+    3535,
+    1917,
+    472.9,
+    128,
+    64.01,
+    0.00001263
+   ],
+   "parts": {
+    "market": [
+     651.6,
+     553.1,
+     350.3,
+     108.1,
+     54.02,
+     0.000002697
+    ],
+    "fees": [
+     -35.83,
+     -19.58,
+     0.425,
+     0.08264,
+     0.0413,
+     -1.334e-7
+    ],
+    "lps": [
+     -21.28,
+     -23.49,
+     -19.57,
+     -19.57,
+     -9.767,
+     2.689e-7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "moved": 2
+   },
+   "topOwner": {
+    "owner": "HGhR8Z2iPjWbV71zcxZAgrFMKycXmiuyvu26veDyRLPL",
+    "change": "moved",
+    "effect1Usd": 14.82
+   },
+   "patterns": [],
+   "maxResidual": 3.496e-17,
+   "ms": 17
+  },
+  {
+   "address": "BCv5Ggg5563AYfkrErdXok2hKfjgUNtQ1A4yKuNbTjQ9",
+   "name": "SKR / SOL",
+   "minutes": 29.46,
+   "soldUsd": 0.008814,
+   "quorumBefore": 0,
+   "quorumAfter": 1,
+   "before": [
+    1265,
+    7.783,
+    2.093,
+    0.000003429,
+    0.000003407,
+    0.000003407
+   ],
+   "after": [
+    2263,
+    11.36,
+    5.048,
+    0.7296,
+    0.3354,
+    0.000004547
+   ],
+   "parts": {
+    "market": [
+     998,
+     3.402,
+     2.769,
+     0.5325,
+     0.1677,
+     0.000001073
+    ],
+    "fees": [
+     0.001695,
+     -0.0001015,
+     -0.00001281,
+     -4.993e-7,
+     -2.398e-7,
+     -6.653e-11
+    ],
+    "lps": [
+     0.1303,
+     0.1793,
+     0.1862,
+     0.1971,
+     0.1677,
+     6.603e-8
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "added": 1
+   },
+   "topOwner": {
+    "owner": "7GgqRiZmvAbrukqUH8LsnZnVYYrUFGnutdQVdx7md12i",
+    "change": "added",
+    "effect1Usd": 0.3585
+   },
+   "patterns": [],
+   "maxResidual": 1.014e-16,
+   "ms": 10
+  },
+  {
+   "address": "J53MM7eg423d2TCnxFcD1ZQVg5V1WaBayt3sVLiac1xN",
+   "name": "STONK / USDC",
+   "minutes": 29.46,
+   "soldUsd": 0.05775,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    20510,
+    12500,
+    5049,
+    1392,
+    132.2,
+    62.68
+   ],
+   "after": [
+    23740,
+    11670,
+    4549,
+    1266,
+    132.6,
+    77.81
+   ],
+   "parts": {
+    "market": [
+     -2234,
+     -1102,
+     -532.4,
+     -155.7,
+     -26.76,
+     -12.42
+    ],
+    "fees": [
+     -3.208,
+     -5.508,
+     1.357,
+     0.5866,
+     0.02823,
+     -0.04552
+    ],
+    "lps": [
+     5473,
+     281.7,
+     31.41,
+     29,
+     27.09,
+     27.59
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "market",
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "added": 1,
+    "new": 2,
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "9qjCKLCqmwccNVRgitycJSfogF3mS7raeN2MmWMgcgfA",
+    "change": "new",
+    "effect1Usd": 26.65
+   },
+   "patterns": [],
+   "maxResidual": 4.098e-17,
+   "ms": 23
+  },
+  {
+   "address": "FzA8Fji7xdr9jfN7Y2YCUGLYwBzqP1eicKA4dX4m8BJg",
+   "name": "MET / SOL",
+   "minutes": 29.46,
+   "soldUsd": 0.161,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    18430,
+    1895,
+    1006,
+    332.9,
+    186.7,
+    86.8
+   ],
+   "after": [
+    19490,
+    1833,
+    987.8,
+    340.5,
+    174.9,
+    74.79
+   ],
+   "parts": {
+    "market": [
+     960.8,
+     -64.97,
+     -19.93,
+     5.706,
+     -12.16,
+     -12.11
+    ],
+    "fees": [
+     99.21,
+     3.161,
+     2.074,
+     1.861,
+     0.3413,
+     0.09455
+    ],
+    "lps": [
+     0.1488,
+     0.1128,
+     0.1154,
+     -7.289e-8,
+     -9.665e-8,
+     -9.054e-8
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "4QjUBbNUWwzfhf1Y73LG6Voen4Jx8ku44QMpxB9nrCVi",
+    "change": "rebalanced",
+    "effect1Usd": 0.1048
+   },
+   "patterns": [],
+   "maxResidual": 9.93e-19,
+   "ms": 31
+  },
+  {
+   "address": "2N1KNuLSt167P6p9P8HYcisTvTTv4vYTM8QJBbtv1xYU",
+   "name": "CARDS / USDC",
+   "minutes": 29.61,
+   "soldUsd": 0.1482,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    5824,
+    3477,
+    1637,
+    493.2,
+    306.4,
+    220.4
+   ],
+   "after": [
+    6136,
+    3817,
+    1916,
+    647.1,
+    311.4,
+    116.7
+   ],
+   "parts": {
+    "market": [
+     622.2,
+     609.7,
+     453.8,
+     329,
+     177.1,
+     43.26
+    ],
+    "fees": [
+     -82.05,
+     -44.3,
+     -3.693,
+     -1.91,
+     -2.322,
+     -3.988
+    ],
+    "lps": [
+     -228.3,
+     -225.4,
+     -171,
+     -173.2,
+     -169.8,
+     -143
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "exited": 1,
+    "rebalanced": 1,
+    "moved": 1
+   },
+   "topOwner": {
+    "owner": "Cokdcvr1q3xZu6xGBZ4s4Yuh6YSGH4WtfE3yab7PQVB1",
+    "change": "exited",
+    "effect1Usd": -238.7
+   },
+   "patterns": [],
+   "maxResidual": 5.788e-18,
+   "ms": 20
+  },
+  {
+   "address": "4vQaxcqAyJFcHXZg8o8XhmibJAwSW3CWDgfuRJUoE7wr",
+   "name": "HYPE / USDC",
+   "minutes": 29.46,
+   "soldUsd": 65.42,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    6741,
+    1421,
+    600.9,
+    354,
+    209.6,
+    76.21
+   ],
+   "after": [
+    6831,
+    1459,
+    628.9,
+    379.4,
+    232,
+    94.02
+   ],
+   "parts": {
+    "market": [
+     90.44,
+     37.1,
+     27.97,
+     25.47,
+     22.4,
+     17.82
+    ],
+    "fees": [
+     -0.1138,
+     -0.02414,
+     -0.0118,
+     -0.007638,
+     -0.004939,
+     -0.002816
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 8
+  },
+  {
+   "address": "5khV9XKkMHD9Qzmg1Gz9Cy4qSkk9zhNnxUXGcSNQGars",
+   "name": "ONYC / SOL",
+   "minutes": 29.46,
+   "soldUsd": 1.177,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    28140,
+    890.1,
+    212.4,
+    4.544,
+    1.761,
+    0.09994
+   ],
+   "after": [
+    26970,
+    1065,
+    323.4,
+    4.993,
+    2.453,
+    0.312
+   ],
+   "parts": {
+    "market": [
+     -1005,
+     174.6,
+     111,
+     0.4701,
+     0.6955,
+     0.2121
+    ],
+    "fees": [
+     -165.1,
+     0.2055,
+     0.04356,
+     -0.02113,
+     -0.003695,
+     0.00001473
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 4.752e-18,
+   "ms": 8
+  },
+  {
+   "address": "4UopaeYzxPyHtSYcvb1Cj9U3Z8uUf3yngsrTExqi2JAh",
+   "name": "KMNO / SOL",
+   "minutes": 29.63,
+   "soldUsd": 0.02206,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    4192,
+    190,
+    126.9,
+    73.45,
+    54.14,
+    35.17
+   ],
+   "after": [
+    5254,
+    234.2,
+    158.2,
+    91.81,
+    67.39,
+    43.46
+   ],
+   "parts": {
+    "market": [
+     946.9,
+     39.79,
+     27.87,
+     16.35,
+     11.77,
+     7.229
+    ],
+    "fees": [
+     115,
+     4.349,
+     3.471,
+     2.012,
+     1.48,
+     1.065
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 1.196e-18,
+   "ms": 12
+  },
+  {
+   "address": "3gWCs8qSArPeiksbmFbJrjD5UXYEdq7us8u1j64VU6Xy",
+   "name": "DFDVx / SOL",
+   "minutes": 29.63,
+   "soldUsd": 2.369,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1015,
+    424.9,
+    280.4,
+    201.2,
+    130.5,
+    71.95
+   ],
+   "after": [
+    1016,
+    425.3,
+    280.9,
+    201.7,
+    131,
+    72.37
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0.4661,
+     0.4286,
+     0.4573,
+     0.4757,
+     0.4863,
+     0.4226
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "123415cxVgxkbgUef9kzy91RrNXfWVdkGnMc3pB2oQ5c",
+    "change": "rebalanced",
+    "effect1Usd": 0.4286
+   },
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 27
+  },
+  {
+   "address": "6t5fJwGxmTy2gWiq6CiLw2roZc93UanvANypMYQYHKGh",
+   "name": "xSOL / USDC",
+   "minutes": 29.49,
+   "soldUsd": 0.01488,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2731,
+    1854,
+    1019,
+    842,
+    675.1,
+    562.8
+   ],
+   "after": [
+    2111,
+    1342,
+    1075,
+    892.2,
+    758.1,
+    624.8
+   ],
+   "parts": {
+    "market": [
+     -600.3,
+     -500,
+     70.56,
+     62.72,
+     93.79,
+     71.21
+    ],
+    "fees": [
+     -17.44,
+     -10.52,
+     -13.61,
+     -11.19,
+     -9.523,
+     -7.963
+    ],
+    "lps": [
+     -1.732,
+     -1.826,
+     -1.317,
+     -1.312,
+     -1.263,
+     -1.226
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "exited": 2
+   },
+   "topOwner": {
+    "owner": "8d8x13KQi7PxdDWH2pTXyKeQ9RFRbfrY25heoYGEgW8T",
+    "change": "exited",
+    "effect1Usd": -2.437
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 3.965e-17,
+   "ms": 48
+  },
+  {
+   "address": "4GQJhkBA8b4jZ3L2P7VmfHUjzQpkQSzPLw9V6o35BbwX",
+   "name": "WLFI / SOL",
+   "minutes": 29.49,
+   "soldUsd": 0.01213,
+   "quorumBefore": 0,
+   "quorumAfter": 2,
+   "before": [
+    1109,
+    325.7,
+    254,
+    182.8,
+    121.2,
+    103.1
+   ],
+   "after": [
+    3520,
+    2300,
+    1348,
+    599.9,
+    410.3,
+    319.7
+   ],
+   "parts": {
+    "market": [
+     2322,
+     1901,
+     1016,
+     319.5,
+     241.7,
+     169.7
+    ],
+    "fees": [
+     11.78,
+     3.475,
+     2.633,
+     1.871,
+     1.185,
+     1.024
+    ],
+    "lps": [
+     77.11,
+     69.67,
+     74.72,
+     95.67,
+     46.21,
+     45.9
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "added": 2
+   },
+   "topOwner": {
+    "owner": "9JUEXCA2JVWuQSMAMzYVQGmWBQNUPagis4vfYaVF8GGK",
+    "change": "added",
+    "effect1Usd": 138.2
+   },
+   "patterns": [],
+   "maxResidual": 3.184e-16,
+   "ms": 39
+  },
+  {
+   "address": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+   "name": "KLED / SOL",
+   "minutes": 29.63,
+   "soldUsd": 0.009992,
+   "quorumBefore": 7,
+   "quorumAfter": 8,
+   "before": [
+    10820,
+    8733,
+    6703,
+    4763,
+    3694,
+    2961
+   ],
+   "after": [
+    11360,
+    9356,
+    7516,
+    5830,
+    4578,
+    3559
+   ],
+   "parts": {
+    "market": [
+     -387.3,
+     -292,
+     -113.6,
+     123.6,
+     194.1,
+     216.4
+    ],
+    "fees": [
+     41.71,
+     34.22,
+     26.59,
+     25.16,
+     22.31,
+     17.59
+    ],
+    "lps": [
+     882.4,
+     881,
+     899.8,
+     917.6,
+     667.2,
+     364.2
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 6,
+   "ownerKinds": {
+    "added": 1,
+    "new": 1,
+    "reduced": 2,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+    "change": "reduced",
+    "effect1Usd": 554.2
+   },
+   "patterns": [],
+   "maxResidual": 1.343e-17,
+   "ms": 81
+  },
+  {
+   "address": "DfHEafDf9vk6tJzo7UEUQK6hMWnikzFvvW55WsxDyJuU",
+   "name": "CLAUDIA / SOL",
+   "minutes": 29.63,
+   "soldUsd": 0.01051,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1723,
+    1108,
+    836.9,
+    624.7,
+    510.7,
+    446.4
+   ],
+   "after": [
+    1765,
+    1232,
+    945.5,
+    706.4,
+    577.3,
+    509.4
+   ],
+   "parts": {
+    "market": [
+     -51.3,
+     55.18,
+     55.95,
+     43.72,
+     36.67,
+     36.85
+    ],
+    "fees": [
+     98.68,
+     75.2,
+     58.68,
+     43.96,
+     35.99,
+     32.07
+    ],
+    "lps": [
+     -5.985,
+     -5.992,
+     -5.992,
+     -5.992,
+     -5.992,
+     -5.992
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "rebalanced": 3
+   },
+   "topOwner": {
+    "owner": "3PZ3gtNonCCKa5K54Buaidwzj1xbSXncY6ZS3tuu3hhd",
+    "change": "rebalanced",
+    "effect1Usd": 0.08539
+   },
+   "patterns": [],
+   "maxResidual": 1.109e-17,
+   "ms": 117
+  },
+  {
+   "address": "7f6J8fGCUjBZGpj1T12hnPTWKf77JVkY3Ruq3KK6tV27",
+   "name": "KNOTS / STONK",
+   "minutes": 29.49,
+   "soldUsd": 0.002252,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    600.9,
+    62.69,
+    24.22,
+    12.63,
+    1.5,
+    6.945e-10
+   ],
+   "after": [
+    495,
+    50.69,
+    19.4,
+    9.938,
+    1.24,
+    8.328e-10
+   ],
+   "parts": {
+    "market": [
+     -144.9,
+     -16,
+     -6.351,
+     -3.481,
+     -0.3574,
+     8.338e-11
+    ],
+    "fees": [
+     38.97,
+     3.998,
+     1.531,
+     0.7857,
+     0.09764,
+     5.487e-11
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "DXscJMcg245dLZApusY8ECq4gwXiuKMmnQvjtgWfrJKJ",
+    "change": "rebalanced",
+    "effect1Usd": 0
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 3.408e-18,
+   "ms": 9
+  },
+  {
+   "address": "AsTbb4jVBh1SUEPRHqZ87aM39sdy8DDUZBvCvwBmMyYV",
+   "name": "NIO / SOL",
+   "minutes": 29.49,
+   "soldUsd": 0.0009332,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    549.2,
+    433.5,
+    337.7,
+    244.8,
+    197.5,
+    159.1
+   ],
+   "after": [
+    587.4,
+    446.4,
+    329.6,
+    272,
+    220.2,
+    178
+   ],
+   "parts": {
+    "market": [
+     -29.57,
+     -17.21,
+     -10.22,
+     -3.583,
+     -0.9205,
+     -1.719
+    ],
+    "fees": [
+     170.2,
+     132.6,
+     100.8,
+     77.83,
+     63.27,
+     51.02
+    ],
+    "lps": [
+     -102.4,
+     -102.4,
+     -98.62,
+     -47.1,
+     -39.65,
+     -30.39
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "fees",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "added": 1,
+    "exited": 2,
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "8tGU9qfGqMKUq4qy96RRKRY4xceBURS7CAz29gGcRZ5h",
+    "change": "added",
+    "effect1Usd": -110.6
+   },
+   "patterns": [],
+   "maxResidual": 2.473e-17,
+   "ms": 172
+  },
+  {
+   "address": "9JP6Tavze8innkv5sQHaNFpEF4WQZyQQcZY97hYM8BgA",
+   "name": "MU / USDC",
+   "minutes": 29.63,
+   "soldUsd": 768.4,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    20880,
+    3508,
+    643.6,
+    296.3,
+    178.8,
+    65.67
+   ],
+   "after": [
+    20930,
+    3523,
+    646.4,
+    297.8,
+    179.7,
+    66
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     50.45,
+     15.62,
+     2.865,
+     1.478,
+     0.8966,
+     0.3295
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 8
+  },
+  {
+   "address": "FtMJoFr6ShjnkSGGZYXxJg21q46ztQBgoPmuvoRW2rnN",
+   "name": "SLC / USDC",
+   "minutes": 29.63,
+   "soldUsd": 0.000392,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    4035,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    4031,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     -3.761,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 5
+  },
+  {
+   "address": "C7hF6MvQwErhsf1KrFvnKzdArb9PsofFiwZdipo9c7cz",
+   "name": "ORE / USDC",
+   "minutes": 29.49,
+   "soldUsd": 66.5,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    29330,
+    14330,
+    1117,
+    700.2,
+    354.2,
+    179.4
+   ],
+   "after": [
+    30000,
+    13830,
+    1375,
+    673.7,
+    329.4,
+    149.7
+   ],
+   "parts": {
+    "market": [
+     706.8,
+     -494.2,
+     257.4,
+     -28.61,
+     -26.79,
+     -31.72
+    ],
+    "fees": [
+     -41.63,
+     -17.42,
+     -1.756,
+     -0.8883,
+     -0.4036,
+     -0.1924
+    ],
+    "lps": [
+     2.553,
+     2.407,
+     2.742,
+     2.995,
+     2.487,
+     2.29
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "7GgqRiZmvAbrukqUH8LsnZnVYYrUFGnutdQVdx7md12i",
+    "change": "rebalanced",
+    "effect1Usd": 0
+   },
+   "patterns": [],
+   "maxResidual": 1.007e-18,
+   "ms": 35
+  },
+  {
+   "address": "91iHWaWXneUyoNDJhSno7ezxQg1VW5P6PdarNGyFfPCz",
+   "name": "STANK / SOL",
+   "minutes": 29.49,
+   "soldUsd": 0.001183,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1919,
+    1742,
+    1595,
+    1447,
+    1341,
+    1282
+   ],
+   "after": [
+    714.1,
+    647.1,
+    605.3,
+    563.5,
+    527,
+    501.1
+   ],
+   "parts": {
+    "market": [
+     -1211,
+     -1067,
+     -955.6,
+     -857.4,
+     -774.1,
+     -722.1
+    ],
+    "fees": [
+     -112,
+     -98.2,
+     -90.09,
+     -82.38,
+     -76.05,
+     -71.99
+    ],
+    "lps": [
+     118.1,
+     70.05,
+     56.25,
+     56.25,
+     35.91,
+     13.35
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 13,
+   "ownerKinds": {
+    "new": 3,
+    "exited": 2
+   },
+   "topOwner": {
+    "owner": "GucTVQXZ1yU5xoJkfhhR2RPqexc2ZWAQLpZk1tcb8CBJ",
+    "change": "exited",
+    "effect1Usd": -7.789
+   },
+   "patterns": [
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 7.179e-17,
+   "ms": 218
+  },
+  {
+   "address": "GgoFghiA6Ca7YNmG6dRxwKQWkZhRK8ND47EREz46arot",
+   "name": "wXMR / USDC",
+   "minutes": 29.63,
+   "soldUsd": 351,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    3670,
+    2715,
+    1962,
+    1345,
+    692.1,
+    462.8
+   ],
+   "after": [
+    3635,
+    2691,
+    1946,
+    1334,
+    686.6,
+    458.8
+   ],
+   "parts": {
+    "market": [
+     -35.74,
+     -24.01,
+     -15.94,
+     -10.67,
+     -5.7,
+     -4.137
+    ],
+    "fees": [
+     0.6168,
+     0.3055,
+     0.3247,
+     0.2628,
+     0.1546,
+     0.09318
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "new": 1
+   },
+   "topOwner": {
+    "owner": "BTndhY4F37uSXEMXYiHRw4eNLTJxxxd2M6b6qmEhdyq2",
+    "change": "new",
+    "effect1Usd": 0
+   },
+   "patterns": [],
+   "maxResidual": 1.327e-18,
+   "ms": 25
+  },
+  {
+   "address": "JCTYQ5RdzEe9zFTbzhHDRaAMrLW5EY99wAiwpGYmnqNp",
+   "name": "GOOGL / USDC",
+   "minutes": 29.63,
+   "soldUsd": 290.7,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    50300,
+    1338,
+    617.3,
+    308,
+    79.46,
+    0.00005197
+   ],
+   "after": [
+    50300,
+    1338,
+    617.3,
+    308,
+    79.46,
+    0.00005197
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 4
+  },
+  {
+   "address": "CHGfdEfKFYDWGPASCsZnpkDzvpLKNEVoAb4UEorPPkGK",
+   "name": "TSLAx / SOL",
+   "minutes": 29.49,
+   "soldUsd": 430.1,
+   "quorumBefore": 3,
+   "quorumAfter": 4,
+   "before": [
+    5675,
+    3293,
+    2394,
+    1874,
+    1447,
+    1078
+   ],
+   "after": [
+    7526,
+    4790,
+    3687,
+    2783,
+    1969,
+    1096
+   ],
+   "parts": {
+    "market": [
+     2241,
+     1977,
+     1806,
+     1350,
+     955.6,
+     390.3
+    ],
+    "fees": [
+     9.073,
+     6.234,
+     5.088,
+     2.905,
+     3.901,
+     2.839
+    ],
+    "lps": [
+     -399.8,
+     -485.6,
+     -518.1,
+     -443.6,
+     -438,
+     -374.7
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "added": 1,
+    "moved": 4
+   },
+   "topOwner": {
+    "owner": "864ebyP3LyGQgWCRiUTXTXRzHsKg2JCX2i2JehzWV4wx",
+    "change": "moved",
+    "effect1Usd": 93.3
+   },
+   "patterns": [],
+   "maxResidual": 6.731e-17,
+   "ms": 65
+  },
+  {
+   "address": "AT2TVoJHLrT2N8c7bvEPp1km8tpjNdtSmeXZPPLBVSGQ",
+   "name": "NVDA / USDC",
+   "minutes": 29.49,
+   "soldUsd": 150.6,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    60370,
+    2822,
+    1394,
+    257.7,
+    140.2,
+    47.69
+   ],
+   "after": [
+    59750,
+    2209,
+    804.7,
+    257.7,
+    140.2,
+    47.69
+   ],
+   "parts": {
+    "market": [
+     0.0001669,
+     0.000004408,
+     0.000001401,
+     3.811e-7,
+     4.455e-7,
+     1.716e-7
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     -620.7,
+     -612.9,
+     -589.7,
+     -7.973e-7,
+     -5.796e-7,
+     -0.000001506
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "reduced": 1
+   },
+   "topOwner": {
+    "owner": "4BR6jAfrnE3vuCv6g41EHRfCqfQZZyyYXv9oJYq5Qefz",
+    "change": "reduced",
+    "effect1Usd": -612.9
+   },
+   "patterns": [],
+   "maxResidual": 2.064e-27,
+   "ms": 9
+  },
+  {
+   "address": "4iVHkn5WhmGwrKb2fYFNPnTkqhwYTEEezvsju9YEBY76",
+   "name": "ALLINU / SOL",
+   "minutes": 29.63,
+   "soldUsd": 0.00152,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    677.2,
+    433.8,
+    332.3,
+    303.1,
+    274.7,
+    248.9
+   ],
+   "after": [
+    712.6,
+    461.3,
+    355.9,
+    324.9,
+    294,
+    263.9
+   ],
+   "parts": {
+    "market": [
+     22.58,
+     19.24,
+     17.24,
+     16.04,
+     14.08,
+     10.34
+    ],
+    "fees": [
+     12.86,
+     8.212,
+     6.313,
+     5.762,
+     5.218,
+     4.704
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "2HXzjNGcWbxejA6P9pWKw6ymu33mPxLZtQcjqGHD4JvH",
+    "change": "rebalanced",
+    "effect1Usd": 0
+   },
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 76
+  },
+  {
+   "address": "2QE3DepmF4kye9Y9Yh6AXEYUarRsoUFGzdoJhAa9BBQ6",
+   "name": "USDe / USDG",
+   "minutes": 29.63,
+   "soldUsd": 1.001,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    823900,
+    273100,
+    1.506,
+    0.5313,
+    0.00004414,
+    0.00004414
+   ],
+   "after": [
+    823900,
+    273100,
+    1.506,
+    0.5313,
+    0.00004414,
+    0.00004414
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 3
+  },
+  {
+   "address": "2SLCeveRzbKNiN3Kwdf83j93mdhbQtpGz5mSeHJeMtKo",
+   "name": "CRIME / USDC",
+   "minutes": 29.49,
+   "soldUsd": 0.003962,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    3268,
+    0.8411,
+    0.00001067,
+    0.00001067,
+    0.00001067,
+    0.00001067
+   ],
+   "after": [
+    3312,
+    0.8723,
+    0.00001081,
+    0.00001081,
+    0.00001081,
+    0.00001081
+   ],
+   "parts": {
+    "market": [
+     32.75,
+     0.02765,
+     1.068e-7,
+     1.068e-7,
+     1.068e-7,
+     1.068e-7
+    ],
+    "fees": [
+     10.97,
+     0.003572,
+     3.581e-8,
+     3.581e-8,
+     3.581e-8,
+     3.581e-8
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.205e-18,
+   "ms": 5
+  },
+  {
+   "address": "EtPcWELeHvrwaUwESUJTtvSAtmJS4DRbqtzMcY82s58J",
+   "name": "PUMP / SOL",
+   "minutes": 29.49,
+   "soldUsd": 0.002646,
+   "quorumBefore": 2,
+   "quorumAfter": 3,
+   "before": [
+    3633,
+    2332,
+    1784,
+    1317,
+    943.9,
+    766.8
+   ],
+   "after": [
+    4384,
+    2935,
+    2196,
+    1618,
+    1157,
+    937.6
+   ],
+   "parts": {
+    "market": [
+     751.4,
+     603,
+     412.3,
+     301.4,
+     212.9,
+     170.9
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.12e-17,
+   "ms": 45
+  },
+  {
+   "address": "HjmV2knJMnBtwQ8BYyeJ9bGwkuv554Ja6j74mNR9rRr8",
+   "name": "ONYC / jlUSDC",
+   "minutes": 29.46,
+   "soldUsd": 1.189,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    21910,
+    86.32,
+    35.75,
+    0.000005459,
+    0.000005459,
+    0.000005459
+   ],
+   "after": [
+    21910,
+    86.32,
+    35.75,
+    0.000005459,
+    0.000005459,
+    0.000005459
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 3
+  },
+  {
+   "address": "AWzk69Me1QLZenMDJMBiNsJyK9SA4ZV4vd7Tvz2BSnz9",
+   "name": "HYPE / SOL",
+   "minutes": 29.46,
+   "soldUsd": 65.94,
+   "quorumBefore": 3,
+   "quorumAfter": 4,
+   "before": [
+    10460,
+    6243,
+    3375,
+    1815,
+    1366,
+    1000
+   ],
+   "after": [
+    10170,
+    6480,
+    3613,
+    2015,
+    1550,
+    1191
+   ],
+   "parts": {
+    "market": [
+     403.8,
+     256.6,
+     245.5,
+     203.9,
+     187.7,
+     192.4
+    ],
+    "fees": [
+     -27.14,
+     -19.37,
+     -7.293,
+     -4.08,
+     -2.969,
+     -1.958
+    ],
+    "lps": [
+     -667.1,
+     0.06479,
+     0.04309,
+     0.03236,
+     0.02827,
+     0.02395
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "lps",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "reduced": 1
+   },
+   "topOwner": {
+    "owner": "53MbVe9xaohXA1zsL4CTMsp7MqG6Cp3dUBcovWEyGxsQ",
+    "change": "reduced",
+    "effect1Usd": 0.1296
+   },
+   "patterns": [],
+   "maxResidual": 5.601e-18,
+   "ms": 23
+  },
+  {
+   "address": "GGt6BCqThdBTKjKqi3YEXqMaWYX6X74VS64koMwhf2gt",
+   "name": "MSFT / USDC",
+   "minutes": 29.47,
+   "soldUsd": 469,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    53050,
+    12.42,
+    0.000001001,
+    0.000001001,
+    0.000001001,
+    0.000001001
+   ],
+   "after": [
+    57040,
+    19.15,
+    0.000001001,
+    0.000001001,
+    0.000001001,
+    0.000001001
+   ],
+   "parts": {
+    "market": [
+     3993,
+     6.731,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 2
+  },
+  {
+   "address": "86FbfpLQCjAuZ3utsmzN8TqKnbZWzjF7jhRbC9mvUxCh",
+   "name": "LEAN / SOL",
+   "minutes": 29.45,
+   "soldUsd": 0.001138,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    581.4,
+    262.9,
+    169.6,
+    124.8,
+    97.16,
+    83.73
+   ],
+   "after": [
+    546.7,
+    165.3,
+    129.8,
+    95.59,
+    64.68,
+    51.05
+   ],
+   "parts": {
+    "market": [
+     39.8,
+     -61.91,
+     -17.54,
+     -12.65,
+     -19.28,
+     -24.62
+    ],
+    "fees": [
+     -75.94,
+     -37.42,
+     -24,
+     -17.95,
+     -14.54,
+     -12.85
+    ],
+    "lps": [
+     1.362,
+     1.724,
+     1.722,
+     1.421,
+     1.328,
+     4.788
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "market",
+   "ownersChanged": 25,
+   "ownerKinds": {
+    "new": 4,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "8MXRdnyf6TxGLLTAk38tg66KrtfypoGSL5dkw4FgiYSa",
+    "change": "new",
+    "effect1Usd": 0.8311
+   },
+   "patterns": [
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 2.847e-17,
+   "ms": 138
+  },
+  {
+   "address": "54T6XdHk2kjV7hfmRNCAfB84EPoy71duooNAZrtiEkRk",
+   "name": "WBNB / USDC",
+   "minutes": 29.46,
+   "soldUsd": 521.8,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    13710,
+    531.7,
+    379,
+    229.4,
+    118.5,
+    53.03
+   ],
+   "after": [
+    12250,
+    498.2,
+    344.5,
+    207,
+    107.6,
+    54.75
+   ],
+   "parts": {
+    "market": [
+     -1441,
+     -31.65,
+     -33.48,
+     -21.93,
+     -10.54,
+     2.029
+    ],
+    "fees": [
+     -14.41,
+     -1.917,
+     -0.9592,
+     -0.4939,
+     -0.3864,
+     -0.3053
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 1.691e-17,
+   "ms": 11
+  },
+  {
+   "address": "6WTbShSrtQfqNipe8xYUKbdNk31jVXwhaEeQWkMn8mtR",
+   "name": "ORE / JitoSOL",
+   "minutes": 29.46,
+   "soldUsd": 66.66,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    8773,
+    142.2,
+    0.000001581,
+    0.000001581,
+    0.000001581,
+    0.000001581
+   ],
+   "after": [
+    8629,
+    142.8,
+    0.000001401,
+    0.000001401,
+    0.000001401,
+    0.000001401
+   ],
+   "parts": {
+    "market": [
+     -123.7,
+     0.9914,
+     -1.799e-7,
+     -1.799e-7,
+     -1.799e-7,
+     -1.799e-7
+    ],
+    "fees": [
+     -20.49,
+     -0.3356,
+     1.511e-10,
+     1.511e-10,
+     1.511e-10,
+     1.511e-10
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 13
+  },
+  {
+   "address": "EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b",
+   "name": "MET / JUP",
+   "minutes": 29.64,
+   "soldUsd": 0.161,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    4024,
+    62.51,
+    25.23,
+    0.000007482,
+    0.000007482,
+    0.000007482
+   ],
+   "after": [
+    4091,
+    46.36,
+    13.45,
+    0.000005457,
+    0.000005457,
+    0.000005457
+   ],
+   "parts": {
+    "market": [
+     73.77,
+     -15,
+     -11.78,
+     -0.000001574,
+     -0.000001574,
+     -0.000001574
+    ],
+    "fees": [
+     -2.693,
+     0.002322,
+     0.000288,
+     2.985e-10,
+     2.985e-10,
+     2.985e-10
+    ],
+    "lps": [
+     -3.847,
+     -1.156,
+     0.000001573,
+     -4.51e-7,
+     -4.51e-7,
+     -4.51e-7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "H8t5AqiXdmxHN9UWeMvXowRX6M2v4BpqhBmyCmxBMCmd",
+    "change": "rebalanced",
+    "effect1Usd": -0.3572
+   },
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 8
+  },
+  {
+   "address": "EZyszDEx1LZDt7TsSFV8xdPi49sDKC3mdfv2MVMEQLtU",
+   "name": "ANTHRP / SOL",
+   "minutes": 29.48,
+   "soldUsd": 870.4,
+   "quorumBefore": 4,
+   "quorumAfter": 5,
+   "before": [
+    3507,
+    2971,
+    2525,
+    2115,
+    1748,
+    1396
+   ],
+   "after": [
+    4574,
+    3735,
+    3082,
+    2539,
+    2078,
+    1694
+   ],
+   "parts": {
+    "market": [
+     1091,
+     785,
+     578.1,
+     444.8,
+     350.3,
+     318.4
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     -23.71,
+     -21.25,
+     -21.26,
+     -20.06,
+     -20.06,
+     -21.26
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 6,
+   "ownerKinds": {
+    "exited": 5
+   },
+   "topOwner": {
+    "owner": "7x7WEHVmWHoY5vKdga3rYTBPRT6YhPq5qgj7w151PoXX",
+    "change": "exited",
+    "effect1Usd": -10.05
+   },
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 133
+  },
+  {
+   "address": "FTUpoJVUxqtjgiaaZCyvCMMJVEPLMWBf96ZuzxvBVAv1",
+   "name": "xBTC / USDC",
+   "minutes": 29.48,
+   "soldUsd": 0.5127,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2720,
+    543.2,
+    358.4,
+    185.8,
+    81.58,
+    24.8
+   ],
+   "after": [
+    2410,
+    533.6,
+    343.4,
+    192.5,
+    86.93,
+    24.64
+   ],
+   "parts": {
+    "market": [
+     -319.7,
+     -13.17,
+     -17.4,
+     5.339,
+     4.716,
+     -0.3418
+    ],
+    "fees": [
+     9.568,
+     3.552,
+     2.361,
+     1.442,
+     0.6299,
+     0.1854
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 11
+  },
+  {
+   "address": "8eybKAvjKJryVweQLg8SRgwUfdP7wHYJ5yyqgfE82DQA",
+   "name": "ZEC / SOL",
+   "minutes": 29.64,
+   "soldUsd": 885.4,
+   "quorumBefore": 7,
+   "quorumAfter": 7,
+   "before": [
+    15020,
+    7704,
+    6109,
+    4942,
+    3754,
+    2752
+   ],
+   "after": [
+    14460,
+    7509,
+    5915,
+    4811,
+    3772,
+    2762
+   ],
+   "parts": {
+    "market": [
+     -488.1,
+     -157.7,
+     -176.8,
+     -117.9,
+     28.02,
+     15.4
+    ],
+    "fees": [
+     -46.31,
+     -29.29,
+     -22.22,
+     -19.59,
+     -18.65,
+     -14.36
+    ],
+    "lps": [
+     -19.43,
+     -7.708,
+     4.89,
+     6.225,
+     8.243,
+     8.795
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "reduced": 2,
+    "rebalanced": 2,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "E5W8yAvvvypib78EfLux9aktGJv3hM7nGrxowLWk5jBh",
+    "change": "rebalanced",
+    "effect1Usd": -38.98
+   },
+   "patterns": [],
+   "maxResidual": 1.636e-18,
+   "ms": 234
+  },
+  {
+   "address": "79yHen1aana5ajmXTPPnFP8hwyZBhoLZnjYP649i7SYy",
+   "name": "GT / USDC",
+   "minutes": 29.49,
+   "soldUsd": 6.835,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    44250,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    44250,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     71.06,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     -68.92,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 3
+  },
+  {
+   "address": "BEv9D7kzD2aPKuZWHeDHHgkrR4GcUVPqgbGTDo2hssR8",
+   "name": "PLTRx / SOL",
+   "minutes": 29.48,
+   "soldUsd": 184.8,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    322.5,
+    151.3,
+    48.38,
+    1.987,
+    0.000008509,
+    0.000002824
+   ],
+   "after": [
+    356.9,
+    179.9,
+    55.59,
+    1.987,
+    0.000005021,
+    0.000001755
+   ],
+   "parts": {
+    "market": [
+     45.43,
+     28.55,
+     7.214,
+     0.0001146,
+     -0.000002432,
+     -5.4e-7
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     -11.05,
+     0.009832,
+     0.002699,
+     0.0001161,
+     -0.000001056,
+     -5.289e-7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "CZ21JXFdFss99k8reNGJLwmK8fKB3q7mSVY2ohoX49n4",
+    "change": "rebalanced",
+    "effect1Usd": 0.01966
+   },
+   "patterns": [],
+   "maxResidual": 1.591e-17,
+   "ms": 11
+  },
+  {
+   "address": "CHcTjbnaBMHQFwyA6KpAqgte9GqvnEvWP5jGzDE7e3At",
+   "name": "GLDx / SOL",
+   "minutes": 29.64,
+   "soldUsd": 346.7,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1360,
+    743.1,
+    398.6,
+    163,
+    125,
+    99.17
+   ],
+   "after": [
+    1365,
+    747.4,
+    400.6,
+    164.1,
+    125.9,
+    100
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     5.296,
+     4.311,
+     1.992,
+     1.124,
+     0.862,
+     0.8393
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 4.422e-19,
+   "ms": 23
+  },
+  {
+   "address": "E8eQ1j7r1EaknRfkfkTrtUaeFBrw5rzcJGL7Kzj3WNf3",
+   "name": "1WIN / USDC",
+   "minutes": 29.64,
+   "soldUsd": 0.03495,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1509,
+    81.15,
+    35.79,
+    4.554,
+    2.138,
+    0.00005494
+   ],
+   "after": [
+    1153,
+    47.8,
+    11.85,
+    3.553,
+    1.668,
+    0.00004708
+   ],
+   "parts": {
+    "market": [
+     -351.4,
+     -33.1,
+     -23.85,
+     -0.9854,
+     -0.4625,
+     -0.000007657
+    ],
+    "fees": [
+     -5.082,
+     -0.2461,
+     -0.09084,
+     -0.01548,
+     -0.007265,
+     -1.948e-7
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 2.633e-18,
+   "ms": 7
+  },
+  {
+   "address": "EoguKwpgwBgtAXyMD5py5hneovx4RgWDvT7QbL92Jz8k",
+   "name": "GT / SOL",
+   "minutes": 29.5,
+   "soldUsd": 6.851,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    37870,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    39520,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     1683,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     -29.36,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 5.142e-18,
+   "ms": 2
+  },
+  {
+   "address": "AtcGozT6i1GR3wJAjVwRwmt7qbHqZrBUqKs2DcMAKoVe",
+   "name": "Bonk / SOL",
+   "minutes": 29.49,
+   "soldUsd": 0.000002061,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    4629,
+    2768,
+    1552,
+    1148,
+    765.2,
+    556.2
+   ],
+   "after": [
+    5809,
+    3472,
+    1950,
+    1430,
+    939.9,
+    695
+   ],
+   "parts": {
+    "market": [
+     1226,
+     731.6,
+     413.4,
+     292.4,
+     180.5,
+     143.7
+    ],
+    "fees": [
+     -45.65,
+     -27.54,
+     -15.45,
+     -10.27,
+     -5.864,
+     -4.838
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 29
+  },
+  {
+   "address": "AmwBErg7v39CRnwYirbG5Ssy7Ps3qHo6nA9ttmsZmfDm",
+   "name": "zBTC / cbBTC",
+   "minutes": 29.64,
+   "soldUsd": 53910,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    8689,
+    994.9,
+    4.489,
+    0.01028,
+    0.01028,
+    0.01028
+   ],
+   "after": [
+    6672,
+    817.5,
+    3.34,
+    0.007579,
+    0.007579,
+    0.007579
+   ],
+   "parts": {
+    "market": [
+     -2017,
+     -177.4,
+     -1.149,
+     -0.002705,
+     -0.002705,
+     -0.002705
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 2
+  },
+  {
+   "address": "43ZNaAM4nec3jByhrqWaAHwcqHYqNz6jr9dN16qHbwBw",
+   "name": "AAVE / USDC",
+   "minutes": 29.64,
+   "soldUsd": 91.53,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    10800,
+    4376,
+    194.7,
+    57.56,
+    28.42,
+    13.12
+   ],
+   "after": [
+    10200,
+    4147,
+    155.9,
+    42.28,
+    16.14,
+    7.877
+   ],
+   "parts": {
+    "market": [
+     -599.5,
+     -228.9,
+     -38.86,
+     -15.29,
+     -12.28,
+     -5.244
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 5.878e-20,
+   "ms": 5
+  },
+  {
+   "address": "2RX1ZogEMsjv1YjMF3m5U1DN7gVCtSLaQHs27F17ECve",
+   "name": "WOJAK / SOL",
+   "minutes": 29.5,
+   "soldUsd": 0.001031,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    778.1,
+    650.6,
+    525.8,
+    404.6,
+    299.3,
+    249.9
+   ],
+   "after": [
+    780.9,
+    652.9,
+    527.7,
+    406.1,
+    300.4,
+    250.8
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     2.766,
+     2.313,
+     1.869,
+     1.439,
+     1.064,
+     0.8883
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 40
+  },
+  {
+   "address": "EMDHqv889ESMezFJGrSzT2jZQZJzYZynsdrxZ1af1iCT",
+   "name": "JLP / SOL",
+   "minutes": 29.49,
+   "soldUsd": 3.566,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    19600,
+    0.000008444,
+    0.000008242,
+    0.000008236,
+    0.000008236,
+    0.000008236
+   ],
+   "after": [
+    20640,
+    0.000008601,
+    0.000008461,
+    0.000008457,
+    0.000008457,
+    0.000008457
+   ],
+   "parts": {
+    "market": [
+     1043,
+     1.602e-7,
+     2.201e-7,
+     2.236e-7,
+     2.236e-7,
+     2.236e-7
+    ],
+    "fees": [
+     -4.628,
+     -2.643e-9,
+     -1.777e-9,
+     -1.72e-9,
+     -1.72e-9,
+     -1.72e-9
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 8
+  },
+  {
+   "address": "Eqv1tJGkLFeH4giGy8vqKxF4NJBHtGR5cGmKG6cpVy4Z",
+   "name": "JTO / USDC",
+   "minutes": 29.64,
+   "soldUsd": 0.2159,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1138,
+    391.1,
+    155.7,
+    29.74,
+    0.00003353,
+    0.00003353
+   ],
+   "after": [
+    648.4,
+    114.7,
+    21.64,
+    0.00002358,
+    0.00002358,
+    0.00002358
+   ],
+   "parts": {
+    "market": [
+     -489.6,
+     -276.4,
+     -134,
+     -29.74,
+     -0.000009956,
+     -0.000009956
+    ],
+    "fees": [
+     0.1027,
+     0.02364,
+     0.01305,
+     0.00221,
+     3.512e-9,
+     3.512e-9
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 8.628e-17,
+   "ms": 13
+  },
+  {
+   "address": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+   "name": "OPENAI / USDC",
+   "minutes": 29.64,
+   "soldUsd": 1351,
+   "quorumBefore": 4,
+   "quorumAfter": 4,
+   "before": [
+    18700,
+    4213,
+    3226,
+    2435,
+    1770,
+    1233
+   ],
+   "after": [
+    18690,
+    4212,
+    3225,
+    2435,
+    1770,
+    1233
+   ],
+   "parts": {
+    "market": [
+     -4.012,
+     -1.214,
+     -1.025,
+     -0.7873,
+     -0.4098,
+     -0.3114
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 7.833e-21,
+   "ms": 30
+  },
+  {
+   "address": "HuPRxaBcjQYrHj6scpQxUa6QqJsS2iA1TXMEEuVWPhog",
+   "name": "MET / USDC",
+   "minutes": 29.5,
+   "soldUsd": 0.1628,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    10270,
+    329.2,
+    72.77,
+    20.23,
+    7.012,
+    4.078
+   ],
+   "after": [
+    10280,
+    327.7,
+    71.39,
+    18.84,
+    6.57,
+    3.623
+   ],
+   "parts": {
+    "market": [
+     15.79,
+     -1.42,
+     -1.384,
+     -1.384,
+     -0.4419,
+     -0.4553
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 8
+  },
+  {
+   "address": "FMhuUk4EDLBykp5S6gw14fMbvKsFoFVg5YuuSvMn3fWh",
+   "name": "ORE / SOL",
+   "minutes": 29.49,
+   "soldUsd": 66.35,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    8188,
+    962.9,
+    469.1,
+    229.7,
+    176.3,
+    146
+   ],
+   "after": [
+    9586,
+    952,
+    321.7,
+    244.4,
+    178.7,
+    143.9
+   ],
+   "parts": {
+    "market": [
+     1545,
+     7.071,
+     -138,
+     18.74,
+     5.418,
+     0.3495
+    ],
+    "fees": [
+     -146,
+     -18.05,
+     -9.388,
+     -4.065,
+     -3.059,
+     -2.506
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "fees",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 32
+  },
+  {
+   "address": "FrrzSeT56FHgMruMaEWsC5qL1wFZecMFs2stUypAyJvw",
+   "name": "ARX / USDC",
+   "minutes": 29.64,
+   "soldUsd": 0.1624,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    751.1,
+    370.5,
+    69.26,
+    26.01,
+    0.00001884,
+    0.00001884
+   ],
+   "after": [
+    785.6,
+    366.5,
+    66.57,
+    23.51,
+    0.00001916,
+    0.00001894
+   ],
+   "parts": {
+    "market": [
+     40.63,
+     -4.695,
+     -2.829,
+     -2.562,
+     2.881e-7,
+     -1.537e-9
+    ],
+    "fees": [
+     -6.125,
+     0.7009,
+     0.146,
+     0.06633,
+     3.524e-8,
+     1.055e-7
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 7.683e-19,
+   "ms": 4
+  },
+  {
+   "address": "CmcVVxuMMCdsevwThLwU4PdESB5NxiZJU4mGrxB6QDE4",
+   "name": "GOOGLx / SOL",
+   "minutes": 29.64,
+   "soldUsd": 293.9,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    6837,
+    3595,
+    2247,
+    965,
+    614.2,
+    298
+   ],
+   "after": [
+    6857,
+    3658,
+    2172,
+    938.6,
+    543.9,
+    348.8
+   ],
+   "parts": {
+    "market": [
+     42.56,
+     80.08,
+     -58.62,
+     -8.453,
+     -49.18,
+     71.03
+    ],
+    "fees": [
+     -9.206,
+     -4.096,
+     -3.038,
+     -2.109,
+     -2.343,
+     -0.8907
+    ],
+    "lps": [
+     -13.21,
+     -13.14,
+     -13.21,
+     -15.88,
+     -18.78,
+     -19.37
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "moved": 1
+   },
+   "topOwner": {
+    "owner": "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+    "change": "moved",
+    "effect1Usd": 4.003
+   },
+   "patterns": [],
+   "maxResidual": 1.193e-18,
+   "ms": 23
+  },
+  {
+   "address": "3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe",
+   "name": "MET / JUP",
+   "minutes": 29.5,
+   "soldUsd": 0.1612,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    7253,
+    3038,
+    1901,
+    1159,
+    873.5,
+    634.2
+   ],
+   "after": [
+    7235,
+    3006,
+    1878,
+    1134,
+    848.9,
+    609.6
+   ],
+   "parts": {
+    "market": [
+     35.67,
+     -11.05,
+     -8.538,
+     -15.95,
+     -18.53,
+     -20.63
+    ],
+    "fees": [
+     -53.3,
+     -20.95,
+     -13.9,
+     -8.436,
+     -6.09,
+     -4.044
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": "fees",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 6.317e-19,
+   "ms": 15
+  },
+  {
+   "address": "EXXfbVutbuexDZtPw8pkSvWxLFoUMBHd544CAGkmtPZm",
+   "name": "FO / USDT",
+   "minutes": 29.5,
+   "soldUsd": 0.02906,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    4434,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    4469,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     34.44,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0.07008,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 25
+  },
+  {
+   "address": "JCWhn7o8Lrj8Sf5c6caWngksVD2zb9eMEbQS4z619kFB",
+   "name": "CARDS / SOL",
+   "minutes": 29.46,
+   "soldUsd": 0.149,
+   "quorumBefore": 10,
+   "quorumAfter": 7,
+   "before": [
+    19460,
+    13970,
+    9057,
+    4938,
+    3821,
+    3300
+   ],
+   "after": [
+    15750,
+    10830,
+    7094,
+    3846,
+    2954,
+    2543
+   ],
+   "parts": {
+    "market": [
+     -3907,
+     -3295,
+     -2052,
+     -1142,
+     -908.7,
+     -793.5
+    ],
+    "fees": [
+     206.1,
+     150.5,
+     88.98,
+     50.74,
+     41.71,
+     36.69
+    ],
+    "lps": [
+     -0.1861,
+     -0.1906,
+     -0.1906,
+     -0.1906,
+     -0.1906,
+     -0.217
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "HZJtGM8PUCEA4YjuX185gPm7K6z4npoNei4DDCudFWh9",
+    "change": "rebalanced",
+    "effect1Usd": -0.428
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-rises-depth-falls"
+   ],
+   "maxResidual": 2.787e-17,
+   "ms": 94
+  },
+  {
+   "address": "CcXK5ixHDZ4uxCYqrgKx6VBUR4wACu6fw7KfKUvaZdMY",
+   "name": "BMT / USDC",
+   "minutes": 29.47,
+   "soldUsd": 0.01579,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    8861,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    9644,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     815.6,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     -32.62,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 3
+  },
+  {
+   "address": "4maoSBQHBsKafpQ5onsSWE1oZWe6fhq53WDL3689Rani",
+   "name": "ORCA / USDC",
+   "minutes": 29.47,
+   "soldUsd": 1.234,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2654,
+    31.46,
+    0.0000593,
+    0.0000593,
+    0.0000593,
+    0.0000593
+   ],
+   "after": [
+    2698,
+    18.08,
+    0.0000601,
+    0.0000601,
+    0.0000601,
+    0.0000601
+   ],
+   "parts": {
+    "market": [
+     32.81,
+     -13.38,
+     6.42e-7,
+     6.42e-7,
+     6.42e-7,
+     6.42e-7
+    ],
+    "fees": [
+     10.76,
+     -0.002384,
+     1.635e-7,
+     1.635e-7,
+     1.635e-7,
+     1.635e-7
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 8.26e-19,
+   "ms": 9
+  },
+  {
+   "address": "HwUtFGRqg351BNJjtzkXnzG82bUeDcYMR2ZtXktqhpFo",
+   "name": "SPCX / USDC",
+   "minutes": 29.47,
+   "soldUsd": 138.8,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    853.7,
+    485.1,
+    322.5,
+    210.9,
+    140.5,
+    95.9
+   ],
+   "after": [
+    464.1,
+    339,
+    256.1,
+    168.8,
+    119.1,
+    76.01
+   ],
+   "parts": {
+    "market": [
+     -451.9,
+     -208.9,
+     -139.1,
+     -116.8,
+     -74.52,
+     -47.5
+    ],
+    "fees": [
+     0,
+     0.01386,
+     0.07142,
+     0.0554,
+     0.04199,
+     0.04347
+    ],
+    "lps": [
+     62.32,
+     62.81,
+     72.63,
+     74.61,
+     53.07,
+     27.56
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "added": 2
+   },
+   "topOwner": {
+    "owner": "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ",
+    "change": "added",
+    "effect1Usd": 30.85
+   },
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 1.805e-17,
+   "ms": 16
+  },
+  {
+   "address": "H6F12gG57TBqUrErq9VoFJYgmDhbvqRPbj4MsbTG6fvy",
+   "name": "ZEC / USDC",
+   "minutes": 29.47,
+   "soldUsd": 876.3,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    554.3,
+    317.7,
+    192.1,
+    136.6,
+    78.66,
+    30.73
+   ],
+   "after": [
+    612.8,
+    315.5,
+    173.7,
+    105.4,
+    39.04,
+    1.961
+   ],
+   "parts": {
+    "market": [
+     58.63,
+     -2.221,
+     -18.36,
+     -31.24,
+     -39.62,
+     -28.77
+    ],
+    "fees": [
+     -0.0737,
+     -0.03574,
+     -0.02065,
+     -0.01234,
+     -0.004925,
+     -0.00228
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.194e-17,
+   "ms": 5
+  },
+  {
+   "address": "3nQVsxL89GC1UDQgz9YcwvW6Q1NR2n3EiaxCDnG6BETW",
+   "name": "INJ / USDC",
+   "minutes": 29.47,
+   "soldUsd": 6.201,
+   "quorumBefore": 2,
+   "quorumAfter": 1,
+   "before": [
+    3082,
+    2083,
+    1225,
+    483.3,
+    0.0001046,
+    0.0001046
+   ],
+   "after": [
+    2977,
+    1897,
+    1011,
+    309.4,
+    0.0001017,
+    0.0001017
+   ],
+   "parts": {
+    "market": [
+     -104.7,
+     -185.2,
+     -213.9,
+     -173.9,
+     -0.000002923,
+     -0.000002923
+    ],
+    "fees": [
+     -0.386,
+     -0.2013,
+     -0.0399,
+     -0.04098,
+     -1.568e-8,
+     -1.568e-8
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 1.43e-17,
+   "ms": 5
+  },
+  {
+   "address": "5u7PMsDxbaALbV9viti9Y4pEBVJqWSSp69uEsXGtiANq",
+   "name": "JEANPHIL / SOL",
+   "minutes": 29.47,
+   "soldUsd": 0.001442,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1347,
+    618.4,
+    499.3,
+    387.2,
+    287.7,
+    218.8
+   ],
+   "after": [
+    1554,
+    653.5,
+    481.8,
+    364.5,
+    262.7,
+    200.1
+   ],
+   "parts": {
+    "market": [
+     264.6,
+     58.01,
+     -0.6072,
+     -10.33,
+     -16.53,
+     -12.23
+    ],
+    "fees": [
+     -56.86,
+     -22.91,
+     -16.83,
+     -12.31,
+     -8.478,
+     -6.463
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 6.234e-17,
+   "ms": 27
+  },
+  {
+   "address": "CFC6n181TdaxSZWNxYH5MmoLsVAf2V94bzWSbdhu8TgH",
+   "name": "SKR / SOL",
+   "minutes": 29.47,
+   "soldUsd": 0.008834,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1187,
+    961,
+    758.7,
+    578.9,
+    410,
+    307.7
+   ],
+   "after": [
+    1215,
+    1003,
+    814.1,
+    654.3,
+    495.1,
+    366.3
+   ],
+   "parts": {
+    "market": [
+     33.46,
+     46.58,
+     58.01,
+     76.18,
+     84.99,
+     58.61
+    ],
+    "fees": [
+     -5.188,
+     -4.107,
+     -2.569,
+     -0.7772,
+     0.1135,
+     0.07881
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "more-lps-same-resilience"
+   ],
+   "maxResidual": 6.77e-18,
+   "ms": 27
+  },
+  {
+   "address": "AY2GKBFGhFKJ7vzy5V7fYzRu7kbWByfFSG8zZQjPqVSe",
+   "name": "PUMPCADE / SOL",
+   "minutes": 29.46,
+   "soldUsd": 0.01394,
+   "quorumBefore": 2,
+   "quorumAfter": 3,
+   "before": [
+    10860,
+    3776,
+    1313,
+    929,
+    675.6,
+    501.4
+   ],
+   "after": [
+    13660,
+    5157,
+    2206,
+    1749,
+    1418,
+    1116
+   ],
+   "parts": {
+    "market": [
+     2457,
+     930.3,
+     400.8,
+     318.7,
+     257.3,
+     160.6
+    ],
+    "fees": [
+     -152.1,
+     -53.49,
+     -18.99,
+     -14.42,
+     -13.65,
+     -11.64
+    ],
+    "lps": [
+     500.1,
+     504.4,
+     511.1,
+     515.8,
+     498.3,
+     465.5
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 16,
+   "ownerKinds": {
+    "reduced": 5
+   },
+   "topOwner": {
+    "owner": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+    "change": "reduced",
+    "effect1Usd": 269.4
+   },
+   "patterns": [],
+   "maxResidual": 9.34e-18,
+   "ms": 93
+  },
+  {
+   "address": "3dAQGkEZLHv5H8TvUoLYU3aoXbiecaJhVqPoMmJ3hbh6",
+   "name": "USDv / ORE",
+   "minutes": 29.47,
+   "soldUsd": 0.9996,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2546,
+    1.429e-16,
+    0,
+    0,
+    0,
+    0
+   ],
+   "after": [
+    3178,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     631.7,
+     -7.146e-17,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0.6574,
+     -7.146e-17,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0.4341,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 1,
+   "ownerKinds": {
+    "rebalanced": 1
+   },
+   "topOwner": {
+    "owner": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+    "change": "rebalanced",
+    "effect1Usd": 0
+   },
+   "patterns": [],
+   "maxResidual": 4.464e-17,
+   "ms": 11
+  },
+  {
+   "address": "BkocTzcvrhjwy38EYVyvhhVydeyqedasLVCJ8Z2HFyCN",
+   "name": "neet / SOL",
+   "minutes": 29.47,
+   "soldUsd": 0.02059,
+   "quorumBefore": 15,
+   "quorumAfter": 16,
+   "before": [
+    12110,
+    8815,
+    5707,
+    5113,
+    4610,
+    4218
+   ],
+   "after": [
+    12370,
+    8870,
+    6028,
+    5466,
+    5020,
+    4623
+   ],
+   "parts": {
+    "market": [
+     330.7,
+     111.1,
+     374,
+     375.1,
+     431.4,
+     424.8
+    ],
+    "fees": [
+     -28.34,
+     -20.47,
+     -16.48,
+     -14.85,
+     -13.52,
+     -12.41
+    ],
+    "lps": [
+     -36.48,
+     -36.48,
+     -36.24,
+     -7.43,
+     -7.43,
+     -7.43
+    ]
+   },
+   "qAlone": [
+    "market"
+   ],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 4,
+   "ownerKinds": {
+    "reduced": 1,
+    "exited": 1,
+    "rebalanced": 2
+   },
+   "topOwner": {
+    "owner": "6TQwSYiT3jZQefsjjo5HgMYN5ww5VAZaxZsK7GaCnkg1",
+    "change": "reduced",
+    "effect1Usd": -39.56
+   },
+   "patterns": [],
+   "maxResidual": 6.188e-18,
+   "ms": 153
+  },
+  {
+   "address": "AvpjYo2akRt8xCSWHVgcnXD6JwjiSdMK3gBFwCERWEyB",
+   "name": "MET / SOL",
+   "minutes": 29.47,
+   "soldUsd": 0.1608,
+   "quorumBefore": 7,
+   "quorumAfter": 7,
+   "before": [
+    13490,
+    9728,
+    6433,
+    4874,
+    3589,
+    2664
+   ],
+   "after": [
+    15770,
+    11340,
+    7458,
+    5624,
+    4113,
+    2998
+   ],
+   "parts": {
+    "market": [
+     2407,
+     1703,
+     1086,
+     796.1,
+     556.7,
+     355.9
+    ],
+    "fees": [
+     -127.3,
+     -91.72,
+     -60.49,
+     -45.73,
+     -32.8,
+     -21.73
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 2.169e-17,
+   "ms": 66
+  },
+  {
+   "address": "APMCZRS9hatjUyiuPCt2kfTf1ZW6pmVdxQtaTSfqYLQj",
+   "name": "BP / SOL",
+   "minutes": 29.46,
+   "soldUsd": 0.7542,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    5527,
+    3708,
+    2183,
+    1383,
+    806.3,
+    535
+   ],
+   "after": [
+    5547,
+    3719,
+    2188,
+    1388,
+    809.7,
+    537.2
+   ],
+   "parts": {
+    "market": [
+     -36.32,
+     -25.59,
+     -17.48,
+     -8.111,
+     -4.713,
+     -3.113
+    ],
+    "fees": [
+     55.56,
+     37.27,
+     21.93,
+     13.9,
+     8.108,
+     5.38
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 9.695e-19,
+   "ms": 24
+  },
+  {
+   "address": "7A33cKZmiEiB1pXihXpqfRw3zeSmuu4qL9dLbTUUEP22",
+   "name": "QQQ / QQQx",
+   "minutes": 29.46,
+   "soldUsd": 677.6,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    10220,
+    50.93,
+    0.00005444,
+    0.00005444,
+    0.00005444,
+    0.00005444
+   ],
+   "after": [
+    9855,
+    50.93,
+    0.00005444,
+    0.00005444,
+    0.00005444,
+    0.00005444
+   ],
+   "parts": {
+    "market": [
+     -368,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 2
+  },
+  {
+   "address": "H4uj7z5LExamnP127jAQ5zsk2uqhLrqB3JttMMmZLdNx",
+   "name": "KLED / SOL",
+   "minutes": 29.47,
+   "soldUsd": 0.009998,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    3309,
+    1907,
+    974,
+    572.1,
+    351.9,
+    198
+   ],
+   "after": [
+    3309,
+    1907,
+    974,
+    572.1,
+    351.9,
+    198
+   ],
+   "parts": {
+    "market": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 36
+  },
+  {
+   "address": "46CgAPEz8V2e9UL5PDa3JNWFW6sk7uFCj7TjdB3XbKD3",
+   "name": "HYPE / SOL",
+   "minutes": 29.47,
+   "soldUsd": 66.02,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    1643,
+    744.5,
+    484.7,
+    365.6,
+    286.4,
+    213.4
+   ],
+   "after": [
+    1510,
+    707.6,
+    457.1,
+    360.7,
+    281.5,
+    205.5
+   ],
+   "parts": {
+    "market": [
+     -130.4,
+     -35.41,
+     -26.63,
+     -4.193,
+     -4.399,
+     -7.489
+    ],
+    "fees": [
+     -2.93,
+     -1.449,
+     -0.9094,
+     -0.6641,
+     -0.5496,
+     -0.4281
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 5.577e-19,
+   "ms": 47
+  },
+  {
+   "address": "HNEiXeGESQuBU3yGPBnpv4RoDoGWWAHJEq7zZvBi8z7G",
+   "name": "hSOL / JupSOL",
+   "minutes": 29.46,
+   "soldUsd": 82.16,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2735,
+    1111,
+    61.74,
+    1.581,
+    0.000004115,
+    0.000004115
+   ],
+   "after": [
+    2735,
+    1111,
+    61.74,
+    1.581,
+    0.000004115,
+    0.000004115
+   ],
+   "parts": {
+    "market": [
+     0.0009562,
+     0.0003264,
+     0.00001115,
+     0.000005534,
+     0,
+     0
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 5.089e-23,
+   "ms": 3
+  },
+  {
+   "address": "5Hm18bAMV77YtjA1T1hc31Mpk2BcXay9YtkR5kkZW8AT",
+   "name": "TAO / SOL",
+   "minutes": 29.47,
+   "soldUsd": 176.3,
+   "quorumBefore": 3,
+   "quorumAfter": 3,
+   "before": [
+    8342,
+    5574,
+    3536,
+    1792,
+    798.8,
+    500.2
+   ],
+   "after": [
+    6816,
+    4611,
+    2925,
+    1445,
+    630.1,
+    396.3
+   ],
+   "parts": {
+    "market": [
+     -1525,
+     -963.4,
+     -610.8,
+     -346.5,
+     -168.7,
+     -103.9
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 9.383e-18,
+   "ms": 11
+  },
+  {
+   "address": "DZxLDnVwyUpwqjWJvvQR3kYM6FzwyZAnppyFdMPFPTgy",
+   "name": "VVV / SOL",
+   "minutes": 29.29,
+   "soldUsd": 22.68,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2523,
+    1622,
+    865.4,
+    190.1,
+    109.5,
+    72.6
+   ],
+   "after": [
+    2803,
+    1803,
+    956.7,
+    208.4,
+    119.2,
+    81.56
+   ],
+   "parts": {
+    "market": [
+     300.2,
+     194.5,
+     98.37,
+     19.64,
+     10.36,
+     9.647
+    ],
+    "fees": [
+     -20.79,
+     -13.37,
+     -7.073,
+     -1.38,
+     -0.7106,
+     -0.6878
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 1.597e-17,
+   "ms": 20
+  },
+  {
+   "address": "AnvNbE4FNgdBzf7faTzbxY1khhhjmSzNyAeHiMFEGfQc",
+   "name": "BOT / SOL",
+   "minutes": 29.47,
+   "soldUsd": 23.95,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2903,
+    1235,
+    635.6,
+    137.4,
+    5.549,
+    3.864
+   ],
+   "after": [
+    2542,
+    790.2,
+    141.8,
+    0.000001648,
+    0.000001648,
+    0.000001648
+   ],
+   "parts": {
+    "market": [
+     236.2,
+     107.1,
+     39.58,
+     7.614,
+     1.908e-7,
+     1.908e-7
+    ],
+    "fees": [
+     -73.87,
+     -26.45,
+     -11.14,
+     -1.783,
+     -0.1497,
+     -0.1042
+    ],
+    "lps": [
+     -522.8,
+     -525.3,
+     -522.2,
+     -143.2,
+     -5.4,
+     -3.76
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "lps",
+   "dominant1": "lps",
+   "ownersChanged": 5,
+   "ownerKinds": {
+    "reduced": 1,
+    "exited": 4
+   },
+   "topOwner": {
+    "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+    "change": "reduced",
+    "effect1Usd": -535
+   },
+   "patterns": [],
+   "maxResidual": 7.327e-18,
+   "ms": 9
+  },
+  {
+   "address": "8qs7oJiYXzNWEN4KxS1HfthVA1SkyfWzk1WTxb8Qv2Y6",
+   "name": "JLP / SOL",
+   "minutes": 29.46,
+   "soldUsd": 3.565,
+   "quorumBefore": 2,
+   "quorumAfter": 2,
+   "before": [
+    26730,
+    3067,
+    884.1,
+    645.5,
+    457.6,
+    280.5
+   ],
+   "after": [
+    26880,
+    3093,
+    888.5,
+    648.5,
+    459.5,
+    281.6
+   ],
+   "parts": {
+    "market": [
+     150.1,
+     26.49,
+     4.449,
+     2.983,
+     1.953,
+     1.078
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 1.481e-20,
+   "ms": 85
+  },
+  {
+   "address": "F4inHs4RQARpASmvLpj45QjGLdkukeGQrtQ22pimVy2a",
+   "name": "NVDAx / USDC",
+   "minutes": 29.31,
+   "soldUsd": 152.1,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2381,
+    307.8,
+    0.03957,
+    0.00002475,
+    0.00002475,
+    0.00002475
+   ],
+   "after": [
+    2381,
+    307.7,
+    0.03957,
+    0.00002374,
+    0.00002374,
+    0.00002374
+   ],
+   "parts": {
+    "market": [
+     0.00005125,
+     0.00000402,
+     -0.000001005,
+     -0.000001005,
+     -0.000001005,
+     -0.000001005
+    ],
+    "fees": [
+     -0.5532,
+     -0.09719,
+     -0.000001536,
+     -4.852e-9,
+     -4.852e-9,
+     -4.852e-9
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": null,
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 3
+  },
+  {
+   "address": "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6",
+   "name": "Jimothy / SOL",
+   "minutes": 29.31,
+   "soldUsd": 0.001174,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    2691,
+    715,
+    333.2,
+    117.3,
+    77.52,
+    47.32
+   ],
+   "after": [
+    2636,
+    741,
+    344.1,
+    156.2,
+    86.97,
+    50.21
+   ],
+   "parts": {
+    "market": [
+     -61.26,
+     9.753,
+     -14.36,
+     5.933,
+     4.324,
+     2.998
+    ],
+    "fees": [
+     -19.88,
+     -4.057,
+     -2.766,
+     -1.505,
+     -0.9556,
+     -0.6103
+    ],
+    "lps": [
+     26.16,
+     20.24,
+     28.07,
+     34.53,
+     6.08,
+     0.5036
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "lps",
+   "ownersChanged": 3,
+   "ownerKinds": {
+    "rebalanced": 2,
+    "reduced": 1
+   },
+   "topOwner": {
+    "owner": "4nhxq7hFLBnzeEyCNNirTgzxrSUtuhKR75fP4UwaN8Bs",
+    "change": "reduced",
+    "effect1Usd": 15.01
+   },
+   "patterns": [],
+   "maxResidual": 3.176e-18,
+   "ms": 29
+  },
+  {
+   "address": "5SHjDACvwtox5nY8kpWNYyaceWjtTG8C6L821D9Gtpjf",
+   "name": "JLP / USDC",
+   "minutes": 29.46,
+   "soldUsd": 3.538,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    71.61,
+    19.53,
+    3.102,
+    0.00007291,
+    0.00007291,
+    0.00007291
+   ],
+   "after": [
+    70.08,
+    18,
+    1.572,
+    0.00007291,
+    0.00007291,
+    0.00007291
+   ],
+   "parts": {
+    "market": [
+     -1.53,
+     -1.53,
+     -1.53,
+     0,
+     0,
+     0
+    ],
+    "fees": [
+     0.0004006,
+     0.0004006,
+     0.0004006,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 0,
+   "ms": 11
+  },
+  {
+   "address": "HDXwfUjyKSgi9ndPv9koguBtjFoXRM12k656u17JNmhz",
+   "name": "ORE / SOL",
+   "minutes": 29.31,
+   "soldUsd": 67.23,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    6613,
+    2.859,
+    3.438e-7,
+    3.438e-7,
+    3.438e-7,
+    3.438e-7
+   ],
+   "after": [
+    6125,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "parts": {
+    "market": [
+     -510.3,
+     -1.43,
+     -1.719e-7,
+     -1.719e-7,
+     -1.719e-7,
+     -1.719e-7
+    ],
+    "fees": [
+     7.707,
+     -0.000008693,
+     -9.858e-13,
+     -9.858e-13,
+     -9.858e-13,
+     -9.858e-13
+    ],
+    "lps": [
+     14.64,
+     -1.43,
+     -1.719e-7,
+     -1.719e-7,
+     -1.719e-7,
+     -1.719e-7
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 2,
+   "ownerKinds": {
+    "rebalanced": 1,
+    "exited": 1
+   },
+   "topOwner": {
+    "owner": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+    "change": "rebalanced",
+    "effect1Usd": 0
+   },
+   "patterns": [
+    "tvl-flat-depth-falls",
+    "price-falls-depth-falls"
+   ],
+   "maxResidual": 0,
+   "ms": 31
+  },
+  {
+   "address": "FV7Y42oBKfdm5BwszydeUmvsojzpnJ2hFrwxkTW4oDj4",
+   "name": "HYPE / cbBTC",
+   "minutes": 29.48,
+   "soldUsd": 65.48,
+   "quorumBefore": 1,
+   "quorumAfter": 1,
+   "before": [
+    4337,
+    978.7,
+    620.6,
+    440.4,
+    291.5,
+    191.9
+   ],
+   "after": [
+    4376,
+    965.4,
+    607,
+    426.6,
+    274.5,
+    181.8
+   ],
+   "parts": {
+    "market": [
+     45.27,
+     -10.77,
+     -11.83,
+     -12.38,
+     -15.59,
+     -9.056
+    ],
+    "fees": [
+     -6.476,
+     -2.509,
+     -1.749,
+     -1.374,
+     -1.36,
+     -1.004
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": null,
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 4.19e-19,
+   "ms": 24
+  },
+  {
+   "address": "EgGACLzNtvTWfjWopkMbbcRsUPAaSCcgPjbNqUCcLUCJ",
+   "name": "BURNIE / SOL",
+   "minutes": 29.48,
+   "soldUsd": 0.0005449,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    368.2,
+    110.1,
+    74.9,
+    39.69,
+    24.29,
+    17.74
+   ],
+   "after": [
+    361.3,
+    108.3,
+    73.63,
+    38.99,
+    23.91,
+    17.48
+   ],
+   "parts": {
+    "market": [
+     -6.885,
+     -1.836,
+     -1.269,
+     -0.7027,
+     -0.3812,
+     -0.253
+    ],
+    "fees": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 8.413e-20,
+   "ms": 18
+  },
+  {
+   "address": "E5SKdJuuDe28e6E4Hux4dqcTmQKKH2aNRWNKsakq4JBc",
+   "name": "LIT / USDC",
+   "minutes": 29.48,
+   "soldUsd": 2.521,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    787.3,
+    221.2,
+    87.29,
+    14.75,
+    5.409,
+    1.743
+   ],
+   "after": [
+    797.2,
+    211.8,
+    77.9,
+    6.162,
+    0.00001652,
+    0.00001652
+   ],
+   "parts": {
+    "market": [
+     3.828,
+     -10.83,
+     -9.909,
+     -8.625,
+     -5.409,
+     -1.743
+    ],
+    "fees": [
+     6.071,
+     1.426,
+     0.5185,
+     0.04042,
+     1.682e-7,
+     1.682e-7
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "fees",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [],
+   "maxResidual": 1.422e-18,
+   "ms": 6
+  },
+  {
+   "address": "6UJJapjaWALGfDckjxPk6SgMtv4fuvPsmx3WPxc9VTEx",
+   "name": "PYTH / USDC",
+   "minutes": 29.32,
+   "soldUsd": 0.04614,
+   "quorumBefore": 0,
+   "quorumAfter": 0,
+   "before": [
+    211.9,
+    40.26,
+    3.848,
+    0.00001657,
+    0.00001657,
+    0.00001657
+   ],
+   "after": [
+    178.8,
+    20.49,
+    3.771,
+    0.00001556,
+    0.00001556,
+    0.00001556
+   ],
+   "parts": {
+    "market": [
+     -33.57,
+     -19.84,
+     -0.1702,
+     -9.972e-7,
+     -9.972e-7,
+     -9.972e-7
+    ],
+    "fees": [
+     0.4716,
+     0.06856,
+     0.09342,
+     -1.471e-8,
+     -1.471e-8,
+     -1.471e-8
+    ],
+    "lps": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "qAlone": [],
+   "dominant0": "market",
+   "dominant1": "market",
+   "ownersChanged": 0,
+   "ownerKinds": {},
+   "topOwner": null,
+   "patterns": [
+    "tvl-flat-depth-falls"
+   ],
+   "maxResidual": 1.238e-17,
+   "ms": 6
+  }
+ ]
+}
