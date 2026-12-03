@@ -26,7 +26,7 @@ export interface PassportContext {
     depthAfterWorstExitBefore: number; depthAfterWorstExitAfter: number; largestPart: "market" | "fees" | "lps" | null;
   } | null;
   /** whether the quote token is cash; if not, the route's quorum when it was computed (src/route.ts) */
-  route?: { quoteIsCash: boolean; computed: boolean; quorum?: number | null; quorumDlmmOnly?: number | null; kMax?: number } | null;
+  route?: { quoteIsCash: boolean; computed: boolean; noSettlementRoute?: boolean; quorum?: number | null; quorumDlmmOnly?: number | null; kMax?: number; bound?: "conservative" } | null;
   certificateUrl?: string | null;
 }
 
@@ -133,6 +133,8 @@ export function liquidityPassport(cert: Certificate, a: Analysis, ctx: PassportC
       "Withdrawals are counted by owner address; one entity can control several addresses.",
       "Depth counts this pool only; the sold token may trade elsewhere (venueCoverage).",
       ...(ctx.route && !ctx.route.quoteIsCash ? ["The quote token is not SOL, USDC or USDT: proceeds still have to be sold (routeDependency)."] : []),
+      ...(ctx.route?.noSettlementRoute ? ["No supported settlement route was found for the quote token: the route to cash could not be evaluated (not a quorum of 0)."] : []),
+      ...(ctx.route?.computed && !ctx.route.noSettlementRoute ? ["The route-to-cash quorum is a conservative bound: at most the true route quorum."] : []),
       "Not investment advice and not a protocol guarantee.",
     ],
     digest: "",

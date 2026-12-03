@@ -110,7 +110,9 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
   if (!ref2 || !v.venues.some((x) => x.model !== "excluded")) {
     const zero = grid.map(() => new Array(kMax + 1).fill(0));
     const r = combineRoute({ eps: a.eps, grid, leg1, leg2: zero, ref1, kMax, shared: shared.length });
-    return { ...base, settled: false as const, ref2: ref2 ?? null, grid, venues, shared, scenarios: { dlmm: { ...r, quorum: 0 }, allVenues: { ...r, quorum: 0 } }, leg2: null, note: "No settlement venue for the quote token was found: the proceeds cannot be turned into SOL, USDC or USDT on a modeled venue." };
+    // TD-06/07: not "Q = 0". No supported venue was found, which says nothing about whether one exists
+    // (an unlisted pool, an off-chain redemption); there is no route quorum to report.
+    return { ...base, settled: false as const, noSettlementRoute: true as const, ref2: ref2 ?? null, grid, venues, shared, scenarios: { dlmm: { ...r, quorum: null }, allVenues: { ...r, quorum: null } }, leg2: null, note: "No supported settlement route: no modeled venue turns the quote token into SOL, USDC or USDT. This is not a quorum of 0; the route could not be evaluated." };
   }
   const taus2 = grid.map((e1) => ref2 * (1 - eps2Of(a.eps, e1)));
   const [c2dlmm, c2all] = await Promise.all([
@@ -123,7 +125,9 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
   };
   const reserve = (m: string) => v.venues.filter((x) => x.model === m).reduce((s, x) => s + (x.reserveUsd ?? 0), 0);
   return {
-    ...base, settled: false as const, ref2, grid, venues, shared,
+    ...base, settled: false as const, noSettlementRoute: false as const, ref2, grid, venues, shared,
+    /** the route depths are lower bounds, so the route quorum is at most the true one (conservative) */
+    bound: "conservative" as const,
     scenarios: {
       /** leg 2 on Meteora DLMM pools only: exact from chain state, other venues left out (understates depth) */
       dlmm: solve(c2dlmm.curves),

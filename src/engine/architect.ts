@@ -18,7 +18,7 @@
  * with g_j the quote inventory one unit of capacity in bin j needs. Solved by src/engine/lp.ts
  * and then checked by rebuilding the augmented market and recomputing R_k with the dual engine.
  */
-import { dualCurve, quorumFromCurve, type Market } from "./quorum.js";
+import { dualCurve, dualWeight, quorumFromCurve, type Market } from "./quorum.js";
 import { solveCover } from "./lp.js";
 
 export interface CandidateBin {
@@ -58,7 +58,7 @@ export interface Reinforcement {
   dual: Array<{ lambda: number; y: number }>;
 }
 
-const weight = (p: number, tau: number, lam: number) => Math.max(0, 1 + lam * (p - tau));
+const weight = dualWeight;
 
 /** D_k(λ) for every λ in `lams`: fixed capacity plus all but the k largest controller contributions. */
 export function worstWeighted(m: Market, tau: number, k: number, lams: number[]): number[] {
@@ -149,7 +149,7 @@ export function reinforce(
   const afterCurve = dualCurve(aug, tau).worstDepth;
   const after = afterCurve[kk];
   const allocation = cands.map((c, j) => ({ binId: c.binId, netPrice: c.netPrice, capacity: lp.b[j], quote: lp.b[j] * g[j] }))
-    .filter((x) => x.capacity > 1e-12 * Math.max(1, q));
+    .filter((x) => x.capacity > 1e-12 * q);
   return {
     ...base, status: "optimal", after, quorumAfter: quorumFromCurve(afterCurve, q), quote: lp.cost, allocation, singleBin, uniformInBand, perBin,
     constraints: W.length, pivots: lp.pivots, verified: after >= q * (1 - 1e-9),

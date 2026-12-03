@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03T16:52:45.585Z",
+ "generatedAt": "2026-12-03T19:09:05.422Z",
  "stamp": "2026-12-03-panel",
  "pools": 189,
  "skipped": 11,
@@ -45,6 +45,14 @@
     "p90": 0.2123,
     "max": 0.3385
    },
+   "singleBinPremium": {
+    "cases": 72,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.00217,
+    "within1pct": 72
+   },
    "singleBinIsOptimal": 67,
    "quorumAfterInfinite": 7
   },
@@ -73,6 +81,14 @@
     "median": 0.04136,
     "p90": 0.219,
     "max": 0.3289
+   },
+   "singleBinPremium": {
+    "cases": 92,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.002225,
+    "within1pct": 92
    },
    "singleBinIsOptimal": 87,
    "quorumAfterInfinite": 13
@@ -103,6 +119,14 @@
     "p90": 0.1951,
     "max": 0.3289
    },
+   "singleBinPremium": {
+    "cases": 89,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.0006655,
+    "within1pct": 89
+   },
    "singleBinIsOptimal": 88,
    "quorumAfterInfinite": 8
   },
@@ -131,6 +155,14 @@
     "median": 0.05309,
     "p90": 0.2019,
     "max": 0.3289
+   },
+   "singleBinPremium": {
+    "cases": 113,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.001774,
+    "within1pct": 113
    },
    "singleBinIsOptimal": 108,
    "quorumAfterInfinite": 7
@@ -161,6 +193,14 @@
     "p90": 0.1903,
     "max": 0.3278
    },
+   "singleBinPremium": {
+    "cases": 127,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.00205,
+    "within1pct": 127
+   },
    "singleBinIsOptimal": 122,
    "quorumAfterInfinite": 13
   },
@@ -189,6 +229,14 @@
     "median": 0.04548,
     "p90": 0.1915,
     "max": 0.3278
+   },
+   "singleBinPremium": {
+    "cases": 120,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.0009013,
+    "within1pct": 120
    },
    "singleBinIsOptimal": 114,
    "quorumAfterInfinite": 8
@@ -219,6 +267,14 @@
     "p90": 0.1901,
     "max": 0.3191
    },
+   "singleBinPremium": {
+    "cases": 140,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.004917,
+    "within1pct": 140
+   },
    "singleBinIsOptimal": 133,
    "quorumAfterInfinite": 7
   },
@@ -247,6 +303,14 @@
     "median": 0.0356,
     "p90": 0.1611,
     "max": 0.2864
+   },
+   "singleBinPremium": {
+    "cases": 146,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.003269,
+    "within1pct": 146
    },
    "singleBinIsOptimal": 132,
    "quorumAfterInfinite": 13
@@ -277,6 +341,14 @@
     "p90": 0.1609,
     "max": 0.3469
    },
+   "singleBinPremium": {
+    "cases": 139,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0001226,
+    "max": 0.006328,
+    "within1pct": 139
+   },
    "singleBinIsOptimal": 124,
    "quorumAfterInfinite": 8
   },
@@ -305,6 +377,14 @@
     "median": 0.08008,
     "p90": 0.2473,
     "max": 0.4267
+   },
+   "singleBinPremium": {
+    "cases": 58,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.002418,
+    "within1pct": 58
    },
    "singleBinIsOptimal": 54,
    "quorumAfterInfinite": 7
@@ -335,6 +415,14 @@
     "p90": 0.2533,
     "max": 0.4266
    },
+   "singleBinPremium": {
+    "cases": 70,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.005767,
+    "within1pct": 70
+   },
    "singleBinIsOptimal": 64,
    "quorumAfterInfinite": 13
   },
@@ -363,6 +451,14 @@
     "median": 0.09811,
     "p90": 0.2497,
     "max": 0.3391
+   },
+   "singleBinPremium": {
+    "cases": 74,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.007111,
+    "within1pct": 74
    },
    "singleBinIsOptimal": 68,
    "quorumAfterInfinite": 8
@@ -393,6 +489,14 @@
     "p90": 0.2529,
     "max": 0.4267
    },
+   "singleBinPremium": {
+    "cases": 94,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.004878,
+    "within1pct": 94
+   },
    "singleBinIsOptimal": 86,
    "quorumAfterInfinite": 7
   },
@@ -421,6 +525,14 @@
     "median": 0.05891,
     "p90": 0.2252,
     "max": 0.3064
+   },
+   "singleBinPremium": {
+    "cases": 111,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0007225,
+    "max": 0.003428,
+    "within1pct": 111
    },
    "singleBinIsOptimal": 97,
    "quorumAfterInfinite": 13
@@ -451,6 +563,14 @@
     "p90": 0.205,
     "max": 0.2967
    },
+   "singleBinPremium": {
+    "cases": 109,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.00005582,
+    "max": 0.005892,
+    "within1pct": 109
+   },
    "singleBinIsOptimal": 97,
    "quorumAfterInfinite": 8
   },
@@ -479,6 +599,14 @@
     "median": 0.06032,
     "p90": 0.2024,
     "max": 0.3762
+   },
+   "singleBinPremium": {
+    "cases": 132,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0006954,
+    "max": 0.00612,
+    "within1pct": 132
    },
    "singleBinIsOptimal": 114,
    "quorumAfterInfinite": 7
@@ -509,6 +637,14 @@
     "p90": 0.182,
     "max": 0.3649
    },
+   "singleBinPremium": {
+    "cases": 140,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0005802,
+    "max": 0.005552,
+    "within1pct": 140
+   },
    "singleBinIsOptimal": 120,
    "quorumAfterInfinite": 13
   },
@@ -537,6 +673,14 @@
     "median": 0.04206,
     "p90": 0.1771,
     "max": 0.4427
+   },
+   "singleBinPremium": {
+    "cases": 134,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0005731,
+    "max": 0.006767,
+    "within1pct": 134
    },
    "singleBinIsOptimal": 111,
    "quorumAfterInfinite": 8
@@ -567,6 +711,14 @@
     "p90": 0.2449,
     "max": 0.3946
    },
+   "singleBinPremium": {
+    "cases": 38,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.005772,
+    "within1pct": 38
+   },
    "singleBinIsOptimal": 36,
    "quorumAfterInfinite": 7
   },
@@ -595,6 +747,14 @@
     "median": 0.05301,
     "p90": 0.2498,
     "max": 0.302
+   },
+   "singleBinPremium": {
+    "cases": 48,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.003228,
+    "within1pct": 48
    },
    "singleBinIsOptimal": 45,
    "quorumAfterInfinite": 13
@@ -625,6 +785,14 @@
     "p90": 0.2715,
     "max": 0.3627
    },
+   "singleBinPremium": {
+    "cases": 54,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0003732,
+    "max": 0.008754,
+    "within1pct": 54
+   },
    "singleBinIsOptimal": 47,
    "quorumAfterInfinite": 8
   },
@@ -653,6 +821,14 @@
     "median": 0.05342,
     "p90": 0.2614,
     "max": 0.3413
+   },
+   "singleBinPremium": {
+    "cases": 71,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.005536,
+    "within1pct": 71
    },
    "singleBinIsOptimal": 65,
    "quorumAfterInfinite": 7
@@ -683,6 +859,14 @@
     "p90": 0.2194,
     "max": 0.3593
    },
+   "singleBinPremium": {
+    "cases": 87,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.007632,
+    "within1pct": 87
+   },
    "singleBinIsOptimal": 78,
    "quorumAfterInfinite": 13
   },
@@ -711,6 +895,14 @@
     "median": 0.05342,
     "p90": 0.2477,
     "max": 0.4562
+   },
+   "singleBinPremium": {
+    "cases": 87,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.000489,
+    "max": 0.008893,
+    "within1pct": 87
    },
    "singleBinIsOptimal": 74,
    "quorumAfterInfinite": 8
@@ -741,6 +933,14 @@
     "p90": 0.2176,
     "max": 0.362
    },
+   "singleBinPremium": {
+    "cases": 103,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0,
+    "max": 0.007026,
+    "within1pct": 103
+   },
    "singleBinIsOptimal": 96,
    "quorumAfterInfinite": 7
   },
@@ -770,6 +970,14 @@
     "p90": 0.2173,
     "max": 0.3641
    },
+   "singleBinPremium": {
+    "cases": 119,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0005152,
+    "max": 0.005443,
+    "within1pct": 119
+   },
    "singleBinIsOptimal": 103,
    "quorumAfterInfinite": 13
   },
@@ -798,6 +1006,14 @@
     "median": 0.05342,
     "p90": 0.2114,
     "max": 0.3167
+   },
+   "singleBinPremium": {
+    "cases": 118,
+    "noSingleBin": 0,
+    "median": 0,
+    "p90": 0.0008428,
+    "max": 0.006918,
+    "within1pct": 118
    },
    "singleBinIsOptimal": 97,
    "quorumAfterInfinite": 8
@@ -70471,5 +70687,5 @@
    ]
   }
  ],
- "runtimeMs": 29885
+ "runtimeMs": 35631
 }

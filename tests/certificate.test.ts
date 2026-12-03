@@ -68,6 +68,28 @@ describe("certificate round trip", () => {
     expect(v.checks.find((c) => c.name === "Exit Quorum recomputed independently")?.pass).toBe(false);
   });
 
+  // TD-12: a witness that repeats one controller must not count as Q withdrawals
+  it("fails when the witness repeats a controller", () => {
+    expect(cert.claim.quorum).toBeGreaterThanOrEqual(2);
+    const bad = JSON.parse(JSON.stringify(cert));
+    bad.claim.witness = Array.from({ length: bad.claim.quorum }, () => ({ ...cert.claim.witness[0] }));
+    bad.digest = certificateDigest(bad);
+    const v = verifyCertificate(bad);
+    expect(v.ok).toBe(false);
+    expect(v.checks.find((c) => c.name.startsWith("witness"))?.pass).toBe(false);
+  });
+
+  it("fails on non-finite or negative numbers instead of comparing them", () => {
+    for (const edit of [(x: any) => { x.claim.saleSize = null; }, (x: any) => { x.market.prices[0] = -1; }, (x: any) => { x.market.controllers[0].caps[0] = -5; }, (x: any) => { x.claim.worstDepth[1] = null; }, (x: any) => { x.market.controllers[0].bins[0] = 1e9; }]) {
+      const bad = JSON.parse(JSON.stringify(cert));
+      edit(bad);
+      bad.digest = certificateDigest(bad);
+      const v = verifyCertificate(bad);
+      expect(v.ok).toBe(false);
+      expect(v.checks.find((c) => c.name.startsWith("every number is finite"))?.pass).toBe(false);
+    }
+  });
+
   it("fails when the market is edited", () => {
     const bad = JSON.parse(JSON.stringify(cert));
     bad.market.controllers[0].caps[0] *= 0.5;

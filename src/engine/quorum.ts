@@ -53,7 +53,21 @@ export interface DualResult {
   breakpoints: number;
 }
 
-const PRICE_TOL = 1e-12;
+/**
+ * A bin within this RELATIVE distance below τ counts as at τ. Relative, not absolute, so the result
+ * does not depend on the unit prices are quoted in (TD-01: an absolute 1e-12 swallowed whole price
+ * ladders when prices were ~1e-11).
+ */
+export const PRICE_REL_TOL = 1e-12;
+/** p counts as at or above τ. */
+export const atOrAboveTau = (p: number, tau: number) => p >= tau - PRICE_REL_TOL * Math.abs(tau);
+/**
+ * Dual bin weight max(0, 1 + λ(p − τ)). The weight is dimensionless, so values below 1e-12 are float
+ * noise: at its own breakpoint λ = 1/(τ − p_j) bin j's weight is exactly 0 but evaluates to ~1e-16,
+ * which left a phantom depth of ~1e-14 units on pools with nothing executable.
+ */
+export const DUAL_W_EPS = 1e-12;
+export const dualWeight = (p: number, tau: number, lam: number) => { const x = 1 + lam * (p - tau); return x > DUAL_W_EPS ? x : 0; };
 
 export function sparse(entries: Array<[number, number]>): SparseAlloc {
   const filtered = entries.filter(([, c]) => c > 0);
@@ -94,7 +108,7 @@ export function depth(cap: ArrayLike<number>, prices: ArrayLike<number>, tau: nu
     if (!(c > 0)) continue;
     const p = prices[j];
     let take: number;
-    if (p >= tau - PRICE_TOL) take = c;
+    if (atOrAboveTau(p, tau)) take = c;
     else take = Math.min(c, Math.max(0, slack / (tau - p)));
     q += take;
     slack += take * (p - tau);
@@ -136,7 +150,7 @@ export function breakpoints(prices: Float64Array, tau: number): number[] {
   const out = [0];
   for (let j = 0; j < prices.length; j++) {
     const p = prices[j];
-    if (p < tau - PRICE_TOL) out.push(1 / (tau - p));
+    if (!atOrAboveTau(p, tau)) out.push(1 / (tau - p));
   }
   return out;
 }
@@ -158,8 +172,7 @@ export function dualCurve(m: Market, tau: number): DualResult {
 
   for (const lam of lambdas) {
     for (let j = 0; j < nb; j++) {
-      const x = 1 + lam * (m.prices[j] - tau);
-      w[j] = x > 0 ? x : 0;
+      w[j] = dualWeight(m.prices[j], tau, lam);
     }
     let fixedW = 0;
     for (let j = 0; j < nb; j++) fixedW += m.fixed[j] * w[j];
@@ -195,8 +208,7 @@ export function dualCurve(m: Market, tau: number): DualResult {
   }
   for (const [lam, ks] of byLambda) {
     for (let j = 0; j < nb; j++) {
-      const x = 1 + lam * (m.prices[j] - tau);
-      w[j] = x > 0 ? x : 0;
+      w[j] = dualWeight(m.prices[j], tau, lam);
     }
     const vals = m.controllers.map((c, i) => {
       let s = 0;
@@ -217,7 +229,7 @@ export function dualCurve(m: Market, tau: number): DualResult {
 
 /** Exit Quorum from a worst-depth curve. Returns null for "no admissible withdrawal set causes failure". */
 export function quorumFromCurve(worstDepth: Float64Array, q: number, relTol = 1e-9): number | null {
-  const tol = Math.max(1e-12, q * relTol);
+  const tol = q * relTol;
   for (let k = 0; k < worstDepth.length; k++) if (worstDepth[k] < q - tol) return k;
   return null;
 }

@@ -6,7 +6,7 @@
 
 **Live:** https://taildrop-vlsp.onrender.com — free Render instance, so the first request after a quiet spell can take ~50 s while it wakes up.
 
-Exit Quorum is an executable-market-intelligence engine for Solana's long-tail tokens. For a sale of size *q* and a maximum average discount *ε*, it computes, from a live onchain snapshot, the **minimum number of independent liquidity controllers whose withdrawal would make that sale impossible**.
+Exit Quorum is an executable-market-intelligence engine for Solana's long-tail tokens. For a sale of size *q* and a maximum average discount *ε*, it computes, from a live onchain snapshot, the **minimum number of liquidity controllers (counted per address) whose withdrawal would make that sale impossible**. Addresses are not proven independent: one entity with several wallets counts several times, so Q is an address-level count.
 
 What "exact" covers is stated in three levels, never merged: **model exact** (the worst case is the exact optimum of a bin model of the pool, and the swap fills bins in the same order the model does), **SDK verified** (Meteora's own quote engine reproduces the model's proceeds, live and with the worst coalitions removed), and **protocol certified** (not claimed: nothing is executed on chain). Every pool result can be downloaded as an **Exit Certificate** and re-derived offline by an independent checker: see [docs/METHOD.md](docs/METHOD.md#exit-certificate).
 
@@ -90,7 +90,7 @@ A public deployment throttles `/api` per IP (`API_RATE_PER_MIN`, default 60 unit
 - Verification status (model exact / SDK verified / decisive coalitions confirmed / numerically stable at tested precision / protocol certified: not claimed), and engine vs Meteora SDK `swapQuote`, live, with the worst coalitions removed, and at the two states where the answer changes (worst Q−1 and worst Q removed)
 - **Download Exit Certificate**: one JSON file that `scripts/verify-certificate.ts` re-derives offline
 - **Download Liquidity Passport**: the same numbers in a short versioned summary for a listing or a risk memo (`taildrop-liquidity-passport/1`, [docs/PASSPORT.md](docs/PASSPORT.md)), carrying the certificate's digest
-- **What changed**: why worst-case depth and Exit Quorum moved since an earlier snapshot of the pool, split exactly into trades, fees and LP actions (Shapley values), with each changed LP's own effect and Q if only one of the three had changed
+- **What changed** (state-change attribution): which part of the pool's state moved worst-case depth and Exit Quorum since an earlier snapshot, split exactly into trades, fees and LP actions (Shapley values; descriptive, not causal), with each changed LP's own effect and Q if only one of the three had changed
 - **Strengthen** (TailDrop Architect): for k = 1…5, the least protected (locked) quote liquidity that makes the sale survive *any* k withdrawals, the bins it goes in, what spreading it evenly would cost instead, and the Exit Quorum afterwards. A linear program over the same dual breakpoints; every answer is re-checked by recomputing the worst case on the reinforced pool
 - **When locks expire**: worst-case depth and Exit Quorum after each future lock release, everything else held still
 - **Market run**: the share of circulating supply that can leave through this pool within ε, now and after the worst k exits, and how much of a run of a chosen size fits

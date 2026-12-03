@@ -96,7 +96,7 @@ export function exitCertificate(snap: PoolSnapshot, a: Analysis, ctx: CertContex
       attribution: "address-level owners; unattributed and locked liquidity stays",
       quorum: Q,
       definition: "Q = min{k : R_k < q}, R_k = least executable depth (sold units, average net price ≥ tau) left after any k controllers withdraw everything they can; Q = null means R_n ≥ q.",
-      tolerance: "R_k < q means R_k < q − max(1e-12, 1e-9·q)",
+      tolerance: "R_k < q means R_k < q − 1e-9·q; a bin within a relative 1e-12 below τ counts as at τ",
       worstDepth: Array.from(dual.worstDepth),
       worstDepthUsd: Array.from(dual.worstDepth).slice(0, 26).map(usd),
       witness,

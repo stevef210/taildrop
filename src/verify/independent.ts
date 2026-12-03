@@ -23,8 +23,15 @@ export interface PlainMarket {
   controllers: Array<{ id: string; bins: number[]; caps: number[] }>;
 }
 
-/** Same convention as the model: a bin within 1e-12 below τ counts as at τ. */
-const AT_TAU = 1e-12;
+/** Same convention as the model: a bin within a RELATIVE 1e-12 below τ counts as at τ (scale-free). */
+const AT_TAU_REL = 1e-12;
+const atTau = (p: number, tau: number) => p >= tau - AT_TAU_REL * Math.abs(tau);
+/** Bin weight 1 + λ(p − τ), with dimensionless float noise below 1e-12 read as 0. */
+const weightAt = (p: number, tau: number, lam: number) => {
+  if (atTau(p, tau)) return 1 + lam * Math.max(0, p - tau);
+  const x = 1 + lam * (p - tau);
+  return x > 1e-12 ? x : 0;
+};
 
 export function totalCapacity(m: PlainMarket): Float64Array {
   const t = Float64Array.from(m.fixed);
@@ -50,7 +57,7 @@ export function fillDepth(cap: ArrayLike<number>, prices: number[], tau: number,
     const c = cap[j];
     if (!(c > 0)) continue;
     const p = prices[j];
-    if (p >= tau - AT_TAU) { sold += c; slack += c * Math.max(0, p - tau); continue; }
+    if (atTau(p, tau)) { sold += c; slack += c * Math.max(0, p - tau); continue; }
     const take = Math.min(c, slack / (tau - p));
     sold += take; slack -= take * (tau - p);
     if (take < c) break; // every later bin is no better
@@ -96,14 +103,14 @@ export function exactCurve(m: PlainMarket, tau: number): { R: Float64Array; argL
   const n = m.controllers.length;
   const T = totalCapacity(m);
   const lambdas = new Set<number>([0]);
-  m.prices.forEach((p, j) => { if (T[j] > 0 && p < tau - AT_TAU) lambdas.add(1 / (tau - p)); });
+  m.prices.forEach((p, j) => { if (T[j] > 0 && !atTau(p, tau)) lambdas.add(1 / (tau - p)); });
   const R = new Float64Array(n + 1).fill(Infinity), arg = new Float64Array(n + 1);
   const g = new Float64Array(m.prices.length), w = new Float64Array(n);
   for (const lam of lambdas) {
     let total = 0;
     for (let j = 0; j < g.length; j++) {
       const p = m.prices[j];
-      g[j] = p >= tau - AT_TAU ? 1 + lam * Math.max(0, p - tau) : Math.max(0, 1 + lam * (p - tau));
+      g[j] = weightAt(p, tau, lam);
       total += T[j] * g[j];
     }
     for (let i = 0; i < n; i++) { const c = m.controllers[i]; let s = 0; for (let t = 0; t < c.bins.length; t++) s += c.caps[t] * g[c.bins[t]]; w[i] = s; }
@@ -135,9 +142,9 @@ export function bruteForce(m: PlainMarket, tau: number, k: 1 | 2): number {
   return best;
 }
 
-/** Q = min{k : R_k < q − tol}, null when none; tol = max(1e-12, 1e-9·q). */
+/** Q = min{k : R_k < q − tol}, null when none; tol = 1e-9·q (relative, so scale-free). */
 export function quorumOf(R: ArrayLike<number>, q: number): number | null {
-  const tol = Math.max(1e-12, q * 1e-9);
+  const tol = q * 1e-9;
   for (let k = 0; k < R.length; k++) if (R[k] < q - tol) return k;
   return null;
 }
@@ -149,7 +156,7 @@ export function quorumOf(R: ArrayLike<number>, q: number): number | null {
  */
 export function bracketAfterTopK(m: PlainMarket, tau: number, k: number, lam: number): number {
   const T = totalCapacity(m);
-  const g = m.prices.map((p) => (p >= tau - AT_TAU ? 1 + lam * Math.max(0, p - tau) : Math.max(0, 1 + lam * (p - tau))));
+  const g = m.prices.map((p) => weightAt(p, tau, lam));
   const total = T.reduce((s, t, j) => s + t * g[j], 0);
   const w = m.controllers.map((c) => c.bins.reduce((s, j, t) => s + c.caps[t] * g[j], 0)).sort((a, b) => b - a);
   return Math.max(0, total - w.slice(0, k).reduce((s, x) => s + x, 0));

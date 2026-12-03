@@ -77,7 +77,7 @@ app.get("/api/architect/:address", wrap((req) =>
   }),
 ));
 
-// Change attribution: why depth and Q moved since an earlier kept snapshot of this pool
+// State-change attribution: which part of the state moved depth and Q since an earlier kept snapshot
 app.get("/api/changes/:address", wrap((req) =>
   svc.changes({
     pool: String(req.params.address),

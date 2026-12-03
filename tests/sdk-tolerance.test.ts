@@ -11,7 +11,7 @@ import { dualCurve, totalCapacity, proceeds } from "../src/engine/quorum.js";
 import { analyzeSnapshot } from "../src/analysis.js";
 import { exitCertificate, certificateDigest } from "../src/certificate.js";
 import { verifyCertificate } from "../src/verify/certificate.js";
-import { roundingAllowance, QUOTE_REL_TOL } from "../src/validate/sdk.js";
+import { roundingAllowance, QUOTE_REL_TOL, quotePasses } from "../src/validate/sdk.js";
 import { quoteRoundingAllowance, priceOrder } from "../src/verify/independent.js";
 import { fixtures } from "./load-fixtures.js";
 
@@ -71,9 +71,9 @@ describe("certificate verifier: recorded SDK quotes", () => {
   const rawS = 10 ** -b.soldToken.decimals;
   const name = "recorded Meteora SDK quotes agree";
   /** a certificate whose only recorded SDK quotes are `quotes` (live state) */
-  const withQuotes = (quotes: Array<{ amountIn: number; sdkOut: number }>) => {
+  const withQuotes = (quotes: Array<{ amountIn: number; sdkOut: number | null; sdkConsumedIn?: number | null; note?: string }>) => {
     const c = JSON.parse(JSON.stringify(base));
-    c.evidence.sdkQuotes.baseline = quotes.map((q) => ({ ...q, sdkConsumedIn: q.amountIn, engineOut: null, relError: null }));
+    c.evidence.sdkQuotes.baseline = quotes.map((q) => ({ sdkConsumedIn: q.sdkOut === null ? null : q.amountIn, ...q, engineOut: null, relError: null }));
     c.evidence.sdkQuotes.counterfactual = [];
     c.evidence.sdkQuotes.decisive = [];
     c.digest = certificateDigest(c);
@@ -103,5 +103,58 @@ describe("certificate verifier: recorded SDK quotes", () => {
   it("rejects a dust quote far beyond its rounding allowance", () => {
     const x = 3 * rawS;
     expect(withQuotes([{ amountIn: x, sdkOut: exact(x) + 1e3 * rawS * b.spotPrice + 1 }]).pass).toBe(false);
+  });
+
+  // TD-02: a quote with a note used to be skipped, so a fill/no-fill disagreement could not fail
+  it("rejects an SDK partial fill where the market fills the sale, even with a note", () => {
+    const x = total * 0.3;
+    const r = withQuotes([{ amountIn: x, sdkOut: exact(x) * 0.5, sdkConsumedIn: x * 0.5, note: "SDK partial fill, engine full fill" }]);
+    expect(r.pass).toBe(false);
+    expect(r.detail).toContain("1 outside tolerance");
+  });
+
+  it("rejects an SDK full fill where the market cannot fill the sale", () => {
+    const x = total * 1.5;
+    expect(withQuotes([{ amountIn: x, sdkOut: exact(total) * 1.5, note: "engine insufficient, SDK full fill" }]).pass).toBe(false);
+  });
+
+  it("accepts a fill/no-fill difference within rounding of the capacity edge, and says so", () => {
+    // a few raw units past the market's continuous capacity: beyond its 1e-12 fill tolerance, within the edge allowance
+    const nBins = Array.from(cap).filter((c) => c > 0).length;
+    const k = Math.ceil((2 * total * 1e-12) / rawS) + 1;
+    expect(k).toBeLessThanOrEqual(2 * nBins + 1);
+    const x = total + k * rawS;
+    expect(proceeds(cap, b.market.prices, x)).toBe(null);
+    const r = withQuotes([{ amountIn: total * 0.3, sdkOut: exact(total * 0.3) }, { amountIn: x, sdkOut: exact(total) }]);
+    expect(r.pass).toBe(true);
+    expect(r.detail).toContain("1 at the capacity edge");
+  });
+
+  it("an SDK error is not verified", () => {
+    const r = withQuotes([{ amountIn: total * 0.3, sdkOut: exact(total * 0.3) }, { amountIn: total * 0.1, sdkOut: null, note: "SDK: boom" }]);
+    expect(r.pass).toBe(false);
+    expect(r.detail).toContain("1 with no SDK quote");
+  });
+
+  it("agreeing that neither can fill passes", () => {
+    const x = total * 2;
+    expect(withQuotes([{ amountIn: total * 0.3, sdkOut: exact(total * 0.3) }, { amountIn: x, sdkOut: exact(total), sdkConsumedIn: total, note: "both report insufficient liquidity" }]).pass).toBe(true);
+  });
+});
+
+describe("explicit quote verdicts (TD-02)", () => {
+  it("only agree and boundary verdicts pass; disagreements and SDK errors do not", () => {
+    expect(quotePasses({ verdict: "agree", relError: 0 })).toBe(true);
+    expect(quotePasses({ verdict: "boundary", relError: null })).toBe(true);
+    expect(quotePasses({ verdict: "disagree", relError: null })).toBe(false);
+    expect(quotePasses({ verdict: "error", relError: null })).toBe(false);
+  });
+  it("live analysis: every recorded check has a verdict and the status counts them all", () => {
+    const f = fixtures[0];
+    const a = analyzeSnapshot(f.snap, { side: "sellX", eps: 0.05, nowSec: f.nowSec, verify: true });
+    const all = [...a.verification!.baseline, ...a.verification!.counterfactual.flatMap((c) => c.checks), ...a.verification!.decisive.map((d) => d.sale)];
+    expect(all.every((c) => c.verdict !== undefined)).toBe(true);
+    expect(a.status!.quotesChecked).toBe(all.length);
+    expect(a.status!.sdkVerified).toBe(all.every(quotePasses));
   });
 });

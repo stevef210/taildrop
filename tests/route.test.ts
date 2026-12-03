@@ -87,3 +87,22 @@ describe("route bound", () => {
     expect(r.steps[0].binding).toBe("leg2");
   });
 });
+
+// TD-06/07: no modeled settlement venue is "no supported route", not an Exit Quorum of 0
+describe("quoteRoute without a settlement venue", async () => {
+  const { quoteRoute, SETTLEMENT } = await import("../src/route.js");
+  const { fixtures } = await import("./load-fixtures.js");
+  const { buildMarket } = await import("../src/model/build.js");
+  const f = fixtures.find((x) => ["sellX", "sellY"].some((side) => !(buildMarket(x.snap, { side: side as any, partition: "address", unknown: "fixed", nowSec: x.nowSec }).quoteToken.mint in SETTLEMENT)));
+  it.skipIf(!f)("reports noSettlementRoute with a null quorum", async () => {
+    const side = (["sellX", "sellY"] as const).find((s) => !(buildMarket(f!.snap, { side: s, partition: "address", unknown: "fixed", nowSec: f!.nowSec }).quoteToken.mint in SETTLEMENT))!;
+    const cg = { tokenPools: async () => [], poolsMulti: async () => [] } as any;
+    const r: any = await quoteRoute({ cg, conn: {} as any, loadSnapshot: async () => { throw new Error("unused"); }, curves: async () => ({ curves: [], controllers: [] }) },
+      { pool: f!.snap.pool, snap: f!.snap, side, eps: 0.05, size: 1, nowSec: f!.nowSec, soldUsd: 1, quoteUsd: 1 } as any);
+    expect(r.settled).toBe(false);
+    expect(r.noSettlementRoute).toBe(true);
+    expect(r.scenarios.allVenues.quorum).toBe(null);
+    expect(r.scenarios.dlmm.quorum).toBe(null);
+    expect(r.note).toContain("not a quorum of 0");
+  });
+});

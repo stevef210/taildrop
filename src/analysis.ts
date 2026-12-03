@@ -7,7 +7,7 @@ import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
 import { lockSchedule } from "./locks.js";
-import { baselineChecks, counterfactualChecks, decisiveChecks, QUOTE_REL_TOL, type DecisiveCheck, type QuoteCheck } from "./validate/sdk.js";
+import { baselineChecks, counterfactualChecks, decisiveChecks, quotePasses, type DecisiveCheck, type QuoteCheck } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
   side: Side;
@@ -50,6 +50,15 @@ function curveSummary(built: BuiltMarket, tau: number, size: number | undefined,
     floorDepth: dual.worstDepth[n],
     quorum: size === undefined ? undefined : quorumFromCurve(dual.worstDepth, size),
   };
+}
+
+/** Whether a flat-rate transfer fee on a sale of `size` (sold units) would exceed a token's per-transfer cap. */
+export function transferFeeCapBinds(snap: PoolSnapshot, built: BuiltMarket, size: number): boolean {
+  const sellX = built.side === "sellX";
+  const sold = sellX ? snap.tokenX : snap.tokenY, quote = sellX ? snap.tokenY : snap.tokenX;
+  const binds = (t: typeof sold, uiAmount: number) =>
+    t.hasTransferFee && t.maxTransferFee > 0n && (t.transferFeeBps / 10_000) * uiAmount * 10 ** t.decimals > Number(t.maxTransferFee);
+  return binds(sold, size) || binds(quote, size * built.spotPrice);
 }
 
 /** τ = reference × (1 − ε), with the active-bin fee factor when ε measures price impact only (same rule as analyzeSnapshot). */
@@ -213,13 +222,29 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   // A quote passes when engine and SDK agree to QUOTE_REL_TOL or within its integer-rounding
   // allowance. Dust quotes (allowance above QUOTE_REL_TOL) are held to the allowance only and kept
   // out of maxQuoteRelError, which reports the model's accuracy where it can be measured.
-  const compared = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks), ...verification.decisive.map((d) => d.sale)].filter((c) => !c.note && c.relError !== null) : [];
+  // Every quote counts toward sdkVerified through its explicit verdict (TD-02): a fill/no-fill
+  // disagreement or an SDK error is a failure, not a footnote. `compared` (both filled) feeds the error stats.
+  const allChecks = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks), ...verification.decisive.map((d) => d.sale)] : [];
+  const compared = allChecks.filter((c) => !c.note && c.relError !== null);
   const resolvable = compared.filter((c) => c.resolvable !== false);
   const maxQuoteRelError = resolvable.length ? Math.max(...resolvable.map((c) => c.relError!)) : null;
   const status = {
     modelExact: primary.coverage.traversalViolations === 0,
-    sdkVerified: verification ? compared.length > 0 && compared.every((c) => c.withinTolerance ?? c.relError! < QUOTE_REL_TOL) : null,
-    quotesChecked: compared.length,
+    /** TD-13: a Token-2022 transfer fee is modeled as a flat rate; when the fee on this sale (input
+     *  or proceeds) would exceed the token's per-transfer maximum, the real fee is lower, so depth and
+     *  Q here are conservative bounds (Q can only be understated), not exact. null: no sale size. */
+    transferFeeCapBinds: p.size === undefined ? null : transferFeeCapBinds(snap, primary, p.size),
+    /** positions, bin arrays and pair reconcile share-for-share in every bin; when false, bins whose
+     *  shares exceed supply are capped at supply (never over-attributed) and the read is flagged */
+    snapshotConsistent: primary.coverage.shareReconciliation.mismatchedBins === 0,
+    sdkVerified: verification ? allChecks.length > 0 && compared.length > 0 && allChecks.every(quotePasses) : null,
+    quotesChecked: allChecks.length,
+    /** quotes where engine and SDK disagree beyond tolerance, including one filling and the other not */
+    quoteDisagreements: allChecks.filter((c) => !quotePasses(c) && c.verdict !== "error").length,
+    /** quotes the SDK could not produce */
+    quoteErrors: allChecks.filter((c) => c.verdict === "error").length,
+    /** fill/no-fill differences within integer rounding of the capacity edge (counted as agreeing) */
+    boundaryQuotes: allChecks.filter((c) => c.verdict === "boundary").length,
     /** quotes too small to check to QUOTE_REL_TOL (integer resolution); held to their rounding allowance */
     dustQuotes: compared.length - resolvable.length,
     maxQuoteRelError,

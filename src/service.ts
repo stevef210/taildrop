@@ -10,7 +10,9 @@ import { quoteRoute, SETTLEMENT } from "./route.js";
 import { liquidityPassport, type PassportContext } from "./passport.js";
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
-import { analyzeSnapshot, thresholdFor, type Analysis } from "./analysis.js";
+import { analyzeSnapshot, thresholdFor, type Analysis, type AnalyzeParams } from "./analysis.js";
+import { encodeSnapshot } from "./fixture.js";
+import type { AnalyzeJob } from "./token-worker.js";
 import { designReinforcement } from "./architect.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualCurve } from "./engine/quorum.js";
@@ -141,7 +143,7 @@ export class ExitQuorumService {
     let route: NonNullable<PassportContext["route"]> = { quoteIsCash, computed: false };
     if (!quoteIsCash && req.route) {
       const r = await this.route(req).catch(() => null);
-      if (r && !r.settled) route = { quoteIsCash, computed: true, quorum: r.scenarios.allVenues.quorum, quorumDlmmOnly: r.scenarios.dlmm.quorum, kMax: r.kMax };
+      if (r && !r.settled) route = { quoteIsCash, computed: true, noSettlementRoute: r.noSettlementRoute, quorum: r.scenarios.allVenues.quorum, quorumDlmmOnly: r.scenarios.dlmm.quorum, kMax: r.kMax, bound: "conservative" };
     }
     const qs = new URLSearchParams(Object.entries({ sell: req.sell, eps: req.eps, size: req.size, sizeUsd: req.sizeUsd, ref: req.reference === "market" ? "market" : undefined, basis: req.epsBasis === "impact" ? "impact" : undefined })
       .filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
@@ -201,6 +203,7 @@ export class ExitQuorumService {
     const attribution = attributeChange(A, r.snap, {
       side: r.side, eps: req.eps, size: r.size, kMax: 5, ownersMax: Math.max(0, Math.min(15, req.owners ?? 8)),
       reference: req.reference === "market" && r.refPrice ? r.refPrice : "pool",
+      epsBasis: req.epsBasis,
     });
     console.log(`[changes] ${req.pool} vs ${pick.at} (${pick.source}) ${Date.now() - t0}ms`);
     return { ...base, from: { at: pick.at, source: pick.source }, attribution };
@@ -263,7 +266,9 @@ export class ExitQuorumService {
     if (size === undefined && req.sizeUsd !== undefined && soldUsd) size = req.sizeUsd / soldUsd;
 
     const altRefs = refPrice === undefined && marketRef !== undefined ? [{ label: "CoinGecko market", price: marketRef }] : [];
-    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis, nowSec, altRefs });
+    const params = { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis, nowSec, altRefs };
+    // TD-14: an unverified analysis runs on the worker thread; SDK verification needs the live SDK object
+    const a = req.verify ? analyzeSnapshot(snap, params) : await this.analyzeOffThread(snap, params);
     return {
       ...a,
       market: {
@@ -322,6 +327,17 @@ export class ExitQuorumService {
     return tokenQuorum(this.cg, this.conn, (pool) => this.snapshot(pool), mint, { eps, sizeUsd, maxDlmm, include: include ? [include] : undefined, solve: (a) => this.solveInWorker(a) });
   }
 
+  /** Pool analysis on the worker thread; falls back to this thread if the worker is unavailable. */
+  private async analyzeOffThread(snap: PoolSnapshot, params: AnalyzeParams): Promise<ReturnType<typeof analyzeSnapshot>> {
+    if (process.env.ANALYZE_IN_WORKER === "0") return analyzeSnapshot(snap, params);
+    try {
+      return await this.solveInWorker({ kind: "analyze", snap: encodeSnapshot(snap), params: { ...params, verify: false } });
+    } catch (e) {
+      console.warn(`[analyze] worker failed, analyzing on the main thread: ${(e as Error).message}`);
+      return analyzeSnapshot(snap, params);
+    }
+  }
+
   private worker: Worker | null = null;
   private jobs = new Map<number, { resolve: (s: any) => void; reject: (e: Error) => void }>();
   private nextJob = 0;
@@ -329,7 +345,8 @@ export class ExitQuorumService {
   /** Solve merged markets on a worker thread so health checks and other requests aren't blocked on a small host. */
   private solveInWorker(args: SolveArgs): Promise<Summary | null>;
   private solveInWorker(args: CurvesArgs): Promise<{ curves: number[][]; controllers: string[] }>;
-  private solveInWorker(args: SolveArgs | CurvesArgs): Promise<any> {
+  private solveInWorker(args: AnalyzeJob): Promise<ReturnType<typeof analyzeSnapshot>>;
+  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob): Promise<any> {
     if (!this.worker) {
       const w = new Worker(new URL("./token-worker.ts", import.meta.url));
       w.unref();

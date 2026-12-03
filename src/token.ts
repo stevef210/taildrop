@@ -31,7 +31,17 @@ const DEFAULT_FEE = 0.0025;
 /** how far a constant-product approximation's first net price may sit from the token's CoinGecko price */
 export const CPMM_BAND = { above: 0.005, below: 0.03 };
 
-export interface Level { usdPrice: number; cap: number; owner: string | null; venue: string }
+/**
+ * One price level and where its capacity comes from (TD-03: provenance is explicit, not inferred
+ * from a null owner):
+ *  - position: an LP position (or the pool's unattributed share); `owner` can withdraw it
+ *  - locked: cannot be withdrawn by anyone (locked positions, unattributed liquidity held fixed);
+ *    stays in every scenario, including "every venue withdrawable"
+ *  - venue: an approximated AMM whose LP ownership is not read; fixed or one withdrawable
+ *    controller per venue, depending on the scenario
+ */
+export type LevelKind = "position" | "locked" | "venue";
+export interface Level { usdPrice: number; cap: number; owner: string | null; venue: string; kind: LevelKind }
 
 export interface TokenQuorumOptions {
   eps: number;
@@ -51,10 +61,10 @@ export interface TokenQuorumOptions {
 /** A pool market's price levels in USD; controller ids are kept so they merge across pools. */
 export function marketLevels(m: Market, quoteUsd: number, venue: string): Level[] {
   const levels: Level[] = [];
-  m.prices.forEach((px, j) => { if (m.fixed[j] > 0) levels.push({ usdPrice: px * quoteUsd, cap: m.fixed[j], owner: null, venue }); });
+  m.prices.forEach((px, j) => { if (m.fixed[j] > 0) levels.push({ usdPrice: px * quoteUsd, cap: m.fixed[j], owner: null, venue, kind: "locked" }); });
   for (const ctl of m.controllers) {
     const id = ctl.id === "UNATTRIBUTED" ? `unattributed:${venue}` : ctl.id;
-    ctl.alloc.bins.forEach((j, t) => levels.push({ usdPrice: m.prices[j] * quoteUsd, cap: ctl.alloc.caps[t], owner: id, venue }));
+    ctl.alloc.bins.forEach((j, t) => levels.push({ usdPrice: m.prices[j] * quoteUsd, cap: ctl.alloc.caps[t], owner: id, venue, kind: "position" }));
   }
   return levels;
 }
@@ -70,7 +80,7 @@ export function cpmmLevels(venue: string, x: number, y: number, fee: number, quo
     const ratio = 1 - ((1 - floorRatio) * i) / steps; // marginal price / spot
     const d = (x * (1 / Math.sqrt(ratio) - 1)) / (1 - fee);
     const amount = d - prev;
-    if (amount > 0) levels.push({ usdPrice: ((out(d) - out(prev)) / amount) * quoteUsd, cap: amount, owner: null, venue });
+    if (amount > 0) levels.push({ usdPrice: ((out(d) - out(prev)) / amount) * quoteUsd, cap: amount, owner: null, venue, kind: "venue" });
     prev = d;
   }
   return levels;
@@ -114,7 +124,8 @@ export function marketFrom(levels: Level[], venueMode: "fixed" | "withdrawable",
   const byOwner = new Map<string, Map<number, number>>();
   priced.forEach(({ l }, i) => {
     const j = index[i];
-    const owner = l.owner ?? (venueMode === "withdrawable" ? `venue:${l.venue}` : null);
+    // locked capacity never leaves; an approximated venue leaves as one controller only in "withdrawable"
+    const owner = l.kind === "locked" ? null : l.kind === "venue" ? (venueMode === "withdrawable" ? `venue:${l.venue}` : null) : l.owner;
     if (owner === null) { fixed[j] += l.cap; return; }
     const m = byOwner.get(owner) ?? byOwner.set(owner, new Map()).get(owner)!;
     m.set(j, (m.get(j) ?? 0) + l.cap);

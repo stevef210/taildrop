@@ -662,7 +662,7 @@ const signedUsd = (x: number | null) => {
 };
 
 /**
- * Why the worst-case depth and Exit Quorum moved since an earlier snapshot of this pool: the change
+ * State-change attribution: which part of this pool's state moved worst-case depth and Exit Quorum since an earlier snapshot: the change
  * in each R_k split exactly into trades, fees and LP actions (Shapley over 8 mixed states), with
  * each LP's own effect measured alone.
  */
@@ -697,7 +697,7 @@ function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a: Analys
   return (
     <section className="panel changes">
       <h2>What changed</h2>
-      <p className="sub">Why the {sym} sale's worst-case depth and Exit Quorum moved since an earlier snapshot of this pool. Each change is split exactly into three parts: trades (the price moved through the bins), fees, and LP actions. A pure description of two states: it does not say why anyone traded or withdrew.</p>
+      <p className="sub">State-change attribution: which part of the pool's state moved the {sym} sale's worst-case depth and Exit Quorum since an earlier snapshot. Each change is split exactly into three parts: trades (the price moved through the bins), fees, and LP actions. A pure description of two states: it does not say why anyone traded or withdrew.</p>
       {r && r.available.length > 0 && (
         <div className="toolbar">
           <label>Compared with{" "}
@@ -839,8 +839,14 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym }: { address: strin
         <>
           <div className="stat-cards">
             <div className="stat-card"><div className="stat-label">Exit Quorum, {qsym} as cash</div><div className="stat-value">{quorumText(r.direct.quorum)}</div><div className="stat-sub">this pool alone</div></div>
-            <div className="stat-card"><div className="stat-label">Exit Quorum to cash</div><div className="stat-value">{all.quorum === null ? `> ${r.kMax}` : all.quorum}</div><div className="stat-sub">{qsym} sold on every modeled venue</div></div>
-            <div className="stat-card"><div className="stat-label">Meteora DLMM only</div><div className="stat-value">{dl.quorum === null ? `> ${r.kMax}` : dl.quorum}</div><div className="stat-sub">second leg exact from chain</div></div>
+            {r.noSettlementRoute ? (
+              <div className="stat-card"><div className="stat-label">Exit Quorum to cash</div><div className="stat-value">no route</div><div className="stat-sub">no supported venue turns {qsym} into SOL, USDC or USDT; not a quorum of 0</div></div>
+            ) : (
+              <>
+                <div className="stat-card"><div className="stat-label">Exit Quorum to cash, bound</div><div className="stat-value">{all.quorum === null ? `> ${r.kMax}` : `≤ ${all.quorum}`}</div><div className="stat-sub">{qsym} sold on every modeled venue; conservative, at most the true quorum</div></div>
+                <div className="stat-card"><div className="stat-label">Meteora DLMM only, bound</div><div className="stat-value">{dl.quorum === null ? `> ${r.kMax}` : `≤ ${dl.quorum}`}</div><div className="stat-sub">second leg exact from chain</div></div>
+              </>
+            )}
           </div>
           <div className="table-card" style={{ marginTop: 14 }}>
             <div className="table-wrap">
@@ -1355,7 +1361,7 @@ function Coverage({ a }: { a: Analysis }) {
   const qsym = a.tokens.quote.symbol ?? "quote";
   const rows: Array<[string, string, boolean]> = [
     ["Positions read", `${a.controllers.count} controllers · ${c.lockedPositions} locked positions`, true],
-    ["Share reconciliation", c.shareReconciliation.mismatchedBins === 0 ? `exact in all ${c.shareReconciliation.binsWithSupply.toLocaleString()} bins` : `${c.shareReconciliation.mismatchedBins} bins mismatched (${pct(c.shareReconciliation.relativeShareGap, 3)} gap)`, c.shareReconciliation.mismatchedBins === 0],
+    ["Share reconciliation", c.shareReconciliation.mismatchedBins === 0 ? `exact in all ${c.shareReconciliation.binsWithSupply.toLocaleString()} bins` : `${c.shareReconciliation.mismatchedBins} bins mismatched (${pct(c.shareReconciliation.relativeShareGap, 3)} gap): state changed between reads${c.shareReconciliation.overAttributedBins ? `; ${c.shareReconciliation.overAttributedBins} bins with shares above supply are capped at supply` : ""}`, c.shareReconciliation.mismatchedBins === 0],
     ["Attributed to LP positions", `${num(c.attributedLp)} ${qsym}`, true],
     ["Attributed to limit orders", `${num(c.attributedLimitOrders)} ${qsym}`, true],
     ["Locked (cannot withdraw now)", `${num(c.locked)} ${qsym}`, true],
@@ -1387,8 +1393,8 @@ function Coverage({ a }: { a: Analysis }) {
 
 function VerificationStatus({ s }: { s: NonNullable<Analysis["status"]> }) {
   const items: Array<[string, boolean | null, string]> = [
-    ["Model exact", s.modelExact, s.modelExact ? "worst case solved exactly for the bin model; swap order = price order" : "bins break price order: depth is an optimistic bound"],
-    ["SDK verified", s.sdkVerified, s.sdkVerified === null ? "not run" : s.sdkVerified ? `${s.quotesChecked} quotes, live and with worst coalitions removed, ${s.dustQuotes ? `${s.dustQuotes} of them dust-sized and within integer rounding, the rest to ${s.maxQuoteRelError?.toExponential(1) ?? "—"}` : `max error ${s.maxQuoteRelError?.toExponential(1)}`}` : "a quote differs by more than 1e-4 and its integer-rounding allowance"],
+    ["Model exact", s.modelExact && !s.transferFeeCapBinds, !s.modelExact ? "bins break price order: depth is an optimistic bound" : s.transferFeeCapBinds ? "the Token-2022 transfer fee on this sale exceeds the token's per-transfer cap; the model charges the flat rate, so depth and Q are conservative bounds (Q can only be understated)" : "worst case solved exactly for the bin model; swap order = price order"],
+    ["SDK verified", s.sdkVerified, s.sdkVerified === null ? "not run" : s.sdkVerified ? `${s.quotesChecked} quotes, live and with worst coalitions removed, ${s.dustQuotes ? `${s.dustQuotes} of them dust-sized and within integer rounding, the rest to ${s.maxQuoteRelError?.toExponential(1) ?? "—"}` : `max error ${s.maxQuoteRelError?.toExponential(1)}`}` : [s.quoteDisagreements ? `${s.quoteDisagreements} of ${s.quotesChecked} quotes disagree beyond 1e-4 and integer rounding (a different amount, or one side fills and the other does not)` : "", s.quoteErrors ? `${s.quoteErrors} with no SDK quote` : ""].filter(Boolean).join("; ") || "a quote differs by more than 1e-4 and its integer-rounding allowance"],
     ["Decisive coalitions confirmed", s.decisiveConfirmed ?? null, s.decisiveConfirmed === undefined || s.decisiveConfirmed === null ? "not run: needs a sale size with 1 ≤ Q < ∞ and an SDK quote in both states" : s.decisiveConfirmed ? "the SDK fills the sale with the worst Q−1 removed and fails it with the worst Q removed" : "the SDK disagrees with the model at Q−1 or Q"],
     ["Numerically stable at tested precision", s.numericallyStable ?? s.roundingSafe, (s.numericallyStable ?? s.roundingSafe) === null ? "needs a sale size and SDK check" : (s.numericallyStable ?? s.roundingSafe) ? "Q is further from flipping than 10× the largest quote error seen. A diagnostic, not a proof for every coalition" : "Q sits within quote error of flipping: treat as borderline"],
     ["Protocol certified", false, "not claimed: no independent on-chain execution"],
@@ -1446,9 +1452,9 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
   );
 }
 /** compact label for a quote that was not compared (full text in the cell's tooltip) */
-const shortNote = (n: string) => (/insufficient liquidity/i.test(n) ? (n.startsWith("both") ? "neither fills" : "no fill") : n.startsWith("SDK:") ? "SDK error" : /partial fill/i.test(n) ? "SDK partial" : n);
+const shortNote = (n: string) => (/capacity edge/i.test(n) ? "edge, within rounding" : /insufficient liquidity/i.test(n) ? (n.startsWith("both") ? "neither fills" : "no fill") : n.startsWith("SDK:") ? "SDK error" : /partial fill/i.test(n) ? "SDK partial" : n);
 function VRow({ label, c }: { label: string; c: QuoteCheck }) {
-  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r" title={c.resolvable === false ? `dust-sized: integer-rounding allowance ${c.allowance?.toExponential(1)}` : c.note}>{c.relError === null ? (c.note ? shortNote(c.note) : "—") : c.relError.toExponential(1)}{c.resolvable === false && <small className="faint"> dust{c.withinTolerance ? ", within rounding" : ""}</small>}</td></tr>;
+  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r" title={c.resolvable === false ? `dust-sized: integer-rounding allowance ${c.allowance?.toExponential(1)}` : c.note}>{c.relError === null ? (c.note ? shortNote(c.note) : "—") : c.relError.toExponential(1)}{c.resolvable === false && <small className="faint"> dust{c.withinTolerance ? ", within rounding" : ""}</small>}{(c.verdict === "disagree" || c.verdict === "error") && <small className="faint"> ✕ not verified</small>}</td></tr>;
 }
 
 const fmtQ = (q: number | null | undefined) => (q === undefined ? "–" : q === null ? "∞" : String(q));
@@ -1572,9 +1578,9 @@ function Method() {
         </nav>
         <article className="prose">
           <h1>How TailDrop computes the Exit Quorum</h1>
-          <p className="lead">A structural measure of exit liquidity: how many independent liquidity providers have to leave before your sale stops being executable.</p>
+          <p className="lead">A structural measure of exit liquidity: how many liquidity providers (counted per address) have to leave before your sale stops being executable.</p>
           <h2 id="m-question">The question</h2>
-          <p>For a sale of <i>q</i> tokens with a maximum average discount <i>ε</i> to a reference price, what is the smallest number of independent liquidity controllers whose withdrawal would make the sale infeasible?</p>
+          <p>For a sale of <i>q</i> tokens with a maximum average discount <i>ε</i> to a reference price, what is the smallest number of liquidity controllers, counted per address, whose withdrawal would make the sale infeasible? Addresses are not proven independent: one entity with several wallets counts as several.</p>
           <pre>Q(q, ε) = min {"{"} |S| : E_ε(S) &lt; q {"}"}</pre>
           <p>where <i>E_ε(S)</i> is the largest quantity sellable at average net price ≥ τ = P·(1−ε) after the controllers in <i>S</i> withdraw.</p>
           <h2 id="m-model">Market model</h2>

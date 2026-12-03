@@ -17,7 +17,7 @@ function rng(seed: number) {
 }
 
 function bruteCapital(m: Market, tau: number, q: number, W: number[]): number {
-  const n = m.controllers.length, tol = Math.max(1e-12, q * 1e-9);
+  const n = m.controllers.length, tol = q * 1e-9;
   let best = Infinity;
   for (let mask = 0; mask < 1 << n; mask++) {
     const S: number[] = [];
@@ -48,7 +48,7 @@ describe("minimum withdrawn capital", () => {
       if (want === Infinity) expect(got.capital).toBe(Infinity);
       else {
         expect(Math.abs(got.capital - want)).toBeLessThan(1e-9 * Math.max(1, want));
-        const tol = Math.max(1e-12, q * 1e-9);
+        const tol = q * 1e-9;
         expect(depth(capacityWithout(m, got.coalition), m.prices, tau)).toBeLessThan(q - tol);
         expect(Math.abs(got.coalition.reduce((s, i) => s + W[i], 0) - got.capital)).toBeLessThan(1e-9 * Math.max(1, want));
       }

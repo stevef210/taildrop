@@ -125,3 +125,20 @@ describe("synthetic changes go to the right factor", () => {
     expect(() => attributeChange(fixtures[0].snap, fixtures[1].snap, { side: "sellX", eps: 0.05, size: 1 })).toThrow();
   });
 });
+
+// TD-08: with ε measured as price impact only, the attribution's τ and Q must match the pool page's
+describe("impact basis", async () => {
+  const { analyzeSnapshot, thresholdFor } = await import("../src/analysis.js");
+  const f = fixtures[0];
+  it("the after-state τ and quorum equal analyzeSnapshot's with epsBasis = impact", () => {
+    const b = buildMarket(f.snap, { side: "sellX", partition: "address", unknown: "fixed", nowSec: f.nowSec });
+    const R = dualCurve(b.market, b.spotPrice * 0.95).worstDepth;
+    const size = (R[1] + R[2]) / 2 || R[0] / 2;
+    const p = { side: "sellX" as const, eps: 0.05, size, epsBasis: "impact" as const };
+    const a = attributeChange(f.snap, f.snap, p);
+    const page = analyzeSnapshot(f.snap, { side: "sellX", eps: 0.05, size, nowSec: f.nowSec, epsBasis: "impact" });
+    expect(a.after.tau).toBeCloseTo(thresholdFor(b, { eps: 0.05, epsBasis: "impact" }), 12);
+    expect(a.after.tau).toBeLessThan(b.spotPrice * 0.95); // the fee factor lowers τ
+    expect(a.after.quorum).toBe(page.quorum);
+  });
+});

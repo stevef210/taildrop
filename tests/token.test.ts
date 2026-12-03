@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { buildMarket } from "../src/model/build.js";
 import { dualCurve, quorumFromCurve, depth, totalCapacity } from "../src/engine/quorum.js";
-import { marketLevels, marketFrom, cpmmLevels, coarsenPrice } from "../src/token.js";
+import { marketLevels, marketFrom, cpmmLevels, coarsenPrice, type Level } from "../src/token.js";
 import { fixtures } from "./load-fixtures.js";
 
 describe.each(fixtures.map((f: any) => [f.name, f] as const))("%s", (_n, f: any) => {
@@ -83,5 +83,21 @@ describe("constant-product venue slices", () => {
     const m = marketFrom([...L, ...cpmmLevels("w", x, y, fee, q)], "withdrawable").market;
     expect(m.controllers.map((c) => c.id).sort()).toEqual(["venue:v", "venue:w"]);
     expect(m.fixed.reduce((s, v) => s + v, 0)).toBe(0);
+  });
+
+  // TD-03: locked DLMM liquidity used to become a withdrawable "venue:" controller in this mode
+  it("withdrawable mode leaves locked DLMM liquidity in place", () => {
+    const dlmm: Level[] = [
+      { usdPrice: 1.0, cap: 50, owner: null, venue: "dlmm", kind: "locked" },
+      { usdPrice: 0.99, cap: 30, owner: "lp1", venue: "dlmm", kind: "position" },
+    ];
+    for (const mode of ["fixed", "withdrawable"] as const) {
+      const m = marketFrom([...dlmm, ...cpmmLevels("w", x, y, fee, q)], mode).market;
+      expect(m.fixed.reduce((s, v) => s + v, 0), mode).toBeGreaterThanOrEqual(50);
+      expect(m.controllers.some((c) => c.id === "venue:dlmm"), mode).toBe(false);
+      // the worst coalition of every size still leaves the locked 50 units at the top price
+      const R = dualCurve(m, 0.995).worstDepth;
+      expect(R[R.length - 1], mode).toBeGreaterThanOrEqual(50 - 1e-9);
+    }
   });
 });

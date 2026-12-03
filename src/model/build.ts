@@ -208,6 +208,11 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
   const loAttributed = new Array<bigint>(nb).fill(0n);
   let lockedPositions = 0;
 
+  // Per-bin share denominator: the bin's supply, or the sum of position shares if a torn read left
+  // the shares above it (TD-04). Attribution then never exceeds the bin's reserve.
+  const shareSum = new Map<number, bigint>();
+  for (const p of snap.positions) p.shares.forEach((s, i) => { if (s > 0n) shareSum.set(p.lowerBinId + i, (shareSum.get(p.lowerBinId + i) ?? 0n) + s); });
+
   for (const p of snap.positions) {
     const locked = p.lockReleasePoint > snap.currentPoint;
     if (locked) lockedPositions++;
@@ -221,7 +226,9 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
       const b = sideBins[j];
       if (b.liquiditySupply === 0n) return;
       const reserve = sellX ? b.amountY : b.amountX;
-      const amt = (s * reserve) / b.liquiditySupply; // protocol withdraw rounds down
+      const sum = shareSum.get(binId) ?? 0n;
+      const denom = sum > b.liquiditySupply ? sum : b.liquiditySupply;
+      const amt = (s * reserve) / denom; // protocol withdraw rounds down
       lpAttributed[j] += amt;
       touched = true;
       if (locked) lockedRaw[j] += amt;

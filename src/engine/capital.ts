@@ -19,7 +19,7 @@
  * W_i is whatever value the caller supplies (TailDrop uses the quote value of the controller's
  * liquidity on the side the sale consumes).
  */
-import { breakpoints, type Market } from "./quorum.js";
+import { breakpoints, dualWeight, type Market } from "./quorum.js";
 
 export interface CapitalResult {
   /** least capital found (exact when `exact`), Infinity if no coalition can stop the sale */
@@ -34,7 +34,9 @@ export interface CapitalResult {
 
 export function minWithdrawnCapital(m: Market, tau: number, q: number, values: ArrayLike<number>, opts: { nodeLimit?: number; frontLimit?: number; relTol?: number } = {}): CapitalResult {
   const n = m.controllers.length, nb = m.prices.length;
-  const tol = Math.max(1e-12, q * (opts.relTol ?? 1e-9));
+  const tol = q * (opts.relTol ?? 1e-9);
+  // selling nothing can never fail (Q = ∞), whatever is withdrawn
+  if (!(q > 0)) return { capital: Infinity, lower: Infinity, exact: true, coalition: [], nodes: 0 };
   const nodeLimit = opts.nodeLimit ?? 40_000_000, frontLimit = opts.frontLimit ?? 2_000_000;
   const lambdas = breakpoints(m.prices, tau);
   const g = new Float64Array(nb);
@@ -43,11 +45,11 @@ export function minWithdrawnCapital(m: Market, tau: number, q: number, values: A
   const lams: Lam[] = [];
   for (const lam of lambdas) {
     let T = 0;
-    for (let j = 0; j < nb; j++) { const x = 1 + lam * (m.prices[j] - tau); g[j] = x > 0 ? x : 0; T += m.fixed[j] * g[j]; }
+    for (let j = 0; j < nb; j++) { g[j] = dualWeight(m.prices[j], tau, lam); T += m.fixed[j] * g[j]; }
     const wAll = new Float64Array(n);
     for (let i = 0; i < n; i++) { const a = m.controllers[i].alloc; let s = 0; for (let t = 0; t < a.bins.length; t++) s += a.caps[t] * g[a.bins[t]]; wAll[i] = s; T += s; }
     // coalition must satisfy Σ w > need, with a little slack so float noise cannot flip it
-    const need = T - (q - tol) + 1e-12 * Math.max(1, T);
+    const need = T - (q - tol) + 1e-12 * T;
     const items = Array.from({ length: n }, (_, i) => i).filter((i) => wAll[i] > 0);
     items.sort((a, b) => values[a] / wAll[a] - values[b] / wAll[b]);
     const idx = Int32Array.from(items), w = Float64Array.from(items, (i) => wAll[i]), W = Float64Array.from(items, (i) => values[i]);

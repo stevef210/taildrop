@@ -26,6 +26,23 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
   const slots = Object.values(cert.snapshotRead.slots as Record<string, number>);
   add("snapshot read within a bounded slot window", Math.max(...slots) - Math.min(...slots) <= 150, `slots ${JSON.stringify(cert.snapshotRead.slots)} (spread ${Math.max(...slots) - Math.min(...slots)})`);
 
+  // 0b. domain (TD-12): every number the later checks rely on is finite and in range, so NaN,
+  // Infinity or a negative capacity cannot make a comparison pass by accident
+  const fin = (x: unknown) => typeof x === "number" && Number.isFinite(x);
+  const domainErrors: string[] = [];
+  if (!(fin(q) && q > 0)) domainErrors.push("sale size");
+  if (!(fin(tau) && tau > 0)) domainErrors.push("τ");
+  if (!(fin(c.eps) && c.eps >= 0 && c.eps < 1)) domainErrors.push("ε");
+  if (!(Q === null || (Number.isInteger(Q) && Q >= 0))) domainErrors.push("quorum");
+  const nb = Array.isArray(m?.prices) ? m.prices.length : -1;
+  if (!(nb >= 0 && m.prices.every((p) => fin(p) && p > 0))) domainErrors.push("bin prices");
+  if (!(Array.isArray(m?.fixed) && m.fixed.length === nb && m.fixed.every((x) => fin(x) && x >= 0))) domainErrors.push("fixed capacity");
+  if (!(Array.isArray(m?.controllers) && m.controllers.every((x) => Array.isArray(x.bins) && Array.isArray(x.caps) && x.bins.length === x.caps.length
+    && x.bins.every((j) => Number.isInteger(j) && j >= 0 && j < nb) && new Set(x.bins).size === x.bins.length && x.caps.every((v) => fin(v) && v >= 0)))) domainErrors.push("controller allocations");
+  if (!(Array.isArray(c.worstDepth) && c.worstDepth.every((x: unknown) => fin(x) && (x as number) >= 0))) domainErrors.push("worst-depth curve");
+  add("every number is finite and in range (prices > 0, capacities ≥ 0, bin indices valid)", domainErrors.length === 0, domainErrors.length ? `invalid: ${domainErrors.join(", ")}` : `${nb} bins, ${m.controllers?.length ?? 0} controllers`);
+  if (domainErrors.length) return { ok: false, checks };
+
   // 1. model rebuild from the raw snapshot
   const snap = decodeSnapshot(cert.snapshot);
   const built = buildMarket(snap, { side: c.side, partition: "address", unknown: "fixed", nowSec: cert.snapshotRead.nowSec });
@@ -62,12 +79,15 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
   add("Exit Quorum recomputed independently", Qi === Q, `certificate Q = ${Q ?? "∞"}, recomputed ${Qi ?? "∞"}`);
 
   // 3. witness and bound
-  const tol = Math.max(1e-12, q * 1e-9);
+  const tol = q * 1e-9;
   if (Q !== null && Q >= 1) {
-    const idx = (c.witness as Array<{ index: number; id: string }>).map((w) => w.index);
-    const idsOk = (c.witness as Array<{ index: number; id: string }>).every((w) => m.controllers[w.index]?.id === w.id);
-    const left = fillDepth(capacityWithout(m, idx), m.prices, tau, order);
-    add(`witness: removing these ${idx.length} controllers leaves less than the sale`, idsOk && idx.length === Q && left < q - tol, `depth left ${left} < sale ${q}`);
+    const wit = (Array.isArray(c.witness) ? c.witness : []) as Array<{ index: number; id: string }>;
+    const idx = wit.map((w) => w.index);
+    // TD-12: Q distinct, valid controllers; a repeated index would count one withdrawal twice
+    const distinct = new Set(idx).size === idx.length && idx.every((i) => Number.isInteger(i) && i >= 0 && i < n);
+    const idsOk = distinct && wit.every((w) => m.controllers[w.index]?.id === w.id);
+    const left = idsOk ? fillDepth(capacityWithout(m, idx), m.prices, tau, order) : NaN;
+    add(`witness: removing these ${idx.length} distinct controllers leaves less than the sale`, idsOk && idx.length === Q && left < q - tol, idsOk ? `depth left ${left} < sale ${q}` : "witness indices repeat, are out of range, or name other controllers");
     add(`bound: no ${Q - 1} withdrawal${Q - 1 === 1 ? "" : "s"} can stop the sale (R_${Q - 1} ≥ sale)`, R[Q - 1] >= q - tol, `R_${Q - 1} = ${R[Q - 1]}`);
   } else if (Q === 0) {
     add("Q = 0: the pool cannot take the sale even with everyone present", R0p < q - tol, `R_0 = ${R0p} < sale ${q}`);
@@ -137,20 +157,33 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
     const sets: Array<{ cap: Float64Array; checks: any[] }> = [{ cap: T, checks: sq.baseline }];
     for (const cf of sq.counterfactual) sets.push({ cap: capacityWithout(m, cf.removed.map((id: string) => ids.get(id)!)), checks: cf.checks });
     for (const d of sq.decisive ?? []) sets.push({ cap: capacityWithout(m, d.removed.map((id: string) => ids.get(id)!)), checks: [d.sale] });
-    // each quote within 1e-4 relative, or within its integer-rounding allowance (dust quotes)
-    let worst = 0, count = 0, dust = 0, fails = 0;
+    // each quote within 1e-4 relative, or within its integer-rounding allowance (dust quotes).
+    // Every recorded quote is judged here, notes or not (TD-02): an SDK partial fill is checked
+    // against the market's capacity, and an SDK error counts as unverified.
+    let worst = 0, count = 0, dust = 0, fails = 0, edge = 0, errors = 0;
+    const rawS = 10 ** -built.soldToken.decimals;
     for (const s of sets) for (const x of s.checks) {
-      if (x.note || x.sdkOut === null) continue;
-      const out = fillProceeds(s.cap, m.prices, x.amountIn, order);
       count++;
-      if (out === null) { fails++; continue; }
+      if (x.sdkOut === null || x.sdkConsumedIn === null || x.sdkConsumedIn === undefined) { errors++; continue; }
+      const out = fillProceeds(s.cap, m.prices, x.amountIn, order);
+      const capTotal = Array.from(s.cap).reduce((a: number, c: number) => a + (c > 0 ? c : 0), 0);
+      const nBins = Array.from(s.cap).filter((c) => c > 0).length;
+      const edgeAllow = (2 * nBins + 1) * rawS;
+      const sdkFull = x.sdkConsumedIn >= x.amountIn * (1 - 1e-9) - rawS;
+      if (!sdkFull || out === null) {
+        // fill status: both fail agree; a mismatch passes only within rounding of the capacity edge
+        if (!sdkFull && out === null) continue;
+        const gap = !sdkFull ? x.amountIn - x.sdkConsumedIn : x.amountIn - capTotal;
+        if (gap <= edgeAllow) edge++; else fails++;
+        continue;
+      }
       const allowance = quoteRoundingAllowance(s.cap, m.prices, x.amountIn, built.soldToken.decimals, built.quoteToken.decimals, order);
       if (Math.abs(out - x.sdkOut) > Math.max(1e-4 * x.sdkOut, allowance)) fails++;
       if (allowance > 1e-4 * x.sdkOut) dust++;
       else worst = Math.max(worst, rel(out, x.sdkOut));
     }
-    add("recorded Meteora SDK quotes agree with the market (live and with worst coalitions removed)", count > 0 && fails === 0,
-      `${count} quotes, max rel error ${worst.toExponential(2)}${dust ? `; ${dust} dust-sized held to integer rounding` : ""}${fails ? `; ${fails} outside tolerance` : ""}`);
+    add("recorded Meteora SDK quotes agree with the market (live and with worst coalitions removed)", count > 0 && fails === 0 && errors === 0,
+      `${count} quotes, max rel error ${worst.toExponential(2)}${dust ? `; ${dust} dust-sized held to integer rounding` : ""}${edge ? `; ${edge} at the capacity edge within rounding` : ""}${fails ? `; ${fails} outside tolerance` : ""}${errors ? `; ${errors} with no SDK quote` : ""}`);
     // 5b. the decisive states: the worst Q−1 and Q coalitions removed
     const dec = (sq.decisive ?? []) as Array<{ k: number; removed: string[]; sdkDepth: number | null; sdkFeasible: boolean | null }>;
     if (Q !== null && Q >= 1) {

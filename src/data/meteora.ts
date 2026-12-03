@@ -159,7 +159,11 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
   const posDisc = discHex("positionV2");
   const loDisc = discHex("limitOrder");
 
-  let last: PoolSnapshot | null = null;
+  // TD-04: when no attempt reconciles, keep the LEAST inconsistent read (fewest bins where position
+  // shares exceed supply, then fewest mismatched bins), not merely the last one. The model then caps
+  // each bin's attribution at its supply (src/model/build.ts) and the analysis reports the read as
+  // inconsistent, so an over-attributed bin can never inflate a controller's withdrawable liquidity.
+  let best: { snap: PoolSnapshot; over: number; mismatched: number } | null = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const [posRes, binRes] = await Promise.all([
       gpaWithContext(conn, programId, [positionLbPairFilter(pool) as any]),
@@ -225,7 +229,7 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     const decimalsY = dlmm.tokenY.mint.decimals;
     const epoch = BigInt(clock.epoch.toString());
     const tokInfo = (t: any): TokenInfo => tokenInfoFrom(t, epoch);
-    last = {
+    const snap: PoolSnapshot = {
       pool: poolAddress,
       fetchedAt: new Date().toISOString(),
       slots: { positions: posRes.slot, binArrays: binRes.slot, pair: pairInfo.context.slot, limitOrders: posRes.slot },
@@ -246,9 +250,12 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
       dlmm,
       binArrayAccounts,
     };
-    if (recon.mismatchedBins === 0) return last;
+    if (recon.mismatchedBins === 0) return snap;
+    if (!best || recon.overAttributedBins < best.over || (recon.overAttributedBins === best.over && recon.mismatchedBins < best.mismatched)) {
+      best = { snap, over: recon.overAttributedBins, mismatched: recon.mismatchedBins };
+    }
   }
-  return last!;
+  return best!.snap;
 }
 
 function decodeLimitOrder(program: any, pubkey: PublicKey, data: Buffer): RawLimitOrder {

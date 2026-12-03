@@ -40,6 +40,23 @@ describe("Token-2022 detection (regression: wrong program id ignored transfer fe
     expect(t.hasTransferFee).toBe(true);
     expect(t.transferFeeBps).toBeGreaterThan(0);
   });
+
+  // TD-13: the flat-rate fee is flagged when the per-transfer cap would bind for the sale
+  it("flags sales whose transfer fee would exceed the token's cap", async () => {
+    const { transferFeeCapBinds } = await import("../src/analysis.js");
+    const si = fixtures.find((f) => f.name === "si-sol")!;
+    const side = si.snap.tokenX.hasTransferFee ? "sellX" : "sellY";
+    const b = buildMarket(si.snap, { side, partition: "address", unknown: "fixed", nowSec: si.nowSec });
+    const t = side === "sellX" ? si.snap.tokenX : si.snap.tokenY;
+    expect(transferFeeCapBinds(si.snap, b, 1e-6)).toBe(false);
+    if (t.maxTransferFee > 0n) {
+      // the size whose flat-rate fee equals the cap, times ten
+      const atCap = (Number(t.maxTransferFee) / 10 ** t.decimals) / (t.transferFeeBps / 10_000);
+      expect(transferFeeCapBinds(si.snap, b, atCap * 10)).toBe(true);
+      const capped = { ...si.snap, [side === "sellX" ? "tokenX" : "tokenY"]: { ...t, maxTransferFee: 0n } };
+      expect(transferFeeCapBinds(capped as any, b, atCap * 10)).toBe(false); // no cap recorded: nothing to flag
+    }
+  });
 });
 
 describe.each(fixtures.map((f) => [f.name, f] as const))("%s", (_name, f) => {
@@ -132,4 +149,23 @@ describe("analysis robustness, greedy cross-check and ε basis (on fixtures)", a
       }
     });
   }
+});
+
+// TD-04: a torn read where position shares exceed a bin's supply must not inflate any controller
+describe("over-attributed bins are capped at supply", () => {
+  const f = fixtures[0];
+  const p0 = f.snap.positions.find((p: any) => p.shares.some((s: bigint) => s > 0n))!;
+  // a position read twice: its bins now carry more shares than supply
+  const torn = { ...f.snap, positions: [...f.snap.positions, { ...p0, address: "torn-duplicate", owner: "torn-owner" }] };
+  it("the reconciliation flags it", () => {
+    expect(reconcileShares(torn.bins, torn.positions).overAttributedBins).toBeGreaterThan(0);
+  });
+  for (const side of ["sellX", "sellY"] as const) it(`${side}: no bin's capacity exceeds what the bin holds`, () => {
+    const opts = { side, partition: "address" as const, unknown: "fixed" as const, nowSec: f.nowSec };
+    const ok = buildMarket(f.snap, opts), bad = buildMarket(torn, opts);
+    expect(bad.market.prices.length).toBe(ok.market.prices.length);
+    const T0 = totalCapacity(ok.market), T1 = totalCapacity(bad.market);
+    for (let j = 0; j < T0.length; j++) expect(T1[j]).toBeLessThanOrEqual(T0[j] * (1 + 1e-9) + 1e-9);
+    expect(bad.coverage.shareReconciliation.overAttributedBins).toBeGreaterThan(0);
+  });
 });

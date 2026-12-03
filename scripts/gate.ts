@@ -15,6 +15,7 @@ import { createConnection } from "../src/data/rpc.js";
 import { loadPoolSnapshot } from "../src/data/meteora.js";
 import { analyzeSnapshot } from "../src/analysis.js";
 import { CoinGecko } from "../src/data/coingecko.js";
+import { quotePasses } from "../src/validate/sdk.js";
 
 const TOLERANCE = 1e-4; // 1 bp relative quote error
 
@@ -40,7 +41,8 @@ async function main() {
         const checks = [...a.verification!.baseline.map((c) => ({ state: "live", ...c })), ...a.verification!.counterfactual.flatMap((cf) => cf.checks.map((c) => ({ state: `worst-k${cf.k}`, ...c })))];
         const errs = checks.map((c) => c.relError).filter((x): x is number => x !== null);
         // a dust-sized quote passes within its integer-rounding allowance (src/validate/sdk.ts)
-        const unexplained = checks.filter((c) => c.relError === null || (c.relError > TOLERANCE && c.withinTolerance !== true));
+        // every quote is judged by its verdict: fill/no-fill mismatches and SDK errors are failures (TD-02)
+        const unexplained = checks.filter((c) => !quotePasses(c) || (c.relError !== null && c.relError > TOLERANCE && c.withinTolerance !== true));
         results.push({
           pool, name: names[pool] ?? "", side, loadMs, analyzeMs: Date.now() - t1,
           positions: snap.positions.length, limitOrders: snap.limitOrders.length, bins: a.binCount, controllers: a.controllers.count,

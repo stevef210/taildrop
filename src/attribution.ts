@@ -1,5 +1,6 @@
 /**
- * Change attribution: why worst-case depth and Exit Quorum moved between two snapshots of one pool.
+ * State-change attribution: which part of the state moved worst-case depth and Exit Quorum between two
+ * snapshots of one pool. Descriptive, not causal.
  *
  * A pool's state is split into three factors:
  *  - market: the active bin and each bin's reserves per liquidity share (moved by trades)
@@ -18,6 +19,7 @@
 import type { PoolSnapshot, RawBin, RawPosition, RawLimitOrder } from "./data/meteora.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve } from "./engine/quorum.js";
+import { thresholdFor } from "./analysis.js";
 
 export type Factor = "market" | "fees" | "lps";
 export const FACTORS: Factor[] = ["market", "fees", "lps"];
@@ -92,6 +94,8 @@ export interface AttributionParams {
   size: number;
   /** "pool": τ follows each state's active bin; a number: fixed reference price for every state */
   reference?: "pool" | number;
+  /** how ε is measured, as in analyzeSnapshot: "impact" multiplies τ by each state's active-bin fee factor */
+  epsBasis?: "all-in" | "impact";
   kMax?: number;
   /** how many LPs to measure individually (largest change in sale-side capacity first) */
   ownersMax?: number;
@@ -102,7 +106,8 @@ const padCurve = (c: Float64Array, n: number) => Array.from({ length: n + 1 }, (
 function evaluate(snap: PoolSnapshot, nowSec: number, p: AttributionParams) {
   const b = buildMarket(snap, { side: p.side, partition: "address", unknown: "fixed", nowSec });
   const spot = b.spotPrice;
-  const tau = (p.reference === undefined || p.reference === "pool" ? spot : p.reference) * (1 - p.eps);
+  // same τ rule as the pool page (TD-08): with the impact basis, a state's own active-bin fees are excluded
+  const tau = thresholdFor(b, { eps: p.eps, refPrice: p.reference === undefined || p.reference === "pool" ? undefined : p.reference, epsBasis: p.epsBasis });
   const curve = b.market.prices.length ? dualCurve(b.market, tau).worstDepth : new Float64Array([0]);
   return { built: b, spot, tau, curve, quorum: quorumFromCurve(curve, p.size) };
 }

@@ -94,6 +94,8 @@ async function main() {
     const cs = results.map((r) => r.cells.find((c) => c.eps === eps && c.usd === usd && c.k === k)).filter(Boolean) as Cell[];
     const opt = cs.filter((c) => c.status === "optimal" && c.costUsd !== null);
     const prem = opt.filter((c) => c.uniformUsd !== null && c.costUsd! > 0).map((c) => c.uniformUsd! / c.costUsd! - 1);
+    // TD-11: the strongest simple baseline is the cheapest SINGLE bin that meets the target, not an even spread
+    const single = opt.filter((c) => c.singleUsd !== null && c.costUsd! > 0).map((c) => c.singleUsd! / c.costUsd! - 1);
     return {
       eps, usd, k, pools: cs.length,
       alreadyMet: cs.filter((c) => c.status === "already-met").length,
@@ -105,6 +107,7 @@ async function main() {
       costPerSaleDollar: r4(quant(opt.map((c) => c.costUsd! / usd), 0.5)),
       ofSideLiquidity: { median: r4(quant(opt.filter((c) => c.ofSide !== null).map((c) => c.ofSide!), 0.5)), p90: r4(quant(opt.filter((c) => c.ofSide !== null).map((c) => c.ofSide!), 0.9)) },
       uniformPremium: { median: r4(quant(prem, 0.5)), p90: r4(quant(prem, 0.9)), max: r4(quant(prem, 1)) },
+      singleBinPremium: { cases: single.length, noSingleBin: opt.length - single.length, median: r4(quant(single, 0.5)), p90: r4(quant(single, 0.9)), max: r4(quant(single, 1)), within1pct: single.filter((x) => x <= 0.01).length },
       singleBinIsOptimal: opt.filter((c) => c.bins === 1).length,
       quorumAfterInfinite: opt.filter((c) => c.quorumAfter === null).length,
     };
@@ -168,18 +171,19 @@ async function main() {
   const ts = new Date(Math.min(...results.map((r) => r.at))).toISOString().slice(0, 16).replace("T", " ");
   const md: string[] = [];
   md.push("# Reinforcement study: protected liquidity needed across the collector panel", "");
-  md.push(`${results.length} Meteora DLMM pools from the frozen collector panel, one live snapshot each (from ${ts} UTC; cached under \`data/study/${STAMP}/\`). For every pool, sale size, tolerance ε and k, TailDrop Architect finds the least locked quote liquidity, placed in bins within the tolerance, so that the sale still fits within ε after **any** k LP withdrawals. Each optimum is re-checked by recomputing the exact worst case on the reinforced pool. Baseline: the same target reached by spreading liquidity evenly over the same band.`, "");
+  md.push(`${results.length} Meteora DLMM pools from the frozen collector panel, one live snapshot each (from ${ts} UTC; cached under \`data/study/${STAMP}/\`). For every pool, sale size, tolerance ε and k, TailDrop Architect finds the least locked quote liquidity, placed in bins within the tolerance, so that the sale still fits within ε after **any** k LP withdrawals. Each optimum is re-checked by recomputing the exact worst case on the reinforced pool. Baselines: the cheapest single bin that meets the same target on its own (the strongest simple rule), and an even spread over the same band.`, "");
   md.push("Reproduce: `npx tsx scripts/reinforcement-study.ts --stamp " + STAMP + "`", "");
   md.push("## Capital to survive any k withdrawals", "");
-  md.push("| ε | sale | k | already holds | needs capital | median capital | p90 | median ÷ side liquidity | uniform spread costs more (median / p90) | re-checked |");
-  md.push("|---|---|---|---|---|---|---|---|---|---|");
-  for (const s of summary) md.push(`| ${pc(s.eps)} | ${usd(s.usd)} | ${s.k} | ${s.alreadyMet} | ${s.needCapital}${s.infeasible ? ` (+${s.infeasible} impossible in band)` : ""} | ${usd(s.costUsd.median)} | ${usd(s.costUsd.p90)} | ${pc(s.ofSideLiquidity.median, 1)} | ${s.uniformPremium.median === null ? "—" : `+${pc(s.uniformPremium.median)} / +${pc(s.uniformPremium.p90)}`} | ${s.verified}/${s.needCapital} |`);
+  md.push("| ε | sale | k | already holds | needs capital | median capital | p90 | median ÷ side liquidity | best single bin costs more (median / p90; none suffices) | uniform spread costs more (median / p90) | re-checked |");
+  md.push("|---|---|---|---|---|---|---|---|---|---|---|");
+  for (const s of summary) md.push(`| ${pc(s.eps)} | ${usd(s.usd)} | ${s.k} | ${s.alreadyMet} | ${s.needCapital}${s.infeasible ? ` (+${s.infeasible} impossible in band)` : ""} | ${usd(s.costUsd.median)} | ${usd(s.costUsd.p90)} | ${pc(s.ofSideLiquidity.median, 1)} | ${s.singleBinPremium.median === null ? "—" : `+${pc(s.singleBinPremium.median)} / +${pc(s.singleBinPremium.p90)}`}${s.singleBinPremium.noSingleBin ? `; ${s.singleBinPremium.noSingleBin}` : ""} | ${s.uniformPremium.median === null ? "—" : `+${pc(s.uniformPremium.median)} / +${pc(s.uniformPremium.p90)}`} | ${s.verified}/${s.needCapital} |`);
   md.push("");
   const h = summary.find((s) => s.eps === 0.05 && s.usd === 2000 && s.k === 1)!;
   const h3 = summary.find((s) => s.eps === 0.05 && s.usd === 2000 && s.k === 3)!;
   md.push("## Reading it", "");
   md.push(`- For a $2,000 sale within 5 %, ${h.alreadyMet} of ${h.pools} pools already survive any single withdrawal; ${h.needCapital} need protected liquidity, median ${usd(h.costUsd.median)} (${pc(h.ofSideLiquidity.median, 1)} of the quote liquidity already on that side). Surviving any 3 withdrawals: ${h3.alreadyMet} already hold, the rest need a median ${usd(h3.costUsd.median)}.`);
-  md.push(`- Placement matters: spreading the same protection evenly across the band costs a median ${pc(h.uniformPremium.median)} more (p90 ${pc(h.uniformPremium.p90)}) than the optimal bins. A single bin is optimal in ${h.singleBinIsOptimal} of ${h.needCapital} cases.`);
+  md.push(`- Against the strongest simple rule, the cheapest single bin that meets the target alone: it costs a median ${pc(h.singleBinPremium.median)} more than the optimum (p90 ${pc(h.singleBinPremium.p90)}), is within 1 % of it in ${h.singleBinPremium.within1pct} of ${h.singleBinPremium.cases} cases, and no single bin suffices in ${h.singleBinPremium.noSingleBin}. The optimum itself is one bin in ${h.singleBinIsOptimal} of ${h.needCapital} cases. So most of Architect's value here is the guarantee and the certificate, not a large saving over a good simple rule.`);
+  md.push(`- Spreading the same protection evenly across the band costs a median ${pc(h.uniformPremium.median)} more (p90 ${pc(h.uniformPremium.p90)}) than the optimal bins.`);
   for (const eps of EPS) {
     const inf = Math.max(...summary.filter((x) => x.eps === eps).map((x) => x.infeasible));
     if (inf) md.push(`- At ε ${pc(eps)}, ${inf} pools cannot be helped by liquidity within the tolerance at all: the all-in cost of their best bin (pool fee, plus the transfer fee on Token-2022 tokens) already exceeds ${pc(eps)}. Shown as "impossible in band"; a wider tolerance or a lower-fee pool is the only fix.`);
@@ -197,6 +201,7 @@ async function main() {
   md.push("- Only bins whose net price is within the tolerance are used, so every added unit sells at an acceptable price.");
   md.push("- Withdrawals are by existing owners (address partition). The added liquidity's owner is not a withdrawing controller.");
   md.push("- USD conversion uses CoinGecko's quote-token price from the same run.");
+  md.push("- Capital is the quote liquidity placed in bins. Not included: deploying it (position and bin-array rent, a few SOL-cents to a few dollars, mostly refundable), the lock itself (a locked position, or a vault the seller trusts), the opportunity cost of locking, and impermanent loss while it sits in the pool. Architect sizes the liquidity; it does not price those.");
   fs.writeFileSync("reports/reinforcement-study.md", md.join("\n") + "\n");
 
   const nm: string[] = [];

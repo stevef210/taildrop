@@ -20,8 +20,21 @@ export interface QuoteCheck {
   resolvable?: boolean;
   /** |engine − SDK| ≤ max(QUOTE_REL_TOL × SDK, allowance); null when no comparison was made */
   withinTolerance?: boolean | null;
+  /**
+   * Explicit outcome, so a disagreement can never drop out of the count because it carries a note (TD-02):
+   *  - agree: both fill and agree within tolerance, or both report insufficient liquidity
+   *  - boundary: one fills and the other does not, but the sale is within integer rounding of the
+   *    capacity edge (the two differ by a few raw units of the sold token)
+   *  - disagree: different quotes, or one fills and the other does not, beyond rounding
+   *  - error: the SDK threw; nothing was verified
+   */
+  verdict?: "agree" | "boundary" | "disagree" | "error";
   note?: string;
 }
+
+/** A verdict that counts as verified. */
+export const quotePasses = (c: Pick<QuoteCheck, "verdict" | "withinTolerance" | "relError">) =>
+  c.verdict ? c.verdict === "agree" || c.verdict === "boundary" : c.relError !== null && (c.withinTolerance ?? c.relError < QUOTE_REL_TOL);
 
 /** Relative tolerance for an engine quote against the SDK's. */
 export const QUOTE_REL_TOL = 1e-4;
@@ -46,6 +59,21 @@ export function roundingAllowance(cap: ArrayLike<number>, prices: ArrayLike<numb
   }
   // the input is floored to whole raw units before the swap
   return total + rawS * last;
+}
+
+/**
+ * The sold-side counterpart of roundingAllowance: how far, in sold units, the SDK's fillable amount
+ * can sit from the engine's continuous capacity — 2 raw units per bin crossed plus the input floor.
+ */
+export function soldRoundingAllowance(cap: ArrayLike<number>, amountIn: number, soldDecimals: number): number {
+  const rawS = 10 ** -soldDecimals;
+  let rem = amountIn, bins = 0;
+  for (let j = 0; j < cap.length && rem > 0; j++) {
+    if (!(cap[j] > 0)) continue;
+    rem -= Math.min(cap[j], rem);
+    bins++;
+  }
+  return (2 * bins + 1) * rawS;
 }
 
 function toRaw(x: number, decimals: number): BN {
@@ -123,19 +151,28 @@ function check(snap: PoolSnapshot, built: BuiltMarket, cap: Float64Array, amount
   try {
     const { out, consumed } = sdkQuote(snap, built, amountIn, binArrays);
     const fullFill = consumed >= amountIn * (1 - 1e-9) - 10 ** -built.soldToken.decimals;
+    // one side fills and the other does not: only a capacity-edge rounding difference is excused
+    const engineCapacity = Array.from(cap).reduce((s, c) => s + (c > 0 ? c : 0), 0);
+    const soldAllow = soldRoundingAllowance(cap, amountIn, built.soldToken.decimals);
     if (!fullFill) {
-      return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: engineOut === null ? 0 : null, note: engineOut === null ? "both report insufficient liquidity" : "SDK partial fill, engine full fill" };
+      if (engineOut === null) return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: 0, verdict: "agree", note: "both report insufficient liquidity" };
+      const edge = amountIn - consumed <= soldAllow;
+      return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: null, verdict: edge ? "boundary" : "disagree", note: edge ? "SDK partial fill, engine full fill, within rounding of the capacity edge" : "SDK partial fill, engine full fill" };
     }
-    if (engineOut === null) return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: null, note: "engine insufficient, SDK full fill" };
+    if (engineOut === null) {
+      const edge = amountIn - engineCapacity <= soldAllow;
+      return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: null, verdict: edge ? "boundary" : "disagree", note: edge ? "engine insufficient, SDK full fill, within rounding of the capacity edge" : "engine insufficient, SDK full fill" };
+    }
     const relError = Math.abs(engineOut - out) / Math.max(out, 1e-18);
     const allowance = roundingAllowance(cap, built.market.prices, amountIn, built.soldToken.decimals, built.quoteToken.decimals);
+    const withinTolerance = Math.abs(engineOut - out) <= Math.max(QUOTE_REL_TOL * out, allowance);
     return {
       amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError, allowance,
       resolvable: allowance <= QUOTE_REL_TOL * out,
-      withinTolerance: Math.abs(engineOut - out) <= Math.max(QUOTE_REL_TOL * out, allowance),
+      withinTolerance, verdict: withinTolerance ? "agree" : "disagree",
     };
   } catch (e) {
-    return { amountIn, sdkOut: null, sdkConsumedIn: null, engineOut, relError: engineOut === null ? 0 : null, note: `SDK: ${(e as Error).message.slice(0, 120)}` };
+    return { amountIn, sdkOut: null, sdkConsumedIn: null, engineOut, relError: null, verdict: "error", note: `SDK: ${(e as Error).message.slice(0, 120)}` };
   }
 }
 
@@ -193,7 +230,7 @@ export function decisiveChecks(
   snap: PoolSnapshot, built: BuiltMarket, tau: number, size: number,
   states: Array<{ k: number; idx: number[]; modelDepth: number }>, addressesOf: (id: string) => string[],
 ): DecisiveCheck[] {
-  const tol = Math.max(1e-12, size * 1e-9);
+  const tol = size * 1e-9;
   return states.map(({ k, idx, modelDepth }) => {
     const owners = new Set<string>();
     for (const i of idx) for (const a of addressesOf(built.market.controllers[i].id)) owners.add(a);
