@@ -110,7 +110,8 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   if (p.size !== undefined) {
     const byId = new Map(primary.controllers.map((c) => [c.id, c]));
     const values = primary.market.controllers.map((c) => byId.get(c.id)?.quoteValue ?? 0);
-    const cap = minWithdrawnCapital(primary.market, tau, p.size, values, { nodeLimit: 10_000_000 });
+    // work budget sized for a 0.1-CPU host (runs on the request thread); beyond it the result is a stated bracket
+    const cap = minWithdrawnCapital(primary.market, tau, p.size, values, { nodeLimit: 4_000_000 });
     capital = {
       quote: Number.isFinite(cap.capital) ? cap.capital : null,
       lower: Number.isFinite(cap.lower) ? cap.lower : null,
