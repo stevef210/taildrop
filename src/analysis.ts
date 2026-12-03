@@ -6,7 +6,7 @@ import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
-import { baselineChecks, counterfactualChecks, type QuoteCheck } from "./validate/sdk.js";
+import { baselineChecks, counterfactualChecks, decisiveChecks, type DecisiveCheck, type QuoteCheck } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
   side: Side;
@@ -28,6 +28,8 @@ export interface AnalyzeParams {
   epsBasis?: "all-in" | "impact";
   /** unix seconds for the fee reference update; defaults to now (pass it to make a result reproducible) */
   nowSec?: number;
+  /** other reference prices to compare against (e.g. CoinGecko market price), same units as refPrice */
+  altRefs?: Array<{ label: string; price: number }>;
 }
 
 const SCENARIOS = [
@@ -47,6 +49,11 @@ function curveSummary(built: BuiltMarket, tau: number, size: number | undefined,
     floorDepth: dual.worstDepth[n],
     quorum: size === undefined ? undefined : quorumFromCurve(dual.worstDepth, size),
   };
+}
+
+/** Sale sizes around the decision: the requested size, and just inside / outside this state's depth. */
+function sizesAround(depthK: number, size: number): number[] {
+  return [size, depthK * 0.999, depthK * 1.001, depthK * 0.5, depthK * 0.05].filter((x) => x > 0);
 }
 
 export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
@@ -104,6 +111,24 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     };
   }
 
+  // Reference-price sensitivity: same sale quantity and ε, only the reference price moves.
+  // Liquidity, ownership and bin capacities are identical in every row.
+  let referenceSensitivity: null | Array<{ label: string; refPrice: number; relToRef: number; quorum: number | null; worstAtQ: number | null; depth: number }> = null;
+  if (p.size !== undefined) {
+    const q = p.size;
+    const rows: Array<{ label: string; price: number }> = [
+      ...[-0.02, -0.01, 0, 0.01, 0.02].map((d) => ({ label: d === 0 ? "used" : `${d > 0 ? "+" : "−"}${Math.abs(d * 100)}%`, price: ref * (1 + d) })),
+      ...(p.altRefs ?? []).filter((x) => Number.isFinite(x.price) && x.price > 0),
+      ...(p.refPrice !== undefined ? [{ label: "pool spot", price: primary.spotPrice }] : []),
+    ];
+    referenceSensitivity = rows.map(({ label, price }) => {
+      const t = price * (epsBasis === "impact" ? feeFactor : 1) * (1 - p.eps);
+      const d = dualCurve(primary.market, t).worstDepth;
+      const qq = quorumFromCurve(d, q);
+      return { label, refPrice: price, relToRef: price / ref - 1, quorum: qq, worstAtQ: Q === null || Q === undefined || Q >= d.length ? null : d[Q], depth: d[0] };
+    });
+  }
+
   // Minimum withdrawn capital: the cheapest set of controllers (by the quote value of the
   // liquidity they hold on the side this sale consumes) whose withdrawal stops the sale.
   let capital: null | { quote: number | null; lower: number | null; exact: boolean; nodes: number; members: Array<{ id: string; quoteValue: number; capacity: number; kind: string }> } = null;
@@ -155,14 +180,18 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     return { eps: e, baseline: d[0], row: sizeGrid.map((s) => quorumFromCurve(d, s)) };
   });
 
-  let verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }> } = null;
+  let verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }>; decisive: DecisiveCheck[] } = null;
   if (p.verify) {
     const addressesOf = (id: string) => metaById.get(id)?.addresses ?? [];
+    const nCoal = prim.dual.coalitions.length;
+    // the first three budgets, plus Q−1 and Q: the coalitions where the answer changes
+    const ks = [...new Set([1, 2, 3, ...(Q !== null && Q !== undefined && Q >= 1 ? [Q - 1, Q] : [])])].filter((k) => k >= 1 && k < nCoal).sort((x, y) => x - y);
+    const decisiveStates = p.size === undefined || Q === null || Q === undefined || Q < 1 ? []
+      : [Q - 1, Q].filter((k) => k < nCoal).map((k) => ({ k, idx: k === 0 ? [] : prim.dual.coalitions[k], modelDepth: prim.dual.worstDepth[k] }));
     verification = {
       baseline: baselineChecks(snap, primary),
-      counterfactual: [1, 2, 3]
-        .filter((k) => k < prim.dual.coalitions.length)
-        .map((k) => ({ k, checks: counterfactualChecks(snap, primary, prim.dual.coalitions[k], addressesOf) })),
+      counterfactual: ks.map((k) => ({ k, checks: counterfactualChecks(snap, primary, prim.dual.coalitions[k], addressesOf, p.size === undefined ? undefined : sizesAround(prim.dual.worstDepth[k], p.size)) })),
+      decisive: p.size === undefined ? [] : decisiveChecks(snap, primary, tau, p.size, decisiveStates, addressesOf),
     };
   }
 
@@ -173,14 +202,20 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   //    roundingSafe: Q is further from flipping than the largest quote error, so protocol rounding
   //    (or a near-tied coalition under rounding) cannot change Q
   //  - protocolCertified: independent on-chain execution; not claimed
-  const quoteErrs = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks)].filter((c) => !c.note).map((c) => c.relError).filter((x): x is number => x !== null) : [];
+  const quoteErrs = verification ? [...verification.baseline, ...verification.counterfactual.flatMap((c) => c.checks), ...verification.decisive.map((d) => d.sale)].filter((c) => !c.note).map((c) => c.relError).filter((x): x is number => x !== null) : [];
   const maxQuoteRelError = quoteErrs.length ? Math.max(...quoteErrs) : null;
   const status = {
     modelExact: primary.coverage.traversalViolations === 0,
     sdkVerified: verification ? maxQuoteRelError !== null && maxQuoteRelError < 1e-4 : null,
     quotesChecked: quoteErrs.length,
     maxQuoteRelError,
+    /** Q is further from flipping than 10× the largest observed quote error. A numerical
+     *  diagnostic at the tested quotes, not a proof that rounding cannot change Q. */
+    numericallyStable: robustness && maxQuoteRelError !== null ? robustness.margin === null || robustness.margin > 10 * maxQuoteRelError : null,
+    /** kept for API compatibility; same value as numericallyStable */
     roundingSafe: robustness && maxQuoteRelError !== null ? robustness.margin === null || robustness.margin > 10 * maxQuoteRelError : null,
+    /** the SDK, on the states with the worst Q−1 and Q coalitions removed, agrees the sale fits and fails */
+    decisiveConfirmed: verification && verification.decisive.length ? (verification.decisive.some((d) => d.agree === null) ? null : verification.decisive.every((d) => d.agree === true)) : null,
     protocolCertified: false as const,
   };
 
@@ -232,6 +267,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     bounds,
     scenarioSpread,
     robustness,
+    referenceSensitivity,
     capital,
     greedyCheck,
     scenarios: scen,

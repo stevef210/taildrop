@@ -128,3 +128,63 @@ export function counterfactualChecks(snap: PoolSnapshot, built: BuiltMarket, ctr
   const s = sizes ?? Array.from({ length: 5 }, (_, i) => total * [0.01, 0.05, 0.2, 0.5, 0.85][i]);
   return s.filter((x) => x > 0).map((x) => check(snap, built, cap, x, arrays));
 }
+
+export interface DecisiveCheck {
+  /** coalition size: Q−1 (the sale must still fit) or Q (it must fail); 0 = nobody withdraws */
+  k: number;
+  /** controller ids removed (the exact worst coalition of size k) */
+  removed: string[];
+  /** model worst-case depth R_k */
+  modelDepth: number;
+  /** largest sale the SDK fills in full at an average net price ≥ τ in that state (bisection) */
+  sdkDepth: number | null;
+  relDiff: number | null;
+  /** SDK quote of the requested sale itself in that state */
+  sale: QuoteCheck;
+  /** SDK: the requested sale fills in full at average net price ≥ τ */
+  sdkFeasible: boolean | null;
+  modelFeasible: boolean;
+  agree: boolean | null;
+}
+
+/**
+ * Quote the decisive states with the SDK: the worst coalitions of size Q−1 and Q removed.
+ * For each, the SDK quotes the requested sale itself and its own executable depth is found by
+ * bisection, so the boundary where the answer changes is checked, not only fixed fractions.
+ */
+export function decisiveChecks(
+  snap: PoolSnapshot, built: BuiltMarket, tau: number, size: number,
+  states: Array<{ k: number; idx: number[]; modelDepth: number }>, addressesOf: (id: string) => string[],
+): DecisiveCheck[] {
+  const tol = Math.max(1e-12, size * 1e-9);
+  return states.map(({ k, idx, modelDepth }) => {
+    const owners = new Set<string>();
+    for (const i of idx) for (const a of addressesOf(built.market.controllers[i].id)) owners.add(a);
+    const cap = idx.length ? capacityWithout(built.market, idx) : totalCapacity(built.market);
+    const arrays = idx.length ? withdrawFromBinArrays(snap, owners) : snap.binArrayAccounts;
+    const okAt = (x: number): boolean | null => {
+      try {
+        const { out, consumed } = sdkQuote(snap, built, x, arrays);
+        const full = consumed >= x * (1 - 1e-9) - 10 ** -built.soldToken.decimals;
+        return full && out / x >= tau;
+      } catch { return null; }
+    };
+    const sale = check(snap, built, cap, size, arrays);
+    const sdkFeasible = okAt(size);
+    // bisection for the SDK's own executable depth; average net price falls as the sale grows
+    let lo = 0, hi = Math.max(cap.reduce((a, b) => a + b, 0), size) * 1.0001, sdkDepth: number | null = null;
+    for (let it = 0; it < 34; it++) {
+      const mid = (lo + hi) / 2;
+      const r = okAt(mid);
+      if (r === null) { lo = NaN; break; }
+      if (r) lo = mid; else hi = mid;
+    }
+    if (Number.isFinite(lo)) sdkDepth = lo;
+    const modelFeasible = modelDepth >= size - tol;
+    return {
+      k, removed: idx.map((i) => built.market.controllers[i].id), modelDepth, sdkDepth,
+      relDiff: sdkDepth === null ? null : Math.abs(sdkDepth - modelDepth) / Math.max(modelDepth, 1e-18),
+      sale, sdkFeasible, modelFeasible, agree: sdkFeasible === null ? null : sdkFeasible === modelFeasible,
+    };
+  });
+}

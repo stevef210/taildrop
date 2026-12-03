@@ -23,7 +23,7 @@ import { createConnection } from "../src/data/rpc.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID } from "../src/data/meteora.js";
 import { CoinGecko, type PoolSummary } from "../src/data/coingecko.js";
 import { buildMarket } from "../src/model/build.js";
-import { dualCurve, largestByValueCurve, quorumFromCurve, hhi } from "../src/engine/quorum.js";
+import { dualCurve, largestByValueCurve, greedyCurve, quorumFromCurve, hhi } from "../src/engine/quorum.js";
 import { marginalDepth } from "../src/context.js";
 
 const args = process.argv.slice(2);
@@ -40,7 +40,7 @@ const DIR = path.resolve(process.env.COLLECTOR_DIR ?? "data/collector");
 const EPS = [0.02, 0.05, 0.1];
 const SIZES_USD = [500, 2_000, 10_000, 50_000];
 const KMAX = 10;
-const SCHEMA = 2;
+const SCHEMA = 3;
 /** token-level CoinGecko data (GT score, holders, top holders, CEX tickers) refresh interval */
 const TOKEN_REFRESH_MS = 6 * 3.6e6;
 
@@ -136,6 +136,9 @@ async function cycle(cg: CoinGecko, conn: ReturnType<typeof createConnection>["c
           Rk: Rk.map((x) => r(x)),
           RkUsd: soldUsd === null ? null : Rk.map((x) => r(x * soldUsd, 5)),
           naive1: r(naive[1] ?? NaN), naive2: r(naive[2] ?? NaN),
+          // schema 3: full comparison curves for the method study (scripts/panel-study.ts)
+          naiveK: Array.from(naive).map((x) => r(x)),
+          greedyK: Array.from(greedyCurve(b.market, tau, KMAX)).map((x) => r(x)),
           floor: r(R[R.length - 1]), // depth left when every controller exits (unattributed/locked only)
           q,
         };

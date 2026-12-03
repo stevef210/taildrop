@@ -101,9 +101,12 @@ export function exitCertificate(snap: PoolSnapshot, a: Analysis, ctx: CertContex
         source: "Meteora DLMM SDK swapQuote on the same bin arrays, at generation time",
         baseline: a.verification.baseline,
         counterfactual: a.verification.counterfactual.map((c) => ({ k: c.k, removed: (dual.coalitions[c.k] ?? []).map((i) => m.controllers[i].id), checks: c.checks })),
+        decisive: a.verification.decisive,
       },
+      referenceSensitivity: a.referenceSensitivity,
     },
     reproduce: "npx tsx scripts/verify-certificate.ts <this file>",
+    integrity: "The sha256 digest shows the file was not edited after generation. It does not authenticate the snapshot: anyone can recompute a digest. Chain authenticity needs the accounts re-read at the recorded slots; protocol execution is not claimed.",
     snapshot: encodeSnapshot(snap),
     digest: "",
   };

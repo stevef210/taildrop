@@ -125,7 +125,8 @@ export class ExitQuorumService {
     let size = req.size;
     if (size === undefined && req.sizeUsd !== undefined && soldUsd) size = req.sizeUsd / soldUsd;
 
-    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis, nowSec });
+    const altRefs = refPrice === undefined && marketRef !== undefined ? [{ label: "CoinGecko market", price: marketRef }] : [];
+    const a = analyzeSnapshot(snap, { side, eps: req.eps, size, refPrice, verify: req.verify, epsBasis: req.epsBasis, nowSec, altRefs });
     return {
       ...a,
       market: {

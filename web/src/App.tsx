@@ -394,7 +394,8 @@ function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { lo
   const tone = q === 0 ? "critical" : q === 1 ? "serious" : q === 2 || q === 3 ? "warning" : "good";
   const icon = q === 0 ? "✕" : q === 1 ? "!" : q === 2 || q === 3 ? "▲" : "✓";
   const range = bounds && (bounds.low !== bounds.high) ? ` (${quorumText(bounds.low)}–${quorumText(bounds.high)})` : "";
-  const label = lg ? (q === 0 ? " Already infeasible" : q === 1 ? " Fragile" : q === 2 || q === 3 ? " Thin" : " Resilient") : "";
+  // descriptive, not a rating: what the number guarantees for this sale
+  const label = lg ? (q === 0 ? " Fails with everyone present" : q === null || q === undefined ? " No withdrawal set can stop it" : q === 1 ? " One withdrawal can stop it" : ` Survives any ${q - 1} withdrawal${q - 1 === 1 ? "" : "s"}`) : "";
   return <span className={`qbadge ${tone}${lg ? " lg" : ""}`}><span className="ico" aria-hidden>{icon}</span>{lg ? label : ` ${quorumText(q)}${range}`}</span>;
 }
 
@@ -472,6 +473,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             <span className="pill">Meteora DLMM</span>
             {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
           </div>
+          {a && <p className="token-ident">Solana tokens, identified by mint: {sym} <code>{short(a.tokens.sold.mint, 6)}</code> · {qsym} <code>{short(a.tokens.quote.mint, 6)}</code>. A ticker alone does not say which asset it is.</p>}
 
           {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} certUrl={api.certificateUrl(address, { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined })} /> : (
             <div className="hero-block">
@@ -778,6 +780,7 @@ function SideHero({ a, toUsd, sizeUsd, certUrl }: { a: Analysis; toUsd: (x: numb
           <QBadge q={q} lg />
         </div>
         <p className="headline">{headline}</p>
+        <FalseReassurance a={a} toUsd={toUsd} />
         <Robustness a={a} toUsd={toUsd} />
         {certUrl && (
           <p className="cert-link">
@@ -788,6 +791,7 @@ function SideHero({ a, toUsd, sizeUsd, certUrl }: { a: Analysis; toUsd: (x: numb
         {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
       </div>
       <RobustCapacity a={a} toUsd={toUsd} />
+      <ReferenceSensitivity a={a} />
       {kept !== null && (
         <div className="range" title="Executable depth kept after the worst single withdrawal">
           <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
@@ -827,8 +831,8 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
         <dd>{quorumText(r.qEpsDown)} / {quorumText(r.qEpsUp)}</dd>
       </div>
       {a.capital && (
-        <div title="The cheapest set of LPs, by the value of the liquidity they hold on the side this sale consumes, whose withdrawal stops the sale. Exit Quorum counts LPs; this weighs them. Solved exactly over every coalition (each LP withdraws everything it can).">
-          <dt>Least capital that stops it</dt>
+        <div title="The cheapest set of LPs, by the quote-side liquidity they hold on the side this sale consumes, whose full withdrawal stops the sale. Exit Quorum counts LPs; this weighs them. It is quote inventory removed, not the LPs' total position value, cost or loss, and partial withdrawals are not considered. Solved exactly over every coalition.">
+          <dt>Least quote liquidity removed to stop it</dt>
           <dd>{a.capital.quote === null ? "none: no withdrawal can" : a.capital.quote === 0 ? "$0: already fails" : (
             <>{a.capital.exact ? "" : "≤ "}{usd(a.capital.quote * (a.market.quoteUsd ?? NaN))}
               <small>{a.capital.members.length} LP{a.capital.members.length === 1 ? "" : "s"} withdrawing{a.capital.exact ? " · exact" : a.capital.lower !== null ? ` · at least ${usd(a.capital.lower * (a.market.quoteUsd ?? NaN))}` : ""}</small></>
@@ -848,6 +852,42 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
         </div>
       )}
     </dl>
+  );
+}
+
+/**
+ * The conventional stress test removes the Q largest LPs by value. When that leaves at least the
+ * sale while the exact worst coalition of the same size does not, the simpler method gives the
+ * opposite answer to the same question.
+ */
+function FalseReassurance({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
+  const q = a.quorum, size = a.params.size;
+  if (q === null || q === undefined || q < 1 || size === null || q >= a.naiveDepth.length || q >= a.worstDepth.length) return null;
+  const naive = a.naiveDepth[q], exact = a.worstDepth[q];
+  if (!(naive >= size)) return null;
+  return (
+    <div className="false-reassurance" title="Conventional stress test: remove the LPs with the largest total value. Exact: the worst coalition of the same size for this sale and tolerance.">
+      <div className="label">The usual stress test gives the opposite answer</div>
+      <p>Removing the {q} largest LP{q === 1 ? "" : "s"} leaves <b>{usd(toUsd(naive))}</b> of depth within {pct(a.params.eps, 1)}, so the sale looks safe. The worst {q} for this sale leave <b>{usd(toUsd(exact))}</b>, and it fails. The usual test overstates depth here by {pct(exact > 0 ? naive / exact - 1 : Infinity, 0)}.</p>
+    </div>
+  );
+}
+
+/** Same sale quantity and ε; only the reference price moves. Liquidity and ownership are unchanged. */
+function ReferenceSensitivity({ a }: { a: Analysis }) {
+  const rows = a.referenceSensitivity;
+  if (!rows || rows.length < 2) return null;
+  const used = rows.find((r) => r.label === "used");
+  return (
+    <div className="robust-cap ref-sens" title="Exit Quorum for the same token quantity and tolerance if the reference price were different. Liquidity, ownership and bins are identical in every column: only the price the sale is judged against moves.">
+      <div className="label">Exit Quorum if the reference price were…</div>
+      <ol>
+        {rows.map((r) => {
+          const changed = used && r.quorum !== used.quorum;
+          return <li key={r.label} className={r.label === "used" ? "cur" : undefined}><span>{r.label === "used" ? `used (${a.market.referenceUsed === "market" ? "CoinGecko" : "pool spot"})` : r.label.startsWith("CoinGecko") || r.label.startsWith("pool") ? `${r.label} (${r.relToRef >= 0 ? "+" : "−"}${Math.abs(r.relToRef * 100).toFixed(2)}%)` : r.label}</span><b>{quorumText(r.quorum)}</b>{changed && <span>changes</span>}</li>;
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -936,7 +976,8 @@ function VerificationStatus({ s }: { s: NonNullable<Analysis["status"]> }) {
   const items: Array<[string, boolean | null, string]> = [
     ["Model exact", s.modelExact, s.modelExact ? "worst case solved exactly for the bin model; swap order = price order" : "bins break price order: depth is an optimistic bound"],
     ["SDK verified", s.sdkVerified, s.sdkVerified === null ? "not run" : s.sdkVerified ? `${s.quotesChecked} quotes, live and with worst coalitions removed, max error ${s.maxQuoteRelError?.toExponential(1)}` : `max error ${s.maxQuoteRelError?.toExponential(1)} exceeds 1e-4`],
-    ["Rounding can't change Q", s.roundingSafe, s.roundingSafe === null ? "needs a sale size and SDK check" : s.roundingSafe ? "Q is further from flipping than 10× the largest quote error" : "Q sits within quote error of flipping: treat as borderline"],
+    ["Decisive coalitions confirmed", s.decisiveConfirmed ?? null, s.decisiveConfirmed === undefined || s.decisiveConfirmed === null ? "not run: needs a sale size with 1 ≤ Q < ∞ and an SDK quote in both states" : s.decisiveConfirmed ? "the SDK fills the sale with the worst Q−1 removed and fails it with the worst Q removed" : "the SDK disagrees with the model at Q−1 or Q"],
+    ["Numerically stable at tested precision", s.numericallyStable ?? s.roundingSafe, (s.numericallyStable ?? s.roundingSafe) === null ? "needs a sale size and SDK check" : (s.numericallyStable ?? s.roundingSafe) ? "Q is further from flipping than 10× the largest quote error seen. A diagnostic, not a proof for every coalition" : "Q sits within quote error of flipping: treat as borderline"],
     ["Protocol certified", false, "not claimed: no independent on-chain execution"],
   ];
   return (
@@ -950,7 +991,8 @@ function VerificationStatus({ s }: { s: NonNullable<Analysis["status"]> }) {
 
 function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string }) {
   if (!a.verification) return <section className="panel"><h2>Protocol verification</h2><p className="muted">Enable “Verify against Meteora SDK” to compare engine quotes with the official SDK on live and counterfactual state.</p></section>;
-  const all = [...a.verification.baseline, ...a.verification.counterfactual.flatMap((c) => c.checks)];
+  const decisive = a.verification.decisive ?? [];
+  const all = [...a.verification.baseline, ...a.verification.counterfactual.flatMap((c) => c.checks), ...decisive.map((d) => d.sale)];
   const errs = all.map((c) => c.relError).filter((x): x is number => x !== null);
   const maxErr = errs.length ? Math.max(...errs) : null;
   return (
@@ -964,10 +1006,27 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
           <thead><tr><th>State</th><th className="r">Sell {sym}</th><th className="r">SDK {qsym}</th><th className="r">Engine {qsym}</th><th className="r">Rel. error</th></tr></thead>
           <tbody>
             {a.verification.baseline.filter((_, i) => i % 2 === 1).map((c, i) => <VRow key={`b${i}`} label="live" c={c} />)}
-            {a.verification.counterfactual.map((cf) => cf.checks.filter((_, i) => i === 2).map((c, i) => <VRow key={`c${cf.k}${i}`} label={`worst k=${cf.k} removed`} c={c} />))}
+            {a.verification.counterfactual.map((cf) => cf.checks.filter((_, i) => i === (decisive.length ? 3 : 2)).map((c, i) => <VRow key={`c${cf.k}${i}`} label={`worst k=${cf.k} removed`} c={c} />))}
           </tbody>
         </table>
       </div>
+      {decisive.length > 0 && (
+        <>
+          <h3 className="subhead">Where the answer changes</h3>
+          <p className="sub">The worst coalitions of size Q−1 and Q, removed from the bin arrays with the program's rounding. The SDK quotes your sale in each state, and its own executable depth is found by bisection.</p>
+          <div className="table-card">
+            <table>
+              <thead><tr><th>State</th><th className="r">Model depth {sym}</th><th className="r">SDK depth {sym}</th><th className="r">Rel. diff</th><th className="r">Your sale in the SDK</th></tr></thead>
+              <tbody>
+                {decisive.map((d) => (
+                  <tr key={d.k}><td>{d.k === 0 ? "nobody withdraws" : `worst k=${d.k} removed`}</td><td className="r">{num(d.modelDepth)}</td><td className="r">{num(d.sdkDepth)}</td><td className="r">{d.relDiff === null ? "—" : d.relDiff.toExponential(1)}</td>
+                    <td className="r"><span className={`qbadge ${d.agree ? "good" : "critical"}`}><span className="ico" aria-hidden>{d.agree ? "✓" : "!"}</span> {d.sdkFeasible === null ? "no quote" : `${d.sdkFeasible ? "fills within ε" : "fails"}${d.agree ? ", as the model says" : ", model disagrees"}`}</span></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -997,8 +1056,8 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
   ] : [];
   return (
     <section className="panel">
-      <h2>Across every venue</h2>
-      <p className="sub">A seller can split the sale across all pools {sym} trades in. This merges their price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once.</p>
+      <h2>Across modeled venues</h2>
+      <p className="sub">A seller can split the sale across the pools {sym} trades in. This merges the modeled pools' price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once. Proceeds in a non-stable quote token are marked at its CoinGecko price, not liquidated, and pools outside the model (see the coverage line) are left out, so this is a set of scenarios, not an exhaustive bound.</p>
       {!t || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading pools…</> : t ? "Recompute for current sale" : "Compute token-level quorum"}</button>
@@ -1020,7 +1079,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
             </div>
           </div>
           <RedundancyPremium own={own} dlmm={t.token.dlmm} all={t.token.allVenuesWithdrawable} />
-          <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read, so the two all-venue rows bracket them.</p>
+          <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read: the two all-venue rows are sensitivity scenarios (no one can leave, or each venue is one controller), not bounds. Concentrated-liquidity pools approximated as constant-product can be materially off.</p>
         </>
       )}
     </section>
@@ -1112,11 +1171,11 @@ function Method() {
           <p>"Exact" is never used for more than it covers. Each pool view reports three levels separately:</p>
           <ul>
             <li><b>Model exact.</b> The worst case is the exact optimum of the bin model above, and net price never rises along the order the swap visits bins, so the best-first optimum is the program's own sequential fill. Checked per analysis; on 60 live pools in both directions (56,540 bins) there were no exceptions.</li>
-            <li><b>SDK verified.</b> Sales are re-quoted with the official Meteora SDK, on the live state and on states where each worst coalition's liquidity is removed bin-by-bin with protocol rounding. <i>Rounding-safe</i> means Q is further from flipping than ten times the largest quote error. Bin supplies are reconciled against the sum of all position shares.</li>
+            <li><b>SDK verified.</b> Sales are re-quoted with the official Meteora SDK, on the live state and on states where each worst coalition's liquidity is removed bin-by-bin with protocol rounding. It also quotes the two states where the answer changes, the worst Q−1 and the worst Q removed, at your sale size, and finds the SDK's own depth there by bisection. <i>Numerically stable at tested precision</i> means Q is further from flipping than ten times the largest quote error seen; that is a diagnostic at the tested quotes, not a proof that rounding cannot change Q for some other coalition. Bin supplies are reconciled against the sum of all position shares.</li>
             <li><b>Protocol certified.</b> Not claimed: nothing is executed on chain.</li>
           </ul>
           <p><b>Exit Certificate.</b> Any pool result downloads as one JSON file: the decoded snapshot with the slots it was read at, the bin market, the curve R<sub>0</sub>…R<sub>n</sub>, Q, a witness coalition of size Q, the SDK quotes and a sha256 digest. <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code> rebuilds the market from the snapshot, then re-derives the curve, Q, the witness and the bound R<sub>Q−1</sub> ≥ q with its own dual and brute force over every one- and two-LP coalition, without the engine's code.</p>
-          <p><b>Derived measures.</b> <i>Robust position capacity</i> is R<sub>k</sub> itself: the largest sale that still fits after any k LPs leave. <i>Least capital that stops it</i> weighs LPs instead of counting them: the cheapest set, by the value of the liquidity they hold on the side the sale consumes, whose withdrawal breaks the sale. It is a covering knapsack at each dual breakpoint, solved exactly. The <i>redundancy premium</i> in the token view is how much worst-case depth the other venues add after k exits, with an LP present in several pools counted once.</p>
+          <p><b>Derived measures.</b> <i>Robust position capacity</i> is R<sub>k</sub> itself: the largest sale that still fits after any k LPs leave. <i>Least quote liquidity removed</i> weighs LPs instead of counting them: the cheapest set, by the quote-side liquidity they hold on the side the sale consumes, whose full withdrawal breaks the sale. It is inventory removed, not the LPs' position value, cost or loss. It is a covering knapsack at each dual breakpoint, solved exactly. The <i>redundancy premium</i> in the token view is how much worst-case depth the other venues add after k exits, with an LP present in several pools counted once.</p>
           <h2 id="m-limits">What this does not claim</h2>
           <ul>
             <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>

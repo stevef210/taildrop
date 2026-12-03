@@ -102,6 +102,7 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
     const ids = new Map(m.controllers.map((x, i) => [x.id, i]));
     const sets: Array<{ cap: Float64Array; checks: any[] }> = [{ cap: T, checks: sq.baseline }];
     for (const cf of sq.counterfactual) sets.push({ cap: capacityWithout(m, cf.removed.map((id: string) => ids.get(id)!)), checks: cf.checks });
+    for (const d of sq.decisive ?? []) sets.push({ cap: capacityWithout(m, d.removed.map((id: string) => ids.get(id)!)), checks: [d.sale] });
     let worst = 0, count = 0;
     for (const s of sets) for (const x of s.checks) {
       if (x.note || x.sdkOut === null) continue;
@@ -110,6 +111,26 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
       worst = Math.max(worst, rel(out, x.sdkOut)); count++;
     }
     add("recorded Meteora SDK quotes agree with the market (live and with worst coalitions removed)", count > 0 && worst < 1e-4, `${count} quotes, max rel error ${worst.toExponential(2)}`);
+    // 5b. the decisive states: the worst Q−1 and Q coalitions removed
+    const dec = (sq.decisive ?? []) as Array<{ k: number; removed: string[]; sdkDepth: number | null; sdkFeasible: boolean | null }>;
+    if (Q !== null && Q >= 1) {
+      const want = [Q - 1, Q];
+      if (!dec.length) add("Meteora SDK at the decisive coalitions (Q−1 and Q)", null, "not recorded (certificate predates this check)");
+      else {
+        const lines: string[] = [];
+        let ok = want.every((k) => dec.some((d) => d.k === k));
+        for (const d of dec) {
+          const idx = d.removed.map((id) => ids.get(id));
+          if (idx.some((i) => i === undefined)) { ok = false; continue; }
+          const dep = fillDepth(capacityWithout(m, idx as number[]), m.prices, tau, order);
+          const modelFits = dep >= q - tol;
+          const depthOk = d.sdkDepth !== null && rel(d.sdkDepth, dep, Math.max(dep, 1e-30)) < 1e-6;
+          if (!depthOk || d.sdkFeasible !== modelFits || (d.k === Q && modelFits) || (d.k === Q - 1 && !modelFits)) ok = false;
+          lines.push(`k=${d.k}: SDK depth ${d.sdkDepth === null ? "—" : d.sdkDepth.toPrecision(8)} vs ${dep.toPrecision(8)}, sale ${d.sdkFeasible ? "fits" : "fails"} in the SDK`);
+        }
+        add(`Meteora SDK at the decisive coalitions: sale fits with the worst ${Q - 1} removed and fails with the worst ${Q}`, ok, lines.join("; "));
+      }
+    }
   } else add("recorded Meteora SDK quotes", null, "none recorded");
 
   const ok = checks.every((x) => x.pass !== false);

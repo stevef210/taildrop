@@ -35,11 +35,13 @@ export interface Analysis {
     traversalViolations?: number;
   };
   breakpoints: number;
-  verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }> };
+  verification: null | { baseline: QuoteCheck[]; counterfactual: Array<{ k: number; checks: QuoteCheck[] }>; decisive?: DecisiveCheck[] };
+  referenceSensitivity?: Array<{ label: string; refPrice: number; relToRef: number; quorum: number | null; worstAtQ: number | null; depth: number }> | null;
   market: { coingecko: PoolSummary | null; soldUsd: number | null; quoteUsd: number | null; marketReference: number | null; poolVsMarket: number | null; referenceUsed: string };
   tokens: { sold: { mint: string; symbol?: string }; quote: { mint: string; symbol?: string } };
-  status?: { modelExact: boolean; sdkVerified: boolean | null; quotesChecked: number; maxQuoteRelError: number | null; roundingSafe: boolean | null; protocolCertified: false };
+  status?: { modelExact: boolean; sdkVerified: boolean | null; quotesChecked: number; maxQuoteRelError: number | null; roundingSafe: boolean | null; numericallyStable?: boolean | null; decisiveConfirmed?: boolean | null; protocolCertified: false };
 }
+export interface DecisiveCheck { k: number; removed: string[]; modelDepth: number; sdkDepth: number | null; relDiff: number | null; sale: QuoteCheck; sdkFeasible: boolean | null; modelFeasible: boolean; agree: boolean | null }
 export interface CompareRow {
   pool: string; name?: string | null; sold?: string; quote?: string; reserveUsd?: number | null; volume24hUsd?: number | null;
   controllers?: number; hhi?: number; topShare?: number | null; sizeUsd?: number | null; baselineDepthUsd?: number | null;

@@ -70,30 +70,49 @@ Tests (`tests/engine.test.ts`): 1,000 randomized markets (1–8 owners, 1–10 b
 | Level | Meaning | How it is established |
 |---|---|---|
 | **Model exact** | R_k and Q are the exact optimum of the bin model above, and the model's best-first fill is the program's sequential fill | dual reduction (§2), and zero traversal-order violations |
-| **SDK verified** | Meteora's own `swapQuote` reproduces the model's proceeds, live and with the worst coalitions removed; *rounding-safe* when Q is further from flipping than 10× the largest quote error | 10 live quotes + 5 per worst coalition (k = 1…3), max relative error < 10⁻⁴ |
+| **SDK verified** | Meteora's own `swapQuote` reproduces the model's proceeds, live and with the worst coalitions removed | 10 live quotes + 5 per worst coalition (k = 1…3, Q−1 and Q, at the sale size and just inside and outside that state's depth), max relative error < 10⁻⁴ |
+| **Decisive coalitions confirmed** | in the SDK, the sale fills within ε with the worst Q−1 removed and fails with the worst Q removed | both states rebuilt from the bin arrays with the program's rounding; the SDK quotes the sale itself, and its own executable depth is found by bisection and compared with R_{Q−1} and R_Q |
+| *Numerically stable at tested precision* | Q is further from flipping than 10× the largest quote error seen | a diagnostic at the quotes taken, **not** a proof that rounding cannot change Q for some other coalition. A rounding certificate would need conservative integer bounds on every capacity and the optimization run on both |
 | **Protocol certified** | an independent on-chain execution confirms it | **not claimed**: no transaction is sent |
 
 ### Exit Certificate
 
-`GET /api/certificate/:pool?sizeUsd&eps` (the "Download Exit Certificate" button on a pool) returns one JSON file: the decoded pool snapshot with the slots it was read at and the clock used for fees, the parameters, the bin market built from it, the full curve R_0…R_n, Q, a witness coalition of size Q, the Meteora SDK quotes, and a sha256 digest of the content. `npx tsx scripts/verify-certificate.ts <file>` checks it offline:
+`GET /api/certificate/:pool?sizeUsd&eps` (the "Download Exit Certificate" button on a pool) returns one JSON file: the decoded pool snapshot with the slots it was read at and the clock used for fees, the parameters, the bin market built from it, the full curve R_0…R_n, Q, a witness coalition of size Q, the least-quote-liquidity coalition, the Meteora SDK quotes (including the decisive Q−1 and Q states), the reference-price sensitivity, and a sha256 digest of the content.
+
+What each part establishes, kept separate:
+
+| Claim | Established by |
+|---|---|
+| Content integrity: the file was not edited after generation | the sha256 digest. Anyone can recompute a digest, so it does **not** authenticate the data |
+| Mathematical reproducibility: Q and R_k follow from the recorded market | the offline verifier below, with code independent of the engine |
+| Chain authenticity: the snapshot is the account state at the recorded slots | not in the file; re-read the accounts at those slots (an archive RPC) and compare |
+| Protocol execution | not claimed | `npx tsx scripts/verify-certificate.ts <file>` checks it offline:
 
 1. the digest, and the snapshot's slot window;
 2. the bin market rebuilt from the snapshot matches the certificate (this step uses TailDrop's bin model);
 3. everything after uses only `src/verify/independent.ts`, which imports nothing from the engine: the primal best-first fill, R_0…R_n from its own enumeration of the dual's breakpoints (`R_k = min_λ [Σ_j T_j g_j(λ) − top-k w_i(λ)]`), Q, the witness (removing it leaves less than the sale), the bound R_{Q−1} ≥ q, brute force over every 1- and 2-coalition, and the recorded SDK quotes against the market.
 
-On BTC/SOL (`2tFYCT…`, Q = 3 for $2,000 within 5 %) all 14 checks pass, including all 2,628 two-LP coalitions. What it cannot check: on-chain execution, and whether the reference price is fair.
+4. the recorded SDK results at the decisive states: the SDK depth with the worst Q−1 and Q removed matches the market's own fill, and the SDK's verdict on the sale agrees (fits at Q−1, fails at Q).
+
+On BTC/SOL (`2tFYCT…`; "BTC" here is the Solana token `C5xph2…pump`, not Bitcoin), Q = 4 for $2,000 within 5 % on Dec 3, and all 16 checks pass, including all 2,485 two-LP coalitions and the SDK at k = 3 and 4. An external reviewer re-derived the same certificate in Python from the exported matrix: R_0…R_71 to 1.2 × 10⁻¹⁰, every 3-LP coalition (57,155) by sequential fill, zero share–supply discrepancies over 891 bin records. What it cannot check: on-chain execution, chain authenticity, and whether the reference price is fair.
 
 ## 4b. Derived measures
 
 **Robust position capacity.** The largest sale that stays within ε after *any* k controllers withdraw is R_k itself. The pool view shows it for k = 0…5 in USD.
 
-**Minimum withdrawn capital.** `C(q, ε) = min { Σ_{i∈S} W_i : E(S) < q }`, with W_i the quote value of controller i's liquidity on the side the sale consumes (each controller still withdraws everything it can). Exit Quorum counts controllers; C weighs them. By the duality in §2, E(S) < q iff Σ_{i∈S} w_i(λ) > T(λ) − q for some breakpoint λ, so C is the minimum over λ of a min-cost covering knapsack. `src/engine/capital.ts` solves each exactly with a Pareto-front dynamic program over (cost, weight) pairs, pruned by dominance and the fractional bound, and visits λ in order of that bound, stopping when none can beat the incumbent. A work budget turns pathological cases into a stated bracket instead of a guess. Tests: equal to exhaustive enumeration on 1,000 random markets; exact on all four live fixtures (≤ 2.7 M states). Certificates carry the minimizing coalition, and the verifier checks that it stops the sale and costs what it says (optimality itself is not re-proved there).
+**Least quote liquidity removed** (API field `capital`). `C(q, ε) = min { Σ_{i∈S} W_i : E(S) < q }`, with W_i the quote-side liquidity controller i holds on the side the sale consumes (each controller withdraws everything it can). It is inventory removed under full withdrawal: not the LPs' total position value, not their cost or loss, and partial withdrawals are not considered. Exit Quorum counts controllers; C weighs them. By the duality in §2, E(S) < q iff Σ_{i∈S} w_i(λ) > T(λ) − q for some breakpoint λ, so C is the minimum over λ of a min-cost covering knapsack. `src/engine/capital.ts` solves each exactly with a Pareto-front dynamic program over (cost, weight) pairs, pruned by dominance and the fractional bound, and visits λ in order of that bound, stopping when none can beat the incumbent. A work budget turns pathological cases into a stated bracket instead of a guess. Tests: equal to exhaustive enumeration on 1,000 random markets; exact on all four live fixtures (≤ 2.7 M states). Certificates carry the minimizing coalition, and the verifier checks that it stops the sale and costs what it says (optimality itself is not re-proved there).
 
-**Redundancy premium.** In the token view, `D_k = R_k(across venues) − R_k(this pool)`: the worst-case depth the other venues add after k exits. Controllers are tracked across Meteora pools by address, so an LP present in several pools cannot count as redundancy. Other AMMs are shown both ways: unable to leave, or one controller per venue.
+**Reference-price sensitivity.** Q is defined against τ = reference × (1 − ε), so it moves with the reference even when no liquidity moves. Each analysis reports Q for the same token quantity and ε at the reference −2 %, −1 %, +1 %, +2 %, and at the other reference (CoinGecko market price when the pool's active bin is used, and vice versa). On BTC/SOL on Dec 3 it read 6 · 4 · **4** · 3 · 2, with CoinGecko's price (+0.05 %) giving 4: the reference is part of the question, not a detail.
+
+**Redundancy premium.** In the token view, `D_k = R_k(across modeled venues) − R_k(this pool)`: the worst-case depth the other venues add after k exits. Controllers are tracked across Meteora pools by address, so an LP present in several pools cannot count as redundancy. Other AMMs are shown both ways: unable to leave, or one controller per venue. These are sensitivity scenarios, not bounds: concentrated-liquidity pools approximated as constant-product can be materially off, one controller may run several venues, proceeds in a non-stable quote token are marked at its CoinGecko price rather than liquidated, and pools outside the model are excluded (their reserve share is shown).
 
 ## 5. Why the conventional stress test is not enough
 
 The usual dashboard removes the LPs with the largest total value. That is one feasible coalition, so it can never report *less* depth than `R_k`, and it reports more whenever the controller who matters most for *this* sale (the one concentrated in the bins this sale needs) is not the largest by total value. The research counterexample (`tests/engine.test.ts`, "E1") has two markets with identical HHI, per-LP value, active-bin shares and aggregate execution curve, and worst single-withdrawal depth 55 vs 81.25 — Exit Quorum 1 vs 2 for a 75-unit sale.
+
+On live data the same thing happens within one pool and one snapshot. On BTC/SOL on Dec 3, removing the 4 largest LPs leaves about $4,250 of depth within 5 %, so a $2,000 sale looks safe; the worst 4 for that sale leave about $1,620 and it fails. The pool view shows this whenever it happens ("The usual stress test gives the opposite answer").
+
+How often, across the collector panel: `scripts/panel-study.ts` compares the largest-LP test, greedy removal and the exact worst case on the same snapshots (`reports/panel-study.md`). Over 2,365 snapshots (191 pools, 12 cycles, Dec 3), for a $2,000 sale within 5 %, of the snapshots where the worst single LP can break the sale the largest-LP test says it survives in 6.2 %, and in 10.0 % at two LPs; 34 of 191 pools are affected at least once. It is a minority of cases, concentrated in small sales; most of the time the largest LP *is* the one that matters. Greedy removal is a much closer heuristic; full curves for k ≤ 10 and greedy are recorded from collector schema 3 on.
 
 ## 6. Scope
 
