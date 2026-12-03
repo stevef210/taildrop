@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { analyzeSnapshot } from "../src/analysis.js";
-import { encodeSnapshot, decodeSnapshot } from "../src/fixture.js";
+import { toWire, fromWire } from "../src/fixture.js";
 import { buildMarket } from "../src/model/build.js";
 import { dualCurve } from "../src/engine/quorum.js";
 import { fixtures } from "./load-fixtures.js";
@@ -17,8 +17,8 @@ describe("analysis from an encoded snapshot (worker path)", () => {
     const params = { side, eps: 0.05, size: (R[1] + (R[2] ?? R[1])) / 2 || R[0] / 2 || 1, nowSec: f.nowSec, verify: false };
     const main = analyzeSnapshot(f.snap, params);
     // what crosses the thread boundary: the encoded snapshot in, the analysis out
-    const wire = structuredClone(encodeSnapshot(f.snap));
-    const off = structuredClone(analyzeSnapshot(decodeSnapshot(wire), params));
+    const wire = structuredClone(toWire(f.snap));
+    const off = structuredClone(analyzeSnapshot(fromWire(wire), params));
     expect(off).toEqual(main);
   });
 });
@@ -38,11 +38,16 @@ describe("verified analysis split across threads", async () => {
     const params = { side, eps: 0.05, size: (R[1] + (R[2] ?? R[1])) / 2 || R[0] / 2 || 1, nowSec: f.nowSec };
     const snap = withMockSdk(f.snap);
     const oneShot = analyzeSnapshot(snap, { ...params, verify: true });
-    const planned = structuredClone(analyzeSnapshot(decodeSnapshot(structuredClone(encodeSnapshot(f.snap))), { ...params, verify: false, planVerify: true }));
+    const planned = structuredClone(analyzeSnapshot(fromWire(structuredClone(toWire(f.snap))), { ...params, verify: false, planVerify: true }));
+    expect((planned as any).verifyPlan.market.market.prices).toBeInstanceOf(Float64Array); // the worker's market crossed the clone
     const split = await verifyAnalysis(snap, planned, params);
     expect(split).toEqual(oneShot);
     expect((split as any).verifyPlan).toBeUndefined();
     expect(split.status.quotesChecked).toBeGreaterThan(0);
+    // a plan without the market (older form) rebuilds it from the snapshot, with the same result
+    const noMarket: any = structuredClone(planned);
+    delete noMarket.verifyPlan.market;
+    expect(await verifyAnalysis(snap, noMarket, params)).toEqual(oneShot);
   });
 
   it("drive hands the event loop back while the steps run", async () => {

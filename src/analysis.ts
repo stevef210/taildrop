@@ -286,7 +286,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     breakpoints: prim.dual.breakpoints,
     verification,
     status,
-    ...(p.planVerify && plan ? { verifyPlan: plan } : {}),
+    ...(p.planVerify && plan ? { verifyPlan: { ...plan, market: verifyMarketOf(primary, plan, (id) => metaById.get(id)?.addresses ?? []) } } : {}),
   };
 }
 
@@ -295,7 +295,23 @@ export type Verification = { baseline: QuoteCheck[]; counterfactual: Array<{ k: 
 export type VerifyPlan = {
   counterfactual: Array<{ k: number; idx: number[]; worstDepth: number }>;
   decisive: Array<{ k: number; idx: number[]; modelDepth: number }>;
+  /** the analysis's own market, so the main thread need not rebuild it (tens of ms on a desktop) */
+  market?: VerifyMarket;
 };
+/** The part of the built market SDK verification reads, in a form that survives postMessage. */
+export type VerifyMarket = Pick<BuiltMarket, "market" | "side" | "nowSec" | "soldToken" | "quoteToken"> & {
+  /** the addresses behind each controller a planned coalition removes */
+  addresses: Record<string, string[]>;
+};
+
+function verifyMarketOf(b: BuiltMarket, plan: VerifyPlan, addressesOf: (id: string) => string[]): VerifyMarket {
+  const addresses: Record<string, string[]> = {};
+  for (const s of [...plan.counterfactual, ...plan.decisive]) for (const i of s.idx) {
+    const id = b.market.controllers[i].id;
+    addresses[id] ??= addressesOf(id);
+  }
+  return { market: b.market, side: b.side, nowSec: b.nowSec, soldToken: b.soldToken, quoteToken: b.quoteToken, addresses };
+}
 
 function verifyPlanOf(dual: { coalitions: number[][]; worstDepth: Float64Array }, Q: number | null | undefined, size: number | undefined): VerifyPlan {
   const nCoal = dual.coalitions.length;
@@ -357,15 +373,24 @@ function verificationStatus(verification: Verification | null, robustness: { mar
 /**
  * SDK verification of an analysis computed elsewhere (the worker thread, with planVerify), on this
  * thread: it needs the live SDK object. Runs the checks in slices so the event loop stays free.
- * The market is rebuilt from the same snapshot at the analysis's own time, so the coalition
- * indices in the plan refer to the same controllers.
+ * The plan carries the analysis's own market (the coalition indices refer to its controllers); a
+ * plan without one has the market rebuilt from the same snapshot at the analysis's time.
  */
 export async function verifyAnalysis(snap: PoolSnapshot, a: Analysis, p: Pick<AnalyzeParams, "side">): Promise<Analysis> {
   const { verifyPlan: plan, ...rest } = a as Analysis & { verifyPlan?: VerifyPlan };
   if (!plan) throw new Error("verifyAnalysis needs an analysis computed with planVerify");
-  const primary = buildMarket(snap, { side: p.side, partition: "address", unknown: "fixed", nowSec: a.params.nowSec });
-  const metaById = new Map(primary.controllers.map((c) => [c.id, c]));
-  const verification = await drive(verifySteps(snap, primary, plan, a.params.tau, a.params.size ?? undefined, (id) => metaById.get(id)?.addresses ?? []));
+  let primary: BuiltMarket, addressesOf: (id: string) => string[];
+  if (plan.market) {
+    const m = plan.market;
+    primary = m as unknown as BuiltMarket; // verification reads only the VerifyMarket fields
+    addressesOf = (id) => m.addresses[id] ?? [];
+  } else {
+    const built = buildMarket(snap, { side: p.side, partition: "address", unknown: "fixed", nowSec: a.params.nowSec });
+    const metaById = new Map(built.controllers.map((c) => [c.id, c]));
+    primary = built;
+    addressesOf = (id) => metaById.get(id)?.addresses ?? [];
+  }
+  const verification = await drive(verifySteps(snap, primary, plan, a.params.tau, a.params.size ?? undefined, addressesOf));
   return { ...rest, verification, status: { ...a.status, ...verificationStatus(verification, a.robustness) } } as Analysis;
 }
 

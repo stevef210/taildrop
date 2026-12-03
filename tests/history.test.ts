@@ -7,8 +7,9 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SnapshotHistory } from "../src/history.js";
-import { encodeSnapshot } from "../src/fixture.js";
+import zlib from "node:zlib";
+import { SnapshotHistory, writeRecord } from "../src/history.js";
+import { encodeSnapshot, toWire, fromWire } from "../src/fixture.js";
 import { fixtures } from "./load-fixtures.js";
 import type { PoolSnapshot } from "../src/data/meteora.js";
 
@@ -55,6 +56,17 @@ describe("snapshot history", () => {
     const list = h.list(A.pool);
     expect(list[0]).toMatchObject({ source: "baseline", at: at(A, -60).fetchedAt });
     expect(list.filter((e) => e.source === "history")).toHaveLength(48);
+  });
+
+  it("a record written from the worker's copy (wire form) is byte-identical to one written directly", () => {
+    const direct = new SnapshotHistory(path.join(root, "direct"), path.join(root, "baselines"));
+    expect(direct.record(at(A, 0))).toBe(true);
+    const plan = h.planRecord(at(A, 0))!;
+    writeRecord(plan, fromWire(structuredClone(toWire(at(A, 0)))));
+    const [a] = direct.list(A.pool), [b] = h.list(A.pool);
+    expect(zlib.gunzipSync(fs.readFileSync(b.file)).toString()).toBe(zlib.gunzipSync(fs.readFileSync(a.file)).toString());
+    expect(h.planRecord(at(A, 5))).toBeNull(); // within the minimum gap
+    expect(h.planRecord({ ...A, pool: "../x" })).toBeNull();
   });
 
   it("refuses an address that is not a pool, without throwing on record", () => {

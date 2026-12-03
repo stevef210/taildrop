@@ -343,6 +343,23 @@ Wording changed with it: Exit Quorum counts controllers **per address** (address
 
 **Then: the live instance restarted during verified analyses.** Render's events showed "HTTP health check failed (timed out after 5 seconds)" at each verified request: SDK verification still ran on the main thread (TD-14 had moved only unverified analyses to the worker) and, on 0.1 CPU, held the event loop for well over 5 s, so the platform restarted the instance and the request returned 502. Now the engine part of a verified analysis also runs on the worker, which returns the coalitions to check (`planVerify` → `verifyPlan`); the main thread runs only the SDK checks, as generators that pause before every quote and hand the event loop back every ~40 ms (`drive`, `src/validate/sdk.ts`; `verifyAnalysis`, `src/analysis.ts`). Locally, during a 2.4 s verified STONK / SOL analysis, the slowest of 11 health checks took 0.11 s (before: blocked for the whole run). Tests: `tests/worker-analysis.test.ts` (the split path equals the one-shot analysis on every fixture and side, with a stand-in SDK; timers fire while verification runs).
 
+**Then: the server still stopped answering for ~15 s per fresh pool read.** After that deploy, a live probe of `/healthz` during a verified STONK / SOL request found two stalls. The first was ~15 s, from about 5.6 s to 21 s into the request; the second was 2–8 s, at about 58–70 s. There was no restart this time, but the first stall was well over the 5 s health-check limit. A local CPU profile put the cause on the main thread, in stretches with no pause:
+- **When a snapshot arrives (~0.45 s on a desktop):** web3.js validating the `getProgramAccounts` responses (~0.12 s), decoding 499 positions with the SDK (~0.18 s), and writing the history file (encode, JSON, gzip; ~0.1 s).
+- **When verification starts (~0.2 s):** rebuilding the market and copying every bin array for each removed coalition.
+
+On the 0.1-CPU host each stretch took about 30× longer.
+
+Now:
+- `getProgramAccounts` is a raw JSON-RPC call whose accounts are decoded with pauses (`gpaWithContext`, `src/data/meteora.ts`), and the decode loops pause every ~15 ms (`src/pause.ts`).
+- The history file is written on the worker, from the snapshot sent by structured clone (`toWire`, `src/fixture.ts`; `writeRecord`, `src/history.ts`).
+- The worker returns the market it built along with the verification plan, so the main thread does not rebuild it.
+- The bin-array copies run in steps, and `drive` hands the event loop back every 15 ms.
+
+Locally, the longest remaining block during a verified STONK / SOL analysis is 40 ms (before: 330 ms and 200 ms). Tests:
+- `tests/main-thread-pauses.test.ts`: raw `getProgramAccounts` decoding and errors, pauses, and the stepped bin-array copy equal to the one-shot copy.
+- `tests/history.test.ts`: a record written from the worker's copy is byte-identical.
+- `tests/worker-analysis.test.ts`: the split path equals the one-shot analysis, with and without the worker's market.
+
 ## 16. T1 evaluator amendment, before any result is viewed (2026-12-03, night)
 
 A review of the pre-registered T1 evaluator (`scripts/collector-eval.ts`, §10) found that it can leak future data: the 60/40 time split does not purge training samples whose outcome window reaches into the test period, token rows are joined up to 1 h after the prediction time, hourly candles that are still open at the prediction time can be used, unobserved windows count as non-events, and collector rows are not deduplicated per pool and cycle. The evaluator is being amended **before any T1 result has been viewed**. The original pre-registration stays in git history (commit 916e5cc), and the amendment states what changed and why. Details, the amended rules and the primary horizon: [T1-AMENDMENT.md](T1-AMENDMENT.md) (being written in parallel; this section is a stub until it lands). Until then, no T1 figure is quoted anywhere in these docs.

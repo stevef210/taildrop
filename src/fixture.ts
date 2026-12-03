@@ -40,3 +40,18 @@ export function encodeSnapshot(snap: PoolSnapshot) {
 export function decodeSnapshot(j: { snapshot: any; lbPair: any }): PoolSnapshot {
   return { ...decode(j.snapshot), dlmm: { lbPair: decode(j.lbPair) }, binArrayAccounts: [] } as unknown as PoolSnapshot;
 }
+
+/**
+ * The snapshot as sent to the server's worker thread: the decoded fields as they are (postMessage's
+ * structured clone copies bigint and Map natively, much faster than encode() on the main thread),
+ * plus the LbPair fee parameters encoded (they hold BN objects, which do not survive the clone).
+ */
+export type WireSnapshot = { snapshot: Omit<PoolSnapshot, "dlmm" | "binArrayAccounts">; lbPair: any };
+export function toWire(snap: PoolSnapshot): WireSnapshot {
+  const { dlmm, binArrayAccounts, ...rest } = snap;
+  const lbPair: any = (dlmm as any).lbPair;
+  return { snapshot: rest, lbPair: encode({ parameters: lbPair.parameters, vParameters: lbPair.vParameters }) };
+}
+export function fromWire(w: WireSnapshot): PoolSnapshot {
+  return { ...w.snapshot, dlmm: { lbPair: decode(w.lbPair) }, binArrayAccounts: [] } as unknown as PoolSnapshot;
+}

@@ -25,6 +25,7 @@ import {
 } from "@meteora-ag/dlmm";
 import { DLMM } from "./dlmm.js";
 import { TOKEN_2022_PROGRAM_ID, getTransferFeeConfig, getEpochFee } from "@solana/spl-token";
+import { pauser } from "../pause.js";
 
 export interface RawBin {
   binId: number;
@@ -98,9 +99,24 @@ function discHex(name: string) {
   return Buffer.from(getAccountDiscriminator(name as any)).toString("hex");
 }
 
-async function gpaWithContext(conn: Connection, programId: PublicKey, filters: GetProgramAccountsFilter[]) {
-  const res: any = await conn.getProgramAccounts(programId, { filters, withContext: true, commitment: "confirmed" });
-  return { slot: res.context.slot as number, accounts: res.value as Array<{ pubkey: PublicKey; account: { data: Buffer } }> };
+/**
+ * getProgramAccounts with the slot it was read at. Sent as a raw JSON-RPC call: web3.js's response
+ * validation (superstruct) cost more main-thread time on a large pool than decoding the accounts,
+ * in one uninterrupted stretch. The accounts are base64-decoded here with pauses between them.
+ */
+export async function gpaWithContext(conn: Connection, programId: PublicKey, filters: GetProgramAccountsFilter[], pause: () => Promise<void> | void) {
+  const res: any = await (conn as any)._rpcRequest("getProgramAccounts", [programId.toBase58(), { encoding: "base64", commitment: "confirmed", withContext: true, filters }]);
+  if (res.error) throw new Error(`failed to get accounts owned by program ${programId.toBase58()}: ${res.error.message ?? JSON.stringify(res.error)}`);
+  const value = res.result?.value;
+  if (!Array.isArray(value) || typeof res.result?.context?.slot !== "number") throw new Error(`unexpected getProgramAccounts response for ${programId.toBase58()}`);
+  const accounts: Array<{ pubkey: PublicKey; account: { data: Buffer } }> = [];
+  for (const a of value) {
+    await pause();
+    const data = a?.account?.data;
+    if (typeof a?.pubkey !== "string" || !Array.isArray(data) || data[1] !== "base64") throw new Error(`unexpected account in getProgramAccounts response for ${programId.toBase58()}`);
+    accounts.push({ pubkey: new PublicKey(a.pubkey), account: { data: Buffer.from(data[0], "base64") } });
+  }
+  return { slot: res.result.context.slot as number, accounts };
 }
 
 function limitOrderSide(bin: any, supportLimitOrder: boolean) {
@@ -164,10 +180,13 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
   // each bin's attribution at its supply (src/model/build.ts) and the analysis reports the read as
   // inconsistent, so an over-attributed bin can never inflate a controller's withdrawable liquidity.
   let best: { snap: PoolSnapshot; over: number; mismatched: number } | null = null;
+  // decoding a large pool is ~0.3 s of CPU on a desktop: pause between accounts so the server
+  // keeps answering (health checks) on a small host
+  const pause = pauser();
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const [posRes, binRes] = await Promise.all([
-      gpaWithContext(conn, programId, [positionLbPairFilter(pool) as any]),
-      gpaWithContext(conn, programId, [binArrayLbPairFilter(pool) as any]),
+      gpaWithContext(conn, programId, [positionLbPairFilter(pool) as any], pause),
+      gpaWithContext(conn, programId, [binArrayLbPairFilter(pool) as any], pause),
     ]);
     const [pairInfo, clockInfo] = await Promise.all([
       conn.getAccountInfoAndContext(pool, "confirmed"),
@@ -183,6 +202,7 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     const bins = new Map<number, RawBin>();
     const binArrayAccounts: any[] = [];
     for (const { pubkey, account } of binRes.accounts) {
+      await pause();
       const ba: any = decodeAccount(program, "binArray", account.data);
       binArrayAccounts.push({ publicKey: pubkey, account: ba });
       const lower = Number(ba.index.toString()) * 70;
@@ -206,6 +226,7 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     const limitOrders: RawLimitOrder[] = [];
     let unknownAccounts = 0;
     for (const { pubkey, account } of posRes.accounts) {
+      await pause();
       const d = Buffer.from(account.data).subarray(0, 8).toString("hex");
       if (d === posDisc) {
         const w: any = wrapPosition(program, pubkey, account as any);

@@ -15,8 +15,8 @@ import { liquidityPassport, PASSPORT_FORMAT, type PassportContext } from "./pass
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, thresholdFor, verifyAnalysis, type Analysis, type AnalyzeParams } from "./analysis.js";
-import { encodeSnapshot } from "./fixture.js";
-import type { AnalyzeJob } from "./token-worker.js";
+import { toWire } from "./fixture.js";
+import type { AnalyzeJob, RecordJob } from "./token-worker.js";
 import { designReinforcement } from "./architect.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualCurve } from "./engine/quorum.js";
@@ -105,7 +105,7 @@ export class ExitQuorumService {
     const entry = { at: Date.now(), pending: true, snap };
     this.snaps.set(pool, entry);
     snap.then(
-      (s) => { entry.at = Date.now(); entry.pending = false; this.history.record(s); },
+      (s) => { entry.at = Date.now(); entry.pending = false; this.recordHistory(s); },
       () => { if (this.snaps.get(pool) === entry) this.snaps.delete(pool); },
     );
     return snap;
@@ -369,11 +369,22 @@ export class ExitQuorumService {
   private async analyzeOffThread(snap: PoolSnapshot, params: AnalyzeParams): Promise<ReturnType<typeof analyzeSnapshot>> {
     if (process.env.ANALYZE_IN_WORKER === "0") return analyzeSnapshot(snap, params);
     try {
-      return await this.solveInWorker({ kind: "analyze", snap: encodeSnapshot(snap), params: { ...params, verify: false } });
+      return await this.solveInWorker({ kind: "analyze", snap: toWire(snap), params: { ...params, verify: false } });
     } catch (e) {
       console.warn(`[analyze] worker failed, analyzing on the main thread: ${(e as Error).message}`);
       return analyzeSnapshot(snap, params);
     }
+  }
+
+  /**
+   * Keep the snapshot for change attribution. Encoding, JSON and gzip of a large pool took ~0.1 s of
+   * main-thread CPU on a desktop and seconds on the 0.1-CPU host, so the write runs on the worker.
+   */
+  private recordHistory(snap: PoolSnapshot) {
+    const plan = this.history.planRecord(snap);
+    if (!plan) return;
+    if (process.env.ANALYZE_IN_WORKER === "0") { this.history.record(snap); return; }
+    this.solveInWorker({ kind: "record", snap: toWire(snap), plan }).catch((e) => console.warn(`[history] not recorded: ${(e as Error).message}`));
   }
 
   private worker: Worker | null = null;
@@ -384,7 +395,8 @@ export class ExitQuorumService {
   private solveInWorker(args: SolveArgs): Promise<Summary | null>;
   private solveInWorker(args: CurvesArgs): Promise<{ curves: number[][]; controllers: string[] }>;
   private solveInWorker(args: AnalyzeJob): Promise<ReturnType<typeof analyzeSnapshot>>;
-  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob): Promise<any> {
+  private solveInWorker(args: RecordJob): Promise<boolean>;
+  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob): Promise<any> {
     if (!this.worker) {
       const w = new Worker(new URL("./token-worker.ts", import.meta.url));
       w.unref();

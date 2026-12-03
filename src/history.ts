@@ -16,6 +16,22 @@ const isPool = (s: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
 const stampOf = (iso: string) => iso.replace(/[:.]/g, "-");
 
 export interface HistoryEntry { at: string; source: "history" | "baseline"; file: string }
+/** Where SnapshotHistory.record keeps one snapshot, and the older files it then removes. */
+export interface RecordPlan { dir: string; name: string; prune: string[] }
+
+/**
+ * Write a planned record: encode, JSON, gzip (the CPU-heavy part; the server runs it on its worker
+ * thread, where a large pool's snapshot does not hold up health checks), then drop the oldest files.
+ */
+export function writeRecord(plan: RecordPlan, snap: PoolSnapshot) {
+  fs.mkdirSync(plan.dir, { recursive: true });
+  fs.writeFileSync(path.join(plan.dir, `${plan.name}.json.gz`), zlib.gzipSync(JSON.stringify(encodeSnapshot(snap))));
+  fs.writeFileSync(path.join(plan.dir, `${plan.name}.meta.json`), JSON.stringify({ pool: snap.pool, fetchedAt: snap.fetchedAt, slots: snap.slots }));
+  for (const old of plan.prune) {
+    fs.rmSync(old, { force: true });
+    fs.rmSync(old.replace(/\.json\.gz$/, ".meta.json"), { force: true });
+  }
+}
 
 export class SnapshotHistory {
   constructor(private dir = process.env.HISTORY_DIR ?? "data/history", private baselineDir = "baselines") {}
@@ -44,21 +60,28 @@ export class SnapshotHistory {
     return decodeSnapshot(JSON.parse(zlib.gunzipSync(fs.readFileSync(entry.file)).toString("utf8")));
   }
 
-  /** Keep this snapshot if the newest kept one for the pool is at least MIN_GAP older. Never throws. */
-  record(snap: PoolSnapshot) {
+  /**
+   * Whether to keep this snapshot (the newest kept one for the pool is at least MIN_GAP older), and
+   * where. Cheap: a directory listing. Null when it is not kept or the pool address is invalid.
+   */
+  planRecord(snap: Pick<PoolSnapshot, "pool" | "fetchedAt">): RecordPlan | null {
     try {
-      const d = this.poolDir(this.dir, snap.pool);
       const own = this.list(snap.pool).filter((e) => e.source === "history");
       const last = own.at(-1);
-      if (last && Date.parse(snap.fetchedAt) - Date.parse(last.at) < MIN_GAP_MS) return false;
-      fs.mkdirSync(d, { recursive: true });
-      const name = stampOf(snap.fetchedAt);
-      fs.writeFileSync(path.join(d, `${name}.json.gz`), zlib.gzipSync(JSON.stringify(encodeSnapshot(snap))));
-      fs.writeFileSync(path.join(d, `${name}.meta.json`), JSON.stringify({ pool: snap.pool, fetchedAt: snap.fetchedAt, slots: snap.slots }));
-      for (const old of own.slice(0, Math.max(0, own.length + 1 - KEEP))) {
-        fs.rmSync(old.file, { force: true });
-        fs.rmSync(old.file.replace(/\.json\.gz$/, ".meta.json"), { force: true });
-      }
+      if (last && Date.parse(snap.fetchedAt) - Date.parse(last.at) < MIN_GAP_MS) return null;
+      return { dir: this.poolDir(this.dir, snap.pool), name: stampOf(snap.fetchedAt), prune: own.slice(0, Math.max(0, own.length + 1 - KEEP)).map((e) => e.file) };
+    } catch (e) {
+      console.warn(`[history] not recorded: ${(e as Error).message}`);
+      return null;
+    }
+  }
+
+  /** Keep this snapshot if the newest kept one for the pool is at least MIN_GAP older. Never throws. */
+  record(snap: PoolSnapshot) {
+    const plan = this.planRecord(snap);
+    if (!plan) return false;
+    try {
+      writeRecord(plan, snap);
       return true;
     } catch (e) {
       console.warn(`[history] not recorded: ${(e as Error).message}`);

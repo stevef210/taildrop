@@ -83,8 +83,8 @@ function fromRaw(x: BN, decimals: number): number {
   return Number(BigInt(x.toString())) / 10 ** decimals;
 }
 
-function cloneBinArrays(binArrays: any[]): any[] {
-  return binArrays.map((ba) => ({
+function cloneBinArray(ba: any): any {
+  return {
     publicKey: ba.publicKey,
     account: {
       ...ba.account,
@@ -97,21 +97,29 @@ function cloneBinArrays(binArrays: any[]): any[] {
         processedOrderRemainingAmount: b.processedOrderRemainingAmount?.clone?.() ?? b.processedOrderRemainingAmount,
       })),
     },
-  }));
+  };
 }
 
 /**
  * Remove withdrawable (unlocked) position liquidity and resting limit orders
  * belonging to `owners` from a copy of the bin arrays.
  */
-export function withdrawFromBinArrays(snap: PoolSnapshot, owners: Set<string>): any[] {
-  const arrays = cloneBinArrays(snap.binArrayAccounts);
+export const withdrawFromBinArrays = (snap: PoolSnapshot, owners: Set<string>): any[] => drain(withdrawFromBinArraysSteps(snap, owners));
+
+/** withdrawFromBinArrays in steps: copying every bin array of a large pool is tens of ms on a desktop. */
+export function* withdrawFromBinArraysSteps(snap: PoolSnapshot, owners: Set<string>): Steps<any[]> {
+  const arrays: any[] = [];
   const binRef = new Map<number, any>();
-  for (const ba of arrays) {
+  for (const src of snap.binArrayAccounts) {
+    yield;
+    const ba = cloneBinArray(src);
+    arrays.push(ba);
     const lower = Number(ba.account.index.toString()) * 70;
     ba.account.bins.forEach((b: any, i: number) => binRef.set(lower + i, b));
   }
+  let n = 0;
   for (const p of snap.positions) {
+    if ((++n & 63) === 0) yield;
     if (!owners.has(p.owner)) continue;
     if (p.lockReleasePoint > snap.currentPoint) continue;
     p.shares.forEach((s, i) => {
@@ -207,7 +215,7 @@ export function drain<T>(g: Steps<T>): T {
   for (;;) { const r = g.next(); if (r.done) return r.value; }
 }
 /** Run steps, yielding to the event loop whenever `sliceMs` of work has passed. */
-export async function drive<T>(g: Steps<T>, sliceMs = 40): Promise<T> {
+export async function drive<T>(g: Steps<T>, sliceMs = 15): Promise<T> {
   let last = performance.now();
   for (;;) {
     const r = g.next();
@@ -232,8 +240,7 @@ export function* counterfactualChecksSteps(snap: PoolSnapshot, built: BuiltMarke
   const owners = new Set<string>();
   for (const i of ctrlIdx) for (const a of addressesOf(built.market.controllers[i].id)) owners.add(a);
   const cap = capacityWithout(built.market, ctrlIdx);
-  yield;
-  const arrays = withdrawFromBinArrays(snap, owners);
+  const arrays = yield* withdrawFromBinArraysSteps(snap, owners);
   const total = cap.reduce((a, b) => a + b, 0);
   const s = sizes ?? Array.from({ length: 5 }, (_, i) => total * [0.01, 0.05, 0.2, 0.5, 0.85][i]);
   const out: QuoteCheck[] = [];
@@ -282,7 +289,7 @@ export function* decisiveChecksSteps(
     const owners = new Set<string>();
     for (const i of idx) for (const a of addressesOf(built.market.controllers[i].id)) owners.add(a);
     const cap = idx.length ? capacityWithout(built.market, idx) : totalCapacity(built.market);
-    const arrays = idx.length ? withdrawFromBinArrays(snap, owners) : snap.binArrayAccounts;
+    const arrays = idx.length ? yield* withdrawFromBinArraysSteps(snap, owners) : snap.binArrayAccounts;
     const okAt = (x: number): boolean | null => {
       try {
         const { out, consumed } = sdkQuote(snap, built, x, arrays);
