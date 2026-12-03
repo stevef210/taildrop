@@ -11,7 +11,7 @@ import { dualCurve, totalCapacity, proceeds } from "../src/engine/quorum.js";
 import { analyzeSnapshot } from "../src/analysis.js";
 import { exitCertificate, certificateDigest } from "../src/certificate.js";
 import { verifyCertificate } from "../src/verify/certificate.js";
-import { roundingAllowance, QUOTE_REL_TOL, quotePasses } from "../src/validate/sdk.js";
+import { roundingAllowance, QUOTE_REL_TOL, quotePasses, baselineChecks } from "../src/validate/sdk.js";
 import { quoteRoundingAllowance, priceOrder } from "../src/verify/independent.js";
 import { fixtures } from "./load-fixtures.js";
 
@@ -156,5 +156,23 @@ describe("explicit quote verdicts (TD-02)", () => {
     expect(all.every((c) => c.verdict !== undefined)).toBe(true);
     expect(a.status!.quotesChecked).toBe(all.length);
     expect(a.status!.sdkVerified).toBe(all.every(quotePasses));
+  });
+});
+
+// The SDK decays the variable fee to Date.now() at each quote, the engine to the analysis time. On a
+// slow host (live, 0.1 CPU) the quotes ran over 45 s later and 36 of 37 disagreed by up to 1.6e-3.
+describe("SDK quotes run at the analysis time", () => {
+  it("every swapQuote sees Date.now() = the market's nowSec, and the real clock is restored", () => {
+    const f = fixtures[0];
+    const nowSec = f.nowSec - 600; // well away from the real clock
+    const b = buildMarket(f.snap, { side: "sellX", partition: "address", unknown: "fixed", nowSec });
+    expect(b.nowSec).toBe(nowSec);
+    const seen: number[] = [];
+    const BNlike = (n: number) => ({ toString: () => String(n) });
+    const snap = { ...f.snap, binArrayAccounts: [], dlmm: { ...(f.snap.dlmm as any), swapQuote: (amt: any) => { seen.push(Date.now()); return { outAmount: BNlike(0), consumedInAmount: amt }; } } } as any;
+    baselineChecks(snap, b);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((t) => t === nowSec * 1000)).toBe(true);
+    expect(Math.abs(Date.now() - new Date().getTime())).toBeLessThan(1000);
   });
 });

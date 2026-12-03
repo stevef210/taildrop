@@ -140,9 +140,21 @@ export function withdrawFromBinArrays(snap: PoolSnapshot, owners: Set<string>): 
   return arrays;
 }
 
+/**
+ * The SDK decays the variable fee to Date.now() at each quote; the engine decays it to the analysis
+ * time (built.nowSec). On a slow host the quotes run long after that time and the two fees drift
+ * apart (seen live: 36 of 37 quotes off by up to 1.6e-3 on a 0.1-CPU instance, none locally). The
+ * quote is synchronous, so the clock is pinned for exactly that call and restored.
+ */
+function atTime<T>(nowSec: number, fn: () => T): T {
+  const real = Date.now;
+  Date.now = () => nowSec * 1000;
+  try { return fn(); } finally { Date.now = real; }
+}
+
 function sdkQuote(snap: PoolSnapshot, built: BuiltMarket, amountIn: number, binArrays: any[]) {
   const swapForY = built.side === "sellX";
-  const q = snap.dlmm.swapQuote(toRaw(amountIn, built.soldToken.decimals), swapForY, new BN(10_000), binArrays as any, true);
+  const q = atTime(built.nowSec, () => snap.dlmm.swapQuote(toRaw(amountIn, built.soldToken.decimals), swapForY, new BN(10_000), binArrays as any, true));
   return { out: fromRaw(q.outAmount, built.quoteToken.decimals), consumed: fromRaw(q.consumedInAmount, built.soldToken.decimals) };
 }
 

@@ -332,3 +332,5 @@ An outside reviewer audited the source and filed seventeen issues. Each P0 issue
 | TD-17 (P2) | UI scope | Product decision, left for the final refresh | — |
 
 Wording changed with it: Exit Quorum counts controllers **per address** (addresses are not proven independent: one entity's wallets count separately), and change attribution is **state-change attribution**: descriptive, not causal.
+
+**Found after deploying the above (live, 2026-12-03).** A verified STONK / SOL analysis on the live site (Render, 0.1 CPU) failed SDK verification: 36 of 37 quotes off by up to 1.6 × 10⁻³, against 0 off (max 2.4 × 10⁻⁹) locally. Cause: the SDK decays the pool's variable fee to `Date.now()` at each quote, while the engine decays it to the analysis time. On a slow host the quotes ran tens of seconds after that time, so the two used different fees. Reproduced locally by delaying the SDK's clock: 19 of 25 quotes off by 1.8 × 10⁻³ at a 45 s lag, 0 with the fix. Fix: each `swapQuote` runs with the clock pinned to the market's `nowSec` (`atTime`, `src/validate/sdk.ts`), so both sides price the same state. Test: `tests/sdk-tolerance.test.ts`.

@@ -67,6 +67,8 @@ export interface BuiltMarket {
   /** bins from the active bin outward on the seller's side, `count` of them, empty ones included */
   grid: (count: number) => GridBin[];
   side: Side;
+  /** the time (unix seconds) the variable fee was decayed to; SDK quotes are pinned to it */
+  nowSec: number;
   soldToken: { mint: string; decimals: number };
   quoteToken: { mint: string; decimals: number };
   /** gross price (quote per sold unit) at the active bin — default reference */
@@ -141,7 +143,8 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
   const lbPair: any = (snap.dlmm as any).lbPair;
   const sParams = lbPair.parameters;
   const vClone = { ...lbPair.vParameters };
-  DLMM.updateReference(snap.activeId, vClone, sParams, opts.nowSec ?? Date.now() / 1000);
+  const nowSec = opts.nowSec ?? Date.now() / 1000;
+  DLMM.updateReference(snap.activeId, vClone, sParams, nowSec);
   const feeOnInput = sellX ? snap.feeOnInputSellX : snap.feeOnInputSellY;
   // Token-2022 transfer fees: charged on the seller's input transfer and on the proceeds transfer.
   // Modeled proportionally; the per-transfer maximum fee is ignored, which understates proceeds
@@ -369,6 +372,7 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
     market: { prices: net, fixed, controllers },
     grid,
     side,
+    nowSec,
     soldToken: sellX ? { mint: snap.tokenX.mint, decimals: decX } : { mint: snap.tokenY.mint, decimals: decY },
     quoteToken: sellX ? { mint: snap.tokenY.mint, decimals: decY } : { mint: snap.tokenX.mint, decimals: decX },
     spotPrice: sellX ? activePyx : 1 / activePyx,
