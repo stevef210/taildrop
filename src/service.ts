@@ -118,6 +118,11 @@ export class ExitQuorumService {
    * route to cash (computed only with route=1, because it reads the quote token's markets).
    */
   async passport(req: AnalyzeRequest & { route?: boolean }) {
+    return (await this.passportWithCertificate(req)).passport;
+  }
+
+  /** The passport and the Exit Certificate it was built from (same chain read; the passport carries its digest). */
+  async passportWithCertificate(req: AnalyzeRequest & { route?: boolean }) {
     const t0 = Date.now();
     const { cert, a } = await this.certify(req);
     const cg = await this.cgPool(req.pool).catch(() => null);
@@ -145,7 +150,7 @@ export class ExitQuorumService {
       venues, change, route, certificateUrl: `/api/certificate/${req.pool}?${qs}`,
     });
     console.log(`[passport] ${req.pool} ${Date.now() - t0}ms`);
-    return p;
+    return { passport: p, certificate: cert };
   }
 
   /**

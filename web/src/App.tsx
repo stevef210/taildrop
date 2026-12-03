@@ -654,7 +654,12 @@ const FACTOR_META: Array<[ChangeFactor, string, string, string]> = [
 ];
 const CHANGE_TEXT: Record<string, string> = { new: "new LP", exited: "withdrew all", added: "added", reduced: "reduced", moved: "moved bins", rebalanced: "rebalanced" };
 const since = (min: number) => (min < 90 ? `${Math.round(min)} min` : min < 48 * 60 ? `${(min / 60).toFixed(1)} h` : `${(min / 1440).toFixed(1)} days`);
-const signedUsd = (x: number | null) => (x === null ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : "±"}${usd(Math.abs(x))}`);
+/** signed USD; a change too small to show (rounds to $0) reads "±$0", never "−$0" */
+const signedUsd = (x: number | null) => {
+  if (x === null) return "—";
+  const s = usd(Math.abs(x));
+  return s === usd(0) ? `±${s}` : `${x > 0 ? "+" : "−"}${s}`;
+};
 
 /**
  * Why the worst-case depth and Exit Quorum moved since an earlier snapshot of this pool: the change
@@ -730,7 +735,7 @@ function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a: Analys
             <div className="stat-card">
               <div className="stat-label">LPs who changed</div>
               <div className="stat-value">{t.observed.ownersChanged}</div>
-              <div className="stat-sub">{t.observed.controllersBefore} → {t.observed.controllersAfter} controllers on the sale's side</div>
+              <div className="stat-sub">{t.observed.controllersBefore} → {t.observed.controllersAfter} controllers with liquidity on the sale's side{t.observed.ownersChanged === 0 && t.observed.controllersBefore !== t.observed.controllersAfter ? ": no position changed, the price moved through their ranges" : ""}</div>
             </div>
           </div>
 
@@ -1440,8 +1445,10 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
     </section>
   );
 }
+/** compact label for a quote that was not compared (full text in the cell's tooltip) */
+const shortNote = (n: string) => (/insufficient liquidity/i.test(n) ? (n.startsWith("both") ? "neither fills" : "no fill") : n.startsWith("SDK:") ? "SDK error" : /partial fill/i.test(n) ? "SDK partial" : n);
 function VRow({ label, c }: { label: string; c: QuoteCheck }) {
-  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r" title={c.resolvable === false ? `dust-sized: integer-rounding allowance ${c.allowance?.toExponential(1)}` : undefined}>{c.relError === null ? (c.note ?? "—") : c.relError.toExponential(1)}{c.resolvable === false && <small className="faint"> dust{c.withinTolerance ? ", within rounding" : ""}</small>}</td></tr>;
+  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r" title={c.resolvable === false ? `dust-sized: integer-rounding allowance ${c.allowance?.toExponential(1)}` : c.note}>{c.relError === null ? (c.note ? shortNote(c.note) : "—") : c.relError.toExponential(1)}{c.resolvable === false && <small className="faint"> dust{c.withinTolerance ? ", within rounding" : ""}</small>}</td></tr>;
 }
 
 const fmtQ = (q: number | null | undefined) => (q === undefined ? "–" : q === null ? "∞" : String(q));

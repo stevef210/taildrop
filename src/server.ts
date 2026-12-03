@@ -108,7 +108,7 @@ app.get("/api/route/:address", wrap((req) =>
 // Liquidity Passport: versioned summary of the pool's exit liquidity, anchored to an Exit Certificate digest
 app.get("/api/passport/:address", async (req, res) => {
   try {
-    const p = await svc.passport({
+    const { passport: p, certificate } = await svc.passportWithCertificate({
       pool: String(req.params.address),
       sell: req.query.sell ? String(req.query.sell) : undefined,
       eps: n(req.query.eps, 0.05)!,
@@ -118,8 +118,10 @@ app.get("/api/passport/:address", async (req, res) => {
       epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
       route: req.query.route === "1",
     });
-    if (req.query.download === "1") res.setHeader("Content-Disposition", `attachment; filename="liquidity-passport-${p.pool.address.slice(0, 8)}-${p.state.slots.pair}.json"`);
-    res.type("application/json").send(JSON.stringify(p, null, req.query.download === "1" ? 1 : undefined));
+    // withCertificate=1: { passport, certificate }, the certificate whose digest the passport carries
+    const body = req.query.withCertificate === "1" ? { passport: p, certificate } : p;
+    if (req.query.download === "1") res.setHeader("Content-Disposition", `attachment; filename="liquidity-passport-${req.query.withCertificate === "1" ? "with-certificate-" : ""}${p.pool.address.slice(0, 8)}-${p.state.slots.pair}.json"`);
+    res.type("application/json").send(JSON.stringify(body, null, req.query.download === "1" ? 1 : undefined));
   } catch (e) {
     console.error(e);
     res.status(400).json({ error: (e as Error).message });

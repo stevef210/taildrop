@@ -4,7 +4,8 @@ A short, versioned JSON summary of one pool's exit liquidity for one sale. It is
 
 - Format: `taildrop-liquidity-passport/1`
 - Schema: [`passport.schema.json`](passport.schema.json) (JSON Schema 2020-12)
-- Endpoint: `GET /api/passport/:pool?sizeUsd=2000&eps=0.05[&sell=<mint>][&ref=market][&basis=impact][&route=1][&download=1]`
+- Endpoint: `GET /api/passport/:pool?sizeUsd=2000&eps=0.05[&sell=<mint>][&ref=market][&basis=impact][&route=1][&download=1][&withCertificate=1]`
+- Every request reads the chain again, so a certificate downloaded separately is a different certificate with a different digest. To keep the pair, ask for `withCertificate=1`: the response is `{ passport, certificate }`, from the same read, and `passport.verification.certificate.digest` equals `certificate.digest`.
 - In the app: **Download Liquidity Passport**, under the Exit Quorum on any pool page
 - Code: `src/passport.ts` (pure: certificate + analysis + optional live context → passport); tests in `tests/passport.test.ts`
 
