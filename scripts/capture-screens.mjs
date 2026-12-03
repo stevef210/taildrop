@@ -27,6 +27,7 @@ const POOLS = {
   tOpenAI: "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY", // tOpenAI / USDC
   fragile: matched.pairs[0].fragile.pool,
   resilient: matched.pairs[0].resilient.pool,
+  metJup: "EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b", // MET / JUP: quoted in JUP, not cash
 };
 
 // ---------- Chrome + CDP ----------
@@ -134,7 +135,7 @@ const SHOTS = [
     await sleep(2000);
     await settle(1_200_000, "[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Scan cohort') && !b.disabled)");
   }],
-  ["04-pool-btc-sol", "One pool, full analysis (BTC/SOL, sell $2,000 within 5%): Exit Quorum and robustness, least capital that stops the sale, largest sale surviving k exits, depth curve vs conventional stress test, quorum map, who holds the exit, coalitions, Strengthen (least locked liquidity to survive any k exits), lock expiry, market context from CoinGecko, coverage and the verification levels, venues", async () => {
+  ["04-pool-btc-sol", "One pool, full analysis (BTC/SOL, sell $2,000 within 5%): Exit Quorum and robustness, Exit Certificate and Liquidity Passport downloads, least capital that stops the sale, largest sale surviving k exits, depth curve vs conventional stress test, quorum map, who holds the exit, coalitions, What changed since an earlier snapshot (trades / fees / LPs), Strengthen (least locked liquidity to survive any k exits), lock expiry, market context from CoinGecko, coverage and the verification levels, venues", async () => {
     await go(`#/pool/${POOLS.btc}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
     await sleep(4000); await settle(120_000, "!!document.querySelector('.architect table')");
   }],
@@ -149,6 +150,13 @@ const SHOTS = [
   }],
   ["07-pool-matched-resilient", `Matched pair, resilient side: ${matched.pairs[0].resilient.name} (Exit Quorum ${matched.pairs[0].resilient.q} in the collector)`, async () => {
     await go(`#/pool/${POOLS.resilient}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')"); await sleep(3000); await settle(120_000);
+  }],
+  ["11-pool-route-to-cash", "A pool quoted in a token that is not cash (MET/JUP, sell $2,000 of MET within 5%): Route to cash computed, the exit through this pool and then JUP's own markets to SOL/USDC/USDT, with Exit Quorum as cash vs to cash and which leg binds after each withdrawal", async () => {
+    await go(`#/pool/${POOLS.metJup}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
+    await settle(120_000, "!!document.querySelector('.architect table')");
+    await js("document.querySelector('.route')?.scrollIntoView()");
+    await click("Compute the route through"); await sleep(2000);
+    await settle(400_000, "!!document.querySelector('.route .stat-cards')");
   }],
   ["08-method", "Method page: the question, market model, exact computation, why it isn't TVL or HHI, verification levels and Exit Certificate, derived measures, limits, data sources", async () => {
     await go("#/method"); await settle(30_000);

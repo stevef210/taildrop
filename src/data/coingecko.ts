@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { looksLikeHtml } from "./rpc.js";
 
 export type Tier = "pro" | "demo" | "public";
 
@@ -164,6 +165,7 @@ export class CoinGecko {
     const url = `${base}${path}${qs.size ? `?${qs}` : ""}`;
     const hit = this.cache.get(url) ?? this.diskGet(url);
     if (hit && Date.now() - hit.at < this.ttlMs) return hit.data;
+    let lastTransient: string | null = null;
     for (let attempt = 0; attempt < 5; attempt++) {
       // client-side throttle so we stay under the tier's rate limit
       const wait = this.nextSlot - Date.now();
@@ -175,8 +177,15 @@ export class CoinGecko {
         this.nextSlot = Date.now() + 5000 * (attempt + 1);
         continue;
       }
-      if (!res.ok) throw new Error(`CoinGecko ${res.status} ${path}: ${(await res.text()).slice(0, 200)}`);
-      const data = await res.json();
+      // a 5xx or an HTML page (CDN error or challenge) where JSON was expected is transient: retry
+      const body = await res.text();
+      if (res.status >= 500 || (res.ok && looksLikeHtml(body))) {
+        lastTransient = `HTTP ${res.status}${looksLikeHtml(body) ? ", a web page instead of JSON" : ""}`;
+        this.nextSlot = Date.now() + 1000 * 2 ** attempt;
+        continue;
+      }
+      if (!res.ok) throw new Error(`CoinGecko ${res.status} ${path}: ${looksLikeHtml(body) ? "error page" : body.slice(0, 200)}`);
+      const data = JSON.parse(body);
       const entry = { at: Date.now(), data };
       this.cache.set(url, entry);
       this.diskPut(url, entry);
@@ -184,9 +193,10 @@ export class CoinGecko {
     }
     // Serve stale data rather than failing outright, and say so in logs.
     if (hit) {
-      console.warn(`[coingecko] rate limited, serving cached response from ${new Date(hit.at).toISOString()} for ${path}`);
+      console.warn(`[coingecko] ${lastTransient ? `unavailable (${lastTransient})` : "rate limited"}, serving cached response from ${new Date(hit.at).toISOString()} for ${path}`);
       return hit.data;
     }
+    if (lastTransient) throw new Error(`CoinGecko unavailable (${lastTransient}) after 5 tries: ${path}. Retry shortly.`);
     throw new Error(`CoinGecko rate limited (${tier} tier): ${path}. Add COINGECKO_API_KEY to .env for higher limits.`);
   }
 

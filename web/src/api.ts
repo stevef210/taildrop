@@ -162,7 +162,12 @@ export interface TokenQuorum {
 
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(url);
-  const j = await r.json();
+  const text = await r.text();
+  let j: any;
+  try { j = JSON.parse(text); } catch {
+    // an HTML page from the host (restart, cold start, proxy error) instead of the API's JSON
+    throw new Error(`The server did not answer with data (HTTP ${r.status}${r.statusText ? ` ${r.statusText}` : ""}). It may be starting up or busy: try again in a minute.`);
+  }
   if (!r.ok) throw new Error(j.error ?? r.statusText);
   return j as T;
 }

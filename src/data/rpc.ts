@@ -157,6 +157,8 @@ function retryAfterMs(h: Headers): number | null {
   const t = Date.parse(v);
   return Number.isFinite(t) ? Math.max(0, t - Date.now()) : null;
 }
+/** an HTML error or challenge page where JSON was expected */
+export const looksLikeHtml = (body: string) => /^\s*</.test(body);
 const num = (h: Headers, k: string) => { const v = h.get(k); return v === null || v === "" ? null : Number(v); };
 function methodOf(body: unknown): string {
   if (typeof body !== "string") return "?";
@@ -219,6 +221,21 @@ export function createConnection(url: string, opts: { profile?: RpcProfile; maxR
         }
         await sleep(backoff(attempt));
         continue;
+      }
+      // A busy endpoint (or a CDN in front of it) can answer 2xx with an HTML page. web3.js would
+      // JSON.parse it and fail with "Unexpected token '<'": retry it like a 5xx instead.
+      if (res.ok) {
+        const text = await res.text();
+        if (looksLikeHtml(text)) {
+          if (attempt >= maxRetries) {
+            stats.failures++;
+            throw new Error(`Solana RPC returned a web page instead of JSON (HTTP ${res.status}) ${attempt + 1} times for ${method}: the endpoint is overloaded. Retry shortly${profile.name === "public" ? ", or set RPC_URL to a dedicated endpoint" : ""}.`);
+          }
+          stats.retries++;
+          await sleep(backoff(attempt, 1_000));
+          continue;
+        }
+        return new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers });
       }
       return res;
     }
