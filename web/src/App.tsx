@@ -1001,7 +1001,7 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
       {a.status && <VerificationStatus s={a.status} />}
       <p className="sub">Engine proceeds vs the official Meteora SDK <code>swapQuote</code> — on live state and after removing each worst coalition's liquidity bin-by-bin.
         Max relative error <b>{maxErr === null ? "—" : maxErr.toExponential(1)}</b> over {errs.length} quotes.</p>
-      <div className="table-card">
+      <div className="table-card vtable">
         <table>
           <thead><tr><th>State</th><th className="r">Sell {sym}</th><th className="r">SDK {qsym}</th><th className="r">Engine {qsym}</th><th className="r">Rel. error</th></tr></thead>
           <tbody>
@@ -1014,13 +1014,13 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
         <>
           <h3 className="subhead">Where the answer changes</h3>
           <p className="sub">The worst coalitions of size Q−1 and Q, removed from the bin arrays with the program's rounding. The SDK quotes your sale in each state, and its own executable depth is found by bisection.</p>
-          <div className="table-card">
+          <div className="table-card vtable">
             <table>
-              <thead><tr><th>State</th><th className="r">Model depth {sym}</th><th className="r">SDK depth {sym}</th><th className="r">Rel. diff</th><th className="r">Your sale in the SDK</th></tr></thead>
+              <thead><tr><th>Worst removed</th><th className="r">Depth {sym}: model · SDK</th><th>Your sale in the SDK</th></tr></thead>
               <tbody>
                 {decisive.map((d) => (
-                  <tr key={d.k}><td>{d.k === 0 ? "nobody withdraws" : `worst k=${d.k} removed`}</td><td className="r">{num(d.modelDepth)}</td><td className="r">{num(d.sdkDepth)}</td><td className="r">{d.relDiff === null ? "—" : d.relDiff.toExponential(1)}</td>
-                    <td className="r"><span className={`qbadge ${d.agree ? "good" : "critical"}`}><span className="ico" aria-hidden>{d.agree ? "✓" : "!"}</span> {d.sdkFeasible === null ? "no quote" : `${d.sdkFeasible ? "fills within ε" : "fails"}${d.agree ? ", as the model says" : ", model disagrees"}`}</span></td></tr>
+                  <tr key={d.k}><td>{d.k === 0 ? "nobody" : `k = ${d.k}`}</td><td className="r" title={d.relDiff === null ? undefined : `relative difference ${d.relDiff.toExponential(1)}`}>{num(d.modelDepth)} · {num(d.sdkDepth)}<small className="faint"> ({d.relDiff === null ? "—" : d.relDiff.toExponential(0)})</small></td>
+                    <td><span className={`qbadge ${d.agree ? "good" : "critical"}`}><span className="ico" aria-hidden>{d.agree ? "✓" : "!"}</span> {d.sdkFeasible === null ? "no quote" : `${d.sdkFeasible ? "fills within ε" : "fails"}${d.agree ? ", as the model says" : ", model disagrees"}`}</span></td></tr>
                 ))}
               </tbody>
             </table>

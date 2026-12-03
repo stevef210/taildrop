@@ -496,3 +496,5 @@ td.bad { color: var(--critical-ink); width: 24px; font-weight: 700; }
 .token-ident { margin: -4px 0 12px; font-size: 12px; color: var(--text-secondary); }
 .token-ident code { font-size: 11px; }
 h3.subhead { font-size: 14px; margin: 18px 0 4px; }
+.vtable th, .vtable td { padding: 8px 6px; font-size: 12px; white-space: nowrap; }
+.vtable td .qbadge { white-space: normal; }
