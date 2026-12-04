@@ -194,4 +194,30 @@ This is a reading of the published terms, not legal advice.
 4. **Authorize:** run `npm run x:auth`, open the link **while signed in to the account that should post**, and approve. Tokens go to `data/x-autopost/x-tokens.json` and are never printed.
 5. **Check the queue:** run `npm run x:autopost -- --preview 8` and review `data/x-autopost/preview/index.html`.
 6. **Go live:** set `X_AUTOPOST_LIVE=1` in `.env`. Run `npm run x:autopost -- --loop 30`, or schedule `npm run x:autopost` every 30 minutes.
-7. **Profile:** on the X profile, turn on the Automated label and pick a picture and header from `docs/x-brand/` (made by `npx tsx scripts/x-brand-assets.ts`).
+7. **Profile:** set it up as in the next section before the first live post.
+
+## X profile
+
+Posts say "link in bio", so the profile carries the link and explains the account.
+
+- **Name:** `TailDrop`. **Handle:** a short free handle with TailDrop in it.
+- **Bio** (160 characters at most; X counts plain characters here). Pick one:
+  - `Can you exit? Exit Quorum: the fewest LP wallets whose exit stops your sale. Daily facts on Solana long-tail pools. Automated. Long Tail hackathon entry.` (153)
+  - `Automated TailFacts on Solana long-tail pools: how few LP wallets can stop your sale. Built for the Long Tail hackathon. Data: CoinGecko API. Not advice.` (153)
+  - `Bot posting TailFacts: how few LP wallets can stop a sale in Solana long-tail pools. Run by the TailDrop team. Long Tail hackathon entry. Not advice.` (149)
+- **Website field:** `https://taildrop-vlsp.onrender.com`. This is the "link in bio"; it costs nothing.
+- **Location** (optional): `Solana`.
+- **Picture:** `docs/x-brand/pfp-1-green.png`. **Header:** `docs/x-brand/header-1-dark.png` (it explains the metric and carries the hackathon tag).
+- **Automated label:** Settings → Your account → Account information → Automation → choose the managing account. The label shows that account's handle publicly.
+- **Pinned post:** posted by hand from the X app, which uses no API credits, so it may carry the link. Attach `header-1-dark.png`. Draft (fits 280 with the link):
+
+  > What is Exit Quorum?
+  >
+  > The fewest LP wallets whose withdrawal stops your sale within your price tolerance. We solve it exactly for Solana long-tail pools.
+  >
+  > Each TailFact card has an ELI5. Built for the Long Tail hackathon.
+  >
+  > taildrop-vlsp.onrender.com
+
+- **Hackathon mention:** say "Long Tail hackathon entry" or "built for". Do not call TailDrop a CoinGecko partner or product, and do not use CoinGecko's logo (§4.1.4). If you tag the organizers, take their handles from the official hackathon page.
+

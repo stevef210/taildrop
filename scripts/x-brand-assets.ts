@@ -53,16 +53,29 @@ await render(path.join(out, "pfp-3-lime.png"), pfp(C.lime, mark({ bg: null, tail
 const wordmark = (size: number, tail = C.ink, drop = C.green) =>
   h("div", { fontSize: size, fontWeight: 800, letterSpacing: -1 }, h("span", { color: tail }, "Tail"), h("span", { color: drop }, "Drop"));
 
-/** Illustration of the idea: depth left after the worst k withdrawals, and the first k that drops below the sale. */
-function stepChart(o: { bar: string; hit: string; line: string; label: string }) {
+/**
+ * The idea, drawn for someone new to it: bar k = how big a sale still fits after the worst k LP wallets
+ * leave. The first bar under "your sale" is the Exit Quorum. Numbered bars, a plain title and an axis
+ * label say what the bars are; the callout sits in the empty space above the line, right of the hit.
+ */
+function stepChart(o: { bar: string; hit: string; line: string; label: string; ink: string }) {
   const H = [100, 84, 69, 55, 43, 33, 25, 18, 13, 9, 6], sale = 38, Q = H.findIndex((x) => x < sale);
-  return h("div", { flexDirection: "column", width: 540, height: 340, position: "relative" },
-    h("div", { alignItems: "flex-end", gap: 12, height: 300 },
-      ...H.map((x, k) => h("div", { width: 38, height: x * 2.8, background: k === Q ? o.hit : o.bar, borderRadius: "8px 8px 2px 2px", opacity: k > Q ? 0.45 : 1 }))),
-    h("div", { position: "absolute", left: 0, top: 300 - sale * 2.8, width: 540, borderTop: `2px dashed ${o.line}`, opacity: 0.7 }),
-    h("div", { position: "absolute", left: 360, top: 300 - sale * 2.8 - 34, fontSize: 20, fontWeight: 600, color: o.line }, "your sale"),
-    h("div", { position: "absolute", left: Q * 50 + 46, top: 300 - H[Q] * 2.8 - 6, fontSize: 20, fontWeight: 800, color: o.hit }, "Exit Quorum"),
-    h("div", { marginTop: 8, fontSize: 22, color: o.label }, "depth left after the worst 0, 1, 2 … LP withdrawals"),
+  const BW = 34, GAP = 10, PLOT = 230, sy = (x: number) => PLOT - x * (PLOT / 100), LAB = 106, W = LAB + H.length * (BW + GAP) - GAP;
+  const qx = LAB + Q * (BW + GAP);
+  return h("div", { flexDirection: "column", width: W },
+    h("div", { fontSize: 26, fontWeight: 700, color: o.ink, marginLeft: LAB }, "Room to sell, as LP wallets leave"),
+    h("div", { width: W, height: PLOT, marginTop: 22, position: "relative" },
+      ...H.map((x, k) => h("div", { position: "absolute", left: LAB + k * (BW + GAP), top: sy(x), width: BW, height: PLOT - sy(x), background: k === Q ? o.hit : o.bar, borderRadius: "7px 7px 2px 2px", opacity: k > Q ? 0.35 : 1 })),
+      h("div", { position: "absolute", left: LAB - 4, top: sy(sale), width: W - LAB + 4, borderTop: `2px dashed ${o.line}`, opacity: 0.75 }),
+      h("div", { position: "absolute", left: 0, top: sy(sale) - 14, fontSize: 20, fontWeight: 700, color: o.ink }, "your sale"),
+      h("div", { position: "absolute", left: qx, top: sy(sale) - 92, flexDirection: "column" },
+        h("div", { fontSize: 24, fontWeight: 800, color: o.hit }, `Exit Quorum = ${Q}`),
+        h("div", { fontSize: 18, color: o.ink, lineHeight: 1.25 }, `after ${Q} wallets leave,`),
+        h("div", { fontSize: 18, color: o.ink, lineHeight: 1.25 }, "your sale no longer fits")),
+    ),
+    h("div", { marginTop: 8, marginLeft: LAB, gap: GAP }, ...H.map((_, k) =>
+      h("div", { width: BW, justifyContent: "center", fontSize: 17, fontWeight: k === Q ? 800 : 400, color: k === Q ? o.hit : o.label }, String(k)))),
+    h("div", { marginTop: 4, marginLeft: LAB, fontSize: 19, color: o.label }, "LP wallets withdrawn, worst first"),
   );
 }
 
@@ -76,10 +89,10 @@ await render(path.join(out, "header-1-dark.png"),
       h("div", { fontSize: 22, color: C.muted, marginTop: 10, lineHeight: 1.35 }, "The fewest LP wallets whose exit stops your sale, solved exactly for Solana long-tail pools."),
       h("div", { marginTop: 22, gap: 10 },
         h("div", { fontSize: 17, fontWeight: 800, color: C.bg, background: C.lime, padding: "6px 12px", borderRadius: 8 }, "Daily TailFacts"),
-        h("div", { fontSize: 17, fontWeight: 600, color: C.muted, border: `1px solid ${C.line}`, padding: "6px 12px", borderRadius: 8 }, "Meteora DLMM · Solana")),
+        h("div", { fontSize: 17, fontWeight: 600, color: C.muted, border: `1px solid ${C.line}`, padding: "6px 12px", borderRadius: 8 }, "Long Tail hackathon entry")),
     ),
-    h("div", { width: 60 }),
-    stepChart({ bar: C.brand, hit: C.lime, line: C.ink, label: C.muted }),
+    h("div", { width: 40 }),
+    stepChart({ bar: C.brand, hit: C.lime, line: C.ink, label: C.muted, ink: C.ink }),
   ), 1500, 500, 2);
 
 // 2 · brand green, one big line
