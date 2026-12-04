@@ -54,8 +54,9 @@
 
 /* ---------- depth curve + threshold zoom ---------- */
 .depth-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.frame-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+.key-box.zoom-key { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--text-tertiary); }
 .depth-grid.single { grid-template-columns: minmax(0, 1fr); }
-.zoom-frame .zoom-title { color: var(--text-primary); font-weight: 600; }
 .line.dashed { stroke-dasharray: 7 5; }
 .axis.halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 4px; stroke-linejoin: round; }
 .zoom-band { fill: var(--surface-3); opacity: 0.55; }

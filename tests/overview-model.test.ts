@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { analyzeSnapshot } from "../src/analysis.js";
-import { curveInvariants, methodBenchmark, methodQ, quorumOf, thresholdWindow, type CurveInput } from "../web/src/overview-model.js";
+import { curveInvariants, depthTakeaway, methodBenchmark, methodQ, quorumOf, thresholdWindow, type CurveInput } from "../web/src/overview-model.js";
 import { fixtures } from "./load-fixtures.js";
 
 describe("depth-curve invariants hold on every captured pool", () => {
@@ -85,5 +85,18 @@ describe("methodBenchmark", () => {
     expect(thresholdWindow(1, 25)).toEqual([0, 3]);
     expect(thresholdWindow(0, 25)).toBeNull();
     expect(thresholdWindow(null, 25)).toBeNull();
+  });
+});
+
+describe("depthTakeaway (the Overview chart heading)", () => {
+  it("states where the sale stops fitting", () => {
+    expect(depthTakeaway(10, "$2,000")).toBe("Your $2,000 sale fits after the worst 9 withdrawals, not after 10");
+    expect(depthTakeaway(2, "$2,000")).toBe("Your $2,000 sale fits after the worst 1 withdrawal, not after 2");
+    expect(depthTakeaway(1, "$2,000")).toBe("Your $2,000 sale fits now, but not after the worst single withdrawal");
+  });
+  it("covers Q = 0, Q = ∞ and no sale", () => {
+    expect(depthTakeaway(0, "$1.0M")).toBe("Your $1.0M sale does not fit even with every wallet present");
+    expect(depthTakeaway(null, "$50")).toBe("Your $50 sale fits even after every withdrawable wallet leaves");
+    expect(depthTakeaway(3, null)).toBe("Executable depth as wallets withdraw");
   });
 });
