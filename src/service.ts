@@ -25,6 +25,7 @@ import { CERT_FORMAT, type CertContext } from "./certificate.js";
 import { SnapshotHistory, type HistoryEntry, type RecordPlan, type ReportedAtCapture } from "./history.js";
 import type { AttributionParams } from "./attribution.js";
 import { SnapshotPins, evalSec } from "./pins.js";
+import { readReleaseManifest } from "./release-manifest.js";
 
 /**
  * Which build is running, read once at startup: the package version; the commit from Render's
@@ -169,7 +170,9 @@ export class ExitQuorumService {
     let slot: number | null = null;
     try { slot = await this.conn.getSlot(); } catch { /* reported as null */ }
     // rpc: host only; the URL's path and query can carry an API key
-    return { ...this.release, coingeckoTier: tier, coingeckoCalls: this.cg.calls, rpc: new URL(this.conn.rpcEndpoint).host, rpcStats: this.rpcStats, slot };
+    // releaseManifest: scripts/release-manifest.ts output at the repository root, when present (known fields only)
+    const releaseManifest = readReleaseManifest(fileURLToPath(new URL("..", import.meta.url)));
+    return { ...this.release, coingeckoTier: tier, coingeckoCalls: this.cg.calls, rpc: new URL(this.conn.rpcEndpoint).host, rpcStats: this.rpcStats, slot, ...(releaseManifest ? { releaseManifest } : {}) };
   }
 
   async analyze(req: AnalyzeRequest) {
