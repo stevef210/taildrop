@@ -66,6 +66,7 @@ function Verdict({ r }: { r: ScanRow }) {
   const d = disagreement(r);
   if (d === "decision") return <span className="overstated">Wrong answer: it says the sale survives {lpSurvives(r)} withdrawal{lpSurvives(r) === "1" ? "" : "s"}; the exact worst case breaks it with {r.q}.</span>;
   if (d === "numerical") return <span>Same answer about the sale, but it overstates the depth left after one exit: {usd(r.naive1Usd)} vs {usd(r.worst1Usd)}.</span>;
+  if (d === "unresolved") return <span className="muted">Unresolved: it finds no break within its {r.lpKMax ?? "?"}-removal search limit, and the exact worst case needs {r.q}, beyond that limit. Neither answer contradicts the other as far as it looked.</span>;
   if (d === "agree") return <span className="muted">Agrees with the exact worst case here.</span>;
   return <span className="muted">Not recorded for this row.</span>;
 }

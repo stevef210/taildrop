@@ -68,31 +68,53 @@ export function retained(r: ScanRow): number | null {
 }
 
 /**
- * How the largest-LP stress test disagrees with the exact worst case for this sale:
- * - "decision": it says the sale survives Q withdrawals, while the exact model finds Q that break it;
- * - "numerical": same answer about the sale, but it overstates the depth left after one exit;
- * - "agree": neither; undefined: not enough data (the collector panel has no stress-test depth).
+ * What the largest-LP stress test's answer about the sale is worth against the exact Exit Quorum.
+ * The stress test removes the LPs with the most sell-side liquidity one by one and stops after
+ * lpKMax removals (its search limit), so "no break" from it only means "no break within lpKMax".
+ * - "disagree": a confirmed wrong answer. It says the sale survives withdrawals that, in the exact
+ *   worst case, break it: its quorum is larger than Q, or it finds no break within lpKMax ≥ Q;
+ * - "agree": the same answer, resolved: the same quorum, or neither finds any break (Q = ∞);
+ * - "unresolved": it finds no break within lpKMax, and the exact Q lies beyond lpKMax (or lpKMax is
+ *   not recorded). Both statements hold as far as it looked; whether it would have found Q is unknown;
+ * - "missing": no stress test recorded for this row, or no exact Q (an error, not computed).
  */
-export type Disagreement = "decision" | "numerical" | "agree";
+export type StressOutcome = "disagree" | "agree" | "unresolved" | "missing";
+export const STRESS_OUTCOMES: StressOutcome[] = ["disagree", "agree", "unresolved", "missing"];
+
+export function stressOutcome(r: ScanRow): StressOutcome {
+  if (r.error || r.q === undefined || r.lpQ === undefined) return "missing";
+  if (r.lpQ === null) {
+    if (r.q === null) return "agree";
+    if (r.lpKMax === undefined || r.q > r.lpKMax) return "unresolved";
+    return "disagree";
+  }
+  // a finite stress-test quorum means some set of withdrawals breaks the sale, so the exact Q is finite too
+  return r.q === null || r.lpQ > r.q ? "disagree" : "agree";
+}
+
+/** the stress test overstates the depth left after one exit (live scan only: the panel has no stress-test depth) */
+export function overstatesDepth(r: ScanRow): boolean | undefined {
+  if (r.error || r.naive1Usd == null || r.worst1Usd == null) return undefined;
+  return r.naive1Usd > r.worst1Usd * 1.0001;
+}
 
 /**
- * The stress test says the sale survives withdrawals that, in the exact worst case, break it: its
- * quorum is larger than Q. "No break within lpKMax" (lpQ = null) only says so when Q ≤ lpKMax;
- * when Q is beyond the stress test's horizon both answers hold as far as it looked.
+ * How the largest-LP stress test compares with the exact worst case for this sale, one word per row:
+ * - "decision": a confirmed wrong answer about the sale (stressOutcome "disagree");
+ * - "numerical": no wrong answer, but it overstates the depth left after one exit;
+ * - "unresolved": its answer stops at its search limit, before the exact Q, and no overstated depth;
+ * - "agree": neither; undefined: not enough data.
  */
-function stressOverstates(r: ScanRow): boolean {
-  if (typeof r.q !== "number" || r.q < 1 || r.lpQ === undefined) return false;
-  if (r.lpQ === null) return r.lpKMax !== undefined && r.q <= r.lpKMax;
-  return r.lpQ > r.q;
-}
+export type Disagreement = "decision" | "numerical" | "unresolved" | "agree";
 
 export function disagreement(r: ScanRow): Disagreement | undefined {
   if (r.error || r.q === undefined) return undefined;
-  const decisionKnown = r.lpQ !== undefined;
-  if (decisionKnown && stressOverstates(r)) return "decision";
-  const numericalKnown = r.naive1Usd != null && r.worst1Usd != null;
-  if (numericalKnown && (r.naive1Usd as number) > (r.worst1Usd as number) * 1.0001) return "numerical";
-  return decisionKnown || numericalKnown ? "agree" : undefined;
+  const o = stressOutcome(r);
+  if (o === "disagree") return "decision";
+  const over = overstatesDepth(r);
+  if (over) return "numerical";
+  if (o === "unresolved") return "unresolved";
+  return o === "agree" || over === false ? "agree" : undefined;
 }
 
 /** How many withdrawals the stress test claims the sale survives, as text ("2", "more than 24"). */
@@ -102,20 +124,38 @@ export function lpSurvives(r: ScanRow): string {
   return String(Math.max(0, r.lpQ - 1));
 }
 
-export interface DisagreementCounts { decision: number; numerical: number; decisionOf: number; numericalOf: number }
+/**
+ * The stress test against the exact answer, over the breakable pools (finite Q ≥ 1: a wrong answer
+ * about the sale needs some withdrawals that break it). decision + agree + unresolved + missing =
+ * breakable. numerical counts rows with no wrong answer whose depth after one exit is overstated,
+ * among the numericalOf rows that have both depths (live scan only).
+ */
+export interface DisagreementCounts {
+  breakable: number;
+  /** confirmed disagreements: the stress test's answer about the sale is wrong */
+  decision: number;
+  agree: number;
+  /** no break within the stress test's search limit, the exact Q beyond it */
+  unresolved: number;
+  /** no stress test recorded */
+  missing: number;
+  numerical: number;
+  numericalOf: number;
+}
 export function countDisagreements(rows: ScanRow[]): DisagreementCounts {
-  let decision = 0, numerical = 0, decisionOf = 0, numericalOf = 0;
+  const c: DisagreementCounts = { breakable: 0, decision: 0, agree: 0, unresolved: 0, missing: 0, numerical: 0, numericalOf: 0 };
   for (const r of rows) {
     if (r.error || r.q === undefined) continue;
-    const d = disagreement(r);
-    // a wrong answer needs a sale that some withdrawals break (finite Q >= 1)
-    if (r.lpQ !== undefined && typeof r.q === "number" && r.q >= 1) decisionOf++;
-    if (r.naive1Usd != null && r.worst1Usd != null) numericalOf++;
-    if (d === "decision") decision++;
+    if (overstatesDepth(r) !== undefined) c.numericalOf++;
     // a decision disagreement also overstates depth; count each row once, under its stronger kind
-    else if (d === "numerical") numerical++;
+    if (disagreement(r) === "numerical") c.numerical++;
+    if (typeof r.q !== "number" || r.q < 1) continue;
+    c.breakable++;
+    const o = stressOutcome(r);
+    if (o === "disagree") c.decision++;
+    else c[o]++;
   }
-  return { decision, numerical, decisionOf, numericalOf };
+  return c;
 }
 
 /* ---------------- ranking ---------------- */

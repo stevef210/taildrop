@@ -298,7 +298,7 @@ type Progress = { i: number; n: number; name: string; t0: number; done: number; 
 const PER_BAND = 4, FLAT = 20;
 const VIEWS: Array<{ key: RankView; label: string; title: string }> = [
   { key: "exposed", label: "Most exposed", title: "Pools that can take the sale now, fewest withdrawals to break it first; within the same Exit Quorum, the deepest pool first" },
-  { key: "stress", label: "Stress test is wrong", title: "Pools where removing the largest LPs one by one says the sale survives withdrawals that, in the exact worst case, break it" },
+  { key: "stress", label: "Stress test is wrong", title: "Confirmed disagreements only: removing the largest LPs one by one says the sale survives withdrawals that, in the exact worst case, break it. Pools where the stress test stops at its search limit before the exact Exit Quorum are unresolved and not listed" },
   { key: "gap", label: "Reserve vs sellable", title: "What can be sold within the discount now, as a share of the CoinGecko reserve; smallest share first" },
 ];
 const BAND_HEAD: Record<Band, string> = {
@@ -523,9 +523,12 @@ function ScanView() {
         {dist.computed > 0 && (
           <>
             <QDistribution counts={dist.counts} active={seg} onPick={pickSeg} sale={sale} />
-            {dis.decisionOf > 0 && (
+            {dis.breakable > 0 && (
               <p className="rank-stress">
-                The usual largest-LP stress test gets this decision wrong in <b>{dis.decision} of {dis.decisionOf}</b> pools that some withdrawals can break.{" "}
+                The usual largest-LP stress test: <b>{dis.decision} confirmed disagreement{dis.decision === 1 ? "" : "s"}</b> across {dis.breakable} breakable pool{dis.breakable === 1 ? "" : "s"}
+                {dis.unresolved > 0 && <>; {dis.unresolved} unresolved beyond the stress test's search limit</>}
+                {dis.missing > 0 && <>; {dis.missing} without a stress test</>}
+                {dis.agree > 0 && <> ({dis.agree} agree)</>}.{" "}
                 {view !== "stress" && <button type="button" className="link-btn" onClick={() => pickView("stress")}>See them</button>}
               </p>
             )}

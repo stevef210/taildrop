@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { bandOf, bandSections, countDisagreements, disagreement, distribution, findings, fromPanel, rankRows, retained, segmentRows, stressGap, type ScanRow } from "../web/src/scan-model.js";
+import { bandOf, bandSections, countDisagreements, disagreement, stressOutcome, distribution, findings, fromPanel, rankRows, retained, segmentRows, stressGap, type ScanRow } from "../web/src/scan-model.js";
 
 const row = (o: Partial<ScanRow>): ScanRow => ({ pool: o.pool ?? "P", base: o.base ?? "A", quote: "USDC", reserveUsd: 100_000, depthUsd: 10_000, worst1Usd: 5_000, q: 3, ...o });
 
@@ -14,12 +14,15 @@ describe("stress-test disagreement", () => {
     expect(disagreement(row({ q: 2, lpQ: null, lpKMax: 25 }))).toBe("decision");
     expect(disagreement(row({ q: 10, lpQ: null, lpKMax: 10 }))).toBe("decision");
   });
-  it("is not a wrong answer when the exact Q lies beyond the stress test's horizon", () => {
+  it("is unresolved, not an agreement, when the exact Q lies beyond the stress test's horizon", () => {
     // "no break within 10 removals" and "the 30th withdrawal breaks it" both hold
-    expect(disagreement(row({ q: 30, lpQ: null, lpKMax: 10 }))).toBe("agree");
-    expect(disagreement(row({ q: 11, lpQ: null, lpKMax: 10 }))).toBe("agree");
+    expect(disagreement(row({ q: 30, lpQ: null, lpKMax: 10 }))).toBe("unresolved");
+    expect(disagreement(row({ q: 11, lpQ: null, lpKMax: 10 }))).toBe("unresolved");
     // without the horizon there is nothing to compare
-    expect(disagreement(row({ q: 3, lpQ: null }))).toBe("agree");
+    expect(disagreement(row({ q: 3, lpQ: null }))).toBe("unresolved");
+    expect(stressOutcome(row({ q: 11, lpQ: null, lpKMax: 10 }))).toBe("unresolved");
+    expect(stressOutcome(row({ q: 2 }))).toBe("missing");
+    expect(stressOutcome(row({ q: null, lpQ: null, lpKMax: 10 }))).toBe("agree");
   });
   it("is numerical when the answer matches but the depth after one exit is overstated", () => {
     expect(disagreement(row({ q: 2, lpQ: 2, naive1Usd: 6_000, worst1Usd: 5_000 }))).toBe("numerical");
@@ -38,7 +41,7 @@ describe("stress-test disagreement", () => {
       row({ q: 2, lpQ: 2, naive1Usd: 5_000 }), // agree
       row({ error: "x", q: undefined }),
     ]);
-    expect(c).toEqual({ decision: 1, numerical: 1, decisionOf: 3, numericalOf: 3 });
+    expect(c).toEqual({ breakable: 3, decision: 1, agree: 2, unresolved: 0, missing: 0, numerical: 1, numericalOf: 3 });
   });
 });
 
@@ -83,7 +86,9 @@ describe("findings", () => {
     for (const x of out) for (const p of x.pools) expect(p.error).toBeUndefined();
     const c = countDisagreements(rs);
     expect(c.numericalOf).toBe(0); // the panel has no stress-test depth
-    expect(c.decision).toBeLessThanOrEqual(c.decisionOf);
+    // the Dec 4 audit's recount: 40 confirmed, 76 agree, 26 unresolved beyond kMax, of 142 breakable
+    expect(c).toMatchObject({ breakable: 142, decision: 40, agree: 76, unresolved: 26, missing: 0 });
+    expect(rankRows(rs, "stress")).toHaveLength(40);
     // a wrong answer is never claimed beyond the stress test's horizon
     for (const r of rs) if (disagreement(r) === "decision" && r.lpQ === null) expect(r.q as number).toBeLessThanOrEqual(r.lpKMax!);
   });
