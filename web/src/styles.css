@@ -574,3 +574,45 @@ button.link-btn:hover:not(:disabled) { background: transparent; border: 0; text-
   .coin-side > .side-card, .coin-side > .kvlist { order: 2; }
 }
 #pool-tabpanel .robust dt { white-space: normal; }
+
+/* TailFacts (web/src/TailFacts.tsx): one deterministic fact per pool, with its numbers and evidence */
+.tf-pool { margin: 0 0 18px; }
+.tf-card { border: 1px solid var(--border); border-left: 3px solid var(--brand); border-radius: 10px; background: var(--surface-1); padding: 12px 14px; min-width: 0; }
+.tf-card.compact { border-left-color: var(--border); padding: 10px 12px; }
+.tf-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.tf-tag { display: inline-flex; padding: 1px 6px; border-radius: 5px; background: var(--brand-soft); color: var(--brand-soft-ink); font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.tf-kicker { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.tf-conf { margin-left: auto; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text-secondary); white-space: nowrap; }
+.tf-conf.verified { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good-ink); }
+.tf-conf.reduced { background: color-mix(in srgb, var(--warning) 26%, transparent); color: var(--text-primary); }
+:root[data-theme="dark"] .tf-conf.verified { color: var(--brand-soft-ink); }
+.tf-headline { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
+.tf-card.compact .tf-headline { font-size: 13px; }
+.tf-detail { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; }
+.tf-nums { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; }
+.tf-nums div { min-width: 0; }
+.tf-nums dt { font-size: 11px; color: var(--text-tertiary); }
+.tf-nums dd { margin: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tf-peers { margin: 8px 0 0; }
+.tf-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 10px; }
+.tf-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tf-evidence { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.tf-share { display: inline-flex; gap: 6px; align-items: center; }
+button.tf-btn { height: 26px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-size: 12px; font-weight: 600; white-space: nowrap; }
+button.tf-btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--border); }
+button.tf-more { margin-top: 8px; }
+.tf-list { display: grid; gap: 8px; margin-top: 8px; }
+.tf-none { margin: 0 0 14px; }
+.tf-section { margin-top: 28px; min-width: 0; }
+.tf-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+.tf-section-head h2 { margin: 0; }
+.tf-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.tf-tile { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; box-shadow: var(--shadow); }
+.tf-tile-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tf-pair { color: var(--text-primary); font-size: 14.5px; overflow-wrap: anywhere; }
+.tf-tile-q { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.tf-tile-q b { color: var(--text-primary); font-size: 15px; }
+.tf-tile-kicker { font-size: 12px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+.tf-tile .tf-headline { font-size: 13px; flex: 1; }
+.tf-tile .tf-foot { margin-top: 4px; }
+button.tf-all { margin-top: 12px; }

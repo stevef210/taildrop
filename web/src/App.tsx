@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, type PanelLatest, type PanelPool, type RecordedManifest, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
+import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { ChangeBridge, DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -461,6 +462,8 @@ function ScanView() {
           </div>
         </div>
       )}
+
+      <TailFactsSection panel={panel} rows={rows} sizeUsd={sizeUsd} eps={eps} />
     </div>
   );
 }
@@ -843,6 +846,7 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
   return (
     <>
       <section className="panel overview">
+        <PoolTailFacts a={a} arch={arch?.r ?? null} />
         <FalseReassurance a={a} toUsd={toUsd} />
         <h2>Executable depth as liquidity providers withdraw</h2>
         <p className="sub">Largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) pull their liquidity, next to the usual stress test that removes the ones with the largest sell-side liquidity.</p>
