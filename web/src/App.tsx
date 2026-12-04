@@ -3,6 +3,7 @@ import { api, type Analysis, type CompareRow, type MarketContext, type PoolSumma
 import { ChangeBridge, DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
+import { QuorumMapPanel } from "./SensitivityMap";
 
 const CG_API = "https://www.coingecko.com/en/api";
 
@@ -730,9 +731,9 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 <>
                   <section className="panel">
                     <h2>Exit Quorum map</h2>
-                    <p className="sub">Minimum withdrawals that break a sale, for every size and tolerance. Computed exactly: {a.breakpoints} dual breakpoints, no coalition enumeration.</p>
+                    <p className="sub">Explore how the number of required withdrawals changes with sale size and acceptable execution discount.</p>
                     <div className="chart-frame">
-                      <QuorumMap sizes={a.quorumMap.sizes} rows={a.quorumMap.rows} toUsd={toUsd} current={{ eps: a.params.eps, size: a.params.size }} />
+                      <QuorumMapPanel a={a} toUsd={toUsd} sym={sym} loading={loading} onSelect={recorded ? undefined : (s, e) => { setSizeUsd(s); setEps(e); }} />
                     </div>
                   </section>
                   <section className="panel">

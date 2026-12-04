@@ -8,6 +8,7 @@ import { dualCurve, dualDepth, type DualResult, quorumFromCurve, largestByValueC
 import { minWithdrawnCapital } from "./engine/capital.js";
 import { buildEnvelope, worstProceeds } from "./engine/envelope.js";
 import { lockSchedule } from "./locks.js";
+import { buildQuorumMap } from "./quorum-map.js";
 import { baselineChecksSteps, counterfactualChecksSteps, decisiveChecksSteps, drain, drive, quotePasses, type DecisiveCheck, type QuoteCheck, type Steps } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
@@ -235,13 +236,14 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     }),
   }));
 
-  // Quorum map: eps grid × size grid (primary scenario)
-  const epsGrid = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3];
-  const totalCap = cap.reduce((a, b) => a + b, 0);
-  const sizeGrid = totalCap > 0 ? Array.from({ length: 16 }, (_, i) => totalCap * Math.exp(Math.log(0.0005) + (Math.log(0.6 / 0.0005) * i) / 15)) : [];
-  const quorumMap = epsGrid.map((e) => {
-    const d = depthAt(tauFor(e));
-    return { eps: e, baseline: d[0], row: sizeGrid.map((s) => quorumFromCurve(d, s)) };
+  // Quorum map: ε grid × size grid (primary scenario), plus the selected ε row and sale-size column
+  // when they are not grid points (src/quorum-map.ts). The selected ε reuses τ's exact curve.
+  const quorumMap = buildQuorumMap({
+    totalCap: cap.reduce((a, b) => a + b, 0),
+    controllers: primary.market.controllers.length,
+    prices: primary.market.prices,
+    tauFor, depthAt,
+    selected: { eps: p.eps, size: p.size },
   });
 
   const plan = p.verify || p.planVerify ? verifyPlanOf(prim.dual, Q, p.size) : null;
@@ -318,7 +320,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     greedyCheck,
     scenarios: scen,
     coalitions,
-    quorumMap: { sizes: sizeGrid, rows: quorumMap },
+    quorumMap,
     executionCurve: curveDs,
     liquidityMap: { aboveReference: aboveRef, buckets },
     binCount: primary.bins.length,
