@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
@@ -11,6 +11,10 @@ import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
 import { MethodDiagram } from "./MethodDiagram";
 import { DiscoveriesIndex, DiscoveriesSection, DiscoveryPage, HeroDiscovery, discoveryHref, loadDiscoveries } from "./Discoveries";
+import { addWatchHref } from "./monitor-model";
+import "./nav-fit.css";
+
+const Monitor = lazy(() => import("./Monitor"));
 
 const CG_API = "https://www.coingecko.com/en/api";
 
@@ -84,7 +88,7 @@ export default function App() {
   const [addr, setAddr] = useState("");
   useEffect(() => { api.status().then(setStatus).catch(() => setStatus(null)); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [parts.join("/")]);
-  const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : parts[0] === "discoveries" ? "discoveries" : "scan";
+  const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : parts[0] === "discoveries" ? "discoveries" : parts[0] === "monitor" ? "monitor" : "scan";
   const recordedView = page === "pool" && query.get("recorded") === "1";
   // before the pool page's effects run, so its first request already goes to the recorded files
   setRecordedMode(recordedView);
@@ -122,6 +126,7 @@ export default function App() {
             <a href="#/" className={page === "scan" ? "active" : ""}>Market scan</a>
             <a href="#/discoveries" className={page === "discoveries" ? "active" : ""}>Discoveries</a>
             <a href="#/method" className={page === "method" ? "active" : ""}>Method</a>
+            <a href="#/monitor" className={page === "monitor" ? "active" : ""}>Monitor</a>
           </nav>
           <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); if (addr.trim()) { go(`#/pool/${addr.trim()}`); setAddr(""); } }}>
             <SearchIcon />
@@ -132,7 +137,7 @@ export default function App() {
       </header>
 
       <main className="wrap page">
-        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : page === "discoveries" ? (parts[1] && parts[2] ? <DiscoveryPage key={parts.slice(1).join("/")} path={parts.slice(1).join("/")} /> : <DiscoveriesIndex />) : <ScanView />}
+        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : page === "monitor" ? <Suspense fallback={<span className="busy"><span className="spinner" />Loading the monitor…</span>}><Monitor query={query} /></Suspense> : page === "discoveries" ? (parts[1] && parts[2] ? <DiscoveryPage key={parts.slice(1).join("/")} path={parts.slice(1).join("/")} /> : <DiscoveriesIndex />) : <ScanView />}
       </main>
 
       <footer className="site-footer">
@@ -147,6 +152,7 @@ export default function App() {
               <li><a href="#/">Market scan</a></li>
               <li><a href="#/discoveries">Discoveries</a></li>
               <li><a href="#/method">Method</a></li>
+              <li><a href="#/monitor">Exit Monitor</a></li>
             </ul>
           </div>
           <div>
@@ -869,6 +875,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             <h1>{title}</h1>
             <span className="pill">Meteora DLMM</span>
             {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
+            {a && aReq && !recorded && <a className="link-pill watch-link" href={addWatchHref({ pool: address, name: title, sell: aReq.sell as string | undefined, sizeUsd: Number(aReq.sizeUsd), eps: Number(aReq.eps), ref: String(aReq.ref ?? ""), basis: String(aReq.basis ?? "") })} title="Get told while the Exit Monitor is open if this sale stops surviving withdrawals">Watch this sale</a>}
           </div>
 
           {(() => {
