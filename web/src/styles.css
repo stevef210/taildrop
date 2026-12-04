@@ -558,7 +558,7 @@ fieldset.side-card:disabled .field { opacity: 0.6; }
 .ref-sens-alert { margin-bottom: 10px; }
 .ref-sens-alert .label { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
 .ref-sens-alert p { margin: 0; font-size: 13px; line-height: 1.45; }
-.ref-sens.lead li span:last-child:not(:first-child) { color: var(--critical-ink); font-weight: 500; }
+.ref-sens.lead li span:last-child:not(:first-child) { color: var(--text-primary); font-weight: 600; }
 .token-ident { margin: -4px 0 12px; font-size: 12px; color: var(--text-secondary); }
 .token-ident code { font-size: 11px; }
 h3.subhead { font-size: 14px; margin: 18px 0 4px; }

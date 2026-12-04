@@ -376,7 +376,7 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
                   <g key={g.i} className="hs-gap">
                     <rect x={x0 + 4} y={m.t} width={Math.max(0, x1 - x0 - 8)} height={H - m.t - m.b} />
                     <line x1={x0} x2={x1} y1={y(vals[g.i])} y2={y(vals[g.i + 1])} />
-                    {wide && <text x={(x0 + x1) / 2} y={m.t + 12} className="axis" textAnchor="middle">no reads kept · {ageText(new Date(g.from).toISOString(), new Date(g.to).toISOString())}</text>}
+                    {wide && <text x={(x0 + x1) / 2} y={H - m.b - 6} className="axis" textAnchor="middle">no reads kept · {ageText(new Date(g.from).toISOString(), new Date(g.to).toISOString())}</text>}
                   </g>
                 );
               })}

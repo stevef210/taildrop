@@ -187,7 +187,8 @@ function BeforeAfter({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders; k
         <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={`Sell capacity by net price before and after ${leave}`}>
           {panel(top, "Before: everyone stays", "before", c0.depthEndPrice)}
           {panel(top + RH + gap, `After: ${leave}`, "after", ck.depthEndPrice)}
-          {range.ticks.map((d) => (
+          {/* a phone keeps every other tick, so the last two labels do not run together */}
+          {range.ticks.filter((_, i) => !narrow || i % 2 === 0).map((d) => (
             <text key={d} x={m.l + plotW * (d / range.dMax)} y={H - 6} className="axis" textAnchor={d === 0 ? "start" : d >= range.dMax - 1e-9 ? "end" : "middle"}>{d === 0 ? "ref" : `−${pct(d, 0)}`}</text>
           ))}
         </svg>
