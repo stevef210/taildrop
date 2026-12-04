@@ -25,9 +25,11 @@ A pair qualifies when CoinGecko reserve and executable depth now are both within
 
 ## Concentration points the wrong way
 
-Pairs where the fragile pool is *less* concentrated (lower HHI, lower top-LP share) than the resilient one: a concentration screen would rank them backwards.
+Pairs where the fragile pool is *less* concentrated (lower HHI, lower top-LP share) than the resilient one, i.e. where a concentration screen would rank them backwards.
 
 **0 of 18 pairs.**
+
+No pair shows a concentration reversal: in every pair the fragile pool is also the more concentrated one, so HHI and the top-LP share already order these pairs correctly. What the study shows is narrower: similar reserve and similar depth now do not imply similar resilience to withdrawals. It does not show that concentration fails to tell the pools apart.
 
 | Fragile pool | Q | HHI | Top LP | Resilient pool | Q | HHI | Top LP | Reserves | Depth now |
 |---|---|---|---|---|---|---|---|---|---|

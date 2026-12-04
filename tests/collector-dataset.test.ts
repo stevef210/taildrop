@@ -7,7 +7,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadCollectorRows, loadTokenRows, coverage, validateRow, isOkRow, preferRow } from "../scripts/lib/collector-dataset.js";
+import { loadCollectorRows, loadTokenRows, coverage, validateRow, isOkRow, preferRow, rowTimes, tokenTimes, classifyRow, tierRows, analysisSets, describeTiers, referencePanelId, LEGACY_AVAIL_MARGIN_MS, type CollectorRow } from "../scripts/lib/collector-dataset.js";
 import { rng, synthPanel } from "./collector-synth.js";
 
 let dir: string;
@@ -136,5 +136,97 @@ describe("collector coverage", () => {
     expect(t.byMint.get("T")!.map((x) => x.ts)).toEqual(["2026-12-01T00:00:00.000Z", "2026-12-01T06:00:00.000Z", "2026-12-02T00:00:00.000Z"]);
     expect(t.parseErrors).toBe(1);
     expect(t.invalid).toBe(1);
+  });
+});
+
+describe("research gates G-T: three times per row", () => {
+  const T = Date.parse("2026-12-04T10:00:00.000Z");
+  const iso = (t: number) => new Date(t).toISOString();
+  it("recorded rows: observation at the capture start, availability at the capture completion", () => {
+    expect(rowTimes({ ts: iso(T), captureStartedAt: iso(T), captureCompletedAt: iso(T + 42_000), ms: 42_000 })).toEqual({ tObs: T, tRetrieved: T + 42_000, tAvail: T + 42_000, timing: "recorded" });
+  });
+  it("legacy rows: ts + ms + margin, or ts + one cadence without ms; a completion before the start is ignored", () => {
+    expect(rowTimes({ ts: iso(T), ms: 5_000 })).toEqual({ tObs: T, tRetrieved: T + 5_000, tAvail: T + 5_000 + LEGACY_AVAIL_MARGIN_MS, timing: "legacy-ms" });
+    expect(rowTimes({ ts: iso(T) }).tAvail).toBe(T + 30 * 60_000);
+    expect(rowTimes({ ts: iso(T) }).timing).toBe("legacy-bound");
+    expect(rowTimes({ ts: iso(T), captureCompletedAt: iso(T - 1), ms: 10 }).timing).toBe("legacy-ms");
+  });
+  it("token rows: completion when recorded, else ts + 30 min", () => {
+    expect(tokenTimes({ ts: iso(T), captureCompletedAt: iso(T + 9_000) })).toEqual({ tAvail: T + 9_000, timing: "recorded" });
+    expect(tokenTimes({ ts: iso(T) })).toEqual({ tAvail: T + 30 * 60_000, timing: "legacy-bound" });
+  });
+  it("the loaders attach the times; t stays Date.parse(ts)", () => {
+    write("2026-12-04.jsonl", [
+      row("A", "2026-12-04T10:00:00.000Z", iso(T), 4, { captureStartedAt: iso(T), captureCompletedAt: iso(T + 3_000), ms: 3_000 }),
+      row("B", "2026-12-04T10:00:00.000Z", iso(T + 1), 3, { ms: 2_000 }),
+    ]);
+    write("tokens-2026-12-04.jsonl", [{ schema: 4, kind: "token", ts: iso(T), mint: "M", captureStartedAt: iso(T), captureCompletedAt: iso(T + 7_000) }, { schema: 3, kind: "token", ts: iso(T + 60_000), mint: "M" }]);
+    const rows = loadCollectorRows(dir).rows;
+    expect(rows.map((r) => [r.pool, r.t, r.tObs, r.tAvail, r.timing])).toEqual([["A", T, T, T + 3_000, "recorded"], ["B", T + 1, T + 1, T + 1 + 2_000 + LEGACY_AVAIL_MARGIN_MS, "legacy-ms"]]);
+    expect(loadTokenRows(dir).byMint.get("M")!.map((x) => x.tAvail)).toEqual([T + 7_000, T + 60_000 + 30 * 60_000]);
+  });
+});
+
+describe("research gates G1–G7: quality tiers", () => {
+  const T = Date.parse("2026-12-04T10:00:00.000Z");
+  const iso = (t: number) => new Date(t).toISOString();
+  const good = (o: Partial<CollectorRow> = {}): CollectorRow => {
+    const r: any = { ...row("A", "2026-12-04T10:00:00.000Z", iso(T), 4), solverCommit: "abc", solverDirty: false, modelVersion: "m", collectorRunId: "run", panelId: "P1", captureStartedAt: iso(T), captureCompletedAt: iso(T + 1_000), qualityFlags: [], t: T, cycleT: T, ...o };
+    return { ...r, ...rowTimes(r) };
+  };
+  const tier = (r: CollectorRow) => classifyRow(r, { panelId: "P1" });
+  it("research-valid needs schema 4 provenance, recorded timing, the reference panel, no flag and a sane curve", () => {
+    expect(tier(good())).toEqual({ tier: "research-valid", reasons: [] });
+  });
+  it("capture errors and legacy rows are their own tiers", () => {
+    expect(tier(good({ error: "rpc", eps: undefined })).tier).toBe("capture-error");
+    expect(tier({ ...good(), schema: 3 }).tier).toBe("legacy");
+  });
+  it("blocking, unknown and provenance problems reject a row", () => {
+    expect(tier(good({ qualityFlags: ["share-mismatch"] }))).toEqual({ tier: "rejected", reasons: ["flag share-mismatch"] });
+    expect(tier(good({ qualityFlags: ["missing-usd-price"] })).tier).toBe("rejected");
+    expect(tier(good({ qualityFlags: ["new-flag-nobody-specified"] })).reasons).toEqual(["unknown flag new-flag-nobody-specified"]);
+    expect(tier(good({ panelId: "P2" })).reasons).toEqual(["different panel"]);
+    expect(tier(good({ solverCommit: "unknown" })).reasons).toEqual(["no solver commit"]);
+    expect(tier(good({ captureCompletedAt: undefined })).reasons).toEqual(["no capture completion time"]);
+    expect(tier(good({ qualityFlags: undefined })).reasons).toEqual(["no quality flags"]);
+  });
+  it("rejects a depth curve that rises with k or is not finite, within the collector's rounding", () => {
+    expect(tier(good({ eps: [{ eps: 0.05, Rk: [10, 11], q: [] }] })).tier).toBe("rejected");
+    expect(tier(good({ eps: [{ eps: 0.05, Rk: [10, null], q: [] }] })).tier).toBe("rejected");
+    expect(tier(good({ eps: [{ eps: 0.05, Rk: [10, 10.00001], q: [] }] })).tier).toBe("research-valid");
+  });
+  it("approximations and an unknown or dirty solver are sensitivity-only", () => {
+    expect(tier(good({ qualityFlags: ["attribution-below-99pct", "slot-spread-over-150"] }))).toEqual({ tier: "sensitivity-only", reasons: ["flag attribution-below-99pct", "flag slot-spread-over-150"] });
+    expect(tier(good({ qualityFlags: ["traversal-violation"] })).tier).toBe("sensitivity-only");
+    expect(tier(good({ qualityFlags: ["transfer-fee-cap-binds"] })).tier).toBe("sensitivity-only");
+    expect(tier(good({ solverDirty: true })).reasons).toEqual(["solver had uncommitted changes"]);
+    expect(tier(good({ solverDirty: null })).reasons).toEqual(["solver state unknown"]);
+    // a blocking flag wins over an approximate one
+    expect(tier(good({ qualityFlags: ["attribution-below-99pct", "share-mismatch"] })).tier).toBe("rejected");
+  });
+  it("tiers partition the rows; the analysis sets nest primary ⊂ sensitivity ⊂ legacy-inclusive", () => {
+    const rows = [
+      good({ pool: "early", panelId: "P1", t: T - 5, tObs: T - 5 }),
+      good({ pool: "B" }), good({ pool: "C", qualityFlags: ["traversal-violation"] }), { ...good({ pool: "D" }), schema: 3 },
+      good({ pool: "E", panelId: "P2" }), good({ pool: "F", error: "x", eps: undefined }),
+    ];
+    expect(referencePanelId(rows)).toBe("P1");
+    const { byTier, report } = tierRows(rows);
+    expect(report.counts).toEqual({ "research-valid": 2, "sensitivity-only": 1, legacy: 1, rejected: 1, "capture-error": 1 });
+    expect(report.allAttempts).toBe(6);
+    expect(report.captured).toBe(5);
+    const s = analysisSets(byTier);
+    expect(s.primary.map((r) => r.pool)).toEqual(["early", "B"]);
+    expect(s.sensitivity.map((r) => r.pool).sort()).toEqual(["B", "C", "early"]);
+    expect(s.legacyInclusive.map((r) => r.pool).sort()).toEqual(["B", "C", "D", "early"]);
+    expect(describeTiers(report).join(" ")).toMatch(/research-valid 2; sensitivity-only 1; legacy \(schema < 4\) 1; rejected 1; capture errors 1/);
+  });
+  it("tiers a synthetic panel: schema 3 rows are legacy, schema 4 rows research-valid", () => {
+    const { rows } = synthPanel({ pools: 5, hours: 4, seed: 1 });
+    write("2026-12-01.jsonl", rows);
+    const { report } = tierRows(loadCollectorRows(dir).rows);
+    expect(report.counts.legacy).toBe(20);
+    expect(report.counts["research-valid"]).toBe(20);
   });
 });

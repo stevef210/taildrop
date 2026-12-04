@@ -98,6 +98,7 @@ async function main() {
 
   const md: string[] = [
     "# T3 — token-level vs pool-level Exit Quorum", "",
+    "**Exploratory.** Only the DLMM venues are exact; every other venue is a constant-product approximation from CoinGecko balances, at most 20 venues per token are read (so part of each token's reserve is not modelled; see \"Reserve modeled\"), and redemption or unwrapping is not modelled. The comparison is indicative, not a measured token-level exit.", "",
     `Generated ${out.generatedAt}. ε = ${EPS * 100}% (all-in, vs CoinGecko USD price). ${rows.length} panel tokens with ≥ 2 modeled venues.`, "",
     "Token Q merges every venue the seller can route to. DLMM pools are exact from chain state, and an address providing liquidity in several pools counts once. Other AMMs are constant-product approximations from CoinGecko balances: either liquidity that cannot leave (*fixed*), or each venue as one controller that can withdraw (*withdrawable*). Launchpad bonding curves are excluded.", "",
     "| Sale | Tokens | DLMM merged: higher / same / lower than pool Q | All venues, fixed | All venues, withdrawable | Median depth, all venues ÷ pool |",

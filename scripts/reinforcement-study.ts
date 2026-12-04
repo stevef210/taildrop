@@ -206,14 +206,14 @@ async function main() {
 
   const nm: string[] = [];
   nm.push("# Nexus: owners whose liquidity holds up several pools", "");
-  nm.push(`Same ${results.length} pools and snapshots as the reinforcement study. For each owner address with attributed liquidity, the share of a pool's ${pc(NEXUS_EPS)} depth it removes by withdrawing alone: M = 1 − E({i}) / E(∅). An owner with a large M in many pools is a common point of failure: one decision moves many exits at once.`, "");
+  nm.push(`Same ${results.length} pools and snapshots as the reinforcement study. For each owner address with attributed liquidity, the share of a pool's ${pc(NEXUS_EPS)} depth it removes by withdrawing alone: M = 1 − E({i}) / E(∅). An owner address with a large M in many pools is a potential common point of failure: if one party can withdraw that address's liquidity, one decision moves many exits at once. Whether it can is not established here: a shared address may be a program vault or strategy account acting for many depositors, and its withdrawal rules are not read.`, "");
   nm.push(`- ${nexus.owners} owners remove at least 1 % of some pool's depth; ${nexus.sharedOwners} do so in two or more pools.`);
   nm.push(`- ${nexus.sharedOwnersAbove25In2Plus} owners each remove ≥ 25 % of the depth in two or more pools; ${nexus.poolsWithAShared25PctOwner} pools depend on such a shared owner for ≥ 25 % of their depth.`);
   const sole = shared.filter((o) => o.pools.filter((p) => p.share >= 0.99).length >= 2);
-  if (sole.length) nm.push(`- ${sole.length} owner${sole.length === 1 ? " holds" : "s hold"} essentially all of the in-tolerance depth (≥ 99 %) in two or more pools at once, e.g. \`${sole[0].owner.slice(0, 4)}…${sole[0].owner.slice(-4)}\`: ${sole[0].pools.filter((p) => p.share >= 0.99).map((p) => p.name).join(", ")}. For those pools one address is the whole exit, and it is the same address.`);
+  if (sole.length) nm.push(`- ${sole.length} owner${sole.length === 1 ? " holds" : "s hold"} essentially all of the in-tolerance depth (≥ 99 %) in two or more pools at once, e.g. \`${sole[0].owner.slice(0, 4)}…${sole[0].owner.slice(-4)}\`: ${sole[0].pools.filter((p) => p.share >= 0.99).map((p) => p.name).join(", ")}. For those pools one address holds the whole exit, and it is the same address (who can withdraw from it is not established).`);
   nm.push("", "| owner | program-owned | pools touched | pools ≥ 25 % | pools ≥ 50 % | depth removed (sum) | largest shares |", "|---|---|---|---|---|---|---|");
   for (const o of nexus.top.slice(0, 20)) nm.push(`| \`${o.owner.slice(0, 4)}…${o.owner.slice(-4)}\` | ${o.programOwned ? "yes" : "no"} | ${o.poolsTouched} | ${o.poolsAbove25} | ${o.poolsAbove50} | ${usd(o.removedUsd)} | ${o.pools.slice(0, 3).map((p) => `${p.name} ${pc(p.share)}`).join(", ")} |`);
-  nm.push("", "Full addresses are in reports/nexus.json. Program-owned addresses are vaults or strategies acting for many depositors: one withdrawal decision still moves all of their liquidity.");
+  nm.push("", "Full addresses are in reports/nexus.json. Program-owned addresses are likely vaults or strategies acting for many depositors. Whether one decision can withdraw all of their liquidity depends on the program's rules, which this study does not read; withdrawal authority is not established for any address here, program-owned or not.");
   fs.writeFileSync("reports/nexus.md", nm.join("\n") + "\n");
 
   console.log(`pools ${results.length} (skipped ${skipped}); ${((Date.now() - t0) / 1000).toFixed(1)} s`);

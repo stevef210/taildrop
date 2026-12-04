@@ -77,7 +77,7 @@ export function synthPanel(o: SynthOpts) {
         eps: [{ eps: 0.05, Rk, RkUsd: Rk.map((x) => x * soldUsd), greedyK, naiveK: greedyK, naive1: greedyK[1], naive2: greedyK[2], q: [{ usd: 2_000, Q: p.Q, margin: 0.1 }] }],
         ms: 100,
       };
-      if (schema >= 4) Object.assign(row, { solverCommit: "synthetic", modelVersion: "synthetic", collectorRunId: "run-synth", panelId: "panel-synth", captureStartedAt: row.ts, captureCompletedAt: new Date(ts + 100).toISOString(), qualityFlags: [] });
+      if (schema >= 4) Object.assign(row, { solverCommit: "synthetic", solverDirty: false, modelVersion: "synthetic", collectorRunId: "run-synth", panelId: "panel-synth", captureStartedAt: row.ts, captureCompletedAt: new Date(ts + 100).toISOString(), qualityFlags: [] });
       rows.push(row);
     });
     // token rows land after the pool loop, as in the collector, every 6 h per token

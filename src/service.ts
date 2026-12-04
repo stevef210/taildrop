@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readReleaseManifest } from "./release-manifest.js";
 import { quoteRoute, SETTLEMENT } from "./route.js";
 import { liquidityPassport, PASSPORT_FORMAT, type PassportContext } from "./passport.js";
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
@@ -171,7 +172,9 @@ export class ExitQuorumService {
     let slot: number | null = null;
     try { slot = await this.conn.getSlot(); } catch { /* reported as null */ }
     // rpc: host only; the URL's path and query can carry an API key
-    return { ...this.release, coingeckoTier: tier, coingeckoCalls: this.cg.calls, rpc: new URL(this.conn.rpcEndpoint).host, rpcStats: this.rpcStats, slot };
+    // releaseManifest: scripts/release-manifest.ts output at the repository root, when present (known fields only)
+    const releaseManifest = readReleaseManifest(fileURLToPath(new URL("..", import.meta.url)));
+    return { ...this.release, coingeckoTier: tier, coingeckoCalls: this.cg.calls, rpc: new URL(this.conn.rpcEndpoint).host, rpcStats: this.rpcStats, slot, ...(releaseManifest ? { releaseManifest } : {}) };
   }
 
   async analyze(req: AnalyzeRequest) {

@@ -173,26 +173,26 @@ async function main() {
   fs.writeFileSync("reports/change-study.json", JSON.stringify({ summary, rows }, (_, v) => (typeof v === "number" ? r4(v) : v), 1));
 
   const L: string[] = [];
-  L.push(`# Change study: why Exit Quorum moves`, "");
+  L.push(`# Change study: which part of the pool state changed when Exit Quorum moved`, "");
   L.push(`Two full reads of the collector panel, \`${STAMP_A}\` and \`${STAMP_B}\`, ${summary.minutes.median} minutes apart per pool (${summary.minutes.min}–${summary.minutes.max}). ${n} DLMM pools in both (${skipped} skipped: missing, not DLMM, or no USD price). Sale: $${SALE_USD.toLocaleString()} of the base token at the later price, within ${EPS * 100}% of the pool price.`, "");
-  L.push(`For each pool the change in every worst-case depth R_k (k = 0…${KMAX}) is split exactly into **trades** (active bin and each bin's token mix, share values conserved), **fees** (parameters and the decaying volatility state) and **LPs** (positions added, withdrawn or moved, limit orders, locks), as Shapley values over 8 mixed states. Largest residual |Σ parts − change| / R_0 over all pools and k: ${maxResidual.toExponential(1)}.`, "");
+  L.push(`For each pool the change in every worst-case depth R_k (k = 0…${KMAX}) is split exactly into three components of the pool state: **market state** (active bin and each bin's token mix, share values conserved: what trades and price moves change), **fee state** (fee parameters and the decaying volatility state) and **LP allocation** (positions added, withdrawn or moved, limit orders, locks), as Shapley values over 8 mixed states. The split is an accounting identity between two observed states, not a causal attribution, and a fall in depth is not by itself an LP withdrawal: most moves here are in the market-state component. Largest residual |Σ parts − change| / R_0 over all pools and k: ${maxResidual.toExponential(1)}.`, "");
   L.push(`## What moved`, "");
-  L.push(`| | Pools | Trades biggest | Fees biggest | LPs biggest |`, `|---|---:|---:|---:|---:|`);
+  L.push(`| | Pools | Market state largest | Fee state largest | LP allocation largest |`, `|---|---:|---:|---:|---:|`);
   L.push(`| Depth with no withdrawals moved ≥ ${MOVE * 100}% | ${moved0.length} | ${summary.dominant.depth0.market} | ${summary.dominant.depth0.fees} | ${summary.dominant.depth0.lps} |`);
   L.push(`| Depth after the worst single exit moved ≥ ${MOVE * 100}% | ${moved1.length} | ${summary.dominant.depth1.market} | ${summary.dominant.depth1.fees} | ${summary.dominant.depth1.lps} |`, "");
-  L.push(`- Exit Quorum changed in **${qChanged.length}** of ${n} pools (${qUp} up, ${qChanged.length - qUp} down). The new Q is reached by changing only the trades in ${qAloneCount.market}, only the fees in ${qAloneCount.fees}, only the LPs in ${qAloneCount.lps}; by more than one factor alone in ${qSeveral}. In the other ${qJoint} no single factor alone gives the new Q: each moves it partway, or they only do it together.`);
-  L.push(`- Fees carry at least a quarter of the change in ${feeShare} pools: the variable fee decays with time, so depth can move with no trade and no LP action.`);
-  L.push(`- In ${lpOpposes} pools LP actions offset at least a fifth of what trades did to the worst-exit depth (LPs re-centering after the price moved).`);
+  L.push(`- Exit Quorum changed in **${qChanged.length}** of ${n} pools (${qUp} up, ${qChanged.length - qUp} down). The new Q is reached by changing only the market state in ${qAloneCount.market}, only the fee state in ${qAloneCount.fees}, only the LP allocation in ${qAloneCount.lps}; by more than one factor alone in ${qSeveral}. In the other ${qJoint} no single factor alone gives the new Q: each moves it partway, or they only do it together.`);
+  L.push(`- The fee-state component is at least a quarter of the change in ${feeShare} pools: the variable fee decays with time, so depth can move with no trade and no change in LP allocation.`);
+  L.push(`- In ${lpOpposes} pools the LP-allocation component offsets at least a fifth of the market-state component in the worst-exit depth (consistent with, but not proof of, LPs re-centering after the price moved).`);
   L.push(`- ${ownersAny} pools had at least one LP change positions: ${Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${k}`).join(", ")} (top 5 per pool by capacity change).`);
   L.push(`- Patterns: ${PATTERNS.map((p) => `${p.key} ${patCount[p.key]}`).join(", ")}.`);
-  L.push(`- Depth is counted in tokens sold for a fixed sale, as Exit Quorum is, so part of every price-related move is the price itself; it is in the trades part.`, "");
+  L.push(`- Depth is counted in tokens sold for a fixed sale, as Exit Quorum is, so part of every price-related move is the price itself; it is in the market-state component.`, "");
   if (biggest.length) {
-    L.push(`## Largest Exit Quorum moves`, "", `| Pool | Minutes | Q | R_1 before → after | Trades | Fees | LPs | Alone gives new Q | Top LP change |`, `|---|---:|---|---|---:|---:|---:|---|---|`);
+    L.push(`## Largest Exit Quorum moves`, "", `| Pool | Minutes | Q | R_1 before → after | Market state | Fee state | LP allocation | Alone gives new Q | Top LP change |`, `|---|---:|---|---|---:|---:|---:|---|---|`);
     for (const r of biggest.slice(0, 10)) L.push(`| ${label(r)} | ${r.minutes.toFixed(0)} | ${qS(r.quorumBefore)} → ${qS(r.quorumAfter)} | ${usdS(r.before[1])} → ${usdS(r.after[1])} | ${usdS(r.parts.market[1])} | ${usdS(r.parts.fees[1])} | ${usdS(r.parts.lps[1])} | ${r.qAlone.join(", ") || "none alone"} | ${r.topOwner ? `${r.topOwner.owner.slice(0, 4)}… ${r.topOwner.change} (${usdS(r.topOwner.effect1Usd)})` : "—"} |`);
     L.push("");
   }
   if (byR1.length) {
-    L.push(`## Largest moves in depth after the worst single exit`, "", `| Pool | R_1 before → after | Trades | Fees | LPs |`, `|---|---|---:|---:|---:|`);
+    L.push(`## Largest moves in depth after the worst single exit`, "", `| Pool | R_1 before → after | Market state | Fee state | LP allocation |`, `|---|---|---:|---:|---:|`);
     for (const r of byR1.slice(0, 10)) L.push(`| ${label(r)} | ${usdS(r.before[1])} → ${usdS(r.after[1])} (${pctS(r.before[1] > 0 ? r.after[1] / r.before[1] - 1 : null)}) | ${usdS(r.parts.market[1])} | ${usdS(r.parts.fees[1])} | ${usdS(r.parts.lps[1])} |`);
     L.push("");
   }
@@ -202,7 +202,7 @@ async function main() {
   L.push(`- Pool value within 1% while depth moved ≥ 5%: ${col.tvlFlatDepthMoves} pairs. Reported liquidity does not see these moves.`, "");
   L.push(`| Pattern | Pairs | Examples |`, `|---|---:|---|`);
   for (const p of PATTERNS) L.push(`| ${p.text} | ${col.counts[p.key]} | ${(col.examples[p.key] ?? []).map((e) => `${e.name} (${e.to.slice(5, 16).replace("T", " ")})`).join("; ") || "—"} |`);
-  L.push("", `Static decomposition of two observed states. It says which part of the state changed, not why anyone traded or moved liquidity. Generated by \`scripts/change-study.ts\` in ${((Date.now() - t0) / 1000).toFixed(0)} s.`);
+  L.push("", `Static decomposition of two observed states. It says which component of the state changed, not why anyone traded or moved liquidity, and not that a depth change was a withdrawal. Generated by \`scripts/change-study.ts\` in ${((Date.now() - t0) / 1000).toFixed(0)} s.`);
   fs.writeFileSync("reports/change-study.md", L.join("\n") + "\n");
   console.log(L.slice(0, 20).join("\n"));
 }

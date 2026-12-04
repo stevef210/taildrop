@@ -1,26 +1,26 @@
-# Change study: why Exit Quorum moves
+# Change study: which part of the pool state changed when Exit Quorum moved
 
 Two full reads of the collector panel, `2026-12-03-panel` and `2026-12-03-b`, 29.46 minutes apart per pool (28.35–29.64). 189 DLMM pools in both (11 skipped: missing, not DLMM, or no USD price). Sale: $2,000 of the base token at the later price, within 5% of the pool price.
 
-For each pool the change in every worst-case depth R_k (k = 0…5) is split exactly into **trades** (active bin and each bin's token mix, share values conserved), **fees** (parameters and the decaying volatility state) and **LPs** (positions added, withdrawn or moved, limit orders, locks), as Shapley values over 8 mixed states. Largest residual |Σ parts − change| / R_0 over all pools and k: 4.4e-16.
+For each pool the change in every worst-case depth R_k (k = 0…5) is split exactly into three components of the pool state: **market state** (active bin and each bin's token mix, share values conserved: what trades and price moves change), **fee state** (fee parameters and the decaying volatility state) and **LP allocation** (positions added, withdrawn or moved, limit orders, locks), as Shapley values over 8 mixed states. The split is an accounting identity between two observed states, not a causal attribution, and a fall in depth is not by itself an LP withdrawal: most moves here are in the market-state component. Largest residual |Σ parts − change| / R_0 over all pools and k: 4.4e-16.
 
 ## What moved
 
-| | Pools | Trades biggest | Fees biggest | LPs biggest |
+| | Pools | Market state largest | Fee state largest | LP allocation largest |
 |---|---:|---:|---:|---:|
 | Depth with no withdrawals moved ≥ 1% | 158 | 125 | 12 | 21 |
 | Depth after the worst single exit moved ≥ 1% | 154 | 119 | 12 | 23 |
 
-- Exit Quorum changed in **51** of 189 pools (36 up, 15 down). The new Q is reached by changing only the trades in 25, only the fees in 0, only the LPs in 2; by more than one factor alone in 4. In the other 20 no single factor alone gives the new Q: each moves it partway, or they only do it together.
-- Fees carry at least a quarter of the change in 27 pools: the variable fee decays with time, so depth can move with no trade and no LP action.
-- In 28 pools LP actions offset at least a fifth of what trades did to the worst-exit depth (LPs re-centering after the price moved).
+- Exit Quorum changed in **51** of 189 pools (36 up, 15 down). The new Q is reached by changing only the market state in 25, only the fee state in 0, only the LP allocation in 2; by more than one factor alone in 4. In the other 20 no single factor alone gives the new Q: each moves it partway, or they only do it together.
+- The fee-state component is at least a quarter of the change in 27 pools: the variable fee decays with time, so depth can move with no trade and no change in LP allocation.
+- In 28 pools the LP-allocation component offsets at least a fifth of the market-state component in the worst-exit depth (consistent with, but not proof of, LPs re-centering after the price moved).
 - 104 pools had at least one LP change positions: 87 added, 76 rebalanced, 75 exited, 50 new, 35 reduced, 35 moved (top 5 per pool by capacity change).
 - Patterns: tvl-flat-depth-falls 40, tvl-falls-depth-rises 0, tvl-rises-quorum-falls 1, price-rises-depth-falls 9, price-falls-depth-falls 15, more-lps-same-resilience 7.
-- Depth is counted in tokens sold for a fixed sale, as Exit Quorum is, so part of every price-related move is the price itself; it is in the trades part.
+- Depth is counted in tokens sold for a fixed sale, as Exit Quorum is, so part of every price-related move is the price itself; it is in the market-state component.
 
 ## Largest Exit Quorum moves
 
-| Pool | Minutes | Q | R_1 before → after | Trades | Fees | LPs | Alone gives new Q | Top LP change |
+| Pool | Minutes | Q | R_1 before → after | Market state | Fee state | LP allocation | Alone gives new Q | Top LP change |
 |---|---:|---|---|---:|---:|---:|---|---|
 | STONK / SOL `zxTp` | 29 | 84 → 93 | $32.0K → $32.9K | $448 | $0 | $424 | none alone | DeNP… added ($271) |
 | ZBCN / SOL `7U8D` | 29 | 11 → 4 | $8.1K → $4.5K | −$5.7K | −$0 | $2.1K | market | Gzr5… added ($69) |
@@ -35,7 +35,7 @@ For each pool the change in every worst-case depth R_k (k = 0…5) is split exac
 
 ## Largest moves in depth after the worst single exit
 
-| Pool | R_1 before → after | Trades | Fees | LPs |
+| Pool | R_1 before → after | Market state | Fee state | LP allocation |
 |---|---|---:|---:|---:|
 | HYPE / SOL `81Gp` | $566.6K → $636.7K (12.4%) | $70.0K | $297 | −$167 |
 | HYPE / SOL `6oQ9` | $409.2K → $392.2K (-4.2%) | −$16.8K | $721 | −$931 |
@@ -64,4 +64,4 @@ The collector keeps derived numbers per cycle (depth curves, Q, pool value, pric
 | Price fell through the bins the sale would use: trades consumed the exit | 138 | BRK.Bx / SOL (12-03 15:00); STONK / SOL (12-03 14:30); Bonk / USDC (12-03 14:30) |
 | More LPs, about the same depth after the worst exit: the new positions add little where it matters | 141 | ANT / USDC (12-03 15:00); BRK.Bx / SOL (12-03 00:30); HYPE / SOL (12-03 00:30) |
 
-Static decomposition of two observed states. It says which part of the state changed, not why anyone traded or moved liquidity. Generated by `scripts/change-study.ts` in 19 s.
+Static decomposition of two observed states. It says which component of the state changed, not why anyone traded or moved liquidity, and not that a depth change was a withdrawal. Generated by `scripts/change-study.ts` in 19 s.

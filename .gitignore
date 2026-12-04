@@ -8,3 +8,6 @@ cache/
 
 # screenshots and example outputs (regenerate with scripts/capture-screens.mjs)
 showcase/
+
+# written by scripts/release-manifest.ts
+/release-manifest.json

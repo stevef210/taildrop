@@ -25,7 +25,7 @@ A pair qualifies when CoinGecko reserve and executable depth now are both within
 
 ## Concentration points the wrong way
 
-Pairs where the fragile pool is *less* concentrated (lower HHI, lower top-LP share) than the resilient one: a concentration screen would rank them backwards.
+Pairs where the fragile pool is *less* concentrated (lower HHI, lower top-LP share) than the resilient one, i.e. where a concentration screen would rank them backwards.
 
 **1 of 24 pairs.**
 
