@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
@@ -709,6 +709,14 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [ctxErr, setCtxErr] = useState<string | null>(null);
   const [marketOpened, setMarketOpened] = useState(tab === "market");
   const [arch, setArch] = useState<ArchState | null>(null);
+  // evidence asked for a read the server no longer pins (409): say so and offer a fresh analysis
+  const [expired, setExpired] = useState<string | null>(null);
+  const [refreshN, setRefreshN] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => setExpired(String((e as CustomEvent).detail ?? "Snapshot expired"));
+    window.addEventListener(SNAPSHOT_EXPIRED_EVENT, on);
+    return () => window.removeEventListener(SNAPSHOT_EXPIRED_EVENT, on);
+  }, []);
   // the tab modules load on demand (pool-chunks.ts): fetch them while the pool is read from Solana
   useEffect(preloadPoolChunks, []);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -759,12 +767,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
     const req: Req = { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined };
     const t = setTimeout(() => {
       api.pool(address, { ...req, verify: verify ? 1 : undefined })
-        .then((r) => { if (!cancel) { setA(r); setAReq({ ...req, sell: req.sell ?? r.tokens.sold.mint }); } })
+        .then((r) => { if (!cancel) { setA(r); setAReq({ ...req, sell: req.sell ?? r.tokens.sold.mint }); setExpired(null); } })
         .catch((e) => !cancel && setErr((e as Error).message))
         .finally(() => !cancel && setLoading(false));
     }, 250);
     return () => { cancel = true; clearTimeout(t); };
-  }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr]);
+  }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr, refreshN]);
 
   // Strengthen (architect): fetched once per analysis and shared by the Overview line and the Strengthen tab.
   // (only once `a` is this pool's: right after switching pools it still holds the previous one's sell mint)
@@ -808,6 +816,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   return (
     <div className="stack">
       <div className="crumbs"><a href="#/">Market scan</a><span aria-hidden>›</span><span className="here">{title}</span></div>
+      {expired && !recorded && (
+        <div className="expired-banner" role="alert">
+          <span>{expired.replace(/\.?$/, ".")} The page's read is no longer kept on the server, so nothing new was generated from it.</span>
+          <button className="btn" onClick={() => { setExpired(null); setRefreshN((n) => n + 1); }} disabled={loading}>Refresh analysis</button>
+        </div>
+      )}
       {recorded && <RecordedBanner m={manifest} address={address} liveHref={poolHash(address, { tab, sizeUsd, eps, sell, ref: reference, basis })} />}
       <div className="coin-layout">
         <aside className="coin-side">
@@ -986,10 +1000,30 @@ function VerificationBadges({ a, certUrl, onOpen }: { a: Analysis; certUrl: stri
       <span className="ov-label">Verification</span>
       <ul className="vbadges">
         {items.map(([label, ok, tip]) => <li key={label} className={ok ? "ok" : ok === false ? "no" : "na"} title={tip}><span aria-hidden>{ok ? "✓" : ok === false ? "✕" : "–"}</span> {label}</li>)}
-        <li className="ok"><a href={certUrl} download title="Exit Certificate: re-derive every number offline">Certificate ↓</a></li>
+        <li className="ok"><EvidenceLink href={certUrl} name="exit-certificate.json" title="Exit Certificate: re-derive every number offline">Certificate ↓</EvidenceLink></li>
       </ul>
       <button className="link-btn" onClick={onOpen}>Details →</button>
     </div>
+  );
+}
+
+/**
+ * A certificate or passport download for the page's read: fetched first, so an expired read (409)
+ * raises the refresh prompt instead of saving the error as a file.
+ */
+function EvidenceLink({ href, name, className, title, children }: { href: string; name: string; className?: string; title?: string; children: ReactNode }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <>
+      <a className={className} href={href} download title={title} aria-busy={busy || undefined} onClick={(e) => {
+        e.preventDefault();
+        if (busy) return;
+        setBusy(true); setErr(null);
+        downloadEvidence(href, name).catch((x) => setErr((x as Error).message)).finally(() => setBusy(false));
+      }}>{busy ? <><span className="spinner" /> {children}</> : children}</a>
+      {err && <span className="error small evidence-err">{err}</span>}
+    </>
   );
 }
 
@@ -997,8 +1031,8 @@ function Downloads({ certUrl, passportUrl, long }: { certUrl: string; passportUr
   if (!long) {
     return (
       <div className="downloads">
-        <a className="btn-ghost" href={certUrl} download>Download Exit Certificate</a>
-        <a className="btn-ghost" href={passportUrl} download>Download Liquidity Passport</a>
+        <EvidenceLink className="btn-ghost" href={certUrl} name="exit-certificate.json">Download Exit Certificate</EvidenceLink>
+        <EvidenceLink className="btn-ghost" href={passportUrl} name="liquidity-passport.json">Download Liquidity Passport</EvidenceLink>
         <span className="faint small">Certificate: every input and result, re-derivable offline. Passport: a short summary for a listing or a risk memo.</span>
       </div>
     );
@@ -1006,11 +1040,11 @@ function Downloads({ certUrl, passportUrl, long }: { certUrl: string; passportUr
   return (
     <>
       <p className="cert-link">
-        <a className="btn-ghost" href={certUrl} download>Download Exit Certificate</a>
+        <EvidenceLink className="btn-ghost" href={certUrl} name="exit-certificate.json">Download Exit Certificate</EvidenceLink>
         <span>One JSON file with the pool snapshot, the bin market, the depth curve, Q, a witness coalition and the Meteora SDK quotes. Re-derive it offline: <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code></span>
       </p>
       <p className="cert-link">
-        <a className="btn-ghost" href={passportUrl} download>Download Liquidity Passport</a>
+        <EvidenceLink className="btn-ghost" href={passportUrl} name="liquidity-passport.json">Download Liquidity Passport</EvidenceLink>
         <span>The same numbers in a short versioned summary for a listing or a risk memo (<a href="https://github.com/stevef210/taildrop/blob/main/docs/PASSPORT.md" target="_blank" rel="noreferrer">format</a>): reported vs executable depth, depth after the worst exits, Exit Quorum, who controls the liquidity, the cost to strengthen it, and the certificate's digest.</span>
       </p>
     </>

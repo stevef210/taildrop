@@ -286,6 +286,36 @@ export const isRecordedMode = () => recordedMode;
 const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate)\//;
 const src = (url: string) => (recordedMode && RECORDABLE.test(url) ? url.replace(/^\/api\//, "/api/recorded/") : url);
 
+/**
+ * Evidence requested for a read the server no longer pins (src/pins.ts SnapshotExpiredError): a 409
+ * with this code. Announced to the pool page, which offers to refresh the analysis.
+ */
+export const SNAPSHOT_EXPIRED_CODE = "snapshot-expired";
+export const SNAPSHOT_EXPIRED_EVENT = "taildrop:snapshot-expired";
+const announceExpired = (message: string) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SNAPSHOT_EXPIRED_EVENT, { detail: message })); };
+
+/**
+ * Download an evidence file (certificate, passport) for the page's read. Fetched first, so an
+ * expired read shows the refresh prompt instead of saving the error as a file.
+ */
+export async function downloadEvidence(url: string, filename: string): Promise<void> {
+  const r = await fetch(src(url));
+  if (!r.ok) {
+    let j: any = null;
+    try { j = await r.json(); } catch { /* not JSON */ }
+    const msg = j?.error ?? `HTTP ${r.status}`;
+    if (r.status === 409 && j?.code === SNAPSHOT_EXPIRED_CODE) announceExpired(msg);
+    throw new Error(msg);
+  }
+  const cd = r.headers.get("Content-Disposition");
+  const name = cd?.match(/filename="([^"]+)"/)?.[1] ?? filename;
+  const href = URL.createObjectURL(await r.blob());
+  const el = document.createElement("a");
+  el.href = href; el.download = name;
+  document.body.appendChild(el); el.click(); el.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+}
+
 /** An API error with its HTTP status, and the seconds to wait when the per-minute budget ran out (429). */
 export type ApiError = Error & { status?: number; retryAfter?: number };
 
@@ -300,6 +330,7 @@ async function get<T>(url: string): Promise<T> {
   if (!r.ok) {
     const e = new Error(j.error ?? r.statusText) as ApiError;
     e.status = r.status;
+    if (r.status === 409 && j.code === SNAPSHOT_EXPIRED_CODE) announceExpired(e.message);
     const ra = Number(r.headers.get("Retry-After"));
     if (Number.isFinite(ra) && ra > 0) e.retryAfter = ra;
     throw e;

@@ -10,6 +10,27 @@
  */
 export interface PinnedRead { pool: string; fetchedAt: string }
 
+/**
+ * Evidence (Exit Certificate, Liquidity Passport, Strengthen, What changed) must be about the state
+ * the page showed. When the page's read is no longer pinned, a newer read would silently certify a
+ * different market state, so those requests fail with this (HTTP 409) instead; supplementary live
+ * context (market context, route) still falls back to the current read with `pinned: false`.
+ */
+export const SNAPSHOT_EXPIRED = "Snapshot expired: refresh the analysis before generating evidence for a new market state";
+export class SnapshotExpiredError extends Error {
+  readonly status = 409;
+  readonly code = "snapshot-expired";
+  constructor(readonly pool: string, readonly requested: string) { super(SNAPSHOT_EXPIRED); this.name = "SnapshotExpiredError"; }
+}
+
+/** The pinned read a request asked for: evidence requires it, other requests may fall back to `current`. */
+export async function pinnedOr<T extends PinnedRead>(pins: SnapshotPins<T>, pool: string, at: string | undefined, evidence: boolean, current: () => Promise<T>): Promise<T> {
+  const hit = at ? pins.get(pool, at) : null;
+  if (hit) return hit;
+  if (at && evidence) throw new SnapshotExpiredError(pool, at);
+  return current();
+}
+
 export class SnapshotPins<T extends PinnedRead> {
   private byPool = new Map<string, Array<{ snap: T; used: number }>>();
 
