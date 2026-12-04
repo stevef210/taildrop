@@ -5,7 +5,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { pct, quorumText, short, usd } from "./format";
 import type { AssetTag, PoolAssetTags } from "./api";
-import { disagreement, lpSurvives, retained, SEGMENTS, type ScanRow, type Segment } from "./scan-model";
+import { chartBar, chartOrder, disagreement, lpSurvives, readSpan, retained, SALE_CAP, SEGMENTS, type ChartScale, type ScanRow, type Segment } from "./scan-model";
 
 /** Precise definitions behind the plain column labels (header tooltips and the table footnote). */
 /** Precise definitions, without their label; tip() puts the label in front. */
@@ -80,6 +80,7 @@ function Details({ r, href, live }: { r: ScanRow; href: string; live: boolean })
     ...(live ? [["Largest LP", pct(r.topShare)] as [string, ReactNode]] : []),
     ["HHI", r.hhi === undefined ? "—" : Math.round(r.hhi).toLocaleString()],
     ...(live ? [["Ownership coverage", <>{pct(r.attributedFraction)}{r.reconciled === false ? " ⚠" : ""}</>, tip("Ownership coverage", DEFS.coverage)] as [string, ReactNode, string]] : []),
+    ...(live && r.readAt ? [["Read from Solana", hms(r.readAt), "Each pool of a live scan is its own read; this is when this pool's positions were read"] as [string, ReactNode, string]] : []),
     ...(live && r.ms !== undefined ? [["Computed in", `${(r.ms / 1000).toFixed(1)} s`, "Time from request to answer for this pool, measured in your browser"] as [string, ReactNode, string]] : []),
     ["Largest-LP stress test", r.lpQ === undefined ? "—" : <>{r.lpQ === null ? `no break within ${r.lpKMax ?? "?"} removals` : `breaks the sale after ${r.lpQ} removal${r.lpQ === 1 ? "" : "s"}`}{r.naive1Usd != null ? <> · leaves {usd(r.naive1Usd)} after 1</> : null}</>, tip("Largest-LP stress test", DEFS.stress)],
   ];
@@ -192,47 +193,70 @@ export function ScanTable({ rows, sections, href, live, empty, plainQ, note, siz
   );
 }
 
+const hms = (iso: string) => `${new Date(iso).toISOString().slice(11, 19)} UTC`;
+const SCALES: Array<{ key: ChartScale; label: string }> = [
+  { key: "pct", label: "% of depth retained" },
+  { key: "abs", label: "Depth remaining ($)" },
+  { key: "sale", label: "Depth vs the sale" },
+];
+
 /**
- * Before/after per pool, each normalized to its own depth now: the light track is the depth now
- * (100%), the dark fill what survives the worst single withdrawal, the tick the sale.
+ * Before/after per pool on one of three scales (scan-model.ts chartBar): each bar normalized to its own
+ * depth now, all bars on one dollar scale, or depth in multiples of the sale. The light track is the
+ * depth now, the dark fill what survives the worst single withdrawal, the tick the sale. Each row
+ * carries its own read time: a live scan reads one pool after another.
  */
 export function RetainedChart({ rows, sizeUsd }: { rows: ScanRow[]; sizeUsd: number }) {
-  const data = rows.filter((r) => retained(r) !== null).sort((a, b) => retained(a)! - retained(b)! || (b.depthUsd ?? 0) - (a.depthUsd ?? 0));
+  const [scale, setScale] = useState<ChartScale>("pct");
   const [hover, setHover] = useState<string | null>(null);
+  const data = chartOrder(rows, scale);
   if (!data.length) return null;
+  const maxDepth = Math.max(...data.map((r) => r.depthUsd!));
   const seen = new Map<string, number>();
   for (const r of data) seen.set(`${r.base}/${r.quote}`, (seen.get(`${r.base}/${r.quote}`) ?? 0) + 1);
+  const span = readSpan(data);
+  const times = (x: number) => `${x >= 10 ? Math.round(x) : x >= 0.1 ? x.toFixed(1) : x > 0 ? x.toFixed(2) : "0"}×`;
   return (
     <section className="retained-chart" aria-label="Sellable depth before and after the worst single withdrawal">
       <h2>How much sellable depth survives one withdrawal?</h2>
+      <div className="pill-tabs rc-scale" role="group" aria-label="Chart scale">
+        {SCALES.map((x) => <button key={x.key} type="button" className={`pill-tab${scale === x.key ? " active" : ""}`} aria-pressed={scale === x.key} onClick={() => setScale(x.key)}>{x.label}</button>)}
+      </div>
       <p className="sub">
-        Each bar is one pool, scaled to its own depth now. <span className="key key-now" aria-hidden /> sellable now (100%),{" "}
-        <span className="key key-after" aria-hidden /> after the worst single LP withdrawal, <span className="key key-sale" aria-hidden /> your {usd(sizeUsd)} sale.
-        A fill that ends left of the tick means one withdrawal already breaks the sale. Most sensitive first.
+        {scale === "pct" ? <>Each bar is one pool, scaled to its own depth now, so a small pool and a deep one look alike. </>
+          : scale === "abs" ? <>Every bar on one dollar scale: the full width is the deepest pool's {usd(maxDepth)} sellable now. Deepest first. </>
+          : <>Depth in multiples of your sale; the tick is 1× (the sale itself), the full width {SALE_CAP}×, and deeper pools are cut off (»). Least left after one exit first. </>}
+        <span className="key key-now" aria-hidden /> sellable now, <span className="key key-after" aria-hidden /> after the worst single LP withdrawal, <span className="key key-sale" aria-hidden /> your {usd(sizeUsd)} sale.
+        A fill that ends left of the tick means one withdrawal already breaks the sale.
+        {span && <> Each pool is its own read from Solana{span.n > 1 ? <>, between {hms(span.first)} and {hms(span.last)}</> : <> at {hms(span.first)}</>}: the bars are not one snapshot.</>}
       </p>
       <ol className="rc-rows">
         {data.map((r) => {
           const f = retained(r)!;
-          const sale = r.depthUsd! > 0 ? sizeUsd / r.depthUsd! : null;
-          const label = `${r.base}/${r.quote}: ${usd(r.depthUsd)} sellable now, ${usd(r.worst1Usd)} after the worst single withdrawal (${pct(f, 0)} retained); Exit Quorum ${quorumText(r.q)}.`;
+          const b = chartBar(r, scale, sizeUsd, maxDepth)!;
+          const label = `${r.base}/${r.quote}: ${usd(r.depthUsd)} sellable now, ${usd(r.worst1Usd)} after the worst single withdrawal (${pct(f, 0)} retained, ${times(r.worst1Usd! / sizeUsd)} the sale); Exit Quorum ${quorumText(r.q)}${r.readAt ? `; read ${hms(r.readAt)}` : ""}.`;
+          const val = scale === "pct" ? pct(f, 0) : scale === "abs" ? usd(r.worst1Usd) : times(r.worst1Usd! / sizeUsd);
           return (
             <li key={r.pool} className={`rc-row${hover === r.pool ? " hover" : ""}`} tabIndex={0} aria-label={label}
               onMouseEnter={() => setHover(r.pool)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(r.pool)} onBlur={() => setHover(null)}>
-              <span className="rc-name"><b>{r.base}</b><span className="muted"> / {r.quote}</span>{seen.get(`${r.base}/${r.quote}`)! > 1 && <span className="faint small"> {short(r.pool, 3)}</span>}</span>
+              <span className="rc-name"><b>{r.base}</b><span className="muted"> / {r.quote}</span>{seen.get(`${r.base}/${r.quote}`)! > 1 && <span className="faint small"> {short(r.pool, 3)}</span>}
+                {r.readAt && <span className="rc-read" title="When this pool was read from Solana">{hms(r.readAt).slice(0, 8)}</span>}</span>
               <span className="rc-bar">
-                <span className="rc-track" />
-                <span className="rc-fill" style={{ width: `${f * 100}%` }} />
-                {sale !== null && sale <= 1 && <span className="rc-sale" style={{ left: `${sale * 100}%` }} />}
+                <span className="rc-track" style={{ width: `${b.now * 100}%` }} />
+                <span className="rc-fill" style={{ width: `${b.after * 100}%` }} />
+                {b.clipped && <span className="rc-clip" aria-hidden>»</span>}
+                {b.sale !== null && <span className="rc-sale" style={{ left: `${b.sale * 100}%` }} />}
               </span>
-              <span className="rc-vals"><span className="rc-usd">{usd(r.depthUsd)} → {usd(r.worst1Usd)}</span><b>{pct(f, 0)}</b></span>
+              <span className="rc-vals"><span className="rc-usd">{usd(r.depthUsd)} → {usd(r.worst1Usd)}</span><b>{val}</b></span>
               {hover === r.pool && (
                 <span className="tooltip rc-tip" role="presentation">
                   <span className="tt-title">{r.base} / {r.quote}</span>
                   <span className="tt-row">Sellable now<b>{usd(r.depthUsd)}</b></span>
                   <span className="tt-row">After worst 1 withdrawal<b>{usd(r.worst1Usd)}</b></span>
-                  <span className="tt-row">Lost to one withdrawal<b>{usd(r.depthUsd! - r.worst1Usd!)}</b></span>
-                  <span className="tt-row">Your sale<b>{usd(sizeUsd)}{sale !== null && sale > 1 ? " (more than depth now)" : ""}</b></span>
+                  <span className="tt-row">Retained<b>{pct(f, 0)}</b></span>
+                  <span className="tt-row">Left vs your {usd(sizeUsd)} sale<b>{times(r.worst1Usd! / sizeUsd)}</b></span>
                   <span className="tt-row">Exit Quorum<b>{quorumText(r.q)}</b></span>
+                  {r.readAt && <span className="tt-row">Read from Solana<b>{hms(r.readAt)}</b></span>}
                 </span>
               )}
             </li>
@@ -244,7 +268,7 @@ export function RetainedChart({ rows, sizeUsd }: { rows: ScanRow[]; sizeUsd: num
 }
 
 const SEG_TEXT: Record<Segment, { q: string; label: string }> = {
-  "0": { q: "0", label: "can't take the sale" },
+  "0": { q: "0", label: "insufficient depth now" },
   "1": { q: "1", label: "one wallet breaks it" },
   "2-3": { q: "2–3", label: "2–3 wallets" },
   "4-9": { q: "4–9", label: "4–9 wallets" },

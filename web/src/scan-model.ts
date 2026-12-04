@@ -31,6 +31,8 @@ export interface ScanRow {
   reconciled?: boolean;
   /** how long the live scan's request for this pool took, in the browser */
   ms?: number;
+  /** when this pool was read from Solana (live scan): a scan is a sequence of reads, not one snapshot */
+  readAt?: string;
   error?: string;
 }
 
@@ -47,7 +49,7 @@ export function fromCompare(r: CompareRow, fallbackName?: string): ScanRow {
     q: r.error ? undefined : r.quorum, bounds: r.bounds,
     lpQ: r.largestLpQuorum, lpKMax: r.largestLpKMax, naive1Usd: r.naive1DepthUsd,
     controllers: r.controllers, topShare: r.topShare, hhi: r.hhi, volume24hUsd: r.volume24hUsd,
-    attributedFraction: r.attributedFraction, reconciled: r.reconciled, error: r.error,
+    attributedFraction: r.attributedFraction, reconciled: r.reconciled, error: r.error, readAt: r.fetchedAt,
   };
 }
 
@@ -156,6 +158,39 @@ export function countDisagreements(rows: ScanRow[]): DisagreementCounts {
     else c[o]++;
   }
   return c;
+}
+
+/** first and last read of a live scan's rows (ISO strings sort by time); null when no row carries one */
+export function readSpan(rows: ScanRow[]): { first: string; last: string; n: number } | null {
+  const xs = rows.filter((r) => !r.error && r.readAt).map((r) => r.readAt!).sort();
+  return xs.length ? { first: xs[0], last: xs[xs.length - 1], n: xs.length } : null;
+}
+
+/**
+ * The retained-depth chart's three scales:
+ * - "pct": each bar is its own pool's depth now (100%), the fill the share left after the worst exit;
+ * - "abs": every bar on one dollar scale (the deepest pool's depth now is the full width);
+ * - "sale": depth in multiples of the sale, capped at SALE_CAP times; the tick at 1x is the sale.
+ */
+export type ChartScale = "pct" | "abs" | "sale";
+export const SALE_CAP = 10;
+export interface ChartBar { now: number; after: number; sale: number | null; clipped: boolean }
+/** widths in [0, 1] for one row on a scale; null when the row has no depth */
+export function chartBar(r: ScanRow, scale: ChartScale, sizeUsd: number, maxDepth: number): ChartBar | null {
+  const f = retained(r);
+  if (f === null) return null;
+  const d = r.depthUsd!, w = Math.max(0, r.worst1Usd!);
+  const clamp = (x: number) => Math.max(0, Math.min(1, x));
+  if (scale === "pct") return { now: 1, after: f, sale: sizeUsd > 0 && sizeUsd <= d ? sizeUsd / d : null, clipped: false };
+  if (scale === "abs") return { now: clamp(d / maxDepth), after: clamp(w / maxDepth), sale: sizeUsd <= maxDepth ? sizeUsd / maxDepth : null, clipped: false };
+  const cap = SALE_CAP * sizeUsd;
+  return { now: clamp(d / cap), after: clamp(w / cap), sale: 1 / SALE_CAP, clipped: d > cap };
+}
+/** the chart's order for a scale: least share kept first, deepest first, or least left against the sale first */
+export function chartOrder(rows: ScanRow[], scale: ChartScale): ScanRow[] {
+  const xs = rows.filter((r) => retained(r) !== null);
+  const key = (r: ScanRow) => scale === "pct" ? retained(r)! : scale === "abs" ? -r.depthUsd! : r.worst1Usd!;
+  return xs.sort((a, b) => key(a) - key(b) || (b.depthUsd ?? 0) - (a.depthUsd ?? 0) || (a.pool < b.pool ? -1 : a.pool > b.pool ? 1 : 0));
 }
 
 /* ---------------- ranking ---------------- */

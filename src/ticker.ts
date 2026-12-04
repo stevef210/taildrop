@@ -35,6 +35,21 @@ export const TICKER_KICKER: Record<FactType, string> = {
   "persistent-quorum": "Held every read",
 };
 
+/**
+ * The price chip's freshness, by the viewer's clock (web/src/Ticker.tsx): a client that fails to poll
+ * keeps its last body, so the label must age with marketAt rather than say "Live" forever.
+ * "live" under LIVE_MS, "aged" (shown with its time) under STALE_MS, else "stale"; no time is stale.
+ */
+export const LIVE_MS = 15 * 60_000;
+export const STALE_MS = 60 * 60_000;
+export type PriceFreshness = "live" | "aged" | "stale";
+export function priceFreshness(at: string | null, now: number): PriceFreshness {
+  const t = at ? Date.parse(at) : NaN;
+  if (!Number.isFinite(t)) return "stale";
+  const age = now - t;
+  return age < LIVE_MS ? "live" : age < STALE_MS ? "aged" : "stale";
+}
+
 export interface TickerMarket {
   /** base token symbol as CoinGecko lists it */
   symbol: string | null;

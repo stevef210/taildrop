@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { bandOf, bandSections, countDisagreements, disagreement, stressOutcome, distribution, findings, fromPanel, rankRows, retained, segmentRows, stressGap, type ScanRow } from "../web/src/scan-model.js";
+import { bandOf, bandSections, chartBar, chartOrder, countDisagreements, disagreement, readSpan, SALE_CAP, stressOutcome, distribution, findings, fromPanel, rankRows, retained, segmentRows, stressGap, type ScanRow } from "../web/src/scan-model.js";
 
 const row = (o: Partial<ScanRow>): ScanRow => ({ pool: o.pool ?? "P", base: o.base ?? "A", quote: "USDC", reserveUsd: 100_000, depthUsd: 10_000, worst1Usd: 5_000, q: 3, ...o });
 
@@ -125,5 +125,26 @@ describe("ranking", () => {
     expect(segmentRows(rows, "10+").map((r) => r.pool)).toEqual(["e", "f"]);
     expect(rankRows([...rows].reverse(), "exposed")).toEqual(rankRows(rows, "exposed"));
     expect(rankRows([...rows].reverse(), "stress")).toEqual(rankRows(rows, "stress"));
+  });
+});
+
+describe("live scan chart and reads", () => {
+  const a = row({ pool: "a", depthUsd: 100_000, worst1Usd: 90_000, readAt: "2026-12-04T10:00:05.000Z" });
+  const b = row({ pool: "b", depthUsd: 4_000, worst1Usd: 1_000, readAt: "2026-12-04T10:00:41.000Z" });
+  it("scales a bar by its own depth, one dollar scale, or the sale", () => {
+    expect(chartBar(b, "pct", 2_000, 100_000)).toEqual({ now: 1, after: 0.25, sale: 0.5, clipped: false });
+    expect(chartBar(b, "abs", 2_000, 100_000)).toEqual({ now: 0.04, after: 0.01, sale: 0.02, clipped: false });
+    const s = chartBar(a, "sale", 2_000, 100_000)!;
+    expect(s).toEqual({ now: 1, after: 1, sale: 1 / SALE_CAP, clipped: true });
+    expect(chartBar(row({ depthUsd: null }), "abs", 2_000, 1)).toBeNull();
+  });
+  it("orders each scale by what it shows", () => {
+    expect(chartOrder([a, b], "pct").map((r) => r.pool)).toEqual(["b", "a"]);
+    expect(chartOrder([b, a], "abs").map((r) => r.pool)).toEqual(["a", "b"]);
+    expect(chartOrder([a, b], "sale").map((r) => r.pool)).toEqual(["b", "a"]);
+  });
+  it("spans the first and last read of a scan", () => {
+    expect(readSpan([b, a, row({ pool: "x", error: "rpc", q: undefined, readAt: "2026-12-04T11:00:00.000Z" })])).toEqual({ first: a.readAt, last: b.readAt, n: 2 });
+    expect(readSpan([row({})])).toBeNull();
   });
 });

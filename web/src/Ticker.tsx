@@ -4,12 +4,15 @@
  *
  * - One item every 6 s with a short fade; it waits while hovered, focused, paused or in a hidden tab.
  * - prefers-reduced-motion: no auto-advance and no fade; prev/next still page by hand.
- * - The facts are Recorded (the collector cycle named on the label); the price chip is Live (CoinGecko,
- *   fetched within the last 10 minutes on the server). The two are labelled apart.
- * - On a pool page, that pool's item comes first. "Hide" keeps it closed for the rest of the visit.
+ * - The facts are Recorded (the collector cycle named on the label and before each fact); the price chip
+ *   is CoinGecko's. It says "Live" only while the server's fetch time is under LIVE_MS old, by this
+ *   browser's clock: a failed poll keeps the last body, so its price ages instead of staying "Live".
+ * - On a pool page, that pool's item comes first, and the bar is slim and in the page's flow (after the
+ *   footer) instead of fixed, so it never covers a chart, the waterfall or a button. "Hide" keeps it
+ *   closed for the rest of the visit.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import type { TickerBody, TickerItem } from "../../src/ticker";
+import { LIVE_MS, STALE_MS, priceFreshness, type TickerBody, type TickerItem } from "../../src/ticker";
 import "./ticker.css";
 
 const POLL_MS = 10 * 60_000;
@@ -58,8 +61,9 @@ function useCurrentPool() {
   return pool;
 }
 
-function Market({ m, at }: { m: NonNullable<TickerItem["market"]>; at: string | null }) {
+function Market({ m, at, now }: { m: NonNullable<TickerItem["market"]>; at: string | null; now: number }) {
   if (m.priceUsd === null) return null;
+  const fresh = priceFreshness(at, now);
   const c = m.change24hPct;
   const up = c !== null && c >= 0;
   return (
@@ -68,7 +72,9 @@ function Market({ m, at }: { m: NonNullable<TickerItem["market"]>; at: string | 
       <span>{tickerPrice(m.priceUsd)}</span>
       {c !== null && <span className={up ? "up" : "down"}>{up ? "▲" : "▼"} {Math.abs(c).toFixed(Math.abs(c) < 1 ? 2 : 1)}%<span className="sr-only"> in 24 hours</span></span>}
       {m.volume24hUsd !== null && <span>· vol {tickerUsd(m.volume24hUsd)}</span>}
-      <span className="ticker-live" title={at ? `CoinGecko price and 24 h pool volume, fetched ${dayTime(at)}` : "CoinGecko"}>Live</span>
+      <span className={`ticker-live f-${fresh}`} title={at ? `CoinGecko price and 24 h pool volume, fetched ${dayTime(at)}${fresh === "live" ? "" : `: more than ${fresh === "aged" ? LIVE_MS / 60_000 : STALE_MS / 60_000} minutes ago`}` : "CoinGecko"}>
+        {fresh === "live" ? "Live price" : fresh === "aged" && at ? `Price ${hhmm(at)} UTC` : "Stale price"}
+      </span>
     </span>
   );
 }
@@ -83,6 +89,9 @@ export function Ticker() {
   const reduced = useReducedMotion();
   const pool = useCurrentPool();
   const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // the price chip's age is checked against this clock, once a minute
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
 
   // load now, then every 10 minutes while the tab is visible (and on return to it, if a poll was missed)
   useEffect(() => {
@@ -124,10 +133,12 @@ export function Ticker() {
   }, [paused, held, reduced, n, go]);
 
   const shown = !hidden && n > 0;
+  // a pool page gets the slim, in-flow bar: no space is reserved under the page
+  const slim = pool !== null;
   useEffect(() => {
-    document.body.classList.toggle("has-ticker", shown);
+    document.body.classList.toggle("has-ticker", shown && !slim);
     return () => document.body.classList.remove("has-ticker");
-  }, [shown]);
+  }, [shown, slim]);
 
   if (!shown || !body) return null;
   const cur = items[i % n];
@@ -141,33 +152,33 @@ export function Ticker() {
 
   return (
     <div
-      className="ticker" role="region" aria-label="TailFacts ticker" aria-live="off"
+      className={`ticker${slim ? " slim" : ""}`} role="region" aria-label="Market insights ticker: recorded facts with CoinGecko prices" aria-live="off"
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={(e) => setHeld(e.currentTarget.contains(document.activeElement))}
       onFocus={() => setHeld(true)} onBlur={onBlur} onKeyDown={onKey}
     >
-      <span className="ticker-lab" title={cycle ? `TailFacts from the collector cycle of ${dayTime(cycle)}. Recorded: they change when that file is redeployed.` : "TailFacts"}>
-        <span className="dot" aria-hidden />TailFacts{cycle && <span className="ticker-when">&nbsp;· Recorded {dayTime(cycle)}</span>}
+      <span className="ticker-lab" title={cycle ? `Market insights: brief recorded facts from the collector cycle of ${dayTime(cycle)}, next to CoinGecko prices. The facts change only when that file is redeployed; the price is fetched every 10 minutes.` : "Market insights"}>
+        <span className="dot" aria-hidden />Market insights{cycle && <span className="ticker-when">&nbsp;· facts recorded {dayTime(cycle)}</span>}
       </span>
       <div className="ticker-stage">
         <div className={`ticker-item${fading ? " out" : ""}`}>
           <a className="ticker-fact" href={cur.hash} title={cur.headline}>
             <span className="ticker-kick">{cur.kicker}: </span>
-            {cycle && <span className="ticker-rec" title={`Recorded: collector cycle of ${dayTime(cycle)}`}>{hhmm(cycle)} </span>}
+            {cycle && <span className="ticker-rec" title={`Recorded: collector cycle of ${dayTime(cycle)}`}>Recorded {hhmm(cycle)} · </span>}
             {cur.text}
           </a>
-          {cur.market && <Market m={cur.market} at={body.marketAt} />}
+          {cur.market && <Market m={cur.market} at={body.marketAt} now={now} />}
         </div>
       </div>
       <div className="ticker-ctl">
         <span className="ticker-count" aria-hidden>{(i % n) + 1}/{n}</span>
-        <button type="button" className="ticker-prev" aria-label="Previous TailFact" onClick={() => go(-1)}>‹</button>
+        <button type="button" className="ticker-prev" aria-label="Previous insight" onClick={() => go(-1)}>‹</button>
         <button type="button" aria-pressed={paused} aria-label="Pause the ticker" title={paused ? "Resume" : "Pause"} onClick={() => setPaused((p) => !p)}>
           {paused
             ? <svg viewBox="0 0 16 16" aria-hidden><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
             : <svg viewBox="0 0 16 16" aria-hidden><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>}
         </button>
-        <button type="button" aria-label="Next TailFact" onClick={() => go(1)}>›</button>
+        <button type="button" aria-label="Next insight" onClick={() => go(1)}>›</button>
         <button type="button" className="ticker-close" aria-label="Hide the ticker for this visit" title="Hide for this visit" onClick={hide}>×</button>
       </div>
     </div>
