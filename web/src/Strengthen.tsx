@@ -10,6 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type ArchitectResult, type ArchitectStep, type ArchitectCurvePoint, type ArchitectScope } from "./api";
 import { pct, quorumText, usd } from "./format";
+import { SnapshotStamp } from "./SnapshotStamp";
 
 export type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
 type Req = Record<string, string | number | undefined>;
@@ -165,6 +166,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
       {Q === null && <p className="muted">No set of withdrawals can stop this sale: fixed liquidity covers it, so there is nothing to strengthen.</p>}
       {Q !== null && (busy || !arch) && !r && <div className="busy"><span className="spinner" /> Solving the reinforcement program…</div>}
       {err && <div className="error">{err}</div>}
+      {r?.snapshot && <SnapshotStamp s={r.snapshot} page={{ fetchedAt: a.fetchedAt, slot: a.snapshot?.slot ?? a.slots.pair ?? undefined }} label="Read" note="the same read as the header and every other tab" />}
 
       {r && Q !== null && target !== null && (
         <>

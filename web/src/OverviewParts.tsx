@@ -32,7 +32,7 @@ export function SnapshotMeta({ a }: { a: Analysis }) {
   const slot = a.slots.pair ?? a.slots.binArrays;
   return (
     <p className="snap-meta">
-      <span title="When this pool was read from Solana: the pair account's slot and the read time. The topbar's slot is the live network slot.">Snapshot {slot ? <>slot {slot.toLocaleString()} · </> : null}{utcStamp(a.fetchedAt)}</span>
+      <span title="When this pool was read from Solana: the pair account's slot and the read time. Every tab of this page answers from this one read; the topbar's slot is the live network slot.">Snapshot {slot ? <>slot {slot.toLocaleString()} · </> : null}{utcStamp(a.fetchedAt)}<span className="faint"> · every tab uses this read</span></span>
       <span title={`The price the sale's average discount is measured against${gap !== null && Number.isFinite(gap) ? `; pool spot is ${gap >= 0 ? "+" : "−"}${pct(Math.abs(gap), 2)} vs the CoinGecko market price` : ""}. Change it under Scenario.`}>
         Reference: {market ? "CoinGecko market price" : "pool spot"}
         {gap !== null && Number.isFinite(gap) && <span className="faint"> ({market ? "pool spot " : ""}{gap >= 0 ? "+" : "−"}{pct(Math.abs(gap), 2)} vs CoinGecko)</span>}

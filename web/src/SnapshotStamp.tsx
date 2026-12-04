@@ -19,7 +19,8 @@ export const ageText = (a: string, b: string | number = Date.now()) => {
  */
 export function SnapshotStamp({ s, page, label = "Snapshot", note }: { s: Stamp | null | undefined; page?: { fetchedAt: string; slot?: number } | null; label?: string; note?: string }) {
   if (!s) return null;
-  const other = page && page.fetchedAt !== s.fetchedAt;
+  // a different read than the page's, or the server says the requested read was no longer kept
+  const other = (!!page && page.fetchedAt !== s.fetchedAt) || s.pinned === false;
   const slots = Object.entries(s.slots).map(([k, v]) => `${k} ${v.toLocaleString()}`).join(", ");
   return (
     <div className={`snapshot-stamp${other ? " stale" : ""}`} role={other ? "status" : undefined}>
@@ -27,7 +28,7 @@ export function SnapshotStamp({ s, page, label = "Snapshot", note }: { s: Stamp 
       <span title={`Read slots: ${slots}. Fees and locks are evaluated at the read time.`}>slot <b>{s.slot.toLocaleString()}</b></span>
       <span><time dateTime={s.fetchedAt}>{utcStamp(s.fetchedAt)}</time></span>
       {other
-        ? <span className="ss-warn">a newer read than the rest of the page (slot {page?.slot?.toLocaleString() ?? "—"}, {utcStamp(page?.fetchedAt)}): the earlier one is no longer kept on the server. Reload the pool to put every tab on one read.</span>
+        ? <span className="ss-warn">a newer read than the rest of the page{page ? <> (slot {page.slot?.toLocaleString() ?? "—"}, {utcStamp(page.fetchedAt)})</> : null}: the earlier one is no longer kept on the server. Reload the pool to put every tab on one read.</span>
         : note && <span className="faint">{note}</span>}
     </div>
   );
