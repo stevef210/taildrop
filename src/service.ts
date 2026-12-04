@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readReleaseManifest } from "./release-manifest.js";
 import { quoteRoute, SETTLEMENT } from "./route.js";
 import { liquidityPassport, PASSPORT_FORMAT, type PassportContext } from "./passport.js";
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
@@ -25,7 +26,6 @@ import { CERT_FORMAT, type CertContext } from "./certificate.js";
 import { SnapshotHistory, type HistoryEntry, type RecordPlan, type ReportedAtCapture } from "./history.js";
 import type { AttributionParams } from "./attribution.js";
 import { SnapshotPins, evalSec } from "./pins.js";
-import { readReleaseManifest } from "./release-manifest.js";
 
 /**
  * Which build is running, read once at startup: the package version; the commit from Render's
