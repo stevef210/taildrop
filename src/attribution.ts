@@ -97,6 +97,8 @@ export interface AttributionParams {
   /** how ε is measured, as in analyzeSnapshot: "impact" multiplies τ by each state's active-bin fee factor */
   epsBasis?: "all-in" | "impact";
   kMax?: number;
+  /** instead of kMax: every budget up to the longer of the two curves, at most this many (so Q − 1 and Q can be shown) */
+  kMaxAuto?: number;
   /** how many LPs to measure individually (largest change in sale-side capacity first) */
   ownersMax?: number;
 }
@@ -121,9 +123,17 @@ function poolValueQuote(snap: PoolSnapshot, side: Side) {
   return side === "sellX" ? (Number(x) * P + Number(y)) / dy : (Number(y) / P + Number(x)) / dx;
 }
 
+/**
+ * One snapshot's worst-case depth curve R_0…R_kMax and Exit Quorum, evaluated exactly as
+ * attributeChange evaluates its before and after states (at the snapshot's own read time).
+ */
+export function stateDepth(snap: PoolSnapshot, p: AttributionParams & { kMax: number }) {
+  const e = evaluate(snap, Date.parse(snap.fetchedAt) / 1000, p);
+  return { worstDepth: padCurve(e.curve, Math.min(p.kMax, e.curve.length - 1)), quorum: e.quorum, spot: e.spot, tau: e.tau, sideQuote: e.built.coverage.quoteTotal, controllers: e.built.market.controllers.length };
+}
+
 export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: AttributionParams) {
   if (A.pool !== B.pool) throw new Error("snapshots are of different pools");
-  const kMax = p.kMax ?? 5;
   const key = (q: Pick) => `${q.market}${q.fees}${q.lps}`;
   const states = new Map<string, ReturnType<typeof evaluate> & { pick: Pick }>();
   for (const m of ["a", "b"] as const) for (const f of ["a", "b"] as const) for (const l of ["a", "b"] as const) {
@@ -131,6 +141,9 @@ export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: Attribution
     const { snap, nowSec } = composeSnapshot(A, B, pick);
     states.set(key(pick), { ...evaluate(snap, nowSec, p), pick });
   }
+  const kMax = p.kMax ?? (p.kMaxAuto !== undefined
+    ? Math.max(1, Math.min(p.kMaxAuto, Math.max(states.get("aaa")!.curve.length, states.get("bbb")!.curve.length) - 1))
+    : 5);
   const R = (q: Pick) => padCurve(states.get(key(q))!.curve, kMax);
   const at = (set: Set<Factor>): Pick => ({ market: set.has("market") ? "b" : "a", fees: set.has("fees") ? "b" : "a", lps: set.has("lps") ? "b" : "a" });
   // Shapley over three factors: weights 1/3 (empty / full coalitions) and 1/6 (singletons)

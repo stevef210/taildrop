@@ -6,6 +6,14 @@ export interface PoolSummary {
   supported?: boolean; reserveShare?: number | null; marketCapUsd?: number | null; fdvUsd?: number | null;
 }
 export interface Bucket { priceHigh: number; priceLow: number; total: number; worst1: number; worst2: number; worst3: number; locked: number; unattributed: number; limitOrders: number; bins: number }
+/**
+ * Which chain read a response was computed on. Every tab of a page view passes the pool answer's
+ * fetchedAt as `at`; `pinned` is false when that read was no longer kept and a newer one was used.
+ */
+export interface SnapshotStamp {
+  fetchedAt: string; slot: number; slots: Record<string, number>; evaluatedAtSec: number;
+  pricedAt: string | null; requested: string | null; pinned: boolean | null;
+}
 /** One ε row of the Exit Quorum map. fits = R_{Q−1} (still covers the sale), fails = R_Q (does not), sold units. */
 export interface QuorumMapRow { eps: number; baseline: number; row: Array<number | null>; fits?: Array<number | null>; fails?: Array<number | null>; breakpoints?: number }
 /** A wallet (address-level owner) on the sale's side: details, its own exit, and its capacity per liquidityMap bucket. */
@@ -33,6 +41,7 @@ export interface Holders {
 }
 export interface Analysis {
   pool: string; fetchedAt: string; slots: Record<string, number>; side: "sellX" | "sellY";
+  snapshot?: SnapshotStamp;
   soldToken: { mint: string; decimals: number }; quoteToken: { mint: string; decimals: number };
   params: { eps: number; epsBasis?: "all-in" | "impact"; feeFactor?: number; size: number | null; refPrice: number; spotPrice: number; tau: number; activeFee: number };
   pair: { binStep: number; activeId: number; supportLimitOrder: boolean };
@@ -107,7 +116,7 @@ export interface ArchitectScope { objective: string; candidates: string; outside
 export interface ArchitectResult {
   pool: string; side: string; eps: number; size: number; tau: number; refPrice: number;
   soldUsd: number | null; quoteUsd: number | null; sideQuoteTotal: number; candidates: number; controllers: number; floor: number; bandBelowSpot: number | null;
-  frontier: ArchitectStep[]; assumptions: string[];
+  frontier: ArchitectStep[]; assumptions: string[]; snapshot?: SnapshotStamp;
   /** fields below were added on Dec 4 and are absent from older responses (and the recorded example) */
   fetchedAt?: string;
   quorum?: number | null;
@@ -126,17 +135,29 @@ export interface ChangeAttribution {
   before: ChangeState; after: ChangeState; delta: number[];
   shapley: Record<ChangeFactor, number[]>;
   quorumOnly: Record<ChangeFactor, number | null>; quorumAllBut: Record<ChangeFactor, number | null>;
+  /** the 8 mixed states: each component from before ("a") or now ("b") */
+  states: Array<{ pick: Record<ChangeFactor, "a" | "b">; quorum: number | null; worstDepth: number[] }>;
   owners: ChangeOwner[];
   observed: { minutes: number; spotBefore: number; spotAfter: number; poolValueQuoteBefore: number; poolValueQuoteAfter: number; sideQuoteBefore: number; sideQuoteAfter: number; controllersBefore: number; controllersAfter: number; positionsBefore: number; positionsAfter: number; activeBefore: number; activeAfter: number; ownersChanged: number };
   patterns: Array<{ key: string; text: string }>;
   note: string;
 }
+/** CoinGecko's reported reserve and prices when a snapshot was kept (absent on files kept before Dec 4, 2026) */
+export interface ReportedAtCapture { at: string; reserveUsd: number | null; baseToken: string; baseTokenPriceUsd: number | null; quoteToken: string; quoteTokenPriceUsd: number | null }
+export interface KeptSnapshot { at: string; source: "history" | "baseline"; slot?: number | null; reported?: ReportedAtCapture | null }
 export interface ChangesResult {
   pool: string; side: string; soldUsd: number | null; quoteUsd: number | null; size: number | null;
   tokens: { sold: string; quote: string };
-  available: Array<{ at: string; source: "history" | "baseline" }>;
-  from: { at: string; source: "history" | "baseline" } | null;
+  available: KeptSnapshot[];
+  from: KeptSnapshot | null;
   attribution: ChangeAttribution | null; message?: string;
+  snapshot?: SnapshotStamp; reportedNow?: ReportedAtCapture | null; model?: { release: string; gitCommit: string };
+}
+export interface ChangesSeries {
+  pool: string; side: string; size: number; soldUsd: number | null; quoteUsd: number | null;
+  snapshot: SnapshotStamp; model: { release: string; gitCommit: string };
+  points: Array<KeptSnapshot & { worstDepth: number[]; quorum: number | null; spot: number; tau: number; sideQuote: number; controllers: number }>;
+  note: string;
 }
 export const SETTLEMENT_MINTS: Record<string, string> = {
   So11111111111111111111111111111111111111112: "SOL",
@@ -289,11 +310,19 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ChangesResult>(`/api/changes/${address}?${qs}`);
   },
+  /** R_k and Q of each kept earlier snapshot (not in the recorded example) */
+  changesSeries: (address: string, q: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return get<ChangesSeries>(`/api/changes/${address}/series?${qs}`);
+  },
   route: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<RouteResult>(`/api/route/${address}?${qs}`);
   },
-  context: (address: string, sell?: string) => get<MarketContext>(`/api/context/${address}${sell ? `?sell=${encodeURIComponent(sell)}` : ""}`),
+  context: (address: string, sell?: string, at?: string) => {
+    const qs = new URLSearchParams(Object.entries({ sell, at }).filter(([, v]) => v).map(([k, v]) => [k, String(v)]));
+    return get<MarketContext>(`/api/context/${address}${qs.toString() ? `?${qs}` : ""}`);
+  },
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
   featured: () => get<Featured | null>("/api/featured"),
   panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),

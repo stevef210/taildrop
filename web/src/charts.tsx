@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { pct, usd } from "./format";
 
 /* ---------- shared bits ---------- */
@@ -12,6 +12,25 @@ export function niceTicks(max: number, count = 4): number[] {
   for (let v = 0; v <= max * 1.0001; v += step) out.push(v);
   if (out[out.length - 1] < max) out.push(out[out.length - 1] + step);
   return out;
+}
+
+/** The rendered width of a chart's container, so a narrow screen gets a narrower viewBox (text stays legible) instead of a scaled-down one. */
+export function useWidth(ref: React.RefObject<HTMLElement | null>) {
+  const [w, setW] = useState(0);
+  const cur = useRef<{ el: HTMLElement | null; ro: ResizeObserver | null }>({ el: null, ro: null });
+  // after every render: the element may mount later (after a loading state) or be replaced
+  useEffect(() => {
+    const el = ref.current;
+    if (el === cur.current.el) return;
+    cur.current.ro?.disconnect();
+    cur.current = { el, ro: null };
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    cur.current.ro = ro;
+  });
+  useEffect(() => () => cur.current.ro?.disconnect(), []);
+  return w;
 }
 
 function useHover<T>() {
@@ -157,7 +176,9 @@ export function ChangeBridge({ steps, sale, caption }: { steps: BridgeStep[]; sa
   lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
   const ticks: number[] = [];
   for (let v = lo; v <= hi + step * 1e-6; v += step) ticks.push(v);
-  const W = 640, rowH = 34, m = { l: 132, r: 92, t: 22, b: 42 };
+  const cw = useWidth(ref);
+  const W = cw > 0 ? Math.max(330, Math.min(640, cw)) : 640, narrow = W < 480;
+  const rowH = 34, m = { l: narrow ? 92 : 132, r: narrow ? 72 : 92, t: 22, b: 42 };
   const H = m.t + rows.length * rowH + m.b;
   const x = (v: number) => m.l + ((W - m.l - m.r) * (v - lo)) / (hi - lo || 1);
   const signed = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "±") + usd(Math.abs(v));
