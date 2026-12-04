@@ -68,7 +68,7 @@ Results of the run on 2026-12-04:
 
 ## lp-wallets/
 
-Who the exits depend on: positions, strategies, program-owned owners, wallets across pools, and a prototype join of Exit Anatomy × Nexus × What changed for the four recordings. Findings are in [`docs/research/LP-WALLETS.md`](../docs/research/LP-WALLETS.md). Inputs are committed data only (`baselines/`, `examples/`, `reports/nexus.json`, `reports/change-study.json`, `reports/panel-latest.json`).
+Who the exits depend on: positions, strategies, program-owned owners, wallets across pools, and a prototype join of Exit Anatomy × Nexus × What changed for the four recordings. Findings are in [`docs/research/LP-WALLETS.md`](../docs/research/LP-WALLETS.md). Inputs are committed data only (`baselines/`, `examples/`, `reports/nexus-owners.json` or else `reports/nexus.json`, `reports/change-study.json`, `reports/panel-latest.json`).
 
 | File | What it is |
 |---|---|

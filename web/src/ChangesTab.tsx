@@ -14,7 +14,10 @@ const COMPONENTS: Array<{ f: ChangeFactor; label: string; only: string; color: s
   { f: "fees", label: "Fee-state component", only: "Fee-state-only counterfactual", color: "var(--series-2)", tip: "Fee parameters and the volatility state, evaluated at each read's own time" },
   { f: "lps", label: "LP-allocation component", only: "LP-allocation-only counterfactual", color: "var(--series-3)", tip: "Which wallets hold which shares in which bins; limit orders; lock state" },
 ];
-const CHANGE_TEXT: Record<string, string> = { new: "new wallet", exited: "withdrew all", added: "added", reduced: "reduced", moved: "moved bins", rebalanced: "rebalanced" };
+const CHANGE_TEXT: Record<string, string> = { new: "new wallet", exited: "withdrew all", "left-sale-side": "left the sale side", added: "added", reduced: "reduced", moved: "moved bins", rebalanced: "rebalanced" };
+/** Results stored before "left-sale-side" existed (recorded examples) say "reduced"; apply the same rule as src/attribution.ts. */
+const changeKind = (o: { change: string; capacityBefore: number; capacityAfter: number }) =>
+  o.change === "reduced" && o.capacityBefore > 0 && o.capacityAfter <= o.capacityBefore * 1e-9 ? "left-sale-side" : o.change;
 /** signed USD; a change too small to show (rounds to $0) reads "±$0", never "−$0" */
 const signedUsd = (x: number | null) => {
   if (x === null) return "—";
@@ -182,7 +185,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
                       {t.owners.map((o) => (
                         <tr key={o.owner}>
                           <td><span className="addr"><a href={`https://solscan.io/account/${o.owner}`} target="_blank" rel="noreferrer" className="mono">{short(o.owner, 4)}</a></span></td>
-                          <td>{CHANGE_TEXT[o.change] ?? o.change}</td>
+                          <td>{CHANGE_TEXT[changeKind(o)] ?? o.change}</td>
                           <td className="r">{usd(qUsd(o.quoteBefore))} → {usd(qUsd(o.quoteAfter))}</td>
                           <td className="r">{signedUsd(sUsd(o.effect[Math.min(kk, o.effect.length - 1)]))}</td>
                         </tr>

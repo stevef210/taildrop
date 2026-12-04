@@ -13,16 +13,18 @@
  *
  *   npx tsx scripts/reinforcement-study.ts [--stamp <dir name>] [--limit N]
  *
- * Writes reports/reinforcement-study.{json,md} and reports/nexus.{json,md}.
+ * Writes reports/reinforcement-study.{json,md}, reports/nexus.{json,md} (summary and top 25 shared owners) and
+ * reports/nexus-owners.json (every owner with M ≥ 1 % somewhere; scripts/nexus-index.ts writes the same file
+ * from the cached snapshots without the reinforcement part).
  */
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import type { PoolSummary } from "../src/data/coingecko.js";
 import { buildMarket } from "../src/model/build.js";
-import { capacityWithout, depth, totalCapacity } from "../src/engine/quorum.js";
 import { designReinforcement } from "../src/architect.js";
 import { loadPanel, loadStudy, defaultStamp } from "./snapshot-cache.js";
+import { nexusOwners, nexusSummary, poolNexus, r4, writeNexusIndex, type NexusEntry } from "./lib/nexus.js";
 
 const args = process.argv.slice(2);
 const arg = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
@@ -35,10 +37,9 @@ const NEXUS_EPS = 0.05;
 const panel: PoolSummary[] = loadPanel(LIMIT);
 
 const quant = (xs: number[], p: number) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
-const r4 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? null : Number(x.toPrecision(4)));
 
 interface Cell { eps: number; usd: number; k: number; status: string; costUsd: number | null; uniformUsd: number | null; singleUsd: number | null; ofSide: number | null; quorumBefore: number | null; quorumAfter: number | null; verified: boolean; bins: number }
-interface PoolResult { address: string; name: string; at: number; sideUsd: number; soldUsd: number; controllers: number; cells: Cell[]; nexus: Array<{ owner: string; programOwned: boolean; share: number; removedUsd: number; valueUsd: number }> }
+interface PoolResult { address: string; name: string; at: number; sideUsd: number; soldUsd: number; controllers: number; cells: Cell[]; nexus: NexusEntry[] }
 
 async function main() {
   const t0 = Date.now();
@@ -73,19 +74,7 @@ async function main() {
       }
     }
     // Nexus: depth each attributed controller removes alone, at ε = 5 %
-    const tau = spot * (1 - NEXUS_EPS);
-    const E0 = depth(totalCapacity(b.market), b.market.prices, tau);
-    const nexus: PoolResult["nexus"] = [];
-    if (E0 > 0) {
-      b.market.controllers.forEach((ctl, i) => {
-        const meta = b.controllers[i];
-        if (!meta || meta.kind === "unattributed") return;
-        const Ei = depth(capacityWithout(b.market, [i]), b.market.prices, tau);
-        const share = 1 - Ei / E0;
-        if (share < 0.01) return;
-        nexus.push({ owner: ctl.id, programOwned: meta.programOwned, share: r4(share)!, removedUsd: r4((E0 - Ei) * soldUsd)!, valueUsd: r4(meta.quoteValue * quoteUsd)! });
-      });
-    }
+    const nexus = poolNexus(b, NEXUS_EPS, soldUsd, quoteUsd);
     results.push({ address: p.address, name: p.name, at: c.at, sideUsd: r4(sideUsd)!, soldUsd, controllers: b.market.controllers.length, cells, nexus });
   }
 
@@ -140,30 +129,15 @@ async function main() {
   fs.writeFileSync("reports/reinforcement-study.json", JSON.stringify(out, null, 1));
 
   // ---------- Nexus ----------
-  const byOwner = new Map<string, { programOwned: boolean; pools: Array<{ name: string; address: string; share: number; removedUsd: number }> }>();
-  for (const r of results) for (const n of r.nexus) {
-    const e = byOwner.get(n.owner) ?? { programOwned: n.programOwned, pools: [] };
-    e.pools.push({ name: r.name, address: r.address, share: n.share, removedUsd: n.removedUsd });
-    byOwner.set(n.owner, e);
-  }
-  const owners = [...byOwner.entries()].map(([owner, e]) => ({
-    owner, programOwned: e.programOwned,
-    poolsTouched: e.pools.length,
-    poolsAbove25: e.pools.filter((p) => p.share >= 0.25).length,
-    poolsAbove50: e.pools.filter((p) => p.share >= 0.5).length,
-    removedUsd: r4(e.pools.reduce((s, p) => s + p.removedUsd, 0)),
-    pools: e.pools.sort((a, b) => b.share - a.share),
-  })).sort((a, b) => b.poolsAbove25 - a.poolsAbove25 || b.removedUsd! - a.removedUsd!);
+  // nexus.json keeps its shape (summary + top 25 shared owners, pool entries without valueUsd); the full index is nexus-owners.json
+  const owners = nexusOwners(results);
   const shared = owners.filter((o) => o.poolsTouched >= 2);
-  const poolsDependingOnShared = new Set(shared.flatMap((o) => o.pools.filter((p) => p.share >= 0.25).map((p) => p.address)));
   const nexus = {
-    generatedAt: out.generatedAt, stamp: STAMP, eps: NEXUS_EPS, pools: results.length,
-    owners: owners.length, sharedOwners: shared.length,
-    sharedOwnersAbove25In2Plus: shared.filter((o) => o.poolsAbove25 >= 2).length,
-    poolsWithAShared25PctOwner: poolsDependingOnShared.size,
-    top: shared.slice(0, 25),
+    generatedAt: out.generatedAt, stamp: STAMP, eps: NEXUS_EPS, ...nexusSummary(results, owners),
+    top: shared.slice(0, 25).map((o) => ({ ...o, pools: o.pools.map(({ valueUsd: _v, ...p }) => p) })),
   };
   fs.writeFileSync("reports/nexus.json", JSON.stringify(nexus, null, 1));
+  writeNexusIndex("reports/nexus-owners.json", { generatedAt: out.generatedAt, stamp: STAMP, eps: NEXUS_EPS }, results, owners);
 
   // ---------- markdown ----------
   const usd = (x: number | null | undefined) => (x === null || x === undefined ? "—" : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(0)}`);
@@ -213,7 +187,7 @@ async function main() {
   if (sole.length) nm.push(`- ${sole.length} owner${sole.length === 1 ? " holds" : "s hold"} essentially all of the in-tolerance depth (≥ 99 %) in two or more pools at once, e.g. \`${sole[0].owner.slice(0, 4)}…${sole[0].owner.slice(-4)}\`: ${sole[0].pools.filter((p) => p.share >= 0.99).map((p) => p.name).join(", ")}. For those pools one address holds the whole exit, and it is the same address (who can withdraw from it is not established).`);
   nm.push("", "| owner | program-owned | pools touched | pools ≥ 25 % | pools ≥ 50 % | depth removed (sum) | largest shares |", "|---|---|---|---|---|---|---|");
   for (const o of nexus.top.slice(0, 20)) nm.push(`| \`${o.owner.slice(0, 4)}…${o.owner.slice(-4)}\` | ${o.programOwned ? "yes" : "no"} | ${o.poolsTouched} | ${o.poolsAbove25} | ${o.poolsAbove50} | ${usd(o.removedUsd)} | ${o.pools.slice(0, 3).map((p) => `${p.name} ${pc(p.share)}`).join(", ")} |`);
-  nm.push("", "Full addresses are in reports/nexus.json. Program-owned addresses are likely vaults or strategies acting for many depositors. Whether one decision can withdraw all of their liquidity depends on the program's rules, which this study does not read; withdrawal authority is not established for any address here, program-owned or not.");
+  nm.push("", "Full addresses are in reports/nexus.json; every owner with M ≥ 1 % in some pool, with all its pools, is in reports/nexus-owners.json. Program-owned addresses are likely vaults or strategies acting for many depositors. Whether one decision can withdraw all of their liquidity depends on the program's rules, which this study does not read; withdrawal authority is not established for any address here, program-owned or not.");
   fs.writeFileSync("reports/nexus.md", nm.join("\n") + "\n");
 
   console.log(`pools ${results.length} (skipped ${skipped}); ${((Date.now() - t0) / 1000).toFixed(1)} s`);

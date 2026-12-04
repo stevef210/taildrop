@@ -8,7 +8,7 @@
  * Per recorded pool (examples/<dir>): the Exit Anatomy of the recorded certificate (src/anatomy.ts, the same input
  * /api/recorded/anatomy/:pool builds), the wallets common to every failing coalition at Q and the most frequent
  * participants; for each of them: M at the recorded read, M and presence at every committed baseline read of the
- * pool, the recorded What-changed entry (changes.json attribution.owners, top 8 only), Nexus (top 25 only),
+ * pool, the recorded What-changed entry (changes.json attribution.owners, top 8 only), Nexus (reports/nexus-owners.json),
  * change-study top-owner rows, and the other baseline pools the address holds.
  */
 import fs from "node:fs";
@@ -19,7 +19,8 @@ import { capacityWithout, depth, totalCapacity, sparse, type Market } from "../.
 const J = (f: string) => JSON.parse(fs.readFileSync(f, "utf8"));
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const W = J("research/lp-wallets/out/wallets.json") as { reads: Array<{ pool: string; name: string; fetchedAt: string; activeId: number; Q: number | null; positions: Array<{ owner: string; width: number; side: string; shape: string; distToActive: number | null; lower: number; upper: number }>; owners: Array<{ owner: string; M: number; positions: number; saleCapacity: number; inWitness: boolean; programOwned: boolean; sides: string[] }> }> };
-const nexus = J("reports/nexus.json") as { top: Array<{ owner: string; poolsTouched: number; poolsAbove25: number; pools: Array<{ name: string; share: number }> }> };
+// the full owner index (scripts/nexus-index.ts); without it, the top 25 shared owners of reports/nexus.json
+const nexus = { top: (fs.existsSync("reports/nexus-owners.json") ? J("reports/nexus-owners.json").index : J("reports/nexus.json").top) as Array<{ owner: string; poolsTouched: number; poolsAbove25: number; pools: Array<{ name: string; share: number }> }> };
 const cs = J("reports/change-study.json") as { rows: Array<{ name: string; topOwner: { owner: string; change: string; effect1Usd: number } | null }> };
 
 function marketOf(cert: { market: { prices: number[]; fixed: number[]; controllers: Array<{ id: string; bins: number[]; caps: number[] }> } }): Market {

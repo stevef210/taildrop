@@ -1,6 +1,6 @@
 # LP wallets: what TailDrop's own data says about the people behind an exit
 
-Research note, 2026-12-04. Scripts: `research/lp-wallets/`. Every number below comes from data committed in this repo (`baselines/`, `examples/`, `reports/nexus.json`, `reports/change-study.json`, `reports/panel-latest.json`). Nothing was read from `data/collector/`, and no report was regenerated.
+Research note, 2026-12-04. Scripts: `research/lp-wallets/`. Every number below comes from data committed in this repo (`baselines/`, `examples/`, `reports/nexus.json`, `reports/nexus-owners.json`, `reports/change-study.json`, `reports/panel-latest.json`). Nothing was read from `data/collector/`, and no existing report was regenerated. `reports/nexus-owners.json` is new: the full Nexus owner index, written by `scripts/nexus-index.ts` from the same cached panel read as `reports/nexus.json`, which it reproduces exactly.
 
 Terms used throughout:
 
@@ -11,10 +11,10 @@ Terms used throughout:
 
 ## Top findings
 
-1. **One address sits in the failure set of three recorded or baseline pools.** `8ryc…U8sQ` is one of the 5 wallets common to all 29 failing 8-wallet coalitions on KLED / SOL. It is in the engine's worst coalition on FLOAT / SOL (M 5.3 %). It also became one of 9 wallets that each break the BTC / SOL sale alone, and it arrived there between Dec 3 16:43 and 23:08. Nexus lists it in 25 pools, all paired with SOL. In KLED its M rose from 5.4 % to 13.0 % to 14.8 % over three reads. Another KLED common wallet, `gh7g…p82w`, is also the largest owner of FLOAT / SOL (M 17.9 %). *Verified.* This is the clearest case for an "also holds up" panel.
+1. **One address sits in the failure set of three recorded or baseline pools.** `8ryc…U8sQ` is one of the 5 wallets common to all 29 failing 8-wallet coalitions on KLED / SOL. It is in the engine's worst coalition on FLOAT / SOL (M 5.3 %). It also became one of 9 wallets that each break the BTC / SOL sale alone, and it arrived there between Dec 3 16:43 and 23:08. Nexus lists it in 25 pools, all paired with SOL. In KLED its M rose from 5.4 % to 13.0 % to 14.8 % over three reads. Another KLED common wallet, `gh7g…p82w`, is also the largest owner of FLOAT / SOL (M 17.9 %) and touches 8 pools. Together with `Bdrs…6HBz` (20 pools) and `WG5B…sfbT` (9 pools), these wallets appear together in 13 pools of the panel, and all four are in FLOAT / SOL, KLED / SOL and mihao / SOL. *Verified.* This is the clearest case for an "also holds up" panel.
 2. **Two of the four recorded Q drops come from one wallet leaving the sale side.** On BTC / SOL, Q went from 4 to 1 after `5YRg…Uzij` (M 72 %) pulled all of its sale-side liquidity. It still holds a position, so What changed labels it "reduced". On OPENAI / USDC, Q went from 4 to 1 after `8RXA…H5hf` (M 77 %) exited. In both pools the biggest wallet at the earlier read was the top entry in What changed. *Verified.*
 3. **Pool value and exit moved in opposite directions on BTC / SOL.** Pool value went from 1,607 to 3,046 SOL (×1.90). Sale-side value went from 459 to 468 SOL (+2 %), and Q fell from 4 to 1. *Verified.* This works as a TailFact.
-4. **The critical wallet is usually not the one moving.** In the 29-minute panel window, 63 pools had a Nexus owner holding ≥25 % of the depth. 35 of those pools had some owner change, but in only 2 was the critical owner the top change: `DJqf…TWee` rebalancing in two ORE pools with a $0 effect. *Verified, with a limit:* change-study keeps only the top changed owner per pool.
+4. **The critical wallet is usually not the one moving.** In the 29-minute panel window, 155 pools had an owner holding ≥ 25 % of the depth. 77 of those pools had some owner change, but in only 7 was the critical owner the top change. Four of the 7 left Q unchanged (three rebalances, one addition), Q rose in two (ZEC / USDC 16 → 20 after its 66 % owner exited, HYPE / SOL 3 → 4), and one pool had Q = 0 before and after. *Verified, with a limit:* change-study keeps only the top changed owner per pool.
 5. **A third of LP owners do not touch the sale.** 154 of 470 owner rows in the baselines have M = 0. They hold 4.2 % of owner value. 94 of them hold only ask-side (base-token) liquidity, and 34 hold bid-side liquidity priced below the 5 % line. On KLED, 20 of 52 owners changed positions between two reads 8 hours apart, and 14 of those 20 had M < 0.5 % at both reads. In change-study, 23 of 104 "top changes" had an effect under $1 at k = 1, 17 of them "rebalanced". *Verified.*
 6. **Programs own real exits.** 23 owner addresses in the baselines are off the ed25519 curve, which means a program controls them. Most are tiny. Two are exceptions: wNEAR / USDC's largest wallet `3HX9…t31t` (M 87 %, 19 positions) and `GB6k…9VZu` are program-owned, and both are among the 4 common wallets of wNEAR's single failing coalition. On BTC / SOL, `5AUT…vAfK` (M 8.4 %, in the witness) is program-owned too. *Verified* that the addresses are off-curve. *Not established* what program controls them or who can withdraw.
 7. **Nine pools have one controller, and three addresses each hold ≥ 99 % of two or three pools.** Of the 191 panel pools, 9 have exactly one controller and Q = 1, with reserves of $27K–$678K. Another 28 have HHI ≥ 9,000. The three addresses are `DJqf…TWee` (three ORE pools, program-owned), `79tb…iBh3` (tKalshi, tOpenAI and tSpaceX) and `8cw9…dMRp` (GT / USDC and GT / SOL). *Verified.*
@@ -27,7 +27,8 @@ Terms used throughout:
 | `baselines/<pool>/*.json.gz` | Full snapshots: every position (owner, range, shares per bin, operator, fee owner, lock) and every bin | 9 pools, 10 reads (KLED / SOL twice: Dec 3 16:46, Dec 4 00:52). 8 of the 9 are the 2026-12-03 panel read (16:41–16:48); ANT / USDC is a later read (18:24). |
 | `examples/<dir>/certificate.json` | The recorded read's market: each controller's bins and capacities | 4 pools (BTC / SOL Dec 3 23:08; KLED, OPENAI, wNEAR Dec 4 17:39). No raw positions, so no ranges or shapes. |
 | `examples/<dir>/changes.json` | What changed between an earlier read and the recorded one | Only the top 8 changed owners. |
-| `reports/nexus.json` | Per owner, M in each of 189 pools (panel read) | Only the top 25 shared owners are kept. The full list of 270 shared owners is not in the repo. |
+| `reports/nexus.json` | Per owner, M in each of 189 pools (panel read) | Summary and the top 25 shared owners. |
+| `reports/nexus-owners.json` | The full index: all 1,001 owners with M ≥ 1 % in some pool, every such pool, and the 189 pools read | Shares under 1 % are left out (the Nexus definition). Same read as `nexus.json`; `scripts/nexus-index.ts` checks that the summary and top 25 match. |
 | `reports/change-study.json` | Two panel reads ~29 min apart, per pool | One owner per pool (`topOwner`) plus counts by kind. `soldUsd` is the base token's USD price. |
 | `reports/panel-latest.json` | 191 pools: Q, controller count, HHI | Collector cycle 2026-12-03 19:30. Read here, not regenerated. |
 
@@ -35,7 +36,7 @@ The sale for the baselines is: sell the base token (token X in all nine pools), 
 
 **Consistency checks.**
 
-- Recomputing M from the baselines reproduces Nexus wherever the read is the same. `8ryc…U8sQ` gives 5.36 % in KLED and 5.33 % in FLOAT in both. `79tb…iBh3` gives 100 % in tOpenAI in both.
+- Recomputing M from the baselines reproduces Nexus wherever the read is the same: all 68 index entries in the 8 same-read baseline pools match to within 0.005 percentage points (for example `8ryc…U8sQ` 5.36 % in KLED and 5.33 % in FLOAT, `5YRg…Uzij` 72.43 % in BTC, `3HX9…t31t` 87.31 % in wNEAR).
 - ANT / USDC differs (`CSiZ…D3KX` 31 % in Nexus, 19 % in the baseline) because the baseline is a different read, 1.5 h later.
 - The KLED anatomy computed by the script is identical to `/api/recorded/anatomy/Diy8…` served by `src/server.ts` on port 8792: Q = 8, 29 failing coalitions, exact, the same 5 common wallets.
 
@@ -54,25 +55,38 @@ Pool names are not unique. The panel has four ANT / USDC pools and three ORE / S
 
 ### 3.1 Shared points of failure across pools
 
-*Numbers.* In the baselines, 56 owners hold positions in two or more of the 9 pools. Three of them are in the witness of two pools, and two more are in one pool's witness while holding ≥ 1 % in another. All five cluster in the SOL-paired small-cap pools:
+*Numbers.* In the baselines, 56 owners hold positions in two or more of the 9 pools. Three of them are in the witness of two pools, and two more are in one pool's witness while holding ≥ 1 % in another. All five cluster in the SOL-paired small-cap pools (the last column is from the full Nexus index):
 
 | Wallet | FLOAT / SOL | KLED / SOL | TROLL / SOL | BTC / SOL | Nexus |
 |---|---|---|---|---|---|
-| `gh7g…p82w` | 17.9 % (largest owner, witness) | 15.4 % (witness, common at 17:39) | — | — | not in top 25 |
+| `gh7g…p82w` | 17.9 % (largest owner, witness) | 15.4 % (witness, common at 17:39) | — | — | 8 pools, all /SOL; largest CLAUDIA 13.7 %, MET 8.6 % |
 | `8ryc…U8sQ` | 5.3 % (witness) | 13.0 % (witness, common at 17:39) | — | arrived after 16:43; alone breaks the sale at 23:08 (M 8.4 %) | 25 pools, all /SOL |
-| `WG5B…sfbT` | 4.0 % (witness) | 0.0 % → 3.0 % (in the KLED witness at 17:39) | 6.8 % (witness) | — | — |
-| `Bdrs…6HBz` | 5.8 % (witness) | 4.0 % → 0.0 % | 4.7 % | — | top change in NVDAx / SOL and ZEC / SOL |
-| `2No5…ZUd1` | 1.0 % (witness) | — | 1.6 % | — | — |
+| `WG5B…sfbT` | 4.0 % (witness) | 0.0 % → 3.0 % (in the KLED witness at 17:39) | 6.8 % (witness) | — | 9 pools, all /SOL, at most 9.9 % (Rings) |
+| `Bdrs…6HBz` | 5.8 % (witness) | 4.0 % → 0.0 % | 4.7 % | — | 20 pools, all /SOL, at most 20 % (ORE / SOL); top change in NVDAx / SOL and ZEC / SOL |
+| `2No5…ZUd1` | 1.0 % (witness) | — | 1.6 % | — | 6 pools, at most 4.7 % |
 
-In the Nexus top 25, `8ryc…U8sQ`'s 25 pools are all memecoin / SOL pairs: MoonBoy 54 %, ALLINU 36 %, WOJAK 16 %, then 22 pools at 1–9 %. That is a broad, thin footprint, the opposite of `DJqf…TWee` (6 pools, 5 above 50 %). `FtJH…c4X1` is similar: 21 pools, median share around 7 %.
+`8ryc…U8sQ`'s 25 pools are all memecoin / SOL pairs: MoonBoy 54 %, ALLINU 36 %, WOJAK 16 %, then 22 pools at 1–9 %. That is a broad, thin footprint, the opposite of `DJqf…TWee` (6 pools, 5 above 50 %). The owners touching the most pools are `8ryc` (25), `FtJH…c4X1` (21, median share around 7 %) and `Bdrs` (20). Of the 270 shared owners, 128 touch 2 pools, 46 touch 3, 37 touch 4, 53 touch 5–9 and 6 touch 10 or more.
+
+The four wallets `8ryc`, `Bdrs`, `gh7g` and `WG5B` touch 41 pools between them, and appear together (two or more of them) in 13:
+
+| Pool | Which of the four | Sum of their solo M |
+|---|---|---|
+| FLOAT / SOL | all four | 33.0 % |
+| KLED / SOL | all four | 28.4 % |
+| mihao / SOL (`8N9b…`) | all four | 22.3 % |
+| ZCAT / SOL | `8ryc`, `Bdrs`, `WG5B` | 21.3 % |
+| baton / SOL | `Bdrs`, `gh7g`, `WG5B` | 18.1 % |
+| CLAUDIA / SOL, TROLL / SOL, USELESS / SOL, CARDS / SOL, neet / SOL, SI / SOL, a second CLAUDIA / SOL, MASK / SOL | two of them | 4.8–25.1 % |
+
+The sum of solo shares is not their joint effect (withdrawals interact). It only shows how much of each pool these four addresses hold between them.
 
 The USDC pools in the baselines (tOpenAI, OPENAI, BMT, ANT, wNEAR) share no witness wallet with each other or with the SOL pools.
 
-*Confidence.* The facts are verified. The cluster is drawn from 4 SOL pools only, because the full Nexus list is not committed. I expect more overlap in the full 189-pool data than this shows.
+*Confidence.* The facts are verified. Positions and witnesses are known only for the 9 baseline pools; elsewhere the index gives M, not coalitions.
 
 *Interpretation.* A few wallets running broad, similar strategies across the small-cap /SOL pools make up much of the depth those exits rely on. One decision by such a wallet moves several exits at once. Whether one party controls an address is not established.
 
-*Product / TailFact.* Feature: an "also holds up" line per common or witness wallet, from a full Nexus index. TailFact: "One wallet is in the breaking set of KLED, FLOAT and BTC at once" (needs the same-day read).
+*Product / TailFact.* Feature: an "also holds up" line per common or witness wallet, from `reports/nexus-owners.json` (or the same index built from each panel run). TailFact: "One wallet is in the breaking set of KLED, FLOAT and BTC at once" (needs the same-day read).
 
 ### 3.2 One wallet leaving the sale side: BTC / SOL and OPENAI / USDC
 
@@ -90,7 +104,7 @@ The USDC pools in the baselines (tOpenAI, OPENAI, BMT, ANT, wNEAR) share no witn
 
 *Confidence.* Verified. The cause inside `5YRg`'s account is inferred from capacity, the bins and the price direction.
 
-*Product.* "Reduced" with capacity after = 0 is functionally an exit from the sale. What changed should say something like "left the sale side (still holds liquidity elsewhere in the pool)". This is a small change in `src/attribution.ts`: add a kind such as `left-sale-side` when capacityAfter = 0 and capacityBefore > 0.
+*Product.* "Reduced" with capacity after = 0 is functionally an exit from the sale. **Done:** `src/attribution.ts` now has the kind `left-sale-side` (positions remain, sale-side capacity went from positive to zero), and What changed shows it as "left the sale side". Recorded results made before this change still store "reduced", so the Changes tab applies the same rule when it displays them. The BTC / SOL recording now shows `5YRg…Uzij` as "left the sale side".
 
 TailFacts:
 
@@ -101,7 +115,19 @@ TailFacts:
 ### 3.3 Does the critical wallet show up in its own What changed?
 
 - **Recorded pools.** BTC yes (`5YRg`, top change). OPENAI yes (`8RXA`, top change). KLED: 1 of the 5 common wallets (`gh7g`, "added", 4th of 8). wNEAR: 1 of the 4 common wallets (`GB6k`, "rebalanced"), and the 87 % wallet did not change.
-- **Panel window** (29 min, 63 pools with a Nexus owner ≥ 25 %). 35 pools had some owner change. The critical owner was the top change in 2, both `DJqf…TWee` "rebalanced" with a $0 effect in USDv / ORE and ORE / SOL. Of the 4 Nexus top-25 owners that were a top change anywhere, `8ryc` "reduced" in KLED (effect $554 at k = 1).
+- **Panel window** (29 min, 155 pools with an owner ≥ 25 % in the full index). 77 pools had some owner change. The critical owner was the top change in 7:
+
+  | Pool | Critical owner | Its M | Change | Q |
+  |---|---|---|---|---|
+  | USDv / ORE | `DJqf…TWee` | 100 % | rebalanced, $0 effect | 1 → 1 |
+  | ORE / SOL | `DJqf…TWee` | 100 % | rebalanced, $0 effect | 1 → 1 |
+  | ANT / USDC (FJs4) | `CrpB…eUbv` | 60 % | added | 9 → 9 |
+  | BRS / USDC | `BHnk…hMq3` | 86 % | rebalanced | 2 → 2 |
+  | ZEC / USDC | `A7U7…mf65` | 66 % | exited | 16 → 20 |
+  | PLTRx / SOL | `CZ21…49n4` | 53 % | rebalanced | 0 → 0 |
+  | HYPE / SOL | `53Mb…GxsQ` | 40 % | reduced | 3 → 4 |
+
+  45 owners in the index were the top change of some pool; `8ryc` "reduced" in KLED (effect $554 at k = 1). 9 of the 13 wallets that were the top change in two or more pools are in the index.
 - **Limit.** change-study keeps one owner per pool, so a critical owner ranked 2nd–5th is invisible.
 
 *Interpretation.* Over a short window, critical wallets mostly sit still and Q moves because of the market and smaller LPs. Over a day, the large drops came from the critical wallet itself. Two of the four cases are not enough to call it a pattern.
@@ -208,8 +234,8 @@ So half of wNEAR's single failing 4-wallet coalition is program-owned. The singl
 
 ## 4. Data we fetch or have but do not use
 
-1. **Position accounts.** `lastUpdatedAt`, total claimed fees and unclaimed fees are decoded by the SDK wrapper but dropped in `src/data/meteora.ts` (`RawPosition` keeps owner, operator, fee owner, lock, range and shares). `lastUpdatedAt` alone would answer "when did this wallet last act" from a single read, without history.
-2. **Owner joins.** Nexus is computed for all 1,001 owners, but only the top 25 are written. Writing the full owner → pools index (a few hundred KB) would make "what else they hold" a lookup.
+1. **Position accounts.** `lastUpdatedAt` is now kept: `RawPosition.lastUpdatedAt` (unix seconds, the account's own field) is set by `decodePosition` in `src/data/meteora.ts` on every new read. It is absent in snapshots stored earlier, including every baseline and recording used in this note. A live read of BMT / USDC on 2026-12-04 shows its sole sale-side holder `6zvg…eNZM` last updated its position 39.5 days earlier. Total claimed fees and unclaimed fees are still dropped.
+2. **Owner joins.** Done: `reports/nexus-owners.json` (404 KB) holds all 1,001 owners and their pools, and `scripts/reinforcement-study.ts` now writes it on every run. "What else they hold" is a lookup.
 3. **change-study.** It measures each changed owner alone (`attributeChange` returns up to 15), but the report keeps one per pool.
 4. **Program-owned flag.** It is computed for every controller (`programOwned` in `src/model/build.ts`), but the UI does not show it next to wallets in the anatomy.
 5. **Empty positions.** 83 of 726 positions hold nothing. They inflate the position counts the product shows.
@@ -221,28 +247,28 @@ For each common or witness wallet of the current anatomy, show:
 | Field | Source today | Missing |
 |---|---|---|
 | Role: common in every failing coalition, share of failing coalitions it appears in, M | `src/anatomy.ts`, Nexus maths | nothing |
-| Since when (first read we saw it, last read it changed) | history reads (`data/history`), recorded `changes.json` | `lastUpdatedAt` from the position account would give "last acted" from one read; our own first-seen is bounded by our earliest read |
-| What changed for it (kind, effect on R_k) | `attributeChange` | the `left-sale-side` kind (§3.2); keep every changed owner, not the top 8 |
+| Since when (first read we saw it, last read it changed, last time it touched its position) | history reads (`data/history`), recorded `changes.json`, `RawPosition.lastUpdatedAt` on reads made with this change | our own first-seen is bounded by our earliest read; older stored reads have no `lastUpdatedAt` |
+| What changed for it (kind, effect on R_k) | `attributeChange` (with the `left-sale-side` kind, §3.2) | keep every changed owner, not the top 8 |
 | Strategy tags (width, side, distance to price, empty positions, re-centred) | `RawPosition` | nothing (`research/lp-wallets/wallets.ts` computes them) |
 | Program-owned, and by which program | `PublicKey.isOnCurve` | one account read per address for the owning program |
-| What else it holds up (pools, M in each) | Nexus | the full owner index, not the top 25; same-read panel so the numbers line up |
+| What else it holds up (pools, M in each) | `reports/nexus-owners.json` | a panel read on the same day as the pool's read, so the numbers line up |
 
 A prototype of this join for the four recorded pools is `research/lp-wallets/dossier.ts`, written to `out/dossier.json`. For KLED it prints:
 
 | Wallet | Share of failing coalitions | M at 17:39 | M at earlier reads (Dec 3 16:46 → Dec 4 00:52) | What changed | Elsewhere |
 |---|---|---|---|---|---|
-| `BBgb…DG81` | 100 % | 31.6 % | 18.6 % → 30.1 % | — | — |
+| `BBgb…DG81` | 100 % | 31.6 % | 18.6 % → 30.1 % | — | no other pool ≥ 1 % |
 | `8ryc…U8sQ` | 100 % | 14.8 % | 5.4 % → 13.0 % | — | Nexus 25 pools; FLOAT 5.3 %; BTC (alone breaks it) |
-| `7uXE…C5do` | 100 % | 11.2 % | 9.6 % → 10.6 % | — | — |
-| `gh7g…p82w` | 100 % | 7.9 % | 17.7 % → 15.4 % | added | FLOAT 17.9 % (largest owner there) |
-| `ACNs…w75n` | 100 % | 5.0 % | 19.3 % → 14.5 % (6 positions) | — | — |
+| `7uXE…C5do` | 100 % | 11.2 % | 9.6 % → 10.6 % | — | no other pool ≥ 1 % |
+| `gh7g…p82w` | 100 % | 7.9 % | 17.7 % → 15.4 % | added | Nexus 8 pools; FLOAT 17.9 % (largest owner there), CLAUDIA 13.7 % |
+| `ACNs…w75n` | 100 % | 5.0 % | 19.3 % → 14.5 % (6 positions) | — | no other pool ≥ 1 % |
 | `4njN…9g6v` | 79 % | 3.9 % | 0.0 % → 3.7 % | — | — |
 
 Ordering by M and ordering by role disagree. `ACNs` holds only 5 % alone, yet it is in every failing coalition. That disagreement is the reason to show the role and not just the size.
 
 ## 6. Limits
 
-- Full positions exist for 9 pools. Cross-pool statements beyond those rest on Nexus's top 25.
+- Full positions exist for 9 pools. Cross-pool statements beyond those rest on the Nexus index, which records M ≥ 1 % only, from one panel read on Dec 3.
 - Times: change-study's two reads are ~29 min apart per pool, and pools were read in sequence. "Same window" means the same pair of panel passes, not the same minute.
 - No transaction history was read. "Opened", "closed" and "re-centred" are inferred from position accounts appearing or disappearing between reads.
 - M and Q are for one sale (sell the base token, 5 %). An ask-side wallet with M = 0 matters for a buyer.
