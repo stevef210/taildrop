@@ -26,6 +26,7 @@ import {
 import { DLMM } from "./dlmm.js";
 import { TOKEN_2022_PROGRAM_ID, getTransferFeeConfig, getEpochFee } from "@solana/spl-token";
 import { pauser } from "../pause.js";
+import { PoolTooLargeError, maxPoolAccounts } from "../errors.js";
 
 export interface RawBin {
   binId: number;
@@ -188,6 +189,8 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
       gpaWithContext(conn, programId, [positionLbPairFilter(pool) as any], pause),
       gpaWithContext(conn, programId, [binArrayLbPairFilter(pool) as any], pause),
     ]);
+    // a pool past the supported size is refused before decoding (memory and CPU on a small host)
+    if (posRes.accounts.length > maxPoolAccounts()) throw new PoolTooLargeError(poolAddress, posRes.accounts.length, maxPoolAccounts());
     const [pairInfo, clockInfo] = await Promise.all([
       conn.getAccountInfoAndContext(pool, "confirmed"),
       conn.getAccountInfo(SYSVAR_CLOCK_PUBKEY, "confirmed"),

@@ -25,6 +25,13 @@ import { CERT_FORMAT, type CertContext } from "./certificate.js";
 import { SnapshotHistory, type HistoryEntry, type RecordPlan, type ReportedAtCapture } from "./history.js";
 import type { AttributionParams } from "./attribution.js";
 import { SnapshotPins, evalSec } from "./pins.js";
+import { CertificateStore } from "./cert-store.js";
+import { BusyError, PoolTooLargeError } from "./errors.js";
+
+/** request jobs (not history records) the analysis worker may have queued before new ones get 503 (env MAX_WORKER_QUEUE) */
+export const maxWorkerQueue = () => { const v = Number(process.env.MAX_WORKER_QUEUE); return Number.isFinite(v) && v > 0 ? v : 12; };
+/** how long a pool found too large is refused without reading it again */
+const TOO_LARGE_TTL_MS = 10 * 60_000;
 
 /**
  * Which build is running, read once at startup: the package version; the commit from Render's
@@ -114,7 +121,12 @@ export class ExitQuorumService {
     this.rpcStats = stats;
   }
 
+  /** pools refused as too large, so a repeated request does not download them again */
+  private tooLarge = new Map<string, { at: number; error: PoolTooLargeError }>();
+
   snapshot(pool: string, fresh = false): Promise<PoolSnapshot> {
+    const big = this.tooLarge.get(pool);
+    if (big && Date.now() - big.at < TOO_LARGE_TTL_MS) return Promise.reject(big.error);
     const hit = this.snaps.get(pool);
     // share a load still in flight; TTL counts from when the load finished
     if (!fresh && hit && (hit.pending || Date.now() - hit.at < this.snapshotTtlMs)) return hit.snap;
@@ -123,7 +135,10 @@ export class ExitQuorumService {
     this.snaps.set(pool, entry);
     snap.then(
       (s) => { entry.at = Date.now(); entry.pending = false; this.pins.add(s); this.recordHistory(s); },
-      () => { if (this.snaps.get(pool) === entry) this.snaps.delete(pool); },
+      (e) => {
+        if (this.snaps.get(pool) === entry) this.snaps.delete(pool);
+        if (e instanceof PoolTooLargeError) this.tooLarge.set(pool, { at: Date.now(), error: e });
+      },
     );
     return snap;
   }
@@ -204,8 +219,12 @@ export class ExitQuorumService {
       { kind: "certificate", snap: toWire(snap), analysis: a, ctx } satisfies CertificateJob,
       () => certificateFor(snap, a, ctx),
     );
-    return { cert, a };
+    this.certs.put(cert.digest, cert.pool.address, JSON.stringify(cert));
+    return { cert, a, snap };
   }
+
+  /** recent certificates by digest, so a passport's certificate link can return the exact file it names */
+  readonly certs = new CertificateStore();
 
   /**
    * Liquidity Passport: the certificate's numbers in a short versioned summary, with CoinGecko's
@@ -219,13 +238,22 @@ export class ExitQuorumService {
   /** The passport and the Exit Certificate it was built from (same chain read; the passport carries its digest). */
   async passportWithCertificate(req: AnalyzeRequest & { route?: boolean }) {
     const t0 = Date.now();
-    const { cert, a } = await this.certify(req);
-    const cg = await this.cgPool(req.pool).catch(() => null);
+    const { cert, a, snap } = await this.certify(req);
+    // CoinGecko's records, with when they were observed (a cached response keeps its first fetch time)
+    const cgObs = await this.cg.observe(() => this.cg.pool(req.pool)).catch(() => null);
+    const cg = cgObs?.value ?? null;
+    const pricedAt = await Promise.resolve(this.valuations.get(snap)).then((v) => v?.at ?? null, () => null);
     const soldMint = cert.tokens.sold.mint, quoteMint = cert.tokens.quote.mint;
-    const venues = await this.venues(soldMint).then((v) => ({ pools: v.pools.length, totalReserveUsd: v.totalReserveUsd, poolReserveUsd: v.pools.find((p) => p.address === req.pool)?.reserveUsd ?? null })).catch(() => null);
+    const venuesObs = await this.cg.observe(() => this.venues(soldMint)).catch(() => null);
+    const venues = venuesObs ? { pools: venuesObs.value.pools.length, totalReserveUsd: venuesObs.value.totalReserveUsd, poolReserveUsd: venuesObs.value.pools.find((p) => p.address === req.pool)?.reserveUsd ?? null } : null;
+    let changeRefs: NonNullable<NonNullable<PassportContext["provenance"]>["change"]> | null = null;
     const change = await this.changes(req).then((c) => {
       const t = c.attribution;
       if (!t) return null;
+      changeRefs = {
+        earlier: { fetchedAt: t.before.fetchedAt, slot: t.before.slots?.pair ?? null, source: c.from?.source ?? null },
+        later: { fetchedAt: t.after.fetchedAt, slot: t.after.slots?.pair ?? null },
+      };
       const k = 1, d = t.delta[k];
       const parts = (["market", "fees", "lps"] as const).map((f) => [f, t.shapley[f][k]] as const).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]));
       const u = (x: number) => (c.soldUsd ? x * c.soldUsd : x);
@@ -241,9 +269,14 @@ export class ExitQuorumService {
     }
     const qs = new URLSearchParams(Object.entries({ sell: req.sell, eps: req.eps, size: req.size, sizeUsd: req.sizeUsd, ref: req.reference === "market" ? "market" : undefined, basis: req.epsBasis === "impact" ? "impact" : undefined })
       .filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
+    // the link names this certificate: the server returns the same file while it keeps it (CertificateStore),
+    // else a fresh one from the same read if it is still pinned (`at`), else from a new read
+    qs.set("at", cert.snapshotRead.fetchedAt);
+    qs.set("digest", cert.digest);
     const p = liquidityPassport(cert, a, {
       reported: cg ? { reserveUsd: cg.reserveUsd, volume24hUsd: cg.volume24hUsd } : null,
       venues, change, route, certificateUrl: `/api/certificate/${req.pool}?${qs}`,
+      provenance: { reportedObservedAt: cgObs?.observedAt.newest ?? null, pricesObservedAt: pricedAt, venuesObservedAt: venuesObs?.observedAt ?? null, change: changeRefs },
     });
     console.log(`[passport] ${req.pool} ${Date.now() - t0}ms`);
     return { passport: p, certificate: cert };
@@ -503,7 +536,8 @@ export class ExitQuorumService {
     try {
       return await this.solveInWorker(job) as T;
     } catch (e) {
-      if ((e as { fromJob?: boolean }).fromJob) throw e;
+      // a job's own error, or a full queue: never re-run on this thread
+      if ((e as { fromJob?: boolean }).fromJob || e instanceof BusyError) throw e;
       console.warn(`[${job.kind}] worker failed, running on the main thread: ${(e as Error).message}`);
       return inline();
     }
@@ -515,7 +549,7 @@ export class ExitQuorumService {
     try {
       return await this.solveInWorker({ kind: "analyze", snap: toWire(snap), params: { ...params, verify: false } });
     } catch (e) {
-      if ((e as { fromJob?: boolean }).fromJob) throw e;
+      if ((e as { fromJob?: boolean }).fromJob || e instanceof BusyError) throw e;
       console.warn(`[analyze] worker failed, analyzing on the main thread: ${(e as Error).message}`);
       return analyzeSnapshot(snap, params);
     }
@@ -564,6 +598,14 @@ export class ExitQuorumService {
   private jobs = new Map<number, { resolve: (s: any) => void; reject: (e: Error) => void }>();
   private nextJob = 0;
 
+  /** Jobs on (or queued for) the worker thread, and the limit past which new requests are refused. */
+  workerQueue() { return { queued: this.jobs.size, limit: maxWorkerQueue() }; }
+  /** A BusyError when the worker queue is full (checked by the server before a request starts any work). */
+  busy(): BusyError | null {
+    const { queued, limit } = this.workerQueue();
+    return queued >= limit ? new BusyError(queued, limit) : null;
+  }
+
   /** Solve merged markets on a worker thread so health checks and other requests aren't blocked on a small host. */
   private solveInWorker(args: SolveArgs): Promise<Summary | null>;
   private solveInWorker(args: CurvesArgs): Promise<{ curves: number[][]; controllers: string[] }>;
@@ -572,6 +614,8 @@ export class ExitQuorumService {
   private solveInWorker(args: DepthJob): Promise<{ worstDepth: number[]; quorum: number | null; spot: number; tau: number; sideQuote: number; controllers: number }>;
   private solveInWorker(args: ArchitectJob | ChangeJob | CertificateJob): Promise<unknown>;
   private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob | DepthJob | ArchitectJob | ChangeJob | CertificateJob): Promise<any> {
+    // hard cap: requests already running may add jobs past the admission limit, but not without bound
+    if ((args as { kind?: string }).kind !== "record" && this.jobs.size >= 2 * maxWorkerQueue()) return Promise.reject(new BusyError(this.jobs.size, 2 * maxWorkerQueue()));
     if (!this.worker) {
       const w = new Worker(new URL("./token-worker.ts", import.meta.url));
       w.unref();

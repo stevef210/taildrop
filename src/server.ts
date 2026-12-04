@@ -10,6 +10,8 @@ import { MAX_CACHE_AGE_MS } from "./data/coingecko.js";
 import { poolAssetTags, type PoolAssetTags } from "./asset-kind.js";
 import { mountXRoutes } from "./xpost/routes.js";
 import { allDiscoveries, DISCOVERY_FORMAT, type Discovery, type RecordingFiles } from "./discovery.js";
+import { QueryCheck, RateBudget, InflightDedupe, checked, dedupeKey, scenario, KMAX_RANGE, MAX_SIZE_USD } from "./api-guard.js";
+import { HttpError, PoolTooLargeError } from "./errors.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -122,176 +124,160 @@ app.get("/api/discoveries/:dir/:kind", (req, res) => {
  * Per-IP API budget for a public deployment: every /api call costs Solana RPC and
  * CoinGecko quota. Default 60 units per minute; cohort scans and discovery cost 10.
  */
-const API_PER_MIN = Number(process.env.API_RATE_PER_MIN ?? 60);
-const usage = new Map<string, { start: number; used: number }>();
-setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
-app.use("/api", (req, res, next) => {
-  if (!(API_PER_MIN > 0)) return next();
-  const cost = /^\/(compare|discover(?!-facts|ies)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
-  const key = req.ip ?? "?";
-  const now = Date.now();
-  let u = usage.get(key);
-  if (!u || now - u.start > 60_000) usage.set(key, (u = { start: now, used: 0 }));
-  if (u.used + cost > API_PER_MIN) {
-    res.setHeader("Retry-After", String(Math.ceil((u.start + 60_000 - now) / 1000)));
-    return res.status(429).json({ error: "Too many requests: this public demo allows a limited number of analyses per minute. Please retry shortly." });
-  }
-  u.used += cost;
-  next();
-});
-
-const n = (v: unknown, d?: number) => (v === undefined || v === "" ? d : Number(v));
-/** `at`: the fetchedAt of an earlier /api/pool answer, so every tab of one page view uses that snapshot (src/pins.ts) */
-const atOf = (v: unknown) => (typeof v === "string" && v.length <= 40 && Number.isFinite(Date.parse(v)) ? v : undefined);
+const apiBudget = new RateBudget(Number(process.env.API_RATE_PER_MIN ?? 60));
+/**
+ * The share routes (/og stat cards, /p share links, /x/preview) are outside /api, so they get their own
+ * per-IP budget on top of their caches (a card that is not cached costs a render). Default 60 per minute.
+ */
+const shareBudget = new RateBudget(Number(process.env.SHARE_RATE_PER_MIN ?? 60));
+setInterval(() => { apiBudget.prune(); shareBudget.prune(); }, 60_000).unref();
+const limit = (budget: RateBudget, costOf: (req: express.Request) => number, message: string) =>
+  (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const r = budget.take(req.ip ?? "?", costOf(req));
+    if (r.ok) return next();
+    res.setHeader("Retry-After", String(r.retryAfterSec));
+    res.status(429).json({ error: message, code: "rate_limited", retryAfterSec: r.retryAfterSec });
+  };
+app.use("/api", limit(apiBudget,
+  (req) => (/^\/(compare|discover(?!-facts|ies)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1),
+  "Too many requests: this public demo allows a limited number of analyses per minute. Please retry shortly."));
+app.use(["/og", "/p", "/x/preview"], limit(shareBudget, (req) => (req.baseUrl === "/x/preview" ? 5 : 1), "Too many share-card requests from this address. Please retry shortly."));
 
 // A pool or mint in the path must be a base58 Solana address (32-44 characters); anything else is
 // answered with 400 here instead of failing deep in web3.js with a stack trace in the logs.
 const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const requireAddress = (_req: express.Request, res: express.Response, next: express.NextFunction, value: string) => {
   if (BASE58_ADDRESS.test(value)) return next();
-  res.status(400).json({ error: `Not a Solana address: "${String(value).slice(0, 60)}". Paste a pool or token address (base58, 32-44 characters).` });
+  res.status(400).json({ error: `Not a Solana address: "${String(value).slice(0, 60)}". Paste a pool or token address (base58, 32-44 characters).`, code: "bad_request", issues: [{ field: "address", message: "address must be a Solana address (base58, 32-44 characters)." }] });
 };
 app.param("address", requireAddress);
 app.param("mint", requireAddress);
+
+/** An error as an HTTP answer: HttpError keeps its status, code and Retry-After; anything else is a 400 as before. */
+const sendError = (res: express.Response, e: unknown) => {
+  if (e instanceof HttpError) {
+    if (e.retryAfterSec) res.setHeader("Retry-After", String(e.retryAfterSec));
+    if (e.status >= 500 || e instanceof PoolTooLargeError) console.warn(`[${e.code}] ${e.message}`);
+    return res.status(e.status).json(e.body());
+  }
+  console.error(e);
+  res.status(400).json({ error: (e as Error).message });
+};
 const wrap = (fn: (req: express.Request) => Promise<unknown>) => async (req: express.Request, res: express.Response) => {
   try {
     res.json(await fn(req));
-  } catch (e) {
-    console.error(e);
-    res.status(400).json({ error: (e as Error).message });
-  }
+  } catch (e) { sendError(res, e); }
 };
 
-app.get("/api/status", wrap(() => svc.status()));
+/** identical concurrent requests share one computation (same route and the same parsed parameters) */
+const inflight = new InflightDedupe();
+/**
+ * Validates first (400 before any RPC), refuses with 503 + Retry-After when the analysis worker's queue is
+ * full, then runs once per distinct (route, parameters) at a time.
+ */
+const guarded = <P extends Record<string, unknown>>(route: string, parse: (c: QueryCheck, req: express.Request) => P, run: (p: P) => Promise<unknown>) =>
+  async (req: express.Request, res: express.Response) => {
+    try {
+      const p = checked(req.query as Record<string, unknown>, (c) => parse(c, req));
+      const key = dedupeKey(route, p);
+      const busy = svc.busy();
+      // a full queue refuses new work; joining an identical request already running adds none
+      if (busy && !inflight.has(key)) throw busy;
+      res.json(await inflight.run(key, () => run(p)));
+    } catch (e) { sendError(res, e); }
+  };
 
-app.get("/api/discover", wrap((req) => svc.discover(n(req.query.min, 10_000)!, n(req.query.max, 2_000_000)!, Math.min(50, n(req.query.limit, 20)!))));
+app.get("/api/status", wrap(async () => ({ ...(await svc.status()), workerQueue: svc.workerQueue(), inflight: inflight.size(), inflightShared: inflight.shared })));
 
-app.get("/api/pool/:address", wrap((req) =>
-  svc.analyze({
-    pool: String(req.params.address),
-    sell: req.query.sell ? String(req.query.sell) : undefined,
-    eps: n(req.query.eps, 0.05)!,
-    size: n(req.query.size),
-    sizeUsd: n(req.query.sizeUsd),
-    reference: req.query.ref === "market" ? "market" : "pool",
-    verify: req.query.verify === "1",
-    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
-    at: atOf(req.query.at),
-  }),
-));
+app.get("/api/discover", guarded("discover", (c) => {
+  const min = c.num("min", { min: 0, max: 1e12, def: 10_000 })!, max = c.num("max", { min: 0, max: 1e12, def: 2_000_000 })!;
+  if (min > max) c.fail("min", "min must not exceed max.");
+  return { min, max, limit: c.num("limit", { min: 1, max: 50, int: true, def: 20 })! };
+}, (p) => svc.discover(p.min, p.max, p.limit)));
+
+const pool = (req: express.Request) => String(req.params.address);
+
+app.get("/api/pool/:address", guarded("pool", (c, req) => ({ pool: pool(req), ...scenario(c), verify: c.flag("verify") }), (p) => svc.analyze(p)));
 
 // Architect: least protected liquidity so the sale survives any k withdrawals (k = 1…kMax)
-app.get("/api/architect/:address", wrap((req) =>
-  svc.architect({
-    pool: String(req.params.address),
-    sell: req.query.sell ? String(req.query.sell) : undefined,
-    eps: n(req.query.eps, 0.05)!,
-    size: n(req.query.size),
-    sizeUsd: n(req.query.sizeUsd),
-    reference: req.query.ref === "market" ? "market" : "pool",
-    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
-    kMax: n(req.query.kMax, 5),
-    at: atOf(req.query.at),
-    // extra budgets on demand ("12,15"), and the full cost curve A(k) for k = Q−1…n ("curve=1")
-    ks: req.query.ks ? String(req.query.ks).split(",").slice(0, 12).map(Number).filter((k) => Number.isInteger(k) && k >= 0) : undefined,
-    curve: req.query.curve === "1",
-  }),
-));
+app.get("/api/architect/:address", guarded("architect", (c, req) => ({
+  pool: pool(req), ...scenario(c),
+  kMax: c.num("kMax", { min: KMAX_RANGE[0], max: KMAX_RANGE[1], int: true, def: 5 })!,
+  // extra budgets on demand ("12,15"), and the full cost curve A(k) for k = Q−1…n ("curve=1")
+  ks: c.intList("ks", { min: 0, max: 10_000, maxItems: 12 }),
+  curve: c.flag("curve"),
+}), (p) => svc.architect(p)));
 
 // State-change attribution: which part of the state moved depth and Q since an earlier kept snapshot
-app.get("/api/changes/:address", wrap((req) =>
-  svc.changes({
-    pool: String(req.params.address),
-    sell: req.query.sell ? String(req.query.sell) : undefined,
-    eps: n(req.query.eps, 0.05)!,
-    size: n(req.query.size),
-    sizeUsd: n(req.query.sizeUsd),
-    reference: req.query.ref === "market" ? "market" : "pool",
-    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
-    from: req.query.from ? String(req.query.from) : undefined,
-    owners: n(req.query.owners, 8),
-    at: atOf(req.query.at),
-  }),
-));
+app.get("/api/changes/:address", guarded("changes", (c, req) => ({
+  pool: pool(req), ...scenario(c), from: c.time("from"), owners: c.num("owners", { min: 0, max: 15, int: true, def: 8 })!,
+}), (p) => svc.changes(p)));
 
 // R_k and Q of each kept earlier snapshot (the What changed time series), on the same sale and threshold rule
-app.get("/api/changes/:address/series", wrap((req) =>
-  svc.changesSeries({
-    pool: String(req.params.address),
-    sell: req.query.sell ? String(req.query.sell) : undefined,
-    eps: n(req.query.eps, 0.05)!,
-    size: n(req.query.size),
-    sizeUsd: n(req.query.sizeUsd),
-    reference: req.query.ref === "market" ? "market" : "pool",
-    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
-    limit: n(req.query.limit, 12),
-    at: atOf(req.query.at),
-  }),
-));
+app.get("/api/changes/:address/series", guarded("series", (c, req) => ({
+  pool: pool(req), ...scenario(c), limit: c.num("limit", { min: 1, max: 24, int: true, def: 12 })!,
+}), (p) => svc.changesSeries(p)));
 
-// Quote asset dependency: the two-leg exit when the pool is quoted in a token that is not cash
-app.get("/api/route/:address", wrap((req) =>
-  svc.route({
-    pool: String(req.params.address),
-    sell: req.query.sell ? String(req.query.sell) : undefined,
-    eps: n(req.query.eps, 0.05)!,
-    size: n(req.query.size),
-    sizeUsd: n(req.query.sizeUsd),
-    reference: "pool",
-    epsBasis: "all-in",
-    at: atOf(req.query.at),
-  }),
-));
+// Quote asset dependency: the two-leg exit when the pool is quoted in a token that is not cash.
+// The route always uses the pool reference and the all-in basis; other values are validated, then ignored.
+app.get("/api/route/:address", guarded("route", (c, req) => ({ pool: pool(req), ...scenario(c), reference: "pool" as const, epsBasis: "all-in" as const }), (p) => svc.route(p)));
 
 // Liquidity Passport: versioned summary of the pool's exit liquidity, anchored to an Exit Certificate digest
 app.get("/api/passport/:address", async (req, res) => {
   try {
-    const { passport: p, certificate } = await svc.passportWithCertificate({
-      pool: String(req.params.address),
-      sell: req.query.sell ? String(req.query.sell) : undefined,
-      eps: n(req.query.eps, 0.05)!,
-      size: n(req.query.size),
-      sizeUsd: n(req.query.sizeUsd, req.query.size === undefined ? 2000 : undefined),
-      reference: req.query.ref === "market" ? "market" : "pool",
-      epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
-      route: req.query.route === "1",
-      at: atOf(req.query.at),
-    });
+    const p = checked(req.query as Record<string, unknown>, (c) => ({
+      pool: pool(req), ...scenario(c, { sizeUsdDefault: 2000 }), route: c.flag("route"),
+      withCertificate: c.flag("withCertificate"), download: c.flag("download"),
+    }));
+    const { withCertificate, download, ...q } = p;
+    const key = dedupeKey("passport", q);
+    const busy = svc.busy();
+    if (busy && !inflight.has(key)) throw busy;
+    const { passport, certificate } = await inflight.run(key, () => svc.passportWithCertificate(q));
     // withCertificate=1: { passport, certificate }, the certificate whose digest the passport carries
-    const body = req.query.withCertificate === "1" ? { passport: p, certificate } : p;
-    if (req.query.download === "1") res.setHeader("Content-Disposition", `attachment; filename="liquidity-passport-${req.query.withCertificate === "1" ? "with-certificate-" : ""}${p.pool.address.slice(0, 8)}-${p.state.slots.pair}.json"`);
-    res.type("application/json").send(JSON.stringify(body, null, req.query.download === "1" ? 1 : undefined));
-  } catch (e) {
-    console.error(e);
-    res.status(400).json({ error: (e as Error).message });
-  }
+    const body = withCertificate ? { passport, certificate } : passport;
+    if (download) res.setHeader("Content-Disposition", `attachment; filename="liquidity-passport-${withCertificate ? "with-certificate-" : ""}${passport.pool.address.slice(0, 8)}-${passport.state.slots.pair}.json"`);
+    res.type("application/json").send(JSON.stringify(body, null, download ? 1 : undefined));
+  } catch (e) { sendError(res, e); }
 });
 
-// Exit Certificate: downloadable JSON that scripts/verify-certificate.ts re-derives offline
+// Exit Certificate: downloadable JSON that scripts/verify-certificate.ts re-derives offline.
+// digest=<sha256>: the exact certificate a passport names, while the server still keeps it (src/cert-store.ts).
 app.get("/api/certificate/:address", async (req, res) => {
   try {
-    const cert = await svc.certificate({
-      pool: String(req.params.address),
-      sell: req.query.sell ? String(req.query.sell) : undefined,
-      eps: n(req.query.eps, 0.05)!,
-      size: n(req.query.size),
-      sizeUsd: n(req.query.sizeUsd, req.query.size === undefined ? 2000 : undefined),
-      reference: req.query.ref === "market" ? "market" : "pool",
-      epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
-      at: atOf(req.query.at),
+    const p = checked(req.query as Record<string, unknown>, (c) => {
+      const digest = typeof req.query.digest === "string" ? req.query.digest : undefined;
+      if (digest !== undefined && !/^[0-9a-f]{64}$/.test(digest)) c.fail("digest", "digest must be a sha256 hex digest (64 lowercase hex characters).");
+      return { pool: pool(req), ...scenario(c, { sizeUsdDefault: 2000 }), digest };
     });
-    const name = `exit-certificate-${cert.pool.address.slice(0, 8)}-${cert.snapshotRead.slots.pair}.json`;
-    res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
-    res.type("application/json").send(JSON.stringify(cert));
-  } catch (e) {
-    console.error(e);
-    res.status(400).json({ error: (e as Error).message });
-  }
+    const { digest, ...q } = p;
+    const kept = digest ? svc.certs.get(q.pool, digest) : null;
+    let json: string, d: string, slot: number;
+    if (kept) {
+      json = kept; d = digest!;
+      slot = (JSON.parse(kept) as { snapshotRead: { slots: { pair: number } } }).snapshotRead.slots.pair;
+    } else {
+      const busy = svc.busy();
+      if (busy) throw busy;
+      const cert = await inflight.run(dedupeKey("certificate", q), () => svc.certificate(q));
+      json = JSON.stringify(cert); d = cert.digest; slot = cert.snapshotRead.slots.pair;
+    }
+    res.setHeader("X-Certificate-Digest", d);
+    if (digest) res.setHeader("X-Certificate-Digest-Match", String(d === digest));
+    res.setHeader("Content-Disposition", `attachment; filename="exit-certificate-${q.pool.slice(0, 8)}-${slot}.json"`);
+    res.type("application/json").send(json);
+  } catch (e) { sendError(res, e); }
 });
 
-app.get("/api/venues/:mint", wrap((req) => svc.venues(String(req.params.mint))));
-app.get("/api/token/:mint", wrap((req) => svc.token(String(req.params.mint), n(req.query.eps, 0.05)!, n(req.query.sizeUsd, 2000)!, Math.min(5, n(req.query.maxDlmm, 5)!), req.query.pool ? String(req.query.pool) : undefined)));
-app.get("/api/context/:address", wrap((req) => svc.context(String(req.params.address), req.query.sell ? String(req.query.sell) : undefined, atOf(req.query.at))));
+app.get("/api/venues/:mint", guarded("venues", (_c, req) => ({ mint: String(req.params.mint) }), (p) => svc.venues(p.mint)));
+app.get("/api/token/:mint", guarded("token", (c, req) => ({
+  mint: String(req.params.mint),
+  eps: c.num("eps", { gt: 0, lt: 1, def: 0.05 })!,
+  sizeUsd: c.num("sizeUsd", { gt: 0, max: MAX_SIZE_USD, def: 2000 })!,
+  maxDlmm: c.num("maxDlmm", { min: 1, max: 5, int: true, def: 5 })!,
+  pool: c.address("pool"),
+}), (p) => svc.token(p.mint, p.eps, p.sizeUsd, p.maxDlmm, p.pool)));
+app.get("/api/context/:address", guarded("context", (c, req) => ({ pool: pool(req), sell: c.address("sell"), at: c.time("at") }), (p) => svc.context(p.pool, p.sell, p.at)));
 // Real matched-market pairs from the collector panel (reports/matched-markets.json, committed with the repo)
 app.get("/api/featured", wrap(async () => {
   const file = path.resolve(here, "../reports/matched-markets.json");
@@ -329,9 +315,9 @@ app.get("/api/panel-latest", (_req, res) => {
 // TailDrop Discover: one TailFact per pool of the latest collector cycle (src/tailfacts.ts). Computed from
 // reports/panel-latest.json only (no Solana RPC, no CoinGecko call), once per version of that file.
 app.get("/api/discover-facts", wrap(async (req) => {
+  const limit = checked(req.query as Record<string, unknown>, (q) => q.num("limit", { min: 1, max: 200, int: true, def: 200 })!);
   const c = loadPanel();
   if (!c) return null;
-  const limit = Math.max(1, Math.min(200, n(req.query.limit, 200)!));
   const facts = panelFacts(c);
   return { engine: TAILFACTS_VERSION, cycle: c.panel.cycle, sizeUsd: c.panel.sizeUsd, eps: c.panel.eps, pools: c.panel.pools.length, facts: facts.slice(0, limit) };
 }));
@@ -399,13 +385,16 @@ app.get("/api/asset-tags", wrap(async (req) =>
   assetTagsFor([...new Set(String(req.query.pools ?? "").split(",").filter((p) => BASE58_ADDRESS.test(p)))].slice(0, 200))));
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 
-app.get("/api/compare", wrap(async (req) => {
-  const eps = n(req.query.eps, 0.05)!;
-  const sizeUsd = n(req.query.sizeUsd, 1000)!;
-  const pools = req.query.pools
-    ? String(req.query.pools).split(",").filter(Boolean).slice(0, 25)
-    : await svc.discover(n(req.query.min, 20_000)!, n(req.query.max, 1_000_000)!, Math.min(25, n(req.query.limit, 12)!));
-  return { eps, sizeUsd, rows: await svc.compare(pools, eps, sizeUsd) };
+app.get("/api/compare", guarded("compare", (c) => {
+  const min = c.num("min", { min: 0, max: 1e12, def: 20_000 })!, max = c.num("max", { min: 0, max: 1e12, def: 1_000_000 })!;
+  if (min > max) c.fail("min", "min must not exceed max.");
+  return {
+    eps: c.num("eps", { gt: 0, lt: 1, def: 0.05 })!, sizeUsd: c.num("sizeUsd", { gt: 0, max: MAX_SIZE_USD, def: 1000 })!,
+    pools: c.addressList("pools", 25), min, max, limit: c.num("limit", { min: 1, max: 25, int: true, def: 12 })!,
+  };
+}, async (p) => {
+  const pools = p.pools ?? await svc.discover(p.min, p.max, p.limit);
+  return { eps: p.eps, sizeUsd: p.sizeUsd, rows: await svc.compare(pools, p.eps, p.sizeUsd) };
 }));
 
 // Static web app (built by `npm run build:web`)
@@ -420,5 +409,5 @@ if (fs.existsSync(webDist)) {
   app.get(/^\/(?!api).*/, (_req, res) => res.sendFile(path.join(webDist, "index.html")));
 }
 
-const port = n(process.env.PORT, 8787)!;
+const port = Number(process.env.PORT || 8787);
 app.listen(port, () => console.log(`Exit Quorum listening on http://localhost:${port}`));
