@@ -1,10 +1,10 @@
 /**
- * Pieces of the market scan page: the compact table with an expandable details row, the
- * retained-depth chart and the findings strip. Rows come from scan-model.ts.
+ * Pieces of the market scan page: the Exit Quorum distribution bar, the compact table with an
+ * expandable details row and band headers, and the retained-depth chart. Rows come from scan-model.ts.
  */
 import { Fragment, useState, type ReactNode } from "react";
 import { pct, quorumText, short, usd } from "./format";
-import { disagreement, lpSurvives, retained, type Finding, type ScanRow } from "./scan-model";
+import { disagreement, lpSurvives, retained, SEGMENTS, type ScanRow, type Segment } from "./scan-model";
 
 /** Precise definitions behind the plain column labels (header tooltips and the table footnote). */
 /** Precise definitions, without their label; tip() puts the label in front. */
@@ -24,15 +24,16 @@ const Th = ({ children, def, className }: { children: string; def: string; class
 );
 
 /** Exit Quorum as a count of withdrawals, not a rating: no checkmark, no green. */
-export function QCell({ q, bounds }: { q: number | null | undefined; bounds?: { low: number | null; high: number | null } | null }) {
+/** sub: undefined = the default line; null = none (a band header above says it); a string = that line */
+export function QCell({ q, bounds, sub: subIn }: { q: number | null | undefined; bounds?: { low: number | null; high: number | null } | null; sub?: string | null }) {
   if (q === undefined) return <span className="muted">—</span>;
-  const sub = q === 0 ? "sale exceeds depth now" : q === null ? "no withdrawal set breaks it" : q === 1 ? "one wallet can break it" : "withdrawals to break";
+  const sub = subIn !== undefined ? subIn : q === 0 ? "sale exceeds depth now" : q === null ? "no withdrawal set breaks it" : q === 1 ? "one wallet can break it" : "withdrawals to break";
   const range = bounds && bounds.low !== bounds.high ? `${quorumText(bounds.low)}–${quorumText(bounds.high)}` : null;
   const flag = q === 0 || q === 1;
   return (
     <span className={`qcell${flag ? " flag" : ""}`} title={range ? `Across the four ownership scenarios Q ranges ${range}` : undefined}>
       <span className="qcell-n">{flag && <span className={`qmark ${q === 0 ? "critical" : "serious"}`} aria-hidden>!</span>}{quorumText(q)}{range && <span className="qcell-range"> ({range})</span>}</span>
-      <span className="qcell-sub">{sub}</span>
+      {sub && <span className="qcell-sub">{sub}</span>}
     </span>
   );
 }
@@ -81,13 +82,57 @@ function Details({ r, href, live }: { r: ScanRow; href: string; live: boolean })
   );
 }
 
+/** A run of table rows under an optional header row; each row carries its rank in the whole order. */
+export interface TableSection { key: string; head?: ReactNode; rows: Array<{ r: ScanRow; rank: number }>; foot?: ReactNode }
+
+/** what the stress test says about the sale, as a short line under Q */
+const stressLine = (r: ScanRow) => r.lpQ === undefined ? null : r.lpQ === null ? `stress test: no break within ${r.lpKMax ?? "?"}` : `stress test: breaks at ${r.lpQ}`;
+
 /**
  * Pool · Reserve · Exit Quorum · Sellable now · After worst 1 withdrawal · Retained, and a details
  * row per pool. Reserve and "after" fold into the details row on a phone.
+ * - rows: one plain list, ranked 1…n; sections: grouped rows under header rows (the grouped
+ *   ranking), each row keeping its rank in the whole order;
+ * - plainQ: the section header already says what Q means, so the cell shows only the number;
+ * - note: "stress" adds the stress test's answer under Q; "gap" the share of the reserve under depth.
  */
-export function ScanTable({ rows, href, live, empty }: { rows: ScanRow[]; href: (r: ScanRow) => string; live: boolean; empty?: string }) {
+export function ScanTable({ rows, sections, href, live, empty, plainQ, note }: {
+  rows?: ScanRow[]; sections?: TableSection[]; href: (r: ScanRow) => string; live: boolean; empty?: string;
+  plainQ?: boolean; note?: "stress" | "gap";
+}) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const parts: TableSection[] = sections ?? [{ key: "all", rows: (rows ?? []).map((r, i) => ({ r, rank: i + 1 })) }];
+  const total = parts.reduce((s, p) => s + p.rows.length, 0);
+  const line = ({ r, rank }: { r: ScanRow; rank: number }) => {
+    const isOpen = open.has(r.pool);
+    const name = (
+      <span className="pair"><a href={href(r)} onClick={(e) => e.stopPropagation()}><b>{r.base}</b> <span className="q">/ {r.quote}</span></a><span className="pair-sub">{short(r.pool)}</span></span>
+    );
+    if (r.error) return (
+      <tr key={r.pool}><td className="rank">{rank}</td><td><div className="token-cell">{name}</div></td><td colSpan={6} className="muted err-cell">Not computed: {r.error}</td></tr>
+    );
+    const share = note === "gap" && r.depthUsd != null && (r.reserveUsd ?? 0) > 0 ? r.depthUsd / r.reserveUsd! : null;
+    return (
+      <Fragment key={r.pool}>
+        <tr className={`click${isOpen ? " open" : ""}`} onClick={() => toggle(r.pool)}>
+          <td className="rank">{rank}</td>
+          <td><div className="token-cell">{name}</div></td>
+          <td className="r col-opt">{usd(r.reserveUsd)}</td>
+          <td className="r"><QCell q={r.q} bounds={live ? r.bounds : undefined} sub={plainQ ? null : note === "stress" ? stressLine(r) : undefined} /></td>
+          <td className="r">{usd(r.depthUsd)}{share !== null && <span className="cell-sub">{pct(share, share < 0.01 ? 2 : 1)} of reserve</span>}</td>
+          <td className="r col-opt">{usd(r.worst1Usd)}</td>
+          <td className="r"><Retained r={r} /></td>
+          <td className="xcol">
+            <button className="xbtn" aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} details for ${r.base}/${r.quote}`} onClick={(e) => { e.stopPropagation(); toggle(r.pool); }}>
+              <svg viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+          </td>
+        </tr>
+        {isOpen && <tr className="details-row"><td colSpan={8}><Details r={r} href={href(r)} live={live} /></td></tr>}
+      </Fragment>
+    );
+  };
   return (
     <table className="scan-table">
       <thead><tr>
@@ -99,37 +144,14 @@ export function ScanTable({ rows, href, live, empty }: { rows: ScanRow[]; href: 
         <Th className="r" def={DEFS.retained}>Retained</Th>
         <th className="xcol"><span className="sr-only">Details</span></th>
       </tr></thead>
-      <tbody>
-        {rows.length === 0 && empty && <tr><td colSpan={8} className="empty">{empty}</td></tr>}
-        {rows.map((r, i) => {
-          const isOpen = open.has(r.pool);
-          const name = (
-            <span className="pair"><a href={href(r)} onClick={(e) => e.stopPropagation()}><b>{r.base}</b> <span className="q">/ {r.quote}</span></a><span className="pair-sub">{short(r.pool)}</span></span>
-          );
-          if (r.error) return (
-            <tr key={r.pool}><td className="rank">{i + 1}</td><td><div className="token-cell">{name}</div></td><td colSpan={6} className="muted err-cell">Not computed: {r.error}</td></tr>
-          );
-          return (
-            <Fragment key={r.pool}>
-              <tr className={`click${isOpen ? " open" : ""}`} onClick={() => toggle(r.pool)}>
-                <td className="rank">{i + 1}</td>
-                <td><div className="token-cell">{name}</div></td>
-                <td className="r col-opt">{usd(r.reserveUsd)}</td>
-                <td className="r"><QCell q={r.q} bounds={live ? r.bounds : undefined} /></td>
-                <td className="r">{usd(r.depthUsd)}</td>
-                <td className="r col-opt">{usd(r.worst1Usd)}</td>
-                <td className="r"><Retained r={r} /></td>
-                <td className="xcol">
-                  <button className="xbtn" aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} details for ${r.base}/${r.quote}`} onClick={(e) => { e.stopPropagation(); toggle(r.pool); }}>
-                    <svg viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  </button>
-                </td>
-              </tr>
-              {isOpen && <tr className="details-row"><td colSpan={8}><Details r={r} href={href(r)} live={live} /></td></tr>}
-            </Fragment>
-          );
-        })}
-      </tbody>
+      {total === 0 && empty && <tbody><tr><td colSpan={8} className="empty">{empty}</td></tr></tbody>}
+      {parts.map((p) => (
+        <tbody key={p.key}>
+          {p.head && <tr className="band-row"><th colSpan={8} scope="rowgroup">{p.head}</th></tr>}
+          {p.rows.map(line)}
+          {p.foot && <tr className="band-foot"><td colSpan={8}>{p.foot}</td></tr>}
+        </tbody>
+      ))}
     </table>
   );
 }
@@ -185,52 +207,32 @@ export function RetainedChart({ rows, sizeUsd }: { rows: ScanRow[]; sizeUsd: num
   );
 }
 
-/** names shared by more than one pool in a set of rows (three ZEC/SOL pools, say) */
-export function sharedNames(rows: ScanRow[]): Set<string> {
-  const n = new Map<string, number>();
-  for (const r of rows) n.set(`${r.base}/${r.quote}`, (n.get(`${r.base}/${r.quote}`) ?? 0) + 1);
-  return new Set([...n].filter(([, c]) => c > 1).map(([k]) => k));
-}
+const SEG_TEXT: Record<Segment, { q: string; label: string }> = {
+  "0": { q: "0", label: "can't take the sale" },
+  "1": { q: "1", label: "one wallet breaks it" },
+  "2-3": { q: "2–3", label: "2–3 wallets" },
+  "4-9": { q: "4–9", label: "4–9 wallets" },
+  "10+": { q: "10+", label: "10 or more" },
+};
 
-function findingText(f: Finding, href: (r: ScanRow) => string, shared: Set<string>): ReactNode {
-  const P = ({ r }: { r: ScanRow; href?: unknown }) => <a href={href(r)}><b>{r.base}/{r.quote}</b>{shared.has(`${r.base}/${r.quote}`) && <span className="faint"> ({short(r.pool, 3)})</span>}</a>;
-  const [a, b] = f.pools, v = f.values;
-  switch (f.key) {
-    case "reserveGap":
-      return <><P r={a} href={href} />: CoinGecko reserve {usd(v.reserve)}, sellable now {usd(v.depth)}, {pct(v.ratio, v.ratio! < 0.01 ? 2 : 1)} of the reserve.</>;
-    case "sensitive":
-      return <><P r={a} href={href} /> keeps {pct(v.retained, 0)} of its sellable depth after its worst single withdrawal ({usd(v.depth)} → {usd(v.after)}){v.ties! > 1 ? <>, the deepest of {v.ties} pools that keep {pct(v.retained, 0)}</> : null}.</>;
-    case "absLoss":
-      return <><P r={a} href={href} /> loses {usd(v.lost)} of sellable depth to one withdrawal ({usd(v.depth)} → {usd(v.after)}).</>;
-    case "heuristic":
-      return f.kind === "decision"
-        ? <><P r={a} href={href} />: the largest-LP stress test says the sale survives {lpSurvives(a)} withdrawals; the exact worst case breaks it with {v.q}.</>
-        : <><P r={a} href={href} />: removing the largest LP leaves {usd(v.naive1)}; the worst single withdrawal leaves {usd(v.worst1)}. Same answer about the sale.</>;
-    case "quorumInversion":
-      return <><P r={a} href={href} /> needs {a.q} withdrawals to break the sale and <P r={b} href={href} /> only {b.q}, yet after one withdrawal {b.base}/{b.quote} keeps {usd(b.worst1Usd)}, {v.ratio!.toFixed(1)}× the {usd(a.worst1Usd)} of {a.base}/{a.quote}.</>;
-    case "concentrationInversion":
-      return <><P r={a} href={href} /> is less concentrated (HHI {Math.round(a.hhi!).toLocaleString()} vs {Math.round(b.hhi!).toLocaleString()}) but breaks with {a.q} withdrawal{a.q === 1 ? "" : "s"}; <P r={b} href={href} /> needs {b.q}.</>;
-  }
-}
-
-/** Findings computed from the rows on screen; facts about the layout of liquidity, not verdicts. */
-export function FindingsStrip({ items, source, href, shared }: { items: Finding[]; source: ReactNode; href: (r: ScanRow) => string; shared: Set<string> }) {
-  if (!items.length) return null;
+/**
+ * Every computed pool in one bar, split by Exit Quorum: how many can't take the sale, break with one
+ * withdrawal, and so on. Each segment filters the table; picking it again clears the filter.
+ * Counts of withdrawals, not ratings: no green.
+ */
+export function QDistribution({ counts, active, onPick, sale }: { counts: Record<Segment, number>; active: Segment | null; onPick: (s: Segment | null) => void; sale: string }) {
+  const total = SEGMENTS.reduce((s, k) => s + counts[k], 0);
+  if (!total) return null;
   return (
-    <section className="findings" aria-label="Findings">
-      <div className="findings-head">
-        <h2>What stands out</h2>
-        <span className="muted small">{source}</span>
-      </div>
-      <ul className="findings-grid">
-        {items.map((f) => (
-          <li key={f.key} className="finding">
-            <span className="finding-title">{f.title}{f.kind === "decision" ? " · wrong answer" : f.kind === "numerical" ? " · overstated depth" : ""}</span>
-            <span className="finding-body">{findingText(f, href, shared)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="note">Computed in your browser from the rows below, without any model or AI. These are structural facts about how liquidity was laid out in this snapshot: they say nothing about anyone's intent, and they are not fraud or safety ratings.</p>
-    </section>
+    <div className="qdist" role="group" aria-label={`Pools by Exit Quorum for a ${sale}; pick a band to filter the table`}>
+      {SEGMENTS.map((k) => counts[k] > 0 && (
+        <button key={k} type="button" className={`qd-seg s-${k}`} style={{ flexGrow: counts[k] }} aria-pressed={active === k}
+          title={`Exit Quorum ${SEG_TEXT[k].q}: ${counts[k]} of ${total} pools (${pct(counts[k] / total, 0)}). ${active === k ? "Click to clear the filter." : "Click to show only these pools."}`}
+          onClick={() => onPick(active === k ? null : k)}>
+          <span className="qd-n">{counts[k]}</span>
+          <span className="qd-l"><span className="qd-q">Q {SEG_TEXT[k].q}</span><span className="qd-t"> · {SEG_TEXT[k].label}</span></span>
+        </button>
+      ))}
+    </div>
   );
 }

@@ -183,7 +183,7 @@ export function TailFactsSection({ panel, rows, sizeUsd, eps }: { panel: PanelLa
             <h2>TailDrop Discover</h2>
             <span className="muted small">{discover.length} of {panelIn.length} pools · collector cycle {fmtUtc(panel.cycle)} · sell {usd(panel.sizeUsd)} within {pct(panel.eps, 0)}</span>
           </div>
-          <p className="sub">One fact per pool, computed by fixed rules from the numbers in the table above, ranked by how unusual it is among these pools, its size, how well it is verified and whether it decides the sale. Kinds rotate so no single one fills the feed; pools with nothing unusual show none.</p>
+          <p className="sub" title="Ranked by how unusual each fact is among these pools, its size, how well it is verified and whether it decides the sale. Kinds rotate so no single one fills the feed; pools with nothing unusual show none.">What stands out: one fact per pool, by fixed rules from the recorded table above (no model or AI), most unusual first.</p>
           <Grid facts={all ? discover : discover.slice(0, SHOW)} inputs={byPool(panelIn)} />
           {discover.length > SHOW && <button type="button" className="ghost tf-all" onClick={() => setAll((x) => !x)}>{all ? `Show the first ${SHOW}` : `Show all ${discover.length} TailFacts`}</button>}
         </section>
