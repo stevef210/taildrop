@@ -1014,13 +1014,15 @@ function VerificationBadges({ a, certUrl, onOpen }: { a: Analysis; certUrl: stri
 function EvidenceLink({ href, name, className, title, children }: { href: string; name: string; className?: string; title?: string; children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  useEffect(() => setErr(null), [href]);
   return (
     <>
       <a className={className} href={href} download title={title} aria-busy={busy || undefined} onClick={(e) => {
         e.preventDefault();
         if (busy) return;
         setBusy(true); setErr(null);
-        downloadEvidence(href, name).catch((x) => setErr((x as Error).message)).finally(() => setBusy(false));
+        // an expired read is announced to the page (refresh banner); other failures show here
+        downloadEvidence(href, name).catch((x: ApiError) => { if (!x.expired) setErr(x.message); }).finally(() => setBusy(false));
       }}>{busy ? <><span className="spinner" /> {children}</> : children}</a>
       {err && <span className="error small evidence-err">{err}</span>}
     </>

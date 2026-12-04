@@ -124,7 +124,7 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
     reference: a.refPrice === undefined ? "pool" : "market", refPrice: ref1, epsBasis, evaluatedAtSec: a.nowSec, leg2,
     matchesPage: leg2 === null,
     differences: leg2 === null ? [] : [
-      `the second leg's venues are read live at ${leg2.readAt}, not the pinned read`,
+      `the second leg's venues are read live at ${leg2.readAt.replace("T", " ").slice(0, 19)} UTC, not the pinned read`,
       "the second leg is measured all-in against CoinGecko's price of the quote token" + (epsBasis === "impact" ? " (the page measures price impact only)" : ""),
     ],
   });

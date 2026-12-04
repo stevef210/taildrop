@@ -304,8 +304,10 @@ export async function downloadEvidence(url: string, filename: string): Promise<v
     let j: any = null;
     try { j = await r.json(); } catch { /* not JSON */ }
     const msg = j?.error ?? `HTTP ${r.status}`;
-    if (r.status === 409 && j?.code === SNAPSHOT_EXPIRED_CODE) announceExpired(msg);
-    throw new Error(msg);
+    const e = new Error(msg) as ApiError;
+    e.status = r.status;
+    if (r.status === 409 && j?.code === SNAPSHOT_EXPIRED_CODE) { announceExpired(msg); e.expired = true; }
+    throw e;
   }
   const cd = r.headers.get("Content-Disposition");
   const name = cd?.match(/filename="([^"]+)"/)?.[1] ?? filename;
@@ -317,7 +319,7 @@ export async function downloadEvidence(url: string, filename: string): Promise<v
 }
 
 /** An API error with its HTTP status, and the seconds to wait when the per-minute budget ran out (429). */
-export type ApiError = Error & { status?: number; retryAfter?: number };
+export type ApiError = Error & { status?: number; retryAfter?: number; /** a 409 for an expired read, already announced to the page */ expired?: boolean };
 
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(src(url));
