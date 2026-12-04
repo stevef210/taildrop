@@ -1,0 +1,351 @@
+{
+  "generatedAt": "2026-12-04T23:46:21.268Z",
+  "node": "v24.19.0",
+  "summary": {
+    "snapshots": 18,
+    "pools": 9,
+    "gzBytes": {
+      "median": 151696,
+      "p90": 200074,
+      "max": 276900
+    },
+    "jsonBytes": {
+      "median": 532413,
+      "max": 1000830
+    },
+    "positions": {
+      "median": 94,
+      "max": 171
+    },
+    "bins": {
+      "median": 624,
+      "max": 2499
+    },
+    "decodeMs": {
+      "median": 3.969,
+      "max": 7.359
+    },
+    "buildMsBothSides": {
+      "median": 6.025,
+      "max": 22.51
+    },
+    "curveMs6": {
+      "median": 13.56,
+      "max": 114.9
+    },
+    "featureRowBytes": {
+      "median": 2435,
+      "max": 2675
+    },
+    "deltas": [
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 486.1,
+        "positions": 79,
+        "positionsChanged": 22,
+        "bins": 616,
+        "binsChanged": 347
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 0,
+        "positions": 79,
+        "positionsChanged": 0,
+        "bins": 616,
+        "binsChanged": 0
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 913,
+        "positions": 118,
+        "positionsChanged": 63,
+        "bins": 624,
+        "binsChanged": 453
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 14.47,
+        "positions": 118,
+        "positionsChanged": 0,
+        "bins": 624,
+        "binsChanged": 1
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 79.86,
+        "positions": 97,
+        "positionsChanged": 31,
+        "bins": 624,
+        "binsChanged": 226
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 12.19,
+        "positions": 97,
+        "positionsChanged": 0,
+        "bins": 624,
+        "binsChanged": 1
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 187.6,
+        "positions": 94,
+        "positionsChanged": 16,
+        "bins": 624,
+        "binsChanged": 146
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 23.25,
+        "positions": 93,
+        "positionsChanged": 2,
+        "bins": 624,
+        "binsChanged": 35
+      },
+      {
+        "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "minutes": 19.25,
+        "positions": 93,
+        "positionsChanged": 3,
+        "bins": 624,
+        "binsChanged": 18
+      }
+    ]
+  },
+  "rows": [
+    {
+      "file": "baselines\\2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL\\2026-12-03T16-43-43-432Z.json.gz",
+      "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+      "gzBytes": 173112,
+      "jsonBytes": 654536,
+      "positions": 98,
+      "bins": 891,
+      "controllersX": 69,
+      "decodeMs": 5.945,
+      "buildMs": 22.51,
+      "curveMs": 27.91,
+      "featureRowBytes": 2491
+    },
+    {
+      "file": "baselines\\2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY\\2026-12-03T16-44-16-782Z.json.gz",
+      "pool": "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY",
+      "gzBytes": 13434,
+      "jsonBytes": 79705,
+      "positions": 23,
+      "bins": 179,
+      "controllersX": 2,
+      "decodeMs": 1.032,
+      "buildMs": 1.137,
+      "curveMs": 0.4838,
+      "featureRowBytes": 1168
+    },
+    {
+      "file": "baselines\\4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH\\2026-12-03T16-47-52-623Z.json.gz",
+      "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+      "gzBytes": 132990,
+      "jsonBytes": 499368,
+      "positions": 120,
+      "bins": 649,
+      "controllersX": 23,
+      "decodeMs": 3.969,
+      "buildMs": 11.58,
+      "curveMs": 9.691,
+      "featureRowBytes": 2675
+    },
+    {
+      "file": "baselines\\5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M\\2026-12-03T16-42-37-283Z.json.gz",
+      "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+      "gzBytes": 276900,
+      "jsonBytes": 843172,
+      "positions": 171,
+      "bins": 496,
+      "controllersX": 129,
+      "decodeMs": 5.1,
+      "buildMs": 20.18,
+      "curveMs": 20.97,
+      "featureRowBytes": 2531
+    },
+    {
+      "file": "baselines\\CcXK5ixHDZ4uxCYqrgKx6VBUR4wACu6fw7KfKUvaZdMY\\2026-12-03T16-48-24-109Z.json.gz",
+      "pool": "CcXK5ixHDZ4uxCYqrgKx6VBUR4wACu6fw7KfKUvaZdMY",
+      "gzBytes": 13753,
+      "jsonBytes": 84433,
+      "positions": 3,
+      "bins": 280,
+      "controllersX": 1,
+      "decodeMs": 0.8173,
+      "buildMs": 1.013,
+      "curveMs": 0.9619,
+      "featureRowBytes": 1125
+    },
+    {
+      "file": "baselines\\Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ\\2026-12-03T16-43-32-713Z.json.gz",
+      "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+      "gzBytes": 239584,
+      "jsonBytes": 934257,
+      "positions": 91,
+      "bins": 1703,
+      "controllersX": 37,
+      "decodeMs": 6.899,
+      "buildMs": 12.4,
+      "curveMs": 42.98,
+      "featureRowBytes": 2429
+    },
+    {
+      "file": "baselines\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-03T16-46-04-029Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 125812,
+      "jsonBytes": 452514,
+      "positions": 73,
+      "bins": 616,
+      "controllersX": 41,
+      "decodeMs": 2.995,
+      "buildMs": 6.025,
+      "curveMs": 13.56,
+      "featureRowBytes": 2459
+    },
+    {
+      "file": "baselines\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T00-52-10-773Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 132260,
+      "jsonBytes": 466556,
+      "positions": 79,
+      "bins": 616,
+      "controllersX": 44,
+      "decodeMs": 3.586,
+      "buildMs": 4.869,
+      "curveMs": 28.31,
+      "featureRowBytes": 2435
+    },
+    {
+      "file": "baselines\\FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S\\2026-12-03T16-41-19-557Z.json.gz",
+      "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+      "gzBytes": 151696,
+      "jsonBytes": 681354,
+      "positions": 104,
+      "bins": 1078,
+      "controllersX": 20,
+      "decodeMs": 4.759,
+      "buildMs": 8.227,
+      "curveMs": 19.84,
+      "featureRowBytes": 2569
+    },
+    {
+      "file": "baselines\\FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt\\2026-12-03T18-24-22-579Z.json.gz",
+      "pool": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+      "gzBytes": 200074,
+      "jsonBytes": 1000830,
+      "positions": 37,
+      "bins": 2499,
+      "controllersX": 27,
+      "decodeMs": 7.359,
+      "buildMs": 10.94,
+      "curveMs": 114.9,
+      "featureRowBytes": 2566
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T00-52-10-773Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 133398,
+      "jsonBytes": 466556,
+      "positions": 79,
+      "bins": 616,
+      "controllersX": 44,
+      "decodeMs": 2.972,
+      "buildMs": 3.849,
+      "curveMs": 7.645,
+      "featureRowBytes": 2435
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T16-05-11-412Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 192188,
+      "jsonBytes": 646204,
+      "positions": 118,
+      "bins": 624,
+      "controllersX": 75,
+      "decodeMs": 4.039,
+      "buildMs": 7.99,
+      "curveMs": 15.24,
+      "featureRowBytes": 2430
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T16-19-39-669Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 192191,
+      "jsonBytes": 646204,
+      "positions": 118,
+      "bins": 624,
+      "controllersX": 75,
+      "decodeMs": 4.058,
+      "buildMs": 6.668,
+      "curveMs": 14.48,
+      "featureRowBytes": 2418
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T17-39-31-184Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 151463,
+      "jsonBytes": 532413,
+      "positions": 97,
+      "bins": 624,
+      "controllersX": 60,
+      "decodeMs": 3.621,
+      "buildMs": 4.373,
+      "curveMs": 11.53,
+      "featureRowBytes": 2423
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T17-51-42-711Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 151456,
+      "jsonBytes": 532413,
+      "positions": 97,
+      "bins": 624,
+      "controllersX": 60,
+      "decodeMs": 3.564,
+      "buildMs": 4.277,
+      "curveMs": 10.42,
+      "featureRowBytes": 2422
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T20-59-17-124Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 152363,
+      "jsonBytes": 531479,
+      "positions": 94,
+      "bins": 624,
+      "controllersX": 54,
+      "decodeMs": 4.121,
+      "buildMs": 4.183,
+      "curveMs": 10.27,
+      "featureRowBytes": 2441
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T21-22-32-138Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 151655,
+      "jsonBytes": 527220,
+      "positions": 93,
+      "bins": 624,
+      "controllersX": 53,
+      "decodeMs": 3.299,
+      "buildMs": 4.382,
+      "curveMs": 10.5,
+      "featureRowBytes": 2434
+    },
+    {
+      "file": "data\\history\\Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv\\2026-12-04T21-41-47-085Z.json.gz",
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "gzBytes": 151700,
+      "jsonBytes": 527228,
+      "positions": 93,
+      "bins": 624,
+      "controllersX": 53,
+      "decodeMs": 3.606,
+      "buildMs": 5.673,
+      "curveMs": 10.76,
+      "featureRowBytes": 2441
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "generatedAt": "2026-12-04T23:49:59.897Z",
+  "A_zeroEdge": [
+    {
+      "N": 20,
+      "T": 250,
+      "trials": 100,
+      "truePerPeriodSharpe": null,
+      "bestLooksSignificantNaive": 0.76,
+      "dsrPasses": 0,
+      "dsrPassesOnTrueStrategy": null,
+      "meanPBO": 0.485
+    },
+    {
+      "N": 100,
+      "T": 500,
+      "trials": 60,
+      "truePerPeriodSharpe": null,
+      "bestLooksSignificantNaive": 1,
+      "dsrPasses": 0,
+      "dsrPassesOnTrueStrategy": null,
+      "meanPBO": 0.474
+    }
+  ],
+  "B_oneRealStrategy": [
+    {
+      "N": 20,
+      "T": 250,
+      "trials": 100,
+      "truePerPeriodSharpe": 0.2,
+      "bestLooksSignificantNaive": 0.95,
+      "dsrPasses": 0.22,
+      "dsrPassesOnTrueStrategy": 0.22,
+      "meanPBO": 0.176
+    },
+    {
+      "N": 100,
+      "T": 500,
+      "trials": 60,
+      "truePerPeriodSharpe": 0.15,
+      "bestLooksSignificantNaive": 1,
+      "dsrPasses": 0.18333333333333332,
+      "dsrPassesOnTrueStrategy": 0.18333333333333332,
+      "meanPBO": 0.271
+    }
+  ],
+  "C_outcomesNeeded": [
+    {
+      "truePerOutcomeSharpe": 0.05,
+      "N=1": 2475,
+      "N=10": 6598,
+      "N=100": 10070,
+      "N=1000": 13188
+    },
+    {
+      "truePerOutcomeSharpe": 0.1,
+      "N=1": 620,
+      "N=10": 1651,
+      "N=100": 2519,
+      "N=1000": 3298
+    },
+    {
+      "truePerOutcomeSharpe": 0.2,
+      "N=1": 156,
+      "N=10": 414,
+      "N=100": 631,
+      "N=1000": 826
+    },
+    {
+      "truePerOutcomeSharpe": 0.3,
+      "N=1": 70,
+      "N=10": 185,
+      "N=100": 281,
+      "N=1000": 368
+    }
+  ]
+}

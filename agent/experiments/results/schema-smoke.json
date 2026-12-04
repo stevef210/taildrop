@@ -1,0 +1,32 @@
+{
+  "generatedAt": "2026-12-04T23:48:27.155Z",
+  "node": "v24.19.0",
+  "scale": {
+    "pools": 200,
+    "cycles": 48,
+    "features": 40,
+    "strategies": 5,
+    "branches": 3
+  },
+  "rows": {
+    "observations": 9600,
+    "featureValues": 384000,
+    "decisions": 48000,
+    "fills": 2000,
+    "auditRows": 48000
+  },
+  "writeSeconds": 1.74,
+  "dbBytesPerDay": 59899904,
+  "dbMiBPerDay": 57.1,
+  "pointInTimeQueryMs": 0.015,
+  "auditChainVerified": true,
+  "auditVerifyMs": 122,
+  "triggersRefuse": {
+    "observationUpdate": true,
+    "observationDelete": true,
+    "decisionUpdate": true,
+    "fillDelete": true,
+    "auditUpdate": true,
+    "auditDelete": true
+  }
+}
