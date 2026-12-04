@@ -74,10 +74,22 @@ export function retained(r: ScanRow): number | null {
  * - "agree": neither; undefined: not enough data (the collector panel has no stress-test depth).
  */
 export type Disagreement = "decision" | "numerical" | "agree";
+
+/**
+ * The stress test says the sale survives withdrawals that, in the exact worst case, break it: its
+ * quorum is larger than Q. "No break within lpKMax" (lpQ = null) only says so when Q ≤ lpKMax;
+ * when Q is beyond the stress test's horizon both answers hold as far as it looked.
+ */
+function stressOverstates(r: ScanRow): boolean {
+  if (typeof r.q !== "number" || r.q < 1 || r.lpQ === undefined) return false;
+  if (r.lpQ === null) return r.lpKMax !== undefined && r.q <= r.lpKMax;
+  return r.lpQ > r.q;
+}
+
 export function disagreement(r: ScanRow): Disagreement | undefined {
   if (r.error || r.q === undefined) return undefined;
   const decisionKnown = r.lpQ !== undefined;
-  if (decisionKnown && r.q !== null && r.q >= 1 && (r.lpQ === null || (r.lpQ as number) > r.q)) return "decision";
+  if (decisionKnown && stressOverstates(r)) return "decision";
   const numericalKnown = r.naive1Usd != null && r.worst1Usd != null;
   if (numericalKnown && (r.naive1Usd as number) > (r.worst1Usd as number) * 1.0001) return "numerical";
   return decisionKnown || numericalKnown ? "agree" : undefined;
@@ -104,6 +116,91 @@ export function countDisagreements(rows: ScanRow[]): DisagreementCounts {
     else if (d === "numerical") numerical++;
   }
   return { decision, numerical, decisionOf, numericalOf };
+}
+
+/* ---------------- ranking ---------------- */
+
+/** Exit Quorum bands. The distribution bar uses 0 · 1 · 2–3 · 4–9 · 10+; the grouped table splits 2 and 3. */
+export type Band = "0" | "1" | "2" | "3" | "4-9" | "10+";
+export type Segment = "0" | "1" | "2-3" | "4-9" | "10+";
+export const SEGMENTS: Segment[] = ["0", "1", "2-3", "4-9", "10+"];
+export const TABLE_BANDS: Band[] = ["1", "2", "3", "4-9", "10+"];
+
+/** undefined: not computed; Q = ∞ (no set of withdrawals breaks the sale) is in 10+ */
+export function bandOf(q: number | null | undefined): Band | undefined {
+  if (q === undefined) return undefined;
+  if (q === null || q >= 10) return "10+";
+  if (q >= 4) return "4-9";
+  return String(q) as Band;
+}
+export const segmentOf = (q: number | null | undefined): Segment | undefined => {
+  const b = bandOf(q);
+  return b === "2" || b === "3" ? "2-3" : b;
+};
+
+const computed = (r: ScanRow) => !r.error && r.q !== undefined;
+const qKey = (q: number | null | undefined) => (q === null ? Infinity : (q as number));
+/** the last tie-break everywhere, so an order never depends on the input order */
+const byPool = (a: ScanRow, b: ScanRow) => (a.pool < b.pool ? -1 : a.pool > b.pool ? 1 : 0);
+
+export function distribution(rows: ScanRow[]): { counts: Record<Segment, number>; computed: number; notComputed: number } {
+  const counts = { "0": 0, "1": 0, "2-3": 0, "4-9": 0, "10+": 0 } as Record<Segment, number>;
+  let n = 0;
+  for (const r of rows) {
+    if (!computed(r)) continue;
+    counts[segmentOf(r.q)!]++;
+    n++;
+  }
+  return { counts, computed: n, notComputed: rows.length - n };
+}
+
+/** how many more withdrawals the stress test claims the sale survives than the exact worst case allows */
+export function stressGap(r: ScanRow): number {
+  if (typeof r.q !== "number") return 0;
+  return (r.lpQ === null ? (r.lpKMax ?? 0) + 1 : (r.lpQ ?? r.q)) - r.q;
+}
+
+export type RankView = "exposed" | "stress" | "gap";
+/**
+ * - exposed: pools that can take the sale now (Q ≥ 1 or ∞), fewest withdrawals first; within the
+ *   same Q the deepest pool first, so the top rows are the most sellable depth that the fewest
+ *   wallets control;
+ * - stress: the stress test's wrong answers, the largest gap in withdrawals first;
+ * - gap: sellable now as a share of the CoinGecko reserve, smallest first (Q ≥ 1 or ∞).
+ * Ties: depth now descending, then pool address.
+ */
+export function rankRows(rows: ScanRow[], view: RankView): ScanRow[] {
+  const depth = (a: ScanRow, b: ScanRow) => (b.depthUsd ?? 0) - (a.depthUsd ?? 0);
+  const can = rows.filter((r) => computed(r) && r.q !== 0);
+  if (view === "stress") return rows.filter((r) => computed(r) && disagreement(r) === "decision").sort((a, b) => stressGap(b) - stressGap(a) || depth(a, b) || byPool(a, b));
+  if (view === "gap") {
+    const share = (r: ScanRow) => r.depthUsd! / r.reserveUsd!;
+    return can.filter((r) => (r.reserveUsd ?? 0) > 0 && r.depthUsd != null).sort((a, b) => share(a) - share(b) || depth(a, b) || byPool(a, b));
+  }
+  return can.sort((a, b) => qKey(a.q) - qKey(b.q) || depth(a, b) || byPool(a, b));
+}
+
+/**
+ * One distribution segment: Q = 0 by reserve (the largest pools that can't take the sale first),
+ * 10+ by the most withdrawals first (the safest exits), the others by Q, then depth now.
+ */
+export function segmentRows(rows: ScanRow[], seg: Segment): ScanRow[] {
+  const xs = rows.filter((r) => computed(r) && segmentOf(r.q) === seg);
+  if (seg === "0") return xs.sort((a, b) => (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0) || byPool(a, b));
+  const dir = seg === "10+" ? -1 : 1;
+  return xs.sort((a, b) => dir * (qKey(a.q) - qKey(b.q)) || (b.depthUsd ?? 0) - (a.depthUsd ?? 0) || byPool(a, b));
+}
+
+/** the "exposed" order split into table bands (empty bands left out), each row with its rank in the whole order */
+export function bandSections(ranked: ScanRow[]): Array<{ band: Band; rows: Array<{ r: ScanRow; rank: number }> }> {
+  const out = new Map<Band, Array<{ r: ScanRow; rank: number }>>();
+  ranked.forEach((r, i) => {
+    const b = bandOf(r.q);
+    if (!b || b === "0") return;
+    if (!out.has(b)) out.set(b, []);
+    out.get(b)!.push({ r, rank: i + 1 });
+  });
+  return TABLE_BANDS.filter((b) => out.has(b)).map((band) => ({ band, rows: out.get(band)! }));
 }
 
 /* ---------------- findings ---------------- */
