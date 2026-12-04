@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, type PanelLatest, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
-import { ChangeBridge, DepthCurve } from "./charts";
+import { ChangeBridge } from "./charts";
 import { HoldersTab } from "./HoldersTab";
+import { OverviewEvidence, SideHero, WorstExecution } from "./OverviewParts";
 import { DEFS, FindingsStrip, RetainedChart, ScanTable, sharedNames, tip } from "./ScanParts";
 import { countDisagreements, findings, fromCompare, fromPanel, type ScanRow } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
@@ -125,7 +126,7 @@ export default function App() {
       </header>
 
       <main className="wrap page">
-        {page === "pool" ? <PoolView address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
+        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
       </main>
 
       <footer className="site-footer">
@@ -627,7 +628,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr]);
 
   // Strengthen (architect): fetched once per analysis and shared by the Overview line and the Strengthen tab.
-  const archKey = a && aReq ? JSON.stringify({ address, aReq, at: a.fetchedAt }) : null;
+  // (only once `a` is this pool's: right after switching pools it still holds the previous one's sell mint)
+  const archKey = a && aReq && a.pool === address ? JSON.stringify({ address, aReq, at: a.fetchedAt }) : null;
   useEffect(() => {
     if (!archKey || !aReq || a?.quorum === null) return;
     let cancel = false;
@@ -675,7 +677,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
           </div>
 
-          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} /> : (
+          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={Number(aReq?.sizeUsd ?? sizeUsd)} stale={loading} /> : (
             <div className="hero-block">
               <div className="label">Exit Quorum</div>
               <div className="hero-q"><span className="hero-number faint">—</span></div>
@@ -720,9 +722,9 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && (
               <>
                 <div><dt>Executable depth now</dt><dd>{usd(toUsd(a.baselineDepth))}<small>{num(a.baselineDepth)} {sym}</small></dd></div>
-                <div><dt>After the worst single exit</dt><dd>{usd(toUsd(exact1 ?? 0))}<small>{a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""}</small></dd></div>
+                <div><dt>After worst single-wallet withdrawal</dt><dd>{usd(toUsd(exact1 ?? 0))}<small>{a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""}</small></dd></div>
                 <div title="The usual stress test: remove the LP with the most sell-side liquidity at bin prices (formerly 'conventional estimate')."><dt>Largest sell-side liquidity removed</dt><dd>{usd(toUsd(naive1 ?? 0))}<small>{naive1 !== undefined && exact1 !== undefined && exact1 > 0 && naive1 > exact1 * 1.0001 ? `overstates by ${pct(naive1 / exact1 - 1)}` : "matches exact"}</small></dd></div>
-                <div title="Controllers: addresses that can withdraw liquidity (an LP wallet, or a program for vaults). Not a claim about identity."><dt>Liquidity providers (by wallet)</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
+                <div title="Addresses that can withdraw liquidity (an LP wallet, or a program for vaults). Not a claim about identity."><dt>Liquidity providers (by wallet)</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
               </>
             )}
           </dl>
@@ -810,12 +812,7 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
     <>
       <section className="panel overview">
         <PoolTailFacts a={a} arch={arch?.r ?? null} />
-        <FalseReassurance a={a} toUsd={toUsd} />
-        <h2>Executable depth as liquidity providers withdraw</h2>
-        <p className="sub">Largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) pull their liquidity, next to the usual stress test that removes the ones with the largest sell-side liquidity.</p>
-        <div className="chart-frame">
-          <DepthCurve exact={a.worstDepth} naive={a.naiveDepth} saleSize={a.params.size} toUsd={toUsd} quorum={a.quorum} />
-        </div>
+        <OverviewEvidence a={a} toUsd={toUsd} sym={sym} />
         <RobustCapacity a={a} toUsd={toUsd} />
         <WorstExecution a={a} toUsd={toUsd} />
       </section>
@@ -1452,44 +1449,6 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
   );
 }
 
-function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number }) {
-  const sym = a.tokens.sold.symbol ?? "token";
-  const q = a.quorum;
-  const exact1 = a.worstDepth[1];
-  const lowCoverage = a.coverage.attributedFraction < 0.95 || a.coverage.shareReconciliation.mismatchedBins > 0;
-  const lp = (n: number) => `${n} liquidity provider${n === 1 ? "" : "s"} (by wallet)`;
-  const headline = q === 0
-    ? `A ${usd(sizeUsd)} ${sym} sale is already outside a ${pct(a.params.eps, 1)} average discount.`
-    : q === null
-      ? `No set of withdrawals can push a ${usd(sizeUsd)} ${sym} sale past ${pct(a.params.eps, 1)}: fixed liquidity covers it.`
-      : `${lp(q)} withdrawing ${q === 1 ? "is" : "are"} enough to make a ${usd(sizeUsd)} ${sym} sale impossible within ${pct(a.params.eps, 1)}.`;
-  const basisNote = a.params.epsBasis === "impact" ? " (price impact only)" : "";
-  const kept = a.baselineDepth > 0 && exact1 !== undefined ? Math.max(0, Math.min(1, exact1 / a.baselineDepth)) : null;
-  return (
-    <>
-      <div className="hero-block">
-        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}{basisNote}</div>
-        <div className="hero-q">
-          <span className={`hero-number q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</span>
-          <QBadge q={q} lg />
-        </div>
-        <p className="headline" title="Exit Quorum: the fewest controllers (addresses that can withdraw) whose exit stops the sale within the tolerance.">{headline}</p>
-        {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
-      </div>
-      {kept !== null && (
-        <div className="range" title="Executable depth kept after the worst single withdrawal">
-          <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
-          <div className="range-labels">
-            <span><b>{usd(toUsd(exact1 ?? 0))}</b> after worst exit</span>
-            <span>Depth kept {pct(kept, 0)}</span>
-            <span><b>{usd(toUsd(a.baselineDepth))}</b> now</span>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
 /**
  * How much to trust the integer: the sale-size range over which Q stays the same, the
  * margin to the nearest flip, Q one point of tolerance either side, whether a greedy
@@ -1539,24 +1498,6 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
   );
 }
 
-/**
- * The conventional stress test removes the Q largest LPs by value. When that leaves at least the
- * sale while the exact worst coalition of the same size does not, the simpler method gives the
- * opposite answer to the same question.
- */
-function FalseReassurance({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
-  const q = a.quorum, size = a.params.size;
-  if (q === null || q === undefined || q < 1 || size === null || q >= a.naiveDepth.length || q >= a.worstDepth.length) return null;
-  const naive = a.naiveDepth[q], exact = a.worstDepth[q];
-  if (!(naive >= size)) return null;
-  return (
-    <div className="false-reassurance" title="Usual stress test: remove the LPs with the largest sell-side liquidity at bin prices. Exact: the worst coalition of the same size for this sale and tolerance.">
-      <div className="label">The usual stress test gives the opposite answer</div>
-      <p>Removing the {q} liquidity provider{q === 1 ? "" : "s"} with the largest sell-side liquidity leaves <b>{usd(toUsd(naive))}</b> of depth within {pct(a.params.eps, 1)}, so the sale looks safe. The worst {q} for this sale leave <b>{usd(toUsd(exact))}</b>, and it fails. The usual test overstates depth here by {pct(exact > 0 ? naive / exact - 1 : Infinity, 0)}.</p>
-    </div>
-  );
-}
-
 /** Same sale quantity and ε; only the reference price moves. Liquidity and ownership are unchanged. */
 function ReferenceSensitivity({ a }: { a: Analysis }) {
   const rows = a.referenceSensitivity;
@@ -1581,46 +1522,12 @@ function RobustCapacity({ a, toUsd }: { a: Analysis; toUsd: (x: number) => numbe
   if (ks.length < 2) return null;
   return (
     <div className="robust-cap" title="The largest sale that stays within the tolerance after any k LPs withdraw: the worst-case depth R_k, exact over every coalition of k.">
-      <div className="label">Largest sale that survives any k exits (within {pct(a.params.eps, 1)})</div>
+      <div className="label">Largest sale that survives any k modeled wallet withdrawals (within {pct(a.params.eps, 1)})</div>
       <ol>
         {ks.map((k) => {
           const v = a.worstDepth[k];
           const hit = a.params.size !== null && v < a.params.size;
-          return <li key={k} className={hit ? "hit" : undefined}><span>{k === 0 ? "no exit" : `${k} exit${k === 1 ? "" : "s"}`}</span><b>{usd(toUsd(v))}</b>{hit && <span>below your sale</span>}</li>;
-        })}
-      </ol>
-    </div>
-  );
-}
-
-/**
- * Worst-case execution of the chosen sale: after the worst k exits, the lowest average net price the
- * whole sale can get and what it pays, exact over every coalition of k (the same bin model as R_k).
- * Q is where the discount first passes ε; this shows by how much, and how fast it worsens after.
- * Proceeds in USD convert at the reference price, so they compare directly with the sale's notional.
- */
-function WorstExecution({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
-  const rows = a.worstExecution;
-  if (!rows || rows.length < 2 || a.params.size === null) return null;
-  const ref = a.params.tau / (1 - a.params.eps);
-  // k = 0…5, plus Q − 1 and Q (where the sale stops fitting) when Q is further out
-  const Q = a.quorum;
-  const want = new Set([0, 1, 2, 3, 4, 5, ...(Q !== null && Q > 5 ? [Q - 1, Q] : [])]);
-  const shown = rows.filter((r) => want.has(r.k));
-  return (
-    <div className="robust-cap worst-exec" title="For your sale size: the worst average net price, against the reference, after the worst possible k liquidity providers withdraw, and the proceeds at that price. Exact over every coalition of k in the bin model. Not a forecast of withdrawals.">
-      <div className="label">Your sale after the worst k exits: worst average price against the reference, and proceeds</div>
-      <ol>
-        {shown.map((r) => {
-          const hit = !r.fits;
-          const label = r.k === 0 ? "no exit" : `${r.k} exit${r.k === 1 ? "" : "s"}`;
-          return (
-            <li key={r.k} className={hit ? "hit" : undefined}>
-              <span>{label}</span>
-              <b>{r.proceeds === null || r.discount === null ? "does not fill" : `−${pct(Math.max(0, r.discount), 2)}`}</b>
-              <span>{r.proceeds === null ? "too little liquidity left" : `${usd(toUsd(r.proceeds / ref))}${hit ? `, past ${pct(a.params.eps, 1)}` : ""}`}</span>
-            </li>
-          );
+          return <li key={k} className={hit ? "hit" : undefined}><span>{k === 0 ? "none" : `${k} withdrawal${k === 1 ? "" : "s"}`}</span><b>{usd(toUsd(v))}</b>{hit && <span>below your sale</span>}</li>;
         })}
       </ol>
     </div>

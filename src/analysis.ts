@@ -236,6 +236,10 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     }),
   }));
 
+  // The worst coalition's member ids for every budget on the curve (k = 0…maxK), for the depth chart's
+  // hover. dualCurve already holds them; this only maps indices to ids (k ≤ 25, a few KB at most).
+  const coalitionIds = prim.worstDepth.map((_, k) => (k === 0 ? [] : (prim.dual.coalitions[k] ?? []).map((j) => primary.market.controllers[j].id)));
+
   // Quorum map: ε grid × size grid (primary scenario), plus the selected ε row and sale-size column
   // when they are not grid points (src/quorum-map.ts). The selected ε reuses τ's exact curve.
   const quorumMap = buildQuorumMap({
@@ -325,6 +329,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     greedyCheck,
     scenarios: scen,
     coalitions,
+    coalitionIds,
     quorumMap,
     executionCurve: curveDs,
     liquidityMap: { aboveReference: aboveRef, buckets },
