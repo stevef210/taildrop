@@ -4,7 +4,9 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ExitQuorumService } from "./service.js";
-import { cohortFacts, panelInputs, TAILFACTS_VERSION } from "./tailfacts.js";
+import { cohortFacts, panelInputs, TAILFACTS_VERSION, type TailFact } from "./tailfacts.js";
+import { marketFromPools, tickerItems, tickerPools, TICKER_VERSION, type TickerBody, type TickerMarket } from "./ticker.js";
+import { MAX_CACHE_AGE_MS } from "./data/coingecko.js";
 import { mountXRoutes } from "./xpost/routes.js";
 
 const svc = new ExitQuorumService();
@@ -258,28 +260,83 @@ app.get("/api/featured", wrap(async () => {
   const j = JSON.parse(fs.readFileSync(file, "utf8"));
   return { latestCycle: j.latestCycle, sizeUsd: j.sizeUsd, eps: j.eps, tol: j.tol, pools: j.pools, pairCount: j.pairs.length, invertedCount: j.inverted.length, top: j.pairs[0] ?? null, inverted: j.inverted[0] ?? null };
 }));
-// The latest complete collector cycle, ranked by Exit Quorum (reports/panel-latest.json, written by scripts/panel-latest.ts)
-app.get("/api/panel-latest", wrap(async () => {
-  const file = path.resolve(here, "../reports/panel-latest.json");
-  if (!fs.existsSync(file)) return null;
-  return JSON.parse(fs.readFileSync(file, "utf8"));
-}));
+// The latest complete collector cycle (reports/panel-latest.json, written by scripts/panel-latest.ts), read
+// and parsed once per version of the file; its TailFacts are computed on first use and kept with it.
+const panelFile = path.resolve(here, "../reports/panel-latest.json");
+type PanelFile = { cycle: string; sizeUsd: number; eps: number; pools: Parameters<typeof panelInputs>[0]["pools"] };
+let panelCache: { mtimeMs: number; body: string; panel: PanelFile; facts: TailFact[] | null } | null = null;
+const loadPanel = () => {
+  if (!fs.existsSync(panelFile)) return null;
+  const mtimeMs = fs.statSync(panelFile).mtimeMs;
+  if (panelCache?.mtimeMs !== mtimeMs) {
+    const panel = JSON.parse(fs.readFileSync(panelFile, "utf8")) as PanelFile;
+    panelCache = { mtimeMs, body: JSON.stringify(panel), panel, facts: null };
+  }
+  return panelCache;
+};
+const panelFacts = (c: NonNullable<typeof panelCache>) => (c.facts ??= cohortFacts(panelInputs(c.panel)));
+
+// Ranked by Exit Quorum. The file only changes with a deploy, so browsers may reuse it for a minute (and revalidate by ETag).
+app.get("/api/panel-latest", (_req, res) => {
+  try {
+    const c = loadPanel();
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.type("application/json").send(c ? c.body : "null");
+  } catch (e) {
+    console.error(e);
+    res.status(400).json({ error: (e as Error).message });
+  }
+});
 // TailDrop Discover: one TailFact per pool of the latest collector cycle (src/tailfacts.ts). Computed from
 // reports/panel-latest.json only (no Solana RPC, no CoinGecko call), once per version of that file.
-let discoverFacts: { mtimeMs: number; body: unknown } | null = null;
 app.get("/api/discover-facts", wrap(async (req) => {
-  const file = path.resolve(here, "../reports/panel-latest.json");
-  if (!fs.existsSync(file)) return null;
-  const mtimeMs = fs.statSync(file).mtimeMs;
-  if (discoverFacts?.mtimeMs !== mtimeMs) {
-    const panel = JSON.parse(fs.readFileSync(file, "utf8"));
-    const facts = cohortFacts(panelInputs(panel));
-    discoverFacts = { mtimeMs, body: { engine: TAILFACTS_VERSION, cycle: panel.cycle, sizeUsd: panel.sizeUsd, eps: panel.eps, pools: panel.pools.length, facts } };
-  }
+  const c = loadPanel();
+  if (!c) return null;
   const limit = Math.max(1, Math.min(200, n(req.query.limit, 200)!));
-  const body = discoverFacts.body as { facts: unknown[] };
-  return { ...body, facts: body.facts.slice(0, limit) };
+  const facts = panelFacts(c);
+  return { engine: TAILFACTS_VERSION, cycle: c.panel.cycle, sizeUsd: c.panel.sizeUsd, eps: c.panel.eps, pools: c.panel.pools.length, facts: facts.slice(0, limit) };
 }));
+
+/**
+ * The bottom ticker (src/ticker.ts, web/src/Ticker.tsx): one short TailFact per pool from the latest collector
+ * cycle (Recorded), with the pool's CoinGecko price, 24 h change and volume (Live). Market rows come from one
+ * CoinGecko poolsMulti call for all the ticker's pools, kept 10 minutes; while a refresh runs, the previous rows
+ * are served. Rows older than 24 h are never served (CoinGecko API Terms 6.1.1). No Solana RPC.
+ */
+const TICKER_MARKET_TTL_MS = 10 * 60_000;
+let tickerMarket: { at: number; key: string; rows: Map<string, TickerMarket> } | null = null;
+let tickerMarketRun: Promise<void> | null = null;
+const tickerMarketFor = async (pools: string[]) => {
+  const key = pools.join(",");
+  const fresh = !!tickerMarket && tickerMarket.key === key && Date.now() - tickerMarket.at < TICKER_MARKET_TTL_MS;
+  if (!fresh && !tickerMarketRun && pools.length) {
+    tickerMarketRun = svc.cg.poolsMulti(pools)
+      .then((rows) => { tickerMarket = { at: Date.now(), key, rows: marketFromPools(rows) }; })
+      .catch((e) => console.warn(`[ticker] CoinGecko market rows unavailable: ${(e as Error).message}`))
+      .finally(() => { tickerMarketRun = null; });
+  }
+  // the first request waits briefly for prices; later ones never wait for a refresh
+  if (!tickerMarket && tickerMarketRun) await Promise.race([tickerMarketRun, new Promise((r) => setTimeout(r, 4000))]);
+  return tickerMarket && Date.now() - tickerMarket.at < MAX_CACHE_AGE_MS ? tickerMarket : null;
+};
+app.get("/api/ticker", async (_req, res) => {
+  try {
+    const c = loadPanel();
+    if (!c) return res.json({ version: TICKER_VERSION, cycle: null, sizeUsd: null, eps: null, marketAt: null, items: [] } satisfies TickerBody);
+    const facts = panelFacts(c);
+    const m = await tickerMarketFor(tickerPools(facts));
+    const body: TickerBody = {
+      version: TICKER_VERSION, cycle: c.panel.cycle, sizeUsd: c.panel.sizeUsd, eps: c.panel.eps,
+      marketAt: m ? new Date(m.at).toISOString() : null,
+      items: tickerItems(facts, m?.rows ?? null),
+    };
+    res.setHeader("Cache-Control", "public, max-age=60");
+    res.json(body);
+  } catch (e) {
+    console.error(e);
+    res.status(400).json({ error: (e as Error).message });
+  }
+});
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 
 app.get("/api/compare", wrap(async (req) => {
@@ -296,6 +353,8 @@ const webDist = path.resolve(here, "../web/dist");
 // Sharing on X: stat card PNGs (/og/:address), share links with og:image (/p/:address), auto-post preview (/x/preview)
 mountXRoutes(app, { panelFile: path.resolve(here, "../reports/panel-latest.json"), webDist });
 if (fs.existsSync(webDist)) {
+  // Vite names every built asset by its content hash, so a browser may keep it for a year without asking again
+  app.use("/assets", express.static(path.join(webDist, "assets"), { immutable: true, maxAge: "1y" }));
   app.use(express.static(webDist));
   app.get(/^\/(?!api).*/, (_req, res) => res.sendFile(path.join(webDist, "index.html")));
 }

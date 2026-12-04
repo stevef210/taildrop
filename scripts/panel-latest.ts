@@ -2,8 +2,8 @@
  * The latest complete collector cycle as a small ranked table, for the landing page
  * (served by GET /api/panel-latest, so the tiles are filled before any live scan).
  *
- *   npx tsx scripts/panel-latest.ts [--size 2000] [--eps 0.05]
- * Reads data/collector/*.jsonl, writes reports/panel-latest.json.
+ *   npx tsx scripts/panel-latest.ts [--size 2000] [--eps 0.05] [--days 2]
+ * Reads the newest --days daily files of data/collector/*.jsonl, writes reports/panel-latest.json.
  *
  * One row per pool: if a pool was written twice in the cycle, the newest schema wins, then the
  * latest timestamp. Only collector fields are used (reserve, depth, worst-exit depth, Q, the
@@ -19,7 +19,10 @@ const out = "reports/panel-latest.json";
 
 type Row = { schema: number; cycle: string; ts: string; pool: string; name: string; cg?: { reserveUsd?: number | null }; chain?: { hhi: number; controllers: number }; eps?: Array<{ eps: number; Rk: number[]; RkUsd: number[] | null; naiveK?: number[]; q: Array<{ usd: number; Q: number | null }> }>; error?: string };
 
-const rows: Row[] = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)).sort().flatMap((f) =>
+// Only the newest daily files: the latest complete cycle is at most a day old with a 30-minute cadence, and
+// the second file covers a cycle that started before midnight UTC. Reading every day would grow without bound.
+const DAYS = Math.max(2, Number(arg("days", "2")));
+const rows: Row[] = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)).sort().slice(-DAYS).flatMap((f) =>
   fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l) as Row]; } catch { return []; } }));
 if (!rows.length) throw new Error(`no collector rows in ${dir}`);
 
