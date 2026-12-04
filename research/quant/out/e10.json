@@ -1,0 +1,12 @@
+{
+ "exposed": {
+  "top20_overlap_next_cycle_mean": 0.868182,
+  "top20_overlap_3h_mean": 0.795,
+  "pairs": 44
+ },
+ "gap": {
+  "top20_overlap_next_cycle_mean": 0.845455,
+  "top20_overlap_3h_mean": 0.733333,
+  "pairs": 44
+ }
+}

@@ -65,3 +65,7 @@ Results of the run on 2026-12-04:
   - Protect-only: $131.76 at k = 8 (13.61% of one provider, 8ryc…), $300.87 at k = 9, $472.94 at k = 10, and $1,902.00 when every provider may leave (k = 60).
   - Add-new: $100.34 at k = 8, in the certificate's own candidate bins. This equals the certificate's Strengthen answer (1.55793 SOL).
 - **The two kinds of cost are not comparable.** Protection needs the provider's consent and costs it the option to withdraw. Adding liquidity needs new capital. Whether a given Meteora position can be locked this way is not verified.
+
+## quant/
+
+This folder holds anomaly detectors, walk-forward predictive tests and ranking-architecture prototypes for a possible opportunity ranking. They run on the collector history and on full panel reads. Results and verdicts are in [`docs/research/QUANT-ANOMALIES.md`](../docs/research/QUANT-ANOMALIES.md), and the scripts are listed in [`quant/README.md`](quant/README.md). The Python code uses numpy, scipy, pandas and scikit-learn. Raw inputs stay in the gitignored `data/`.

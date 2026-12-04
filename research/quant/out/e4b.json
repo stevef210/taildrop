@@ -1,0 +1,27 @@
+{
+ "shares_changed=False": {
+  "pools": 87,
+  "active_moved": 56,
+  "with_limit_orders": 23,
+  "relL1_M_median": 0.0,
+  "relL1_M_max": 2e-06,
+  "relL1_x_value_median": 0.005937
+ },
+ "shares_changed=True": {
+  "pools": 104,
+  "active_moved": 93,
+  "with_limit_orders": 45,
+  "relL1_M_median": 0.008106,
+  "relL1_M_max": 0.397984,
+  "relL1_x_value_median": 0.018371
+ },
+ "no_share_change_but_M_moved_gt_1e-6": [
+  {
+   "pool": "AmwB",
+   "active_moved": true,
+   "limit_orders": 0,
+   "relL1_M": 2e-06,
+   "relL1_x_value": 0.183921
+  }
+ ]
+}
