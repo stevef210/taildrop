@@ -5,7 +5,7 @@ Prepared 2026-12-03, about 19:40 UTC, for submission by **Dec 15, 2026** (Long T
 **How to read it.** Every answer cites a file or report in this repository. An answer marked **OPEN** is one the repository cannot give yet; it says what would answer it. Numbers come from dated reports and move with the market, so quote them with their date (as `docs/AUDIT.md` §12 already requires).
 
 State checked while writing:
-- `npx vitest run`: **308 / 308 tests pass**, 15 files. This ran on the working tree, which has uncommitted edits in `src/model/build.ts` and `src/validate/sdk.ts` (see the checklist).
+- `npx vitest run`: **393 / 393 tests pass**, 22 files, on commit 07ba5f5 (Dec 4, 00:30 UTC). (On Dec 3 it was 308 / 308 on a working tree with uncommitted edits.)
 - Live site `/api/status`: CoinGecko tier **pro**, RPC **api.mainnet-beta.solana.com** (the public endpoint, so `RPC_URL` is not set). `/api/passport`, `/api/changes`, `/api/route` and `/api/architect` exist on the live site.
 - Collector: alive (pid 15328). Last cycle 2026-12-03 19:00 UTC, 191 pools ok, 0 failed, about 9 minutes per cycle on the public RPC (`data/collector/status.json`, `collector.log`).
 
@@ -20,7 +20,7 @@ State checked while writing:
   - a sample is called a non-event without checking that its whole window was observed (line 216 only checks the pool's last row);
   - the evaluator reads collector rows without the one-row-per-pool-and-cycle deduplication that `scripts/panel-study.ts` now applies.
 
-  With a purge, **72 h cannot be evaluated by Dec 15**: not one training sample survives. 24 h can (§2.3 Q2). Fix it before looking at any result (§5.1 item 1).
+  With a purge, **72 h cannot be evaluated at the planned Dec 9–10 run**: a 72 h training sample needs more than 8/3 × 72 h = 192 h of data after the Dec 3 04:30–14:00 gap, so the first one appears about Dec 11 14:30 UTC if collection is uninterrupted (a Dec 15 run would have about two days of start times; `docs/T1-AMENDMENT.md`). 24 h can (§2.3 Q2). Fix it before looking at any result (§5.1 item 1).
 - **A route quorum of `null` means two different things.** In `src/route.ts:124`, `quorumFromCurve` runs on a curve cut off at kMax = 5, so `null` there means "no failure within 5". The pool page shows that correctly as "> 5". But the Passport schema gives every quorum field the description "null: no set of withdrawals stops the sale" (`docs/passport.schema.json`, `$defs/quorum`). A consumer reading `routeDependency.quorum` would take "> 5" for ∞.
 - **The "largest LPs" baseline is narrower than its name.** It ranks controllers by liquidity on the sale's side at bin prices (`src/engine/quorum.ts:286`), not by full two-sided position value. Call it "largest sell-side liquidity".
 - **The rules say something different about access.** Dec 12, 23:59 UTC is the deadline to *claim* Analyst access. The access itself runs to Dec 31, and winners are announced Dec 22. Confirm this on the competition listing; it comes from the audit, not from this repo. The rules also ask for 2–4 screenshots or GIFs in the README, which has none today.
@@ -135,7 +135,7 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
    - Not established (`docs/AUDIT.md` §1). A pre-registered test (T1) has collected 200 pools every 30 min since Dec 3, 00:11 UTC.
    - Pass rule: ΔAUC ≥ 0.02 over an HHI + CoinGecko baseline, with a CI that excludes 0 (`docs/AUDIT.md` §10).
    - **OPEN.** The evaluator, as written, can leak future data: an unpurged split, a token join up to 1 h late, unfinished candles, and unobserved windows counted as non-events (Revision 2 note at the top). It must be amended and committed **before anyone looks at a result**, with the original pre-registration kept and the reason for the change stated.
-   - With a 72 h purge, no training sample survives on the data available by Dec 15. **24 h is the only horizon that can be evaluated in time.**
+   - With a 72 h purge, no training sample exists at the planned Dec 9–10 run (the first appears about Dec 11 14:30 UTC). **24 h is the only horizon that can be evaluated at that run.**
    - The answer for judges: Q is a conditional stress measurement and is useful without predicting anything. A negative or inconclusive T1 gets reported as such.
    - Secondary analyses to label as such:
      - price and depth outcomes separately;
@@ -480,13 +480,13 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 - [ ] Landing loads within 60 s from cold. Wake the site 2 minutes before recording or judging.
 - [ ] The featured pair shows a current cycle. `reports/matched-markets.md` was last generated at 14:30 UTC Dec 3; rerun `scripts/matched-markets.ts`, commit it, redeploy.
 - [ ] The "HHI points the wrong way" pair exists in the current cycle: it is **0 of 18** at 14:30. If still 0, drop that line from the demo script (`docs/SUBMISSION.md` Demo step 1) or cite the dated 04:00 snapshot.
-- [ ] Scan cohort completes with no row errors on the RPC you will use.
-- [ ] BTC/SOL (`2tFYCT…`) still shows "the usual stress test gives the opposite answer". If the market moved, pick the current best from `reports/panel-study.md` "Largest disagreements" (ANT/SOL `9AbygmHo…` was Q 1 vs 3 at 18:30).
-- [ ] Download Exit Certificate, then run `npx tsx scripts/verify-certificate.ts <file>` and confirm every check passes (18 to 20 checks, depending on the pool: BTC/SOL 18, MET/JUP 20).
+- [x] Scan cohort completes with no row errors on the RPC you will use. *(Dec 4 rehearsal on Helius, f3de2af: 165 s, 0 row errors; repeat after the final deploy)*
+- [ ] **At risk (Dec 4, 00:45 UTC):** live BTC/SOL gave Q = 0 at $2,000 within 5 % (the sale's worst average price was already 5.75 % below the reference with no exit), and Q = 11 at $500. Re-pick the demo pool and size at the final refresh. BTC/SOL (`2tFYCT…`) still shows "the usual stress test gives the opposite answer". If the market moved, pick the current best from `reports/panel-study.md` "Largest disagreements" (ANT/SOL `9AbygmHo…` was Q 1 vs 3 at 18:30).
+- [x] Download Exit Certificate, then run `npx tsx scripts/verify-certificate.ts <file>` and confirm every check passes (18 to 20 checks, depending on the pool: BTC/SOL 18, MET/JUP 20). *(Dec 4, live 259b1af: both verified)*
 - [ ] Strengthen tab on tOpenAI/USDC or BTC/SOL gives a re-checked answer.
-- [ ] Download Liquidity Passport; it validates and carries the certificate digest.
+- [x] Download Liquidity Passport; it validates and carries the certificate digest. *(Dec 4 rehearsal: digest present)*
 - [ ] What changed against the committed baseline works on a fresh deploy (`baselines/`).
-- [ ] Token view and route to cash (MET/JUP) load without timing out on the free host.
+- [x] Token view and route to cash (MET/JUP) load without timing out on the free host. *(Dec 4 rehearsal: token 41 s, route 106 s; slow but no timeout)*
 
 ### 4.2 Video (about 3 minutes)
 - [ ] Follow `docs/SUBMISSION.md` Demo script; update the numbers on the day of recording.
@@ -501,7 +501,7 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 - [ ] `/api/status` shows CoinGecko tier `pro` after Dec 12. If Analyst access ends, re-test discovery, top holders and holder trend.
 - [ ] The deployed commit is the final one: `/api/status` → `gitCommit` (added in 9df8b99) equals `main`.
 - [x] Health check `/healthz` returns `{"ok":true}` during a pool analysis (TD-14). *(done: f3de2af; slowest `/healthz` 1.2 s during two fresh verified STONK/SOL runs, AUDIT §15)*
-- [ ] Rate limiting does not block a judge's normal use: try one scan (10 units) followed by a few pool pages within one minute and confirm none is refused (60 units a minute, `src/server.ts:21`). What a pool page costs in units has not been measured.
+- [x] Rate limiting does not block a judge's normal use *(Dec 4 rehearsal: scan, then pool, architect, changes, certificate, passport, route and token pages, no refusal)*: try one scan (10 units) followed by a few pool pages within one minute and confirm none is refused (60 units a minute, `src/server.ts:21`). What a pool page costs in units has not been measured.
 - [ ] Light and dark themes; a phone-width check of the landing and pool pages.
 - [ ] Decide on hosting for Dec 15–22: a paid always-on instance, or accept ~1 minute cold starts (§3 item 9).
 - [ ] Measure and record cold-start time, pool-page time and scan time once `RPC_URL` is set.
@@ -536,7 +536,7 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 | Token view: 21/25 raised, 2.06× | `npx tsx scripts/token-quorum.ts --n 25` | `reports/token-quorum.md` |
 | 56 of 164 Q = 1 below 50 % top share | `scripts/audit-experiments.ts` (X1c) | `reports/audit-…json` |
 | Certificate, all checks pass | `npx tsx scripts/verify-certificate.ts <file>` | console; `showcase/examples/verify-certificate-output.txt` (gitignored) |
-| 308 tests | `npm test` | console |
+| 393 tests | `npm test` | console |
 
 - [ ] **Decided Dec 4 (AUDIT §15 TD-09):** publish only the chain snapshots (`data/study/*/snapshots.jsonl`); the collector JSONL and `coingecko.json` stay private under CoinGecko's API Terms §6.2 / §4.1.6. Needs the owner's yes before any release. Original item: publish `/data/study/<stamp>/` and the collector JSONL as a GitHub release asset (TD-09), so the three studies that need them can be rerun from a clone. **First check CoinGecko's API terms** (redistribution restricted; hackathon terms forbid reselling data): publish chain-derived snapshots and TailDrop's own metrics, and strip or ask about raw CoinGecko fields.
 - [ ] Commit one `explain-pair` output and one verifier output under `reports/`.
@@ -561,7 +561,7 @@ Expected form fields; confirm each against the live form:
 - [ ] Team and contact details
 
 ### 4.7 Repository hygiene
-- [ ] The edits that were uncommitted in `src/model/build.ts` and `src/validate/sdk.ts` were committed by another session as 6865f93 and 39bf9a0 (Dec 3, 19:28–19:42 UTC). The 308-test run predates 39bf9a0: rerun `npm test` on the final commit.
+- [x] *(Dec 4: 393 / 393 on 07ba5f5)* The edits that were uncommitted in `src/model/build.ts` and `src/validate/sdk.ts` were committed by another session as 6865f93 and 39bf9a0 (Dec 3, 19:28–19:42 UTC). The 308-test run predates 39bf9a0: rerun `npm test` on the final commit.
 - [ ] `main` and `feat/exit-quorum-mvp` point at the same final commit.
 - [ ] No secrets in git: `.env` is ignored. Run a search for API keys before the last push.
 - [ ] Keep the collector running (machine awake) until at least the T1 window closes; check `data/collector/status.json` → `at` daily.
