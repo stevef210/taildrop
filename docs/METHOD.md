@@ -27,6 +27,12 @@ Because p_j is decreasing, the optimum fills bins in order (best first). A DLMM 
 
 **Exit Quorum**: `Q(q, ε) = min { k : R_k < q }` — 0 if the sale already fails; ∞ (shown as "∞") if no withdrawal set can make it fail.
 
+**Inputs as the pool page takes them** (`AnalyzeParams` in `src/analysis.ts`, request handling in `src/service.ts`):
+- **Sale size.** Entered in USD and converted to q tokens at the sold token's CoinGecko price.
+- **Reference P.** The pool's active-bin price by default. With `ref=market` it is the CoinGecko market price (sold-token USD price over quote-token USD price).
+- **What ε measures.** `all-in` (default): average proceeds against P, so pool fees and Token-2022 transfer fees count toward the discount. `impact`: against P net of the active bin's fees, so ε measures price impact only.
+- **Controllers.** Counted per address. Addresses are not proven independent: one entity with several wallets counts as several (§3, Partitions).
+
 ## 2. Exact computation for every k
 
 Strong LP duality on E(S):
@@ -50,6 +56,18 @@ Each `v_i` is affine in λ between consecutive breakpoints `1/(τ − p_j)` (for
 and for each λ ∈ Λ sort the owner values once and read every budget from suffix sums. Total cost `O(|Λ| · (nnz(a) + n log n))`. The minimizing λ for each k also yields an explicit worst coalition (the top-k owners at that λ), which the test suite verifies achieves `R_k` exactly.
 
 Tests (`tests/engine.test.ts`): 1,000 randomized markets (1–8 owners, 1–10 bins, fixed capacity, five tolerances) match exhaustive subset enumeration for every k to < 10⁻⁷; reported coalitions achieve the bound; monotonicity and homogeneity hold on a 2,000 × 100 market.
+
+**Two implementations of the same minimization** (`src/engine/quorum.ts`):
+- **`dualCurve`** is the computation above. It also returns the worst coalition for each k, so it produces the headline Q, the witness coalitions and the certificate. Cost `O(|Λ| · (nnz(a) + n log n))`.
+- **`dualDepth`** returns R_0…R_n only, without coalitions, in `O(nnz(a) + |Λ| · n log n)`. Prices descend, so at each breakpoint the bins with non-zero weight are a prefix, and an owner's weighted capacity is `A_i + λ·B_i` over that prefix. Visiting the breakpoints by growing prefix adds each allocation entry once. It sums in a different order, so it agrees with `dualCurve` to float rounding, not bit for bit.
+
+`dualDepth` is used where only R_k matters across many thresholds:
+- the ε grid, the reference-price sensitivity and the scenario curves in `src/analysis.ts`;
+- the lock schedule (`src/locks.ts`);
+- the route (`src/route.ts`) and token (`src/token.ts`) views;
+- the feasibility checks on Strengthen's cost-curve points (§4c).
+
+Tests (`tests/engine.test.ts`, "dualDepth"): it matches exhaustive enumeration on 1,000 randomized markets. On 200 larger ones (up to 60 owners and 120 bins) it agrees with `dualCurve` to 10⁻¹² of R_0 and gives the same Q.
 
 **One precomputation for every τ, and worst-case proceeds** (`src/engine/envelope.ts`). Substituting λ = 1/(τ − z) gives `w_j = (p_j − z)₊ / (τ − z)`: the denominator is common to every owner, so the owner ranking at a breakpoint does not depend on τ. With `T_i(z) = Σ_j a_ij (p_j − z)₊`, `H_k(z) = Σ_j f_j (p_j − z)₊ + (sum of the n − k smallest T_i(z))` and `C_k = Σ_j f_j + (sum of the n − k smallest Σ_j a_ij)`, all independent of τ:
 
@@ -108,6 +126,8 @@ What each part establishes, kept separate:
 
 On BTC/SOL (`2tFYCT…`; "BTC" here is the Solana token `C5xph2…pump`, not Bitcoin), Q = 4 for $2,000 within 5 % on Dec 3, and all 16 checks passed, including all 2,485 two-LP coalitions and the SDK at k = 3 and 4; with the reinforcement checks (step 5) added later that day, 19 of 19 (the check count is the verifier's, which grew from 14 to 16 to 19; `docs/AUDIT.md` §12) (≈ 3.79 SOL of locked liquidity in one bin makes it survive any 4 withdrawals, and the dual bound matches the cost to 10⁻¹⁴). An external reviewer re-derived the same certificate in Python from the exported matrix: R_0…R_71 to 1.2 × 10⁻¹⁰, every 3-LP coalition (57,155) by sequential fill, zero share–supply discrepancies over 891 bin records. What it cannot check: on-chain execution, chain authenticity, and whether the reference price is fair.
 
+The four recorded pools (§4g) each ship their certificate as `examples/<dir>/certificate.json`. On Dec 4, with the verifier at 20 checks, all four passed 20 of 20: BTC/SOL, KLED/SOL, OPENAI/USDC and wNEAR/USDC.
+
 ## 4b. Derived measures
 
 **Robust position capacity.** The largest sale that stays within ε after *any* k controllers withdraw is R_k itself. The pool view shows it for k = 0…5 in USD.
@@ -150,9 +170,9 @@ This is exact, not a relaxation: D_k is computed once per λ from the existing c
 
 **What it is not.** A static design: it assumes existing positions stay as they are unless withdrawn, no re-entry or arbitrage during the sale, and that the new liquidity is protected. It does not say who should provide it or what that costs them beyond the inventory.
 
-**Lock expiry.** Locked positions count as fixed capacity until their release point (§3). `src/locks.ts` re-models the snapshot at each future release point, holding everything else at its current value, and reports worst-case depth and Q after each release. R_0 is unchanged by a release and R_k (k ≥ 1) can only fall. Slot-based release points are dated at 0.4 s per slot. A schedule, not a forecast.
+**Lock expiry** (Strengthen tab). Locked positions count as fixed capacity until their release point (§3). `src/locks.ts` re-models the snapshot at each future release point, holding everything else at its current value, and reports worst-case depth and Q after each release. R_0 is unchanged by a release and R_k (k ≥ 1) can only fall. Slot-based release points are dated at 0.4 s per slot. A schedule, not a forecast.
 
-**Market run.** R_k measures depth in tokens. Dividing by circulating supply (CoinGecko market cap over price, or FDV when market cap is missing) gives the share of supply that can leave through this pool within ε after k exits, and, for a run in which a fraction f of supply is offered, the part of it that fits: `min(1, R_k / (f · S))`. Other venues are in the token view.
+**Market run** (Market & venues tab). R_k measures depth in tokens. Dividing by circulating supply (CoinGecko market cap over price, or FDV when market cap is missing) gives the share of supply that can leave through this pool within ε after k exits, and, for a run in which a fraction f of supply is offered, the part of it that fits: `min(1, R_k / (f · S))`. Other venues are in the token view.
 
 ## 4d. What changed: change attribution
 
@@ -212,6 +232,86 @@ A short, versioned JSON summary (`taildrop-liquidity-passport/1`) of one pool's 
 
 Every number comes from an Exit Certificate, and the passport carries that certificate's digest, so it can be checked offline. Fields, sources and caveats are in [PASSPORT.md](PASSPORT.md), and the JSON Schema is in [passport.schema.json](passport.schema.json). `tests/passport.test.ts` validates passports built from every fixture against the schema.
 
+## 4g. Reads: live, recorded, and one read per page
+
+Every pool page carries a badge saying which kind of read it shows.
+
+- **Live.** Every position is read from Solana when the page opens, with CoinGecko prices taken once for that snapshot (`Valuation` in `src/service.ts`).
+- **Recorded.** One committed read, opened as `#/pool/<address>?recorded=1`.
+  - Each `examples/<dir>/` holds the read and every pool-page response computed from it (`scripts/record-example.ts`, manifest format `taildrop-recorded-example/1`): pool, architect, changes, context, venues, token, passport and certificate.
+  - The server serves them from disk (`/api/recorded/:name/:id` in `src/server.ts`) with no Solana RPC and no CoinGecko call, so a demo works when the RPC is slow or the host has just woken up.
+  - The query string is ignored: the scenario is the one in the manifest, $2,000 within 5 % for all four.
+  - Recorded pools: BTC/SOL ("BTC" is the Solana token `C5xph2…pump`, not Bitcoin), KLED/SOL, OPENAI/USDC and wNEAR/USDC, read on Dec 3–4.
+  - A banner names the read's slot and time, and links to the same pool live.
+
+**One read per page** (`src/pins.ts`). `/api/pool` answers with its snapshot's `fetchedAt`. The page passes it back as `at` on the other requests (architect, changes, route, context, certificate and passport downloads), and the server answers from that pinned read instead of a newer one. The server keeps:
+- the newest 3 reads per pool;
+- each read for 15 minutes after its last use;
+- at most 16 reads in all, least recently used dropped first.
+
+A read that is no longer kept falls back to the current one, and the response says so (`pinned: false`). Strengthen and What changed show the slot and UTC time of the read they used (`web/src/SnapshotStamp.tsx`), and flag a read that differs from the page's.
+
+**On the homepage** the same choice applies to the ranking:
+- **Recorded** is one complete collector cycle, `reports/panel-latest.json` (written by `scripts/panel-latest.ts`; the collector reads its panel of about 190 pools from Solana every 30 minutes).
+- **Live scan** lets CoinGecko discover a cohort by reserve range (`/pools/megafilter`, or the Meteora pools list when megafilter is unavailable), then computes each pool from Solana, one request at a time.
+
+## 4h. Homepage ranking and TailFacts
+
+The ranking is computed in the browser from the rows alone (`web/src/scan-model.ts`), for one sale: the collector's $2,000 within 5 %, or the live scan's own size and ε.
+
+**Bands.** The distribution bar splits pools by Exit Quorum into 0 · 1 · 2–3 · 4–9 · 10+, with ∞ counted in 10+. The grouped table splits 2 and 3. Clicking a segment lists its pools.
+
+**Views.**
+
+| View | Pools | Order |
+|---|---|---|
+| Most exposed | Q ≥ 1 or ∞ (the sale fits now), grouped by band; the Q = 0 pools collapse into one row at the end | fewest withdrawals first, then the deepest pool |
+| Stress test is wrong | the largest-LP test's wrong decisions (rule below) | largest gap in withdrawals first |
+| Reserve vs sellable | Q ≥ 1 or ∞, with a CoinGecko reserve | depth now as a share of the reserve, smallest first |
+
+Ties go to the deeper pool, then the pool address, so no order depends on the order rows arrived.
+
+**Counting the stress test's wrong answers strictly.** The largest-LP test (§5) "gets the decision wrong" when it says the sale survives more withdrawals than the exact worst case allows (`stressOverstates`):
+- It is counted only among pools that some withdrawals can break: Q finite and ≥ 1, with a stress-test result.
+- When the test found no break within the withdrawals it tried (`lpQ = null`, up to `kMax` = 10 in the collector panel), that counts as wrong only if Q ≤ kMax. Beyond its horizon both answers agree as far as it looked.
+
+On the cycle of Dec 3, 19:30 UTC (191 pools), that is **40 of 142**. An earlier version counted every "no break within kMax" as wrong and showed 66; 26 of those have Q > kMax.
+
+The live scan also has the stress test's depth after one exit. A pool where it overstates that depth with the same decision is a *numerical* disagreement. It is counted separately and never in the 40.
+
+These counts differ from §5's panel study, which looks only at Q between 1 and 10 with full curves to k = 10 (38 of 117 on the 18:30 UTC cycle).
+
+**TailFacts** (`src/tailfacts.ts`, rules and thresholds in [TAILFACTS.md](TAILFACTS.md)). A TailFact is one sentence about a pool's liquidity that stands out for the sale being looked at. Examples: reserve far above executable depth, the largest-LP test giving a different answer, the same wallet holding the exit of several pools.
+- Facts come from fixed rules over numbers TailDrop already computes: no language model, no randomness, no clock.
+- A pool where no rule passes its threshold gets no fact.
+- Each fact carries its numbers, a confidence (SDK-verified, model, or bound) and a link to the pool-page tab with the evidence.
+- They appear on a pool's Overview tab and on the homepage, the "Market intelligence" grid of a live scan and the "TailDrop Discover" feed from the collector cycle. `GET /api/discover-facts` serves the feed too.
+
+## 4i. Where CoinGecko is used, and where Solana decides
+
+**Solana decides every worst-case number.** Positions, bins, liquidity shares, limit orders, fee parameters, volatility state and locks are read from the Meteora DLMM program at the reported slots (§3).
+
+**CoinGecko** (onchain endpoints; details in [COINGECKO.md](COINGECKO.md)) supplies:
+- pool discovery for the live scan and the collector panel;
+- USD prices, which turn the sale size into tokens and depth into USD, and the optional market reference price (§1);
+- the reported reserve and 24h volume shown next to executable depth;
+- the Market & venues context: holders and top holders, recent trades, OHLCV volatility, other venues with their ±2 % depth, and circulating supply for the market run;
+- balances of non-DLMM venues in the token view, approximated as constant-product pools (§4b).
+
+With the default reference (the active bin), a CoinGecko price changes only the sale's size in tokens and the USD labels, not the bin market or who can withdraw what.
+
+## 4j. Where each part appears on the pool page
+
+| Tab | Shows | Sections |
+|---|---|---|
+| Overview | Q; the depth left after the worst k exits against the largest-LP test; robust position capacity R_0…R_5; TailFacts | §1, §2, §4b, §4h, §5 |
+| Sensitivity | the Exit Quorum map over sale size and ε; reference-price sensitivity; least quote liquidity removed; greedy and ownership scenarios | §3, §4b |
+| Who holds the exit | the worst coalition for each budget k (each solved on its own); each wallet's own exit next to its share of the inventory | §2 |
+| Strengthen | Architect: least protected liquidity, the cost curve, both checks; lock expiry | §4c |
+| What changed | Shapley split among market, fees and LPs against a baseline or a kept snapshot | §4d |
+| Market & venues | market run; CoinGecko context; route to cash for pools not quoted in SOL, USDC or USDT; token-level quorum and redundancy premium; other venues | §4b, §4c, §4e, §4i |
+| Verification | Exit Certificate and Liquidity Passport downloads; SDK checks; attribution coverage | §4, §4f |
+
 ## 5. Why the conventional stress test is not enough
 
 The usual stress test removes the largest LPs. TailDrop's baseline for it (`largestByValueCurve`, `src/engine/quorum.ts`) removes **the LPs with the most sell-side liquidity**: each controller's capacity on the side the sale consumes, valued at bin prices, not its total two-sided position value. Everywhere below, "largest-LP test" means that baseline. It is one feasible coalition, so it can never report *less* depth than `R_k`, and it reports more whenever the controller who matters most for *this* sale (the one concentrated in the bins this sale needs, near the price) is not the one with the most sell-side liquidity overall. The research counterexample (`tests/engine.test.ts`, "E1") has two markets with identical HHI, per-LP value, active-bin shares and aggregate execution curve, and worst single-withdrawal depth 55 vs 81.25 — Exit Quorum 1 vs 2 for a 75-unit sale.
@@ -227,3 +327,4 @@ A stronger intuitive baseline removes the LPs with the most capacity *inside the
 ## 6. Scope
 
 Model-exact for a static snapshot of one DLMM pool with independent fixed-price bins (Token-2022 transfer fees included), SDK-verified per analysis, not protocol-certified. Not modeled: liquidity re-entry and arbitrage during the sale; probability or intent of withdrawal. Routing across venues is only in the token-level view, where other DLMM pools are exact and other AMMs are constant-product approximations.
+Addresses are controllers, not identities (§3, Partitions). A recorded page (§4g) is one past read, not the pool today.
