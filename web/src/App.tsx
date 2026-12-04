@@ -1544,7 +1544,9 @@ function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof ap
 /* ---------------- Method ---------------- */
 
 const METHOD_TOC: Array<[string, string]> = [
-  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-tvl", "Why it isn't TVL or HHI"], ["m-verify", "Verification"], ["m-strengthen", "Strengthen"], ["m-limits", "What this does not claim"],
+  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-stress", "Why not TVL, HHI or the usual stress test"],
+  ["m-reads", "Live and recorded reads"], ["m-pool", "The pool page"], ["m-verify", "Verification"], ["m-strengthen", "Strengthen"],
+  ["m-changes", "What changed"], ["m-home", "Homepage ranking"], ["m-facts", "TailFacts"], ["m-data", "CoinGecko and Solana"], ["m-limits", "What this does not claim"],
 ];
 
 function Method() {
@@ -1558,41 +1560,118 @@ function Method() {
         </nav>
         <article className="prose">
           <h1>How TailDrop computes the Exit Quorum</h1>
-          <p className="lead">A structural measure of exit liquidity: how many liquidity providers (counted per address) have to leave before your sale stops being executable.</p>
+          <p className="lead">The fewest liquidity-provider wallets whose withdrawal stops your sale. Computed exactly from every Meteora DLMM position on Solana, then checked against Meteora's own quote engine.</p>
+
           <h2 id="m-question">The question</h2>
-          <p>For a sale of <i>q</i> tokens with a maximum average discount <i>ε</i> to a reference price, what is the smallest number of liquidity controllers, counted per address, whose withdrawal would make the sale infeasible? Addresses are not proven independent: one entity with several wallets counts as several.</p>
+          <p>You want to sell <i>q</i> tokens into one pool and accept at most an average discount <i>ε</i> to a reference price <i>P</i>. The Exit Quorum is the smallest number of liquidity controllers, counted per address, whose withdrawal makes that sale impossible:</p>
           <pre>Q(q, ε) = min {"{"} |S| : E_ε(S) &lt; q {"}"}</pre>
-          <p>where <i>E_ε(S)</i> is the largest quantity sellable at average net price ≥ τ = P·(1−ε) after the controllers in <i>S</i> withdraw.</p>
-          <h2 id="m-model">Market model</h2>
-          <p>Each Meteora DLMM bin is a constant-price venue. For a seller, bin <i>j</i> pays net price <i>p_j</i> = price·(1 − fee_j), where fee_j replicates the protocol's base fee plus the variable fee the swap would charge in that bin (the volatility accumulator depends only on the bin's distance from the reference index). Bin capacity is split among controllers by their position liquidity shares — the same pro-rata rule the program uses on withdrawal — and resting limit orders. Locked positions are modeled as non-withdrawable.</p>
-          <h2 id="m-exact">Exact computation without enumerating coalitions</h2>
-          <p>By LP duality, <code>E(S) = min_λ≥0 Σ_j c_j(S)·max(0, 1 + λ(p_j − τ))</code>. Both minimizations commute, and for a fixed λ the worst k-coalition simply removes the k controllers with the largest weighted contributions. The objective is piecewise linear and concave between breakpoints, so evaluating λ ∈ {"{"}0{"}"} ∪ {"{"}1/(τ − p_j){"}"} is sufficient. Every withdrawal budget k = 0…n is solved in O(L·(nnz + n log n)) — checked against exhaustive enumeration on 1,000 randomized markets in the test suite.</p>
-          <h2 id="m-tvl">Why it isn't TVL or HHI</h2>
-          <p>Two markets can share total liquidity, every LP's total value, the aggregate price curve and HHI, yet have different exit quorums — resilience lives in the <i>joint</i> distribution of who owns which price bins. The usual stress test, which removes the LPs with the largest sell-side liquidity, can never report less depth than the exact worst case, and often reports more.</p>
-          <div className="callout"><p>Exit Quorum is a property of <b>who owns which price bins</b>, not of how much liquidity there is.</p></div>
-          <h2 id="m-verify">Verification</h2>
-          <p>"Exact" is never used for more than it covers. Each pool view reports three levels separately:</p>
+          <p>where <i>E_ε(S)</i> is the largest quantity sellable at an average net price of at least τ = P·(1 − ε) after the controllers in <i>S</i> withdraw. Q = 0 means the sale already fails with every LP present; ∞ means no set of withdrawals can stop it.</p>
           <ul>
-            <li><b>Model exact.</b> The worst case is the exact optimum of the bin model above, and net price never rises along the order the swap visits bins, so the best-first optimum is the program's own sequential fill. Checked per analysis; on 60 live pools in both directions (56,540 bins) there were no exceptions.</li>
-            <li><b>SDK verified.</b> Sales are re-quoted with the official Meteora SDK, on the live state and on states where each worst coalition's liquidity is removed bin-by-bin with protocol rounding. It also quotes the two states where the answer changes, the worst Q−1 and the worst Q removed, at your sale size, and finds the SDK's own depth there by bisection. <i>Numerically stable at tested precision</i> means Q is further from flipping than ten times the largest quote error seen; that is a diagnostic at the tested quotes, not a proof that rounding cannot change Q for some other coalition. Bin supplies are reconciled against the sum of all position shares.</li>
+            <li><b>Sale size.</b> Entered in USD and converted to tokens at the CoinGecko price.</li>
+            <li><b>Reference price.</b> The pool's active bin by default; the pool page can switch to the CoinGecko market price.</li>
+            <li><b>Discount.</b> All-in by default: pool fees and Token-2022 transfer fees count toward ε. "Price impact only" leaves fees out.</li>
+            <li><b>Controllers.</b> Addresses, not proven identities: one entity with several wallets counts as several.</li>
+          </ul>
+
+          <h2 id="m-model">Market model</h2>
+          <p>Each Meteora DLMM bin is a fixed-price venue. Selling into bin <i>j</i> pays the net price <i>p_j</i> = price·(1 − fee_j), where fee_j is the protocol's base fee plus the variable fee the swap would charge in that bin. The volatility accumulator depends only on the bin's distance from the reference index, so each bin's fee is a constant of the snapshot.</p>
+          <p>Each bin's capacity is split among controllers by their position liquidity shares, with the same pro-rata rule the program applies on withdrawal, plus resting limit orders. Positions locked past the read count as liquidity that cannot leave. Every bin's liquidity supply must equal the sum of its position shares; the snapshot is re-read until it does, and the slots of each read are reported.</p>
+
+          <h2 id="m-exact">Exact computation without enumerating coalitions</h2>
+          <p>By LP duality, <code>E(S) = min_λ≥0 Σ_j c_j(S)·max(0, 1 + λ(p_j − τ))</code>. The two minimizations commute, and for a fixed λ the worst k-coalition simply removes the k controllers with the largest weighted contributions. Between breakpoints the objective is concave, so evaluating λ ∈ {"{"}0{"}"} ∪ {"{"}1/(τ − p_j){"}"} is enough. One pass gives the worst-case depth R<sub>k</sub> for every withdrawal budget k = 0…n, and Q is the first k with R<sub>k</sub> &lt; q.</p>
+          <p>Two implementations of that one minimization:</p>
+          <ul>
+            <li><b>dualCurve</b> also returns the worst coalition for each k. It gives the headline Q, the witness wallets and the certificate. Cost O(L·(nnz + n log n)).</li>
+            <li><b>dualDepth</b> returns R<sub>k</sub> only, in O(nnz + L·n log n). It is used where many thresholds are needed: the sensitivity grids, the lock schedule, the token and route views, and the checks on Strengthen's cost curve. It agrees with dualCurve to float rounding (about 10⁻¹⁵).</li>
+          </ul>
+          <p>Both match exhaustive enumeration on 1,000 randomized markets in the test suite.</p>
+
+          <h2 id="m-stress">Why it isn't TVL, HHI or the usual stress test</h2>
+          <p>Two markets can share total liquidity, every LP's value, the aggregate price curve and HHI, yet have different exit quorums. Resilience lives in the <i>joint</i> distribution of who owns which price bins.</p>
+          <div className="callout"><p>Exit Quorum is a property of <b>who owns which price bins</b>, not of how much liquidity there is.</p></div>
+          <p>The usual stress test removes the LPs with the most sell-side liquidity (each LP's capacity on the side the sale consumes, at bin prices), one at a time. That is one possible coalition, so it can never report less depth than the exact worst case. It reports more whenever the wallet that matters for <i>this</i> sale sits near the price without being the largest overall.</p>
+          <p><b>Counted strictly.</b> The stress test "gets the decision wrong" only when it says the sale survives more withdrawals than the exact worst case allows, in a pool that some withdrawals can break (Q ≥ 1 and finite). When it found no break within the withdrawals it tried (up to 10 in the collector panel), that counts as wrong only if Q is within that range. On the collector cycle of 3 Dec 2026, 19:30 UTC ($2,000 within 5 %, 191 pools), that is 40 of 142 pools.</p>
+
+          <h2 id="m-reads">Live and recorded reads</h2>
+          <p>Every pool page carries a badge saying which kind of read it shows.</p>
+          <ul>
+            <li><span className="mode-badge live sm">Live</span> Every position is read from Solana when you open the page, with CoinGecko prices from the same minute.</li>
+            <li><span className="mode-badge recorded sm">Recorded</span> One read committed to the repository, served from disk with no Solana or CoinGecko call. It opens instantly, its numbers never move, and its scenario is fixed at $2,000 within 5 %. Four pools are recorded: BTC/SOL ("BTC" is the Solana token C5xph2…pump, not Bitcoin), KLED/SOL, OPENAI/USDC and wNEAR/USDC. Each has a Live link next to it.</li>
+          </ul>
+          <p><b>One read per page.</b> A live pool page pins its snapshot. The pool answer carries the time of its read, and the other tabs (Strengthen, What changed, the market context and route, the downloads) ask the server for that same read, which it keeps for 15 minutes after its last use. Strengthen and What changed show the slot and UTC time of the read they used, and say so if the server no longer had the page's read and used a newer one.</p>
+          <p>The homepage has the same choice. <b>Recorded</b> shows one collector cycle: about 190 Meteora DLMM pools, read from Solana by a collector that runs every 30 minutes. <b>Live scan</b> lets CoinGecko discover a cohort by reserve range, then reads each pool from Solana, one at a time.</p>
+
+          <h2 id="m-pool">The pool page</h2>
+          <ul>
+            <li><b>Overview.</b> Q, the depth left after the worst k withdrawals next to the usual stress test, the largest sale that survives any k exits (R<sub>k</sub>), and the pool's TailFacts.</li>
+            <li><b>Sensitivity.</b> Q across sale sizes and tolerances, and how firm it is: another reference price, a weighted count (the least quote liquidity whose removal stops the sale), greedy search, and other ways of grouping positions into owners.</li>
+            <li><b>Who holds the exit.</b> The worst coalition for each budget k (each solved on its own, so the worst k-set need not contain the worst (k−1)-set), and each wallet's own exit next to its share of the inventory.</li>
+            <li><b>Strengthen.</b> The least protected liquidity that makes the sale survive k withdrawals, and when locks expire.</li>
+            <li><b>What changed.</b> The change since an earlier read, split among market, fees and LPs.</li>
+            <li><b>Market &amp; venues.</b> A market run against circulating supply, CoinGecko context, the route to cash for pools not quoted in SOL, USDC or USDT, and the token across its other venues.</li>
+            <li><b>Verification.</b> The Exit Certificate and Liquidity Passport downloads, the SDK checks and attribution coverage.</li>
+          </ul>
+
+          <h2 id="m-verify">Verification</h2>
+          <p>"Exact" is never used for more than it covers. Each pool reports three levels separately:</p>
+          <ul>
+            <li><b>Model exact.</b> The worst case is the exact optimum of the bin model above. Net price never rises along the order the swap visits bins, so the best-first optimum is the program's own sequential fill. This is checked on every analysis; on 60 live pools in both directions (56,540 bins) there were no exceptions.</li>
+            <li><b>SDK verified.</b> Sales are re-quoted with the official Meteora SDK, on the live state and on states where each worst coalition's liquidity is removed bin by bin with protocol rounding. That includes the two states where the answer changes, the worst Q−1 and the worst Q removed. <i>Numerically stable at tested precision</i> means Q is further from flipping than ten times the largest quote error seen: a diagnostic at the quotes taken, not a proof for every coalition.</li>
             <li><b>Protocol certified.</b> Not claimed: nothing is executed on chain.</li>
           </ul>
-          <p><b>Exit Certificate.</b> Any pool result downloads as one JSON file: the decoded snapshot with the slots it was read at, the bin market, the curve R<sub>0</sub>…R<sub>n</sub>, Q, a witness coalition of size Q, the SDK quotes and a sha256 digest. <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code> rebuilds the market from the snapshot, then re-derives the curve, Q, the witness and the bound R<sub>Q−1</sub> ≥ q with its own dual and brute force over every one- and two-LP coalition, without the engine's code.</p>
-          <p><b>Derived measures.</b> <i>Robust position capacity</i> is R<sub>k</sub> itself: the largest sale that still fits after any k LPs leave. <i>Least quote liquidity removed</i> weighs LPs instead of counting them: the cheapest set, by the quote-side liquidity they hold on the side the sale consumes, whose full withdrawal breaks the sale. It is inventory removed, not the LPs' position value, cost or loss. It is a covering knapsack at each dual breakpoint, solved exactly. The <i>redundancy premium</i> in the token view is how much worst-case depth the other venues add after k exits, with an LP present in several pools counted once.</p>
+          <p><b>Exit Certificate.</b> Any pool result downloads as one JSON file: the decoded snapshot with the slots it was read at, the bin market, the curve R<sub>0</sub>…R<sub>n</sub>, Q, a witness coalition of size Q, the SDK quotes, the Strengthen answer and a sha256 digest. Check it offline:</p>
+          <pre>npx tsx scripts/verify-certificate.ts &lt;file&gt;</pre>
+          <p>The verifier checks the digest and the slot window, and rebuilds the bin market from the snapshot. From there it uses only its own code, which imports nothing from the engine. It re-derives the curve, Q, the witness and the bound R<sub>Q−1</sub> ≥ q, and brute-forces every one- and two-LP coalition. It checks the recorded SDK quotes, including the decisive Q−1 and Q states, and the Strengthen answer: the reinforced pool survives, and its dual weights prove no cheaper placement exists in the permitted bins. The four recorded pools' certificates are in <code>examples/&lt;pool&gt;/certificate.json</code>, and all four pass.</p>
+          <p>What a certificate does not establish: that the snapshot is the chain state at those slots (re-read them with an archive RPC to check), on-chain execution, or whether the reference price is fair. The <b>Liquidity Passport</b> is a short JSON summary of the same result that carries the certificate's digest.</p>
+
           <h2 id="m-strengthen">Strengthen: the inverse question</h2>
-          <p>Measure it, prove it, strengthen it. Exit Quorum asks how many withdrawals break a sale; TailDrop Architect asks what it would take to make the sale survive them: the least <i>protected</i> liquidity (for example a locked position) to add, and in which bins, so that R<sub>k</sub> ≥ q. Added liquidity is fixed capacity, so by the same duality R<sub>k</sub> after reinforcement is a minimum over the same breakpoints of affine functions of the amounts added, and the least-cost reinforcement is a covering linear program:</p>
+          <p>Exit Quorum asks how many withdrawals break a sale. TailDrop Architect asks what would make it survive them: the least <i>protected</i> liquidity (for example a locked position) to add, and in which bins, so that R<sub>k</sub> ≥ q. Added liquidity cannot withdraw, so by the same duality the least-cost answer is a covering linear program over the same breakpoints:</p>
           <pre>minimize Σ_j g_j b_j   s.t.   Σ_j w_j(λ) b_j ≥ q − D_k(λ)  for every breakpoint λ,   b ≥ 0</pre>
-          <p>where D<sub>k</sub>(λ) is the weighted depth left after the k largest controller contributions at λ and g<sub>j</sub> the quote inventory per unit of capacity in bin j. It is exact for the model, not a relaxation, and solves in milliseconds. Only bins within the tolerance are used by default, so every added unit sells at an acceptable price. Every answer is checked independently: the allocation is added to the pool and the worst case is recomputed, and it is shown next to what spreading the same protection evenly would cost. This is reverse stress testing (start from the failure and solve for what prevents it) and a small instance of network fortification.</p>
-          <p><b>When locks expire.</b> Locked liquidity counts as fixed until its release point; the pool view re-models the snapshot at each future release, everything else held still. <b>Market run.</b> R<sub>k</sub> divided by circulating supply (from CoinGecko market cap) is the share of supply that can leave through this pool within ε after k exits.</p>
+          <p>where D<sub>k</sub>(λ) is the weighted depth left after the k largest controller contributions at λ, and g<sub>j</sub> the quote inventory per unit of capacity in bin j. It is exact for the model, not a relaxation, and solves in milliseconds. By default only bins within the tolerance are allowed, so every added unit sells at an acceptable price.</p>
+          <ul>
+            <li><b>Budgets.</b> Below Q nothing is needed, so the tab leads with k = Q, and also solves Q−1, Q+1, Q+3 and every controller withdrawing. The resilience cost curve A(k) shows the cost for each k, with its marginal cost.</li>
+            <li><b>Checks.</b> Feasibility: the allocation is added to the pool and the worst case recomputed. Optimality: the LP's dual weights give a lower bound on any placement in the permitted bins, and the tab reports the gap.</li>
+            <li><b>Baselines.</b> Each answer is shown next to the cheapest single bin and an even spread over the same bins.</li>
+            <li><b>Not priced.</b> Base-token inventory for an active-bin deposit, account rent, transaction fees and lock duration. Locking stops withdrawal, not trading: other sellers can use the added liquidity first.</li>
+          </ul>
+          <p><b>When locks expire.</b> Locked liquidity counts as fixed until its release point. The tab re-models the snapshot at each future release, everything else held still, and shows the worst-case depth and Q after each. A schedule, not a forecast.</p>
+
+          <h2 id="m-changes">What changed</h2>
+          <p>Between two reads of a pool, depth and Q move for three reasons: trades moved the price through the bins (<b>market</b>), the fee state changed (<b>fees</b>: the variable fee decays with time, with no trade), or LPs added, withdrew or moved liquidity (<b>LPs</b>). The tab splits the change in R<sub>k</sub> among the three with Shapley values over the eight mixed states, such as today's market with the earlier LPs. The three parts always add up to the observed change.</p>
+          <p>Mixed states rest on a DLMM invariant: swaps keep each bin's liquidity supply and the value of each share at the bin price. The tab also shows each changed LP's effect on its own (these need not add up, because LP actions interact) and Q with only one factor changed.</p>
+          <p>Earlier reads come from two places: <b>committed baselines</b> for the showcase pools, in the repository so a fresh deploy can compare at once, and <b>snapshots this server kept</b>, at most one per pool every 10 minutes and the newest 48. The split says which part of the state changed, not why anyone traded.</p>
+
+          <h2 id="m-home">Homepage ranking</h2>
+          <p>The homepage ranks pools for one sale, $2,000 within 5 % for the collector cycle. A bar splits them by Exit Quorum: 0 (the sale fails with every LP present), 1, 2–3, 4–9 and 10+ (∞ included). Click a segment to list its pools. Three views:</p>
+          <ul>
+            <li><b>Most exposed.</b> Pools that can take the sale now, fewest withdrawals to break it first, then the deepest pool. Grouped by band; the Q = 0 pools are collapsed at the end.</li>
+            <li><b>Stress test is wrong.</b> Pools where the largest-LP test says the sale survives withdrawals that, in the exact worst case, break it, counted strictly as above. Largest gap first.</li>
+            <li><b>Reserve vs sellable.</b> What can be sold within ε now, as a share of CoinGecko's reported reserve. Smallest share first.</li>
+          </ul>
+          <p>Ties go to the deeper pool, then the pool address, so the order never depends on the order pools were read.</p>
+
+          <h2 id="m-facts">TailFacts</h2>
+          <p>A TailFact is one sentence about a pool's liquidity that stands out for the sale being looked at, for example a reserve far above what is sellable, a stress test that gives the opposite answer, or the same wallet holding the exit of several pools. Facts come from fixed rules over the numbers above: no language model and no randomness. A pool where no rule passes its threshold gets no fact. Each fact carries its numbers, a confidence (SDK-verified, model, or bound) and a link to the tab with the evidence. They appear on a pool's Overview and on the homepage.</p>
+
+          <h2 id="m-data">Where CoinGecko is used, and where Solana decides</h2>
+          <p><b>Solana decides Q.</b> Positions, bins, liquidity shares, limit orders, fee parameters, volatility state and locks are read directly from the Meteora DLMM program at the reported slots. Every worst-case number comes from that state.</p>
+          <p><b><a href={CG_API} target="_blank" rel="noreferrer">CoinGecko API</a></b> (onchain endpoints) supplies:</p>
+          <ul>
+            <li>pool discovery for the live scan and the collector panel;</li>
+            <li>USD prices, which turn the sale size into tokens and depth into dollars, and the optional market reference price;</li>
+            <li>the reported reserve and 24h volume shown next to sellable depth;</li>
+            <li>the Market &amp; venues context: holders and top holders, recent trades, volatility, other venues and their ±2 % depth, and circulating supply for the market run;</li>
+            <li>balances for venues other than Meteora DLMM in the token view, approximated as constant-product pools.</li>
+          </ul>
+          <p>With the default reference (the pool's active bin), a CoinGecko price changes the sale's size in tokens and the dollar labels, never who can withdraw what.</p>
+
           <h2 id="m-limits">What this does not claim</h2>
           <ul>
             <li>No probability that anyone will withdraw. Q is a structural property, not a forecast.</li>
             <li>Addresses are controllers, not identities. The "linked" scenario merges owners sharing an operator or fee owner; true common ownership may be broader.</li>
-            <li>Pool views model one Meteora DLMM pool exactly. The token-level view adds the token's other DLMM pools exactly and other AMMs as constant-product approximations from CoinGecko balances; their LP ownership is not read, and launchpad curves and proprietary AMMs are left out.</li>
-            <li>Static snapshot: no re-entry of liquidity or arbitrage during the sale; the token-level view assumes the seller routes optimally across pools.</li>
+            <li>A pool view models one Meteora DLMM pool exactly. The token view adds the token's other DLMM pools exactly and other AMMs as approximations from CoinGecko balances; their LP ownership is not read.</li>
+            <li>A static snapshot: no liquidity re-entry or arbitrage during the sale. A recorded page is one past read, not today's pool.</li>
           </ul>
-          <h2>Data sources</h2>
-          <p>Pool discovery, reserves, volumes, prices and venue lists: <a href={CG_API} target="_blank" rel="noreferrer">CoinGecko API</a> (onchain endpoints). Positions, bins and fees: read directly from Solana via the Meteora DLMM program.</p>
         </article>
       </div>
     </div>

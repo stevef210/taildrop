@@ -472,7 +472,7 @@ fieldset.side-card:disabled .field { opacity: 0.6; }
 /* ---------- responsive ---------- */
 @media (max-width: 1060px) {
   .coin-layout { grid-template-columns: 1fr; }
-  .article-layout { grid-template-columns: 1fr; }
+  .article-layout { grid-template-columns: minmax(0, 1fr); }
   .toc { position: static; flex-direction: row; flex-wrap: wrap; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
 }
