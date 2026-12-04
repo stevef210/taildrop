@@ -135,13 +135,28 @@ export function QuorumMapPanel({ a, toUsd, sym, loading, onSelect }: {
   const plateau = plateauOf(rows);
   const mono = qm.monotone;
   const bps = qm.rows.map((r) => r.breakpoints).filter((x): x is number => typeof x === "number");
-  // x labels: every third column and the last, none touching another label or the selected column's
+  // x labels: every other column and the last, none touching another label or the selected column's
   const xLabelCols: number[] = [];
   for (let j = 0; j < sizes.length; j++) {
-    if (!(j % 3 === 0 || j === sizes.length - 1) || Math.abs(j - selColIdx) <= 1) continue;
-    if (xLabelCols.length && j - xLabelCols[xLabelCols.length - 1] < 3) { if (j === sizes.length - 1) xLabelCols[xLabelCols.length - 1] = j; continue; }
+    if (!(j % 2 === 0 || j === sizes.length - 1) || Math.abs(j - selColIdx) <= 1) continue;
+    if (xLabelCols.length && j - xLabelCols[xLabelCols.length - 1] < 2) { if (j === sizes.length - 1) xLabelCols[xLabelCols.length - 1] = j; continue; }
     xLabelCols.push(j);
   }
+  // the map's takeaway: along your tolerance's row, the run of sale sizes sharing your cell's Q
+  const takeaway = (() => {
+    if (selRowIdx < 0 || selColIdx < 0) return null;
+    const cells = rows[selRowIdx].cells, q = cells[selColIdx].q;
+    let lo = selColIdx, hi = selColIdx;
+    while (lo > 0 && cells[lo - 1].q === q) lo--;
+    while (hi < cells.length - 1 && cells[hi + 1].q === q) hi++;
+    const within = `Within ${epsText(rows[selRowIdx].eps)}`;
+    const span = lo === hi ? `your ${sizeLabel(cells[selColIdx].size)} sale` : `every mapped sale from ${sizeLabel(cells[lo].size)} to ${sizeLabel(cells[hi].size)}`;
+    const next = hi < cells.length - 1 ? cells[hi + 1] : null;
+    if (q === 0) return `${within}, ${span} already exceeds the depth with every wallet present.`;
+    if (q === null && !exhaustive) return `${within}, ${span} was not broken by any of the first ${kMax} withdrawals checked.`;
+    if (q === null) return `${within}, no set of withdrawals breaks ${span}${next ? `; from ${sizeLabel(next.size)}, Q = ${quorumText(next.q)}` : ""}.`;
+    return `${within}, ${span} ${lo === hi ? "has" : "all have"} Exit Quorum ${q}${next ? `; from ${sizeLabel(next.size)}, it is ${next.q === 0 ? "0 (the sale exceeds the depth outright)" : quorumText(next.q)}` : ""}.`;
+  })();
   // the grid spans 0.05 %…60 % of this side's total modeled liquidity, so the total is the last grid size / 0.6
   const totalLiquidity = qm.sizes.length ? qm.sizes[qm.sizes.length - 1] / 0.6 : null;
 
@@ -167,6 +182,7 @@ export function QuorumMapPanel({ a, toUsd, sym, loading, onSelect }: {
         </div>
       )}
 
+      {takeaway && <p className="qmap-takeaway">{takeaway}</p>}
       <div className="legend qmap-legend">
         <span className="legend-item"><span className="qkey q-zero">0</span>Sale already exceeds modeled capacity</span>
         <span className="legend-item"><span className="qkey q-b1 q-one">1</span>Single-wallet dependency</span>

@@ -19,6 +19,18 @@ type Req = Record<string, string | number | undefined>;
 const share = (x: number) => (x > 0 && x < 0.001 ? "<0.1%" : pct(x, x < 0.1 ? 1 : 0));
 const exits = (k: number) => `${k} withdrawal${k === 1 ? "" : "s"}`;
 
+/** The cost curve's heading: what surviving Q withdrawals costs, and surviving every modeled LP. */
+function curveTakeaway(pts: ArchitectCurvePoint[] | null, Q: number, n: number, qUsd: (x: number | null | undefined) => number | null): string | null {
+  if (!pts?.length) return null;
+  const cost = (k: number) => {
+    const p = pts.find((x) => x.k === k);
+    return !p ? null : p.status === "already-met" ? 0 : p.status === "optimal" && p.quote !== null ? qUsd(p.quote) ?? p.quote : null;
+  };
+  const atQ = cost(Q), all = Q < n ? cost(n) : null;
+  if (atQ === null) return null;
+  return `Surviving ${exits(Q)} takes ${usd(atQ)} of protected liquidity${all !== null ? `; surviving all ${n}, ${usd(all)}` : ""}`;
+}
+
 /** Fallback scope text for responses from before Dec 4 (the recorded example); the server sends the same. */
 const SCOPE_FALLBACK = (n: number): ArchitectScope => ({
   objective: `Minimum protected quote inventory across the ${n} permitted bins`,
@@ -213,8 +225,8 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
             </div>
           </div>
 
-          <h3 className="subhead">Resilience cost curve</h3>
-          <p className="sub">A(k): the minimum added protected quote to survive any k withdrawals, for this sale, tolerance and set of permitted bins. It never falls as k grows (each extra withdrawal can only remove depth); the bars show what one more withdrawal costs, MC<sub>k</sub> = A(k+1) − A(k).</p>
+          <h3 className="subhead">{curveTakeaway(curve?.pts ?? null, Q, n, qUsd) ?? "Resilience cost curve"}</h3>
+          <p className="sub">Resilience cost curve: the minimum protected quote to add, A(k), so the sale survives any k withdrawals, for this sale, tolerance and set of permitted bins. It never falls as k grows (each extra withdrawal can only remove depth); the bars show what one more withdrawal costs (marginal cost, MC<sub>k</sub> = A(k+1) − A(k)).</p>
           {curve?.busy && <div className="busy"><span className="spinner" /> Solving every budget from {exits(Math.max(0, Q - 1))} to all {n} LPs…</div>}
           {curve?.err && <p className="muted">{curve.err}</p>}
           {curve?.pts && curve.pts.length > 1 && (

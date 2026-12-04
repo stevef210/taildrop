@@ -14,6 +14,7 @@ import type { Analysis, Bucket, HolderOwner, Holders } from "./api";
 import { niceTicks, Tooltip } from "./charts";
 import { num, pct, short, usd, usdTick } from "./format";
 import "./holders.css";
+import { exitChartRange } from "./holders-model";
 
 type Conv = (x: number) => number | null;
 
@@ -136,9 +137,16 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
   const [hover, setHover] = useState<{ x: number; y: number; i: number } | null>(null);
   const [markHover, setMarkHover] = useState<{ x: number; y: number; which: "tau" | "sale" | "depth" } | null>(null);
   const [view, setView] = useState<"chart" | "table">("chart");
-  const buckets: Bucket[] = a.liquidityMap.buckets;
+  const allBuckets: Bucket[] = a.liquidityMap.buckets;
   const ref0 = a.params.refPrice;
   const coal = h.coalitions[k];
+  // the chart ends where the liquidity and the markers do, not at the map's fixed −50%
+  const dOf = (p: number | null) => (p === null ? null : 1 - p / ref0);
+  const range = useMemo(() => exitChartRange(allBuckets.map((b) => b.total), SPAN, [dOf(h.tau), dOf(coal.saleEndPrice), dOf(coal.depthEndPrice)]),
+    [allBuckets, h.tau, coal, ref0]);
+  const buckets = allBuckets.slice(0, range.n);
+  const XSPAN = range.dMax;
+  const beyond = allBuckets.slice(range.n).reduce((s, b) => s + b.total, 0);
   const hasUsd = toUsd(1) !== null;
   const conv = (x: number) => toUsd(x) ?? x;
   const fmt = (x: number) => (hasUsd ? usd(x) : num(x));
@@ -152,19 +160,20 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
   const g = plotW / buckets.length < 6 ? (plotW / buckets.length < 3 ? 3 : 2) : 1;
 
   const coalPerBucket = useMemo(() => {
-    const out = new Float64Array(buckets.length);
+    const out = new Float64Array(allBuckets.length);
     for (const id of coal.members) {
       const o = byId.get(id);
       if (!o) continue;
       o.buckets.forEach((b, t) => { out[b] += o.bucketCaps[t]; });
     }
     return out;
-  }, [coal, byId, buckets.length]);
+  }, [coal, byId, allBuckets.length]);
 
-  const aggregate = (g: number): Agg[] => {
+  const aggregate = (g: number, full = false): Agg[] => {
     const out: Agg[] = [];
-    for (let i = 0; i < buckets.length; i += g) {
-      const grp = buckets.slice(i, i + g);
+    const src = g === 1 && full ? allBuckets : buckets;
+    for (let i = 0; i < src.length; i += g) {
+      const grp = src.slice(i, i + g);
       const s = (f: (b: Bucket, j: number) => number) => grp.reduce((acc, b, j) => acc + f(b, i + j), 0);
       const total = s((b) => b.total), locked = s((b) => b.locked), unattributed = s((b) => b.unattributed);
       const coalV = Math.min(s((_, j) => coalPerBucket[j]), Math.max(0, total - locked - unattributed));
@@ -172,9 +181,9 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
     }
     return out;
   };
-  const agg = useMemo(() => aggregate(g), [buckets, g, coalPerBucket]);
+  const agg = useMemo(() => aggregate(g), [buckets.length, allBuckets, g, coalPerBucket]);
   // the table always lists the display buckets at full resolution
-  const rowsFull = useMemo(() => aggregate(1), [buckets, coalPerBucket]);
+  const rowsFull = useMemo(() => aggregate(1, true), [allBuckets, coalPerBucket]);
 
   const yMax = Math.max(...agg.map((b) => conv(b.total)), 0) || 1;
   const ticks = niceTicks(yMax, narrow ? 3 : 4);
@@ -186,7 +195,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
   const hgt = (v: number) => ((H - m.t - m.b) * v) / top;
   const xOfPrice = (p: number) => {
     const d = 1 - p / ref0;
-    return { x: m.l + plotW * Math.min(1, Math.max(0, d / SPAN)), d, clipped: d > SPAN ? "right" : d < 0 ? "left" : null };
+    return { x: m.l + plotW * Math.min(1, Math.max(0, d / XSPAN)), d, clipped: d > XSPAN ? "right" : d < 0 ? "left" : null };
   };
   const tauX = xOfPrice(h.tau);
   const saleX = coal.saleEndPrice === null ? null : xOfPrice(coal.saleEndPrice);
@@ -204,7 +213,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
   const shown = series.filter(([key]) => (key === "coal" ? k > 0 : key === "unattributed" ? anyUnattr : key === "locked" ? anyLocked : true));
   const after = k === 0 ? "everyone stays" : `after the worst ${wallets(k)} exits`;
   const size = a.params.size;
-  const bucketPct = (SPAN / buckets.length) * g;
+  const bucketPct = (SPAN / allBuckets.length) * g;
 
   const hb = hover ? agg[hover.i] : null;
   const topHere = useMemo(() => {
@@ -233,7 +242,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
     }} onMouseLeave={() => setMarkHover(null)}>
       <line x1={X.x} x2={X.x} y1={m.t - 4} y2={H - m.b} className={cls} />
       <line x1={X.x} x2={X.x} y1={m.t - 4} y2={H - m.b} className="mark-hit" />
-      {X.clipped === "right" && <text x={X.x - 3} y={m.t + 6} className="mark-cap" textAnchor="end">beyond −{pct(SPAN, 0)} →</text>}
+      {X.clipped === "right" && <text x={X.x - 3} y={m.t + 6} className="mark-cap" textAnchor="end">beyond −{pct(XSPAN, 0)} →</text>}
     </g>
   );
 
@@ -252,10 +261,11 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
           {shown.map(([key, color, label]) => (
             <span key={key} className="legend-item"><span className="key-box" style={{ background: color }} />{label}</span>
           ))}
-          <span className="legend-item" title="The limit is on the sale's average price"><span className="hx-mark tau" />{pct(tauX.d, 1)} average-price limit (τ)</span>
-          {size !== null && <span className="legend-item"><span className="hx-mark sale" />{saleX ? `Your sale's last unit, ${after}` : `Your sale does not fill, ${after}`}</span>}
-          {depthX && <span className="legend-item"><span className="hx-mark depth" />Executable depth ends, {after}</span>}
+          <span className="legend-item" title={`τ: the ${pct(a.params.eps, 1)} limit is on the sale's average price`}><span className="hx-mark tau" />{pct(tauX.d, 1)} price limit (τ)</span>
+          {size !== null && <span className="legend-item" title={saleX ? `Your sale's last unit, ${after}` : `Your sale does not fill, ${after}`}><span className="hx-mark sale" />{saleX ? "Sale ends" : "Sale does not fill"}</span>}
+          {depthX && <span className="legend-item" title={`Executable depth ends, ${after}`}><span className="hx-mark depth" />Depth ends</span>}
         </div>
+        {(size !== null || depthX) && <p className="hx-ylab">Sale and depth lines: {after}. Hover a line for detail.</p>}
         <p className="hx-ylab">{hasUsd ? `${sym} each bucket can absorb, valued in USD at ${sym}'s price` : `${sym} each bucket can absorb`}</p>
         <div className="plot">
           <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={`Exit liquidity by net price below the reference, worst ${wallets(Math.max(1, k))} highlighted`} onMouseLeave={() => setHover(null)}>
@@ -295,8 +305,8 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
             {marker("tau", tauX, "tau-line")}
             {depthX && marker("depth", depthX, "depth-line")}
             {saleX && marker("sale", saleX, "sale-line")}
-            {[0, 0.1, 0.2, 0.3, 0.4, 0.5].map((d) => (
-              <text key={d} x={m.l + plotW * (d / SPAN)} y={H - m.b + 16} className="axis" textAnchor={d === 0 ? "start" : "middle"}>{d === 0 ? "ref" : `−${pct(d, 0)}`}</text>
+            {range.ticks.map((d) => (
+              <text key={d} x={m.l + plotW * (d / XSPAN)} y={H - m.b + 16} className="axis" textAnchor={d === 0 ? "start" : d >= XSPAN - 1e-9 ? "end" : "middle"}>{d === 0 ? "ref" : `−${pct(d, 0)}`}</text>
             ))}
             <text x={m.l + plotW / 2} y={H - 4} className="axis" textAnchor="middle">Net execution price vs reference (fees included)</text>
           </svg>
@@ -325,7 +335,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
         </div>
         </>}
         <div className="hx-foot">
-          <p className="note">{view === "table" ? "Rows" : "Bars"} group the protocol's bins into display buckets {pct(view === "table" ? SPAN / buckets.length : bucketPct, 2)} of net price wide; the solver uses every protocol bin. Each {view === "table" ? "row" : "bar"} is the {sym} its bins can absorb from a seller before the price moves on{view === "table" && hasUsd ? `, valued in USD at ${sym}'s price` : ""}.</p>
+          <p className="note">{view === "table" ? "Rows" : "Bars"} group the protocol's bins into display buckets {pct(view === "table" ? SPAN / allBuckets.length : bucketPct, 2)} of net price wide; the solver uses every protocol bin.{view === "chart" && range.n < allBuckets.length ? (beyond > 0 ? ` The chart stops at −${pct(XSPAN, 0)}; ${fmt(conv(beyond))} more sits further below the reference (see Table).` : ` The chart stops at −${pct(XSPAN, 0)}: there is no liquidity beyond it.`) : ""} Each {view === "table" ? "row" : "bar"} is the {sym} its bins can absorb from a seller before the price moves on{view === "table" && hasUsd ? `, valued in USD at ${sym}'s price` : ""}.</p>
           <p className="note">
             {anyLocked ? <>Verified locked: {a.coverage.lockedPositions} position{a.coverage.lockedPositions === 1 ? "" : "s"} whose on-chain lock has not expired, modeled as staying. </> : <>No verified locked liquidity on this side. </>}
             {anyUnattr ? <>Unattributed: liquidity no position or order accounts for. It stays in this view; the “unattributed liquidity can leave” scenario treats it as removable.</> : <>{unattrDust ? "Unattributed liquidity is rounding dust only (under 0.001%), so" : "No unattributed liquidity:"} all of it can be withdrawn by an identified wallet.</>}

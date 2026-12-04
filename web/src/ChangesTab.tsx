@@ -22,6 +22,16 @@ const signedUsd = (x: number | null) => {
 };
 const signedPct = (x: number | null, d = 1) => (x === null || !isFinite(x) ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : "±"}${pct(Math.abs(x), d)}`);
 const rel = (x0: number | null | undefined, x1: number | null | undefined) => (x0 && x1 !== null && x1 !== undefined && x0 > 0 ? x1 / x0 - 1 : null);
+const DRIVER: Record<ChangeFactor, string> = { market: "market moves", fees: "fee changes", lps: "LP allocation changes" };
+/** The waterfall's heading: how R_k moved, and the component that pushed it most in that direction. */
+function changeTakeaway(t: { delta: number[]; before: { worstDepth: number[] }; after: { worstDepth: number[] }; shapley: Record<ChangeFactor, number[]> }, kk: number, sUsd: (x: number | null | undefined) => number | null): string {
+  const d = t.delta[kk];
+  const what = `Depth after ${kk === 0 ? "no withdrawals" : `the worst ${kk} withdrawal${kk === 1 ? "" : "s"}`}`;
+  if (!d || usd(Math.abs(sUsd(d) ?? d)) === usd(0)) return `${what} is unchanged`;
+  const top = COMPONENTS.map((c) => ({ f: c.f, v: t.shapley[c.f][kk] })).filter((c) => Math.sign(c.v) === Math.sign(d)).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0];
+  const p = rel(t.before.worstDepth[kk], t.after.worstDepth[kk]);
+  return `${what} ${d > 0 ? "rose" : "fell"} ${usd(Math.abs(sUsd(d) ?? d))}${p !== null ? ` (${signedPct(p)})` : ""}${top ? `, driven most by ${DRIVER[top.f]}` : ""}`;
+}
 const exitsLabel = (n: number) => (n === 0 ? "no withdrawals" : `the worst ${n} withdrawal${n === 1 ? "" : "s"}`);
 
 type Budget = "0" | "1" | "5" | "q-1" | "q" | "custom";
@@ -124,7 +134,8 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
 
           <StatRow t={t} kk={kk} sUsd={sUsd} />
 
-          <div className="chart-frame" style={{ marginTop: 14 }}>
+          <h3 style={{ marginTop: 18 }}>{changeTakeaway(t, kk, sUsd)}</h3>
+          <div className="chart-frame" style={{ marginTop: 8 }}>
             <ChangeBridge
               caption={`R${kk}, depth after ${exitsLabel(kk)}: earlier snapshot, the three components (largest first), now`}
               sale={sUsd(t.params.size)}
@@ -136,8 +147,8 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
             />
           </div>
 
-          <h3 style={{ marginTop: 18 }}>Contribution of each component to R<sub>{kk}</sub></h3>
-          <p className="sub">φ<sub>i</sub>(R<sub>k</sub>): each component's Shapley share of the change in depth. The three always add up to the observed change.</p>
+          <h3 style={{ marginTop: 18 }}>What each component contributed to R<sub>{kk}</sub></h3>
+          <p className="sub">Each component's share of the change in depth (its Shapley value, φ<sub>i</sub>). The three always add up to the observed change.</p>
           <ComponentTable t={t} kk={kk} sUsd={sUsd} />
 
           <details className="counterfactuals">
