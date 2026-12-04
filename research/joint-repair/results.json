@@ -1,0 +1,2522 @@
+{
+  "ranAt": "2026-12-04T21:50:35.295Z",
+  "random": {
+    "seeds": 400,
+    "cases": 3846,
+    "alreadyMet": 0,
+    "infeasible": 0,
+    "solved": 3846,
+    "feasible": 3846,
+    "engineOk": 3846,
+    "certified": 3846,
+    "notWorseThanWhole": 1282,
+    "fractionalSolutions": 2043,
+    "failures": [],
+    "failureCount": 0
+  },
+  "recordings": {
+    "btc-sol": {
+      "n": 74,
+      "Q": 1,
+      "Qfloat": 1,
+      "agrees": true,
+      "quoteUsd": 69.51750580326784,
+      "strengthen": {
+        "k": 1,
+        "quote": 1.238761046405666,
+        "statement": "Adding 1.23876 SOL (~$86) of locked liquidity in these bins makes the sale survive any 1 withdrawal, and no placement in the candidate bins costs less."
+      },
+      "rows": [
+        {
+          "k": 1,
+          "protect": {
+            "status": "optimal",
+            "quote": 44.24765315957165,
+            "usd": 3075.9864853015047,
+            "protectionUsd": 3075.9864853015047,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "3eViSPZh",
+                "fraction": 0.175243,
+                "valueUsd": 1107.09,
+                "costUsd": 194.01
+              },
+              {
+                "id": "9q6x8LSp",
+                "fraction": 0.229441,
+                "valueUsd": 5750.31,
+                "costUsd": 1319.36
+              },
+              {
+                "id": "Heuv9ZfC",
+                "fraction": 0.423997,
+                "valueUsd": 2474.31,
+                "costUsd": 1049.1
+              },
+              {
+                "id": "FtjtJVQR",
+                "fraction": 0.398051,
+                "valueUsd": 235.67,
+                "costUsd": 93.81
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.574075,
+                "valueUsd": 175.87,
+                "costUsd": 100.96
+              },
+              {
+                "id": "HqncKHKD",
+                "fraction": 0.651988,
+                "valueUsd": 101.77,
+                "costUsd": 66.35
+              },
+              {
+                "id": "3reBwRgd",
+                "fraction": 0.10526,
+                "valueUsd": 679.38,
+                "costUsd": 71.51
+              },
+              {
+                "id": "ELDgRkjv",
+                "fraction": 0.502859,
+                "valueUsd": 71.24,
+                "costUsd": 35.83
+              },
+              {
+                "id": "znCmDaA5",
+                "fraction": 0.697288,
+                "valueUsd": 208.04,
+                "costUsd": 145.06
+              }
+            ],
+            "deposits": 0,
+            "rounds": 8,
+            "cuts": 28,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 2,
+            "ms": 71
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 1.2387595239539804,
+            "usd": 86.11547239532413,
+            "protectionUsd": 0,
+            "depositUsd": 86.11547239532413,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 7,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 2,
+            "ms": 39
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 1.2387595239539804,
+            "usd": 86.11547239532413,
+            "protectionUsd": 0,
+            "depositUsd": 86.11547239532413,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 7,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 2,
+            "ms": 41
+          }
+        },
+        {
+          "k": 2,
+          "protect": {
+            "status": "optimal",
+            "quote": 112.72037245991596,
+            "usd": 7836.03914662872,
+            "protectionUsd": 7836.03914662872,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "3icwXSEu",
+                "fraction": 0.26818,
+                "valueUsd": 149.93,
+                "costUsd": 40.21
+              },
+              {
+                "id": "3eViSPZh",
+                "fraction": 0.587621,
+                "valueUsd": 1107.09,
+                "costUsd": 650.55
+              },
+              {
+                "id": "8KmoD5tt",
+                "fraction": 0.389923,
+                "valueUsd": 674.17,
+                "costUsd": 262.87
+              },
+              {
+                "id": "7MJtJeVh",
+                "fraction": 0.147935,
+                "valueUsd": 78.63,
+                "costUsd": 11.63
+              },
+              {
+                "id": "4QLdwPbh",
+                "fraction": 0.439532,
+                "valueUsd": 324.22,
+                "costUsd": 142.51
+              },
+              {
+                "id": "9q6x8LSp",
+                "fraction": 0.61472,
+                "valueUsd": 5750.31,
+                "costUsd": 3534.83
+              },
+              {
+                "id": "BPw4kc3z",
+                "fraction": 0.253396,
+                "valueUsd": 822.5,
+                "costUsd": 208.42
+              },
+              {
+                "id": "Heuv9ZfC",
+                "fraction": 0.711998,
+                "valueUsd": 2474.31,
+                "costUsd": 1761.7
+              },
+              {
+                "id": "GZvAyFsy",
+                "fraction": 0.467459,
+                "valueUsd": 188.38,
+                "costUsd": 88.06
+              },
+              {
+                "id": "FtjtJVQR",
+                "fraction": 0.699025,
+                "valueUsd": 235.67,
+                "costUsd": 164.74
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.787037,
+                "valueUsd": 175.87,
+                "costUsd": 138.41
+              },
+              {
+                "id": "ESxk5a84",
+                "fraction": 0.439532,
+                "valueUsd": 324.22,
+                "costUsd": 142.51
+              },
+              {
+                "id": "HqncKHKD",
+                "fraction": 0.825994,
+                "valueUsd": 101.77,
+                "costUsd": 84.06
+              },
+              {
+                "id": "3reBwRgd",
+                "fraction": 0.55263,
+                "valueUsd": 679.38,
+                "costUsd": 375.45
+              },
+              {
+                "id": "ELDgRkjv",
+                "fraction": 0.75143,
+                "valueUsd": 71.24,
+                "costUsd": 53.53
+              },
+              {
+                "id": "znCmDaA5",
+                "fraction": 0.848644,
+                "valueUsd": 208.04,
+                "costUsd": 176.55
+              }
+            ],
+            "deposits": 0,
+            "rounds": 20,
+            "cuts": 92,
+            "certified": true,
+            "maxViolation": 1.9905531216207736e-16,
+            "engineQAfter": 3,
+            "ms": 126
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 2.70275182295398,
+            "usd": 187.88856553699605,
+            "protectionUsd": 0,
+            "depositUsd": 187.88856553699605,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 10,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 3,
+            "ms": 40
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 2.7027518229539806,
+            "usd": 187.88856553699608,
+            "protectionUsd": 9.683357347215859,
+            "depositUsd": 178.20520818978022,
+            "protect": [
+              {
+                "id": "HqncKHKD",
+                "fraction": 0.095147,
+                "valueUsd": 101.77,
+                "costUsd": 9.68
+              }
+            ],
+            "deposits": 1,
+            "rounds": 2,
+            "cuts": 13,
+            "certified": true,
+            "maxViolation": 3.374686744035158e-16,
+            "engineQAfter": 3,
+            "ms": 45
+          }
+        },
+        {
+          "k": 3,
+          "protect": {
+            "status": "optimal",
+            "quote": 140.83517912295267,
+            "usd": 9790.510381984128,
+            "protectionUsd": 9790.510381984128,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "89kr8297",
+                "fraction": 0.084102,
+                "valueUsd": 871.53,
+                "costUsd": 73.3
+              },
+              {
+                "id": "3icwXSEu",
+                "fraction": 0.51212,
+                "valueUsd": 149.93,
+                "costUsd": 76.78
+              },
+              {
+                "id": "3eViSPZh",
+                "fraction": 0.725081,
+                "valueUsd": 1107.09,
+                "costUsd": 802.73
+              },
+              {
+                "id": "8KmoD5tt",
+                "fraction": 0.593282,
+                "valueUsd": 674.17,
+                "costUsd": 399.97
+              },
+              {
+                "id": "7MJtJeVh",
+                "fraction": 0.431957,
+                "valueUsd": 78.63,
+                "costUsd": 33.97
+              },
+              {
+                "id": "4QLdwPbh",
+                "fraction": 0.626355,
+                "valueUsd": 324.22,
+                "costUsd": 203.08
+              },
+              {
+                "id": "9q6x8LSp",
+                "fraction": 0.743147,
+                "valueUsd": 5750.31,
+                "costUsd": 4273.32
+              },
+              {
+                "id": "BPw4kc3z",
+                "fraction": 0.502264,
+                "valueUsd": 822.5,
+                "costUsd": 413.11
+              },
+              {
+                "id": "Heuv9ZfC",
+                "fraction": 0.807999,
+                "valueUsd": 2474.31,
+                "costUsd": 1999.24
+              },
+              {
+                "id": "GZvAyFsy",
+                "fraction": 0.644973,
+                "valueUsd": 188.38,
+                "costUsd": 121.5
+              },
+              {
+                "id": "FtjtJVQR",
+                "fraction": 0.79935,
+                "valueUsd": 235.67,
+                "costUsd": 188.38
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.858025,
+                "valueUsd": 175.87,
+                "costUsd": 150.9
+              },
+              {
+                "id": "ESxk5a84",
+                "fraction": 0.626355,
+                "valueUsd": 324.22,
+                "costUsd": 203.08
+              },
+              {
+                "id": "2qmPhAnh",
+                "fraction": 0.016848,
+                "valueUsd": 73.05,
+                "costUsd": 1.23
+              },
+              {
+                "id": "HqncKHKD",
+                "fraction": 0.884306,
+                "valueUsd": 101.77,
+                "costUsd": 90
+              },
+              {
+                "id": "FpfnQzbB",
+                "fraction": 0.216117,
+                "valueUsd": 19.44,
+                "costUsd": 4.2
+              },
+              {
+                "id": "3reBwRgd",
+                "fraction": 0.701753,
+                "valueUsd": 679.38,
+                "costUsd": 476.76
+              },
+              {
+                "id": "3ULyokrA",
+                "fraction": 0.002162,
+                "valueUsd": 638.35,
+                "costUsd": 1.38
+              },
+              {
+                "id": "ELDgRkjv",
+                "fraction": 0.83473,
+                "valueUsd": 71.24,
+                "costUsd": 59.47
+              },
+              {
+                "id": "EsRXd5Q8",
+                "fraction": 0.093095,
+                "valueUsd": 334.89,
+                "costUsd": 31.18
+              },
+              {
+                "id": "znCmDaA5",
+                "fraction": 0.898556,
+                "valueUsd": 208.04,
+                "costUsd": 186.93
+              }
+            ],
+            "deposits": 0,
+            "rounds": 30,
+            "cuts": 120,
+            "certified": true,
+            "maxViolation": 4.976382804051934e-16,
+            "engineQAfter": 4,
+            "ms": 178
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 4.027450324868979,
+            "usd": 279.9783013314522,
+            "protectionUsd": 0,
+            "depositUsd": 279.9783013314522,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 13,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 4,
+            "ms": 41
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 4.027450324868979,
+            "usd": 279.9783013314522,
+            "protectionUsd": 29.7557271188056,
+            "depositUsd": 250.22257421264655,
+            "protect": [
+              {
+                "id": "HqncKHKD",
+                "fraction": 0.292373,
+                "valueUsd": 101.77,
+                "costUsd": 29.76
+              }
+            ],
+            "deposits": 1,
+            "rounds": 2,
+            "cuts": 20,
+            "certified": true,
+            "maxViolation": 3.374686744035158e-16,
+            "engineQAfter": 4,
+            "ms": 46
+          }
+        },
+        {
+          "k": 6,
+          "protect": {
+            "status": "optimal",
+            "quote": 191.98457888369578,
+            "usd": 13346.289076685252,
+            "protectionUsd": 13346.289076685252,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "89kr8297",
+                "fraction": 0.64399,
+                "valueUsd": 871.53,
+                "costUsd": 561.26
+              },
+              {
+                "id": "3icwXSEu",
+                "fraction": 0.810361,
+                "valueUsd": 149.93,
+                "costUsd": 121.5
+              },
+              {
+                "id": "3eViSPZh",
+                "fraction": 0.893139,
+                "valueUsd": 1107.09,
+                "costUsd": 988.78
+              },
+              {
+                "id": "GbuTv2y2",
+                "fraction": 0.115869,
+                "valueUsd": 60.7,
+                "costUsd": 7.03
+              },
+              {
+                "id": "4UEEuktq",
+                "fraction": 0.376756,
+                "valueUsd": 35.5,
+                "costUsd": 13.37
+              },
+              {
+                "id": "8KmoD5tt",
+                "fraction": 0.841908,
+                "valueUsd": 674.17,
+                "costUsd": 567.59
+              },
+              {
+                "id": "7MJtJeVh",
+                "fraction": 0.779201,
+                "valueUsd": 78.63,
+                "costUsd": 61.27
+              },
+              {
+                "id": "4QLdwPbh",
+                "fraction": 0.854764,
+                "valueUsd": 324.22,
+                "costUsd": 277.13
+              },
+              {
+                "id": "9q6x8LSp",
+                "fraction": 0.811754,
+                "valueUsd": 5750.31,
+                "costUsd": 4667.83
+              },
+              {
+                "id": "8KQBKV8n",
+                "fraction": 0.360673,
+                "valueUsd": 199.95,
+                "costUsd": 72.12
+              },
+              {
+                "id": "BPw4kc3z",
+                "fraction": 0.80653,
+                "valueUsd": 822.5,
+                "costUsd": 663.37
+              },
+              {
+                "id": "B391vZxQ",
+                "fraction": 0.557011,
+                "valueUsd": 682.75,
+                "costUsd": 380.3
+              },
+              {
+                "id": "CFjZHs8h",
+                "fraction": 0.523699,
+                "valueUsd": 266.51,
+                "costUsd": 139.57
+              },
+              {
+                "id": "Heuv9ZfC",
+                "fraction": 0.925369,
+                "valueUsd": 2474.31,
+                "costUsd": 2289.65
+              },
+              {
+                "id": "GZvAyFsy",
+                "fraction": 0.862001,
+                "valueUsd": 188.38,
+                "costUsd": 162.38
+              },
+              {
+                "id": "FtjtJVQR",
+                "fraction": 0.922007,
+                "valueUsd": 235.67,
+                "costUsd": 217.29
+              },
+              {
+                "id": "99CkSrWW",
+                "fraction": 0.356004,
+                "valueUsd": 41.14,
+                "costUsd": 14.65
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.944814,
+                "valueUsd": 175.87,
+                "costUsd": 166.16
+              },
+              {
+                "id": "ESxk5a84",
+                "fraction": 0.854764,
+                "valueUsd": 324.22,
+                "costUsd": 277.13
+              },
+              {
+                "id": "2qmPhAnh",
+                "fraction": 0.617848,
+                "valueUsd": 73.05,
+                "costUsd": 45.13
+              },
+              {
+                "id": "HqncKHKD",
+                "fraction": 0.950065,
+                "valueUsd": 101.77,
+                "costUsd": 96.69
+              },
+              {
+                "id": "FpfnQzbB",
+                "fraction": 0.671349,
+                "valueUsd": 19.44,
+                "costUsd": 13.05
+              },
+              {
+                "id": "3reBwRgd",
+                "fraction": 0.884071,
+                "valueUsd": 679.38,
+                "costUsd": 600.62
+              },
+              {
+                "id": "3ULyokrA",
+                "fraction": 0.61214,
+                "valueUsd": 638.35,
+                "costUsd": 390.76
+              },
+              {
+                "id": "ELDgRkjv",
+                "fraction": 0.928667,
+                "valueUsd": 71.24,
+                "costUsd": 66.16
+              },
+              {
+                "id": "CjGBBmWT",
+                "fraction": 0.550314,
+                "valueUsd": 125.45,
+                "costUsd": 69.04
+              },
+              {
+                "id": "EsRXd5Q8",
+                "fraction": 0.647486,
+                "valueUsd": 334.89,
+                "costUsd": 216.84
+              },
+              {
+                "id": "znCmDaA5",
+                "fraction": 0.959454,
+                "valueUsd": 208.04,
+                "costUsd": 199.6
+              }
+            ],
+            "deposits": 0,
+            "rounds": 53,
+            "cuts": 207,
+            "certified": true,
+            "maxViolation": 4.682377857348782e-15,
+            "engineQAfter": 7,
+            "ms": 310
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 7.119021543693572,
+            "usd": 494.89662147730667,
+            "protectionUsd": 0,
+            "depositUsd": 494.89662147730667,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 21,
+            "certified": true,
+            "maxViolation": 5.834543067631002e-16,
+            "engineQAfter": 7,
+            "ms": 42
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 7.119021543693573,
+            "usd": 494.8966214773067,
+            "protectionUsd": 39.75908310565771,
+            "depositUsd": 455.137538371649,
+            "protect": [
+              {
+                "id": "HqncKHKD",
+                "fraction": 0.390664,
+                "valueUsd": 101.77,
+                "costUsd": 39.76
+              }
+            ],
+            "deposits": 1,
+            "rounds": 2,
+            "cuts": 28,
+            "certified": true,
+            "maxViolation": 5.834543067631002e-16,
+            "engineQAfter": 7,
+            "ms": 46
+          }
+        },
+        {
+          "k": 74,
+          "protect": {
+            "status": "optimal",
+            "quote": 264.9900745395948,
+            "usd": 18421.44904461466,
+            "protectionUsd": 18421.44904461466,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "89kr8297",
+                "fraction": 1,
+                "valueUsd": 871.53,
+                "costUsd": 871.53
+              },
+              {
+                "id": "FSZ6dpJz",
+                "fraction": 1,
+                "valueUsd": 15.03,
+                "costUsd": 15.03
+              },
+              {
+                "id": "3icwXSEu",
+                "fraction": 1,
+                "valueUsd": 149.93,
+                "costUsd": 149.93
+              },
+              {
+                "id": "3eViSPZh",
+                "fraction": 1,
+                "valueUsd": 1107.09,
+                "costUsd": 1107.09
+              },
+              {
+                "id": "9KZn6U5X",
+                "fraction": 1,
+                "valueUsd": 24.61,
+                "costUsd": 24.61
+              },
+              {
+                "id": "6frC9GpD",
+                "fraction": 1,
+                "valueUsd": 45.95,
+                "costUsd": 45.95
+              },
+              {
+                "id": "CKs7WHry",
+                "fraction": 1,
+                "valueUsd": 0.32,
+                "costUsd": 0.32
+              },
+              {
+                "id": "GbuTv2y2",
+                "fraction": 1,
+                "valueUsd": 60.7,
+                "costUsd": 60.7
+              },
+              {
+                "id": "7Nh7BpHm",
+                "fraction": 1,
+                "valueUsd": 14.36,
+                "costUsd": 14.36
+              },
+              {
+                "id": "4UEEuktq",
+                "fraction": 1,
+                "valueUsd": 35.5,
+                "costUsd": 35.5
+              },
+              {
+                "id": "8KmoD5tt",
+                "fraction": 1,
+                "valueUsd": 674.17,
+                "costUsd": 674.17
+              },
+              {
+                "id": "4MGLdfi4",
+                "fraction": 1,
+                "valueUsd": 76.2,
+                "costUsd": 76.2
+              },
+              {
+                "id": "4TcvUn4v",
+                "fraction": 1,
+                "valueUsd": 110.06,
+                "costUsd": 110.06
+              },
+              {
+                "id": "Eyn637kA",
+                "fraction": 1,
+                "valueUsd": 0.01,
+                "costUsd": 0.01
+              },
+              {
+                "id": "G89LeHtP",
+                "fraction": 1,
+                "valueUsd": 19.2,
+                "costUsd": 19.2
+              },
+              {
+                "id": "7MJtJeVh",
+                "fraction": 1,
+                "valueUsd": 78.63,
+                "costUsd": 78.63
+              },
+              {
+                "id": "4QLdwPbh",
+                "fraction": 1,
+                "valueUsd": 324.22,
+                "costUsd": 324.22
+              },
+              {
+                "id": "5ofsXSLW",
+                "fraction": 1,
+                "valueUsd": 6.35,
+                "costUsd": 6.35
+              },
+              {
+                "id": "9q6x8LSp",
+                "fraction": 1,
+                "valueUsd": 5750.31,
+                "costUsd": 5750.31
+              },
+              {
+                "id": "BETe4kHT",
+                "fraction": 1,
+                "valueUsd": 113.7,
+                "costUsd": 113.7
+              },
+              {
+                "id": "8KQBKV8n",
+                "fraction": 1,
+                "valueUsd": 199.95,
+                "costUsd": 199.95
+              },
+              {
+                "id": "BPw4kc3z",
+                "fraction": 1,
+                "valueUsd": 822.5,
+                "costUsd": 822.5
+              },
+              {
+                "id": "B391vZxQ",
+                "fraction": 1,
+                "valueUsd": 682.75,
+                "costUsd": 682.75
+              },
+              {
+                "id": "EeiLzL94",
+                "fraction": 1,
+                "valueUsd": 19.2,
+                "costUsd": 19.2
+              },
+              {
+                "id": "GzdPey5Y",
+                "fraction": 1,
+                "valueUsd": 10.72,
+                "costUsd": 10.72
+              },
+              {
+                "id": "4Cho1WQi",
+                "fraction": 1,
+                "valueUsd": 3.03,
+                "costUsd": 3.03
+              },
+              {
+                "id": "B1dmWzc4",
+                "fraction": 0.559169,
+                "valueUsd": 611.82,
+                "costUsd": 342.11
+              },
+              {
+                "id": "CFjZHs8h",
+                "fraction": 1,
+                "valueUsd": 266.51,
+                "costUsd": 266.51
+              },
+              {
+                "id": "Heuv9ZfC",
+                "fraction": 1,
+                "valueUsd": 2474.31,
+                "costUsd": 2474.31
+              },
+              {
+                "id": "FWDtfatc",
+                "fraction": 1,
+                "valueUsd": 19.2,
+                "costUsd": 19.2
+              },
+              {
+                "id": "GZvAyFsy",
+                "fraction": 1,
+                "valueUsd": 188.38,
+                "costUsd": 188.38
+              },
+              {
+                "id": "FedyeYNJ",
+                "fraction": 1,
+                "valueUsd": 35.19,
+                "costUsd": 35.19
+              },
+              {
+                "id": "Fr8Q4giC",
+                "fraction": 1,
+                "valueUsd": 17.75,
+                "costUsd": 17.75
+              },
+              {
+                "id": "FtjtJVQR",
+                "fraction": 1,
+                "valueUsd": 235.67,
+                "costUsd": 235.67
+              },
+              {
+                "id": "9rF8WzkT",
+                "fraction": 1,
+                "valueUsd": 19.2,
+                "costUsd": 19.2
+              },
+              {
+                "id": "7GcmGEn4",
+                "fraction": 1,
+                "valueUsd": 2.14,
+                "costUsd": 2.14
+              },
+              {
+                "id": "EWNepq5q",
+                "fraction": 1,
+                "valueUsd": 648.16,
+                "costUsd": 648.16
+              },
+              {
+                "id": "99CkSrWW",
+                "fraction": 1,
+                "valueUsd": 41.14,
+                "costUsd": 41.14
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 1,
+                "valueUsd": 175.87,
+                "costUsd": 175.87
+              },
+              {
+                "id": "ESxk5a84",
+                "fraction": 1,
+                "valueUsd": 324.22,
+                "costUsd": 324.22
+              },
+              {
+                "id": "7XLX6KXX",
+                "fraction": 1,
+                "valueUsd": 1.63,
+                "costUsd": 1.63
+              },
+              {
+                "id": "2qmPhAnh",
+                "fraction": 1,
+                "valueUsd": 73.05,
+                "costUsd": 73.05
+              },
+              {
+                "id": "HqncKHKD",
+                "fraction": 1,
+                "valueUsd": 101.77,
+                "costUsd": 101.77
+              },
+              {
+                "id": "8s4WuZuK",
+                "fraction": 1,
+                "valueUsd": 25.9,
+                "costUsd": 25.9
+              },
+              {
+                "id": "FpfnQzbB",
+                "fraction": 1,
+                "valueUsd": 19.44,
+                "costUsd": 19.44
+              },
+              {
+                "id": "3reBwRgd",
+                "fraction": 1,
+                "valueUsd": 679.38,
+                "costUsd": 679.38
+              },
+              {
+                "id": "HUaNXNJw",
+                "fraction": 1,
+                "valueUsd": 134.12,
+                "costUsd": 134.12
+              },
+              {
+                "id": "3ULyokrA",
+                "fraction": 1,
+                "valueUsd": 638.35,
+                "costUsd": 638.35
+              },
+              {
+                "id": "ELDgRkjv",
+                "fraction": 1,
+                "valueUsd": 71.24,
+                "costUsd": 71.24
+              },
+              {
+                "id": "CjGBBmWT",
+                "fraction": 1,
+                "valueUsd": 125.45,
+                "costUsd": 125.45
+              },
+              {
+                "id": "CH9pApj8",
+                "fraction": 1,
+                "valueUsd": 2.34,
+                "costUsd": 2.34
+              },
+              {
+                "id": "EsRXd5Q8",
+                "fraction": 1,
+                "valueUsd": 334.89,
+                "costUsd": 334.89
+              },
+              {
+                "id": "znCmDaA5",
+                "fraction": 1,
+                "valueUsd": 208.04,
+                "costUsd": 208.04
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 591,
+            "certified": true,
+            "maxViolation": -1.4342418662149423e-15,
+            "engineQAfter": null,
+            "ms": 44
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 27.135711237636656,
+            "usd": 1886.4069634382065,
+            "protectionUsd": 0,
+            "depositUsd": 1886.4069634382065,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 591,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": null,
+            "ms": 45
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 27.107331292033155,
+            "usd": 1884.4340604050187,
+            "protectionUsd": 221.79125817476913,
+            "depositUsd": 1662.6428022302496,
+            "protect": [
+              {
+                "id": "6frC9GpD",
+                "fraction": 1,
+                "valueUsd": 45.95,
+                "costUsd": 45.95
+              },
+              {
+                "id": "4MGLdfi4",
+                "fraction": 0.037001,
+                "valueUsd": 76.2,
+                "costUsd": 2.82
+              },
+              {
+                "id": "Eyn637kA",
+                "fraction": 1,
+                "valueUsd": 0.01,
+                "costUsd": 0.01
+              },
+              {
+                "id": "HqncKHKD",
+                "fraction": 1,
+                "valueUsd": 101.77,
+                "costUsd": 101.77
+              },
+              {
+                "id": "ELDgRkjv",
+                "fraction": 1,
+                "valueUsd": 71.24,
+                "costUsd": 71.24
+              }
+            ],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 591,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": null,
+            "ms": 44
+          }
+        }
+      ]
+    },
+    "kled-sol": {
+      "n": 60,
+      "Q": 8,
+      "Qfloat": 8,
+      "agrees": true,
+      "quoteUsd": 64.40786775503449,
+      "strengthen": {
+        "k": 8,
+        "quote": 1.5579326906295718,
+        "statement": "Adding 1.55793 SOL (~$100) of locked liquidity in these bins makes the sale survive any 8 withdrawals, and no placement in the candidate bins costs less."
+      },
+      "rows": [
+        {
+          "k": 8,
+          "protect": {
+            "status": "optimal",
+            "quote": 2.045744196963428,
+            "usd": 131.76202169864968,
+            "protectionUsd": 131.76202169864968,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.136131,
+                "valueUsd": 967.91,
+                "costUsd": 131.76
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 12,
+            "certified": true,
+            "maxViolation": 1.3117103454376225e-16,
+            "engineQAfter": 9,
+            "ms": 15
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 1.55793093613656,
+            "usd": 100.34300970616064,
+            "protectionUsd": 0,
+            "depositUsd": 100.34300970616064,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 12,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 9,
+            "ms": 15
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 1.55793093613656,
+            "usd": 100.34300970616064,
+            "protectionUsd": 0,
+            "depositUsd": 100.34300970616064,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 12,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 9,
+            "ms": 14
+          }
+        },
+        {
+          "k": 9,
+          "protect": {
+            "status": "optimal",
+            "quote": 4.671333885620435,
+            "usd": 300.8706551446524,
+            "protectionUsd": 300.8706551446524,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "DRX2Vnnm",
+                "fraction": 0.028513,
+                "valueUsd": 132.31,
+                "costUsd": 3.77
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.306949,
+                "valueUsd": 967.91,
+                "costUsd": 297.1
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 23,
+            "certified": true,
+            "maxViolation": 1.4566043693982428e-16,
+            "engineQAfter": 10,
+            "ms": 15
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 3.6190563276864385,
+            "usd": 233.0957013516489,
+            "protectionUsd": 0,
+            "depositUsd": 233.0957013516489,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 23,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 10,
+            "ms": 13
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 3.6190563276864385,
+            "usd": 233.0957013516489,
+            "protectionUsd": 0,
+            "depositUsd": 233.0957013516489,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 23,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 10,
+            "ms": 13
+          }
+        },
+        {
+          "k": 10,
+          "protect": {
+            "status": "optimal",
+            "quote": 7.342867773074196,
+            "usd": 472.9384564708674,
+            "protectionUsd": 472.9384564708674,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.48862,
+                "valueUsd": 967.91,
+                "costUsd": 472.94
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 33,
+            "certified": true,
+            "maxViolation": 1.9455188875694834e-16,
+            "engineQAfter": 11,
+            "ms": 13
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 5.882772874127723,
+            "usd": 378.8968573097225,
+            "protectionUsd": 0,
+            "depositUsd": 378.8968573097225,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 33,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 11,
+            "ms": 15
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 5.882772874127724,
+            "usd": 378.8968573097226,
+            "protectionUsd": 0,
+            "depositUsd": 378.8968573097226,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 33,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 11,
+            "ms": 16
+          }
+        },
+        {
+          "k": 13,
+          "protect": {
+            "status": "optimal",
+            "quote": 13.343521653202455,
+            "usd": 859.4277780259029,
+            "protectionUsd": 859.4277780259029,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "DRX2Vnnm",
+                "fraction": 0.42463,
+                "valueUsd": 132.31,
+                "costUsd": 56.18
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.78375,
+                "valueUsd": 967.91,
+                "costUsd": 758.6
+              },
+              {
+                "id": "DaEJ6PER",
+                "fraction": 0.373295,
+                "valueUsd": 119.6,
+                "costUsd": 44.65
+              }
+            ],
+            "deposits": 0,
+            "rounds": 4,
+            "cuts": 102,
+            "certified": true,
+            "maxViolation": 5.836556662708451e-16,
+            "engineQAfter": 14,
+            "ms": 20
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 11.111940043178778,
+            "usd": 715.6963648029309,
+            "protectionUsd": 0,
+            "depositUsd": 715.6963648029309,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 49,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 14,
+            "ms": 15
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 11.111940043178778,
+            "usd": 715.6963648029309,
+            "protectionUsd": 0,
+            "depositUsd": 715.6963648029309,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 49,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 14,
+            "ms": 15
+          }
+        },
+        {
+          "k": 60,
+          "protect": {
+            "status": "optimal",
+            "quote": 29.530593092975508,
+            "usd": 1902.0025346601014,
+            "protectionUsd": 1902.0025346601014,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "DLkjvWFH",
+                "fraction": 1,
+                "valueUsd": 12.1,
+                "costUsd": 12.1
+              },
+              {
+                "id": "99CkSrWW",
+                "fraction": 1,
+                "valueUsd": 31.5,
+                "costUsd": 31.5
+              },
+              {
+                "id": "7gr3iBRo",
+                "fraction": 1,
+                "valueUsd": 6.28,
+                "costUsd": 6.28
+              },
+              {
+                "id": "DRX2Vnnm",
+                "fraction": 1,
+                "valueUsd": 132.31,
+                "costUsd": 132.31
+              },
+              {
+                "id": "6f5qxx3F",
+                "fraction": 1,
+                "valueUsd": 0.23,
+                "costUsd": 0.23
+              },
+              {
+                "id": "4njNZcFm",
+                "fraction": 0.665774,
+                "valueUsd": 628.17,
+                "costUsd": 418.22
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 1,
+                "valueUsd": 967.91,
+                "costUsd": 967.91
+              },
+              {
+                "id": "ErSujUt2",
+                "fraction": 1,
+                "valueUsd": 62.83,
+                "costUsd": 62.83
+              },
+              {
+                "id": "BviQcBvn",
+                "fraction": 1,
+                "valueUsd": 62.83,
+                "costUsd": 62.83
+              },
+              {
+                "id": "ArjAGjs4",
+                "fraction": 1,
+                "valueUsd": 3.75,
+                "costUsd": 3.75
+              },
+              {
+                "id": "DeNP5BPQ",
+                "fraction": 0.007113,
+                "valueUsd": 3220.33,
+                "costUsd": 22.91
+              },
+              {
+                "id": "ELDgRkjv",
+                "fraction": 1,
+                "valueUsd": 61.54,
+                "costUsd": 61.54
+              },
+              {
+                "id": "DaEJ6PER",
+                "fraction": 1,
+                "valueUsd": 119.6,
+                "costUsd": 119.6
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 271,
+            "certified": true,
+            "maxViolation": 7.351979277767074e-16,
+            "engineQAfter": null,
+            "ms": 17
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 29.66553853590281,
+            "usd": 1910.6940829023076,
+            "protectionUsd": 0,
+            "depositUsd": 1910.6940829023076,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 271,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": null,
+            "ms": 17
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 29.53059309297528,
+            "usd": 1902.0025346600867,
+            "protectionUsd": 1902.0025346600867,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "DLkjvWFH",
+                "fraction": 1,
+                "valueUsd": 12.1,
+                "costUsd": 12.1
+              },
+              {
+                "id": "51f8Zkg7",
+                "fraction": 0.178237,
+                "valueUsd": 61.34,
+                "costUsd": 10.93
+              },
+              {
+                "id": "99CkSrWW",
+                "fraction": 1,
+                "valueUsd": 31.5,
+                "costUsd": 31.5
+              },
+              {
+                "id": "3F1PoErq",
+                "fraction": 1,
+                "valueUsd": 24.77,
+                "costUsd": 24.77
+              },
+              {
+                "id": "7gr3iBRo",
+                "fraction": 1,
+                "valueUsd": 6.28,
+                "costUsd": 6.28
+              },
+              {
+                "id": "DRX2Vnnm",
+                "fraction": 1,
+                "valueUsd": 132.31,
+                "costUsd": 132.31
+              },
+              {
+                "id": "6f5qxx3F",
+                "fraction": 1,
+                "valueUsd": 0.23,
+                "costUsd": 0.23
+              },
+              {
+                "id": "4njNZcFm",
+                "fraction": 1,
+                "valueUsd": 628.17,
+                "costUsd": 628.17
+              },
+              {
+                "id": "8ryctvNw",
+                "fraction": 0.967146,
+                "valueUsd": 967.91,
+                "costUsd": 936.11
+              },
+              {
+                "id": "DaEJ6PER",
+                "fraction": 1,
+                "valueUsd": 119.6,
+                "costUsd": 119.6
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 271,
+            "certified": true,
+            "maxViolation": 6.299636781512426e-16,
+            "engineQAfter": null,
+            "ms": 17
+          }
+        }
+      ]
+    },
+    "openai-usdc": {
+      "n": 18,
+      "Q": 1,
+      "Qfloat": 1,
+      "agrees": true,
+      "quoteUsd": 1.001409762788441,
+      "strengthen": {
+        "k": 1,
+        "quote": 291.62463314009307,
+        "statement": "Adding 291.625 USDC (~$292) of locked liquidity in these bins makes the sale survive any 1 withdrawal, and no placement in the candidate bins costs less."
+      },
+      "rows": [
+        {
+          "k": 1,
+          "protect": {
+            "status": "optimal",
+            "quote": 4212.689051311695,
+            "usd": 4218.627943575508,
+            "protectionUsd": 4218.627943575508,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "2KmmUnQ6",
+                "fraction": 0.453495,
+                "valueUsd": 503.25,
+                "costUsd": 228.22
+              },
+              {
+                "id": "9BeD89jk",
+                "fraction": 0.291995,
+                "valueUsd": 214.24,
+                "costUsd": 62.56
+              },
+              {
+                "id": "B9U42uEL",
+                "fraction": 0.515881,
+                "valueUsd": 376.35,
+                "costUsd": 194.15
+              },
+              {
+                "id": "CJ6nFA2o",
+                "fraction": 0.827306,
+                "valueUsd": 2746.17,
+                "costUsd": 2271.92
+              },
+              {
+                "id": "399591e8",
+                "fraction": 0.810556,
+                "valueUsd": 1803.43,
+                "costUsd": 1461.78
+              }
+            ],
+            "deposits": 0,
+            "rounds": 5,
+            "cuts": 57,
+            "certified": true,
+            "maxViolation": 1.0514507321282384e-16,
+            "engineQAfter": 2,
+            "ms": 7
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 291.6245140761692,
+            "usd": 292.035635464311,
+            "protectionUsd": 0,
+            "depositUsd": 292.035635464311,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 21,
+            "certified": true,
+            "maxViolation": 1.1117000267401748e-16,
+            "engineQAfter": 2,
+            "ms": 4
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 291.6245140761692,
+            "usd": 292.035635464311,
+            "protectionUsd": 0,
+            "depositUsd": 292.035635464311,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 21,
+            "certified": true,
+            "maxViolation": 1.1117000267401748e-16,
+            "engineQAfter": 2,
+            "ms": 4
+          }
+        },
+        {
+          "k": 2,
+          "protect": {
+            "status": "optimal",
+            "quote": 5221.911790086657,
+            "usd": 5229.273447012843,
+            "protectionUsd": 5229.273447012843,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "2KmmUnQ6",
+                "fraction": 0.726748,
+                "valueUsd": 503.25,
+                "costUsd": 365.74
+              },
+              {
+                "id": "9BeD89jk",
+                "fraction": 0.645997,
+                "valueUsd": 214.24,
+                "costUsd": 138.4
+              },
+              {
+                "id": "A6dv5hJQ",
+                "fraction": 0.436337,
+                "valueUsd": 646.96,
+                "costUsd": 282.29
+              },
+              {
+                "id": "B9U42uEL",
+                "fraction": 0.75794,
+                "valueUsd": 376.35,
+                "costUsd": 285.25
+              },
+              {
+                "id": "CJ6nFA2o",
+                "fraction": 0.913653,
+                "valueUsd": 2746.17,
+                "costUsd": 2509.04
+              },
+              {
+                "id": "399591e8",
+                "fraction": 0.905278,
+                "valueUsd": 1803.43,
+                "costUsd": 1632.6
+              },
+              {
+                "id": "A1wvnUdJ",
+                "fraction": 0.181125,
+                "valueUsd": 88.07,
+                "costUsd": 15.95
+              }
+            ],
+            "deposits": 0,
+            "rounds": 8,
+            "cuts": 158,
+            "certified": true,
+            "maxViolation": 8.411605857025907e-17,
+            "engineQAfter": 3,
+            "ms": 7
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 684.7358587740325,
+            "usd": 685.7011739076434,
+            "protectionUsd": 0,
+            "depositUsd": 685.7011739076434,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 114,
+            "certified": true,
+            "maxViolation": 2.578649649634965e-16,
+            "engineQAfter": 3,
+            "ms": 4
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 684.7358587740325,
+            "usd": 685.7011739076434,
+            "protectionUsd": 0,
+            "depositUsd": 685.7011739076434,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 114,
+            "certified": true,
+            "maxViolation": 2.578649649634965e-16,
+            "engineQAfter": 3,
+            "ms": 4
+          }
+        },
+        {
+          "k": 3,
+          "protect": {
+            "status": "optimal",
+            "quote": 5730.272687204182,
+            "usd": 5738.351012406223,
+            "protectionUsd": 5738.351012406223,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "2KmmUnQ6",
+                "fraction": 0.844426,
+                "valueUsd": 503.25,
+                "costUsd": 424.96
+              },
+              {
+                "id": "9BeD89jk",
+                "fraction": 0.798451,
+                "valueUsd": 214.24,
+                "costUsd": 171.06
+              },
+              {
+                "id": "A6dv5hJQ",
+                "fraction": 0.679082,
+                "valueUsd": 646.96,
+                "costUsd": 439.34
+              },
+              {
+                "id": "B9U42uEL",
+                "fraction": 0.862185,
+                "valueUsd": 376.35,
+                "costUsd": 324.48
+              },
+              {
+                "id": "CJ6nFA2o",
+                "fraction": 0.950839,
+                "valueUsd": 2746.17,
+                "costUsd": 2611.16
+              },
+              {
+                "id": "GCrtMQU5",
+                "fraction": 0.331401,
+                "valueUsd": 42.77,
+                "costUsd": 14.17
+              },
+              {
+                "id": "399591e8",
+                "fraction": 0.94607,
+                "valueUsd": 1803.43,
+                "costUsd": 1706.17
+              },
+              {
+                "id": "A1wvnUdJ",
+                "fraction": 0.533779,
+                "valueUsd": 88.07,
+                "costUsd": 47.01
+              }
+            ],
+            "deposits": 0,
+            "rounds": 16,
+            "cuts": 326,
+            "certified": true,
+            "maxViolation": 5.257253660641192e-16,
+            "engineQAfter": 4,
+            "ms": 13
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 883.5256754802537,
+            "usd": 884.7712371001779,
+            "protectionUsd": 0,
+            "depositUsd": 884.7712371001779,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 256,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 4,
+            "ms": 4
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 883.5256754802537,
+            "usd": 884.7712371001779,
+            "protectionUsd": 0,
+            "depositUsd": 884.7712371001779,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 256,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 4,
+            "ms": 4
+          }
+        },
+        {
+          "k": 6,
+          "protect": {
+            "status": "optimal",
+            "quote": 6098.312737746302,
+            "usd": 6106.9099121162535,
+            "protectionUsd": 6106.9099121162535,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "Fa7LNzj3",
+                "fraction": 0.095039,
+                "valueUsd": 13.5,
+                "costUsd": 1.28
+              },
+              {
+                "id": "2KmmUnQ6",
+                "fraction": 0.977017,
+                "valueUsd": 503.25,
+                "costUsd": 491.69
+              },
+              {
+                "id": "3T8cbiQc",
+                "fraction": 0.827753,
+                "valueUsd": 43.28,
+                "costUsd": 35.82
+              },
+              {
+                "id": "9BeD89jk",
+                "fraction": 0.970225,
+                "valueUsd": 214.24,
+                "costUsd": 207.86
+              },
+              {
+                "id": "3nz8EVNS",
+                "fraction": 0.554579,
+                "valueUsd": 12.21,
+                "costUsd": 6.77
+              },
+              {
+                "id": "FeyzTur9",
+                "fraction": 0.09798,
+                "valueUsd": 5.31,
+                "costUsd": 0.52
+              },
+              {
+                "id": "A6dv5hJQ",
+                "fraction": 0.547801,
+                "valueUsd": 646.96,
+                "costUsd": 354.4
+              },
+              {
+                "id": "7Nh7BpHm",
+                "fraction": 0.236189,
+                "valueUsd": 17.14,
+                "costUsd": 4.05
+              },
+              {
+                "id": "B9U42uEL",
+                "fraction": 0.979641,
+                "valueUsd": 376.35,
+                "costUsd": 368.69
+              },
+              {
+                "id": "CJ6nFA2o",
+                "fraction": 0.992737,
+                "valueUsd": 2746.17,
+                "costUsd": 2726.22
+              },
+              {
+                "id": "GCrtMQU5",
+                "fraction": 0.901228,
+                "valueUsd": 42.77,
+                "costUsd": 38.54
+              },
+              {
+                "id": "399591e8",
+                "fraction": 0.992033,
+                "valueUsd": 1803.43,
+                "costUsd": 1789.06
+              },
+              {
+                "id": "A1wvnUdJ",
+                "fraction": 0.931125,
+                "valueUsd": 88.07,
+                "costUsd": 82
+              }
+            ],
+            "deposits": 0,
+            "rounds": 17,
+            "cuts": 322,
+            "certified": true,
+            "maxViolation": 6.308704392769431e-16,
+            "engineQAfter": 7,
+            "ms": 13
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 1447.2490470163668,
+            "usd": 1449.2893248684572,
+            "protectionUsd": 0,
+            "depositUsd": 1449.2893248684572,
+            "protect": [],
+            "deposits": 2,
+            "rounds": 1,
+            "cuts": 258,
+            "certified": true,
+            "maxViolation": 3.0330662986808935e-16,
+            "engineQAfter": 7,
+            "ms": 4
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 1446.7628420032179,
+            "usd": 1448.8024344215733,
+            "protectionUsd": 5.895382970378167,
+            "depositUsd": 1442.9070514511952,
+            "protect": [
+              {
+                "id": "BzTMvmLr",
+                "fraction": 0.011072,
+                "valueUsd": 532.47,
+                "costUsd": 5.9
+              }
+            ],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 258,
+            "certified": true,
+            "maxViolation": 2.883591320750406e-16,
+            "engineQAfter": 7,
+            "ms": 4
+          }
+        },
+        {
+          "k": 18,
+          "protect": {
+            "status": "optimal",
+            "quote": 6113.388139257511,
+            "usd": 6122.006566367533,
+            "protectionUsd": 6122.006566367533,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "Fa7LNzj3",
+                "fraction": 1,
+                "valueUsd": 13.5,
+                "costUsd": 13.5
+              },
+              {
+                "id": "2KmmUnQ6",
+                "fraction": 1,
+                "valueUsd": 503.25,
+                "costUsd": 503.25
+              },
+              {
+                "id": "AmPzUzia",
+                "fraction": 1,
+                "valueUsd": 13.41,
+                "costUsd": 13.41
+              },
+              {
+                "id": "3T8cbiQc",
+                "fraction": 1,
+                "valueUsd": 43.28,
+                "costUsd": 43.28
+              },
+              {
+                "id": "BE2LnUdo",
+                "fraction": 1,
+                "valueUsd": 9.12,
+                "costUsd": 9.12
+              },
+              {
+                "id": "9BeD89jk",
+                "fraction": 1,
+                "valueUsd": 214.24,
+                "costUsd": 214.24
+              },
+              {
+                "id": "3nz8EVNS",
+                "fraction": 1,
+                "valueUsd": 12.21,
+                "costUsd": 12.21
+              },
+              {
+                "id": "FeyzTur9",
+                "fraction": 1,
+                "valueUsd": 5.31,
+                "costUsd": 5.31
+              },
+              {
+                "id": "A6dv5hJQ",
+                "fraction": 0.358164,
+                "valueUsd": 646.96,
+                "costUsd": 231.72
+              },
+              {
+                "id": "3sk7xqcD",
+                "fraction": 1,
+                "valueUsd": 2.05,
+                "costUsd": 2.05
+              },
+              {
+                "id": "7Nh7BpHm",
+                "fraction": 1,
+                "valueUsd": 17.14,
+                "costUsd": 17.14
+              },
+              {
+                "id": "B9U42uEL",
+                "fraction": 1,
+                "valueUsd": 376.35,
+                "costUsd": 376.35
+              },
+              {
+                "id": "CJ6nFA2o",
+                "fraction": 1,
+                "valueUsd": 2746.17,
+                "costUsd": 2746.17
+              },
+              {
+                "id": "GCrtMQU5",
+                "fraction": 1,
+                "valueUsd": 42.77,
+                "costUsd": 42.77
+              },
+              {
+                "id": "399591e8",
+                "fraction": 1,
+                "valueUsd": 1803.43,
+                "costUsd": 1803.43
+              },
+              {
+                "id": "A1wvnUdJ",
+                "fraction": 1,
+                "valueUsd": 88.07,
+                "costUsd": 88.07
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 258,
+            "certified": true,
+            "maxViolation": 8.411605857025907e-16,
+            "engineQAfter": null,
+            "ms": 4
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 1927.6979784769978,
+            "usd": 1930.4155753544078,
+            "protectionUsd": 0,
+            "depositUsd": 1930.4155753544078,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 258,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": null,
+            "ms": 5
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 1922.149927503599,
+            "usd": 1924.8597029451983,
+            "protectionUsd": 663.488770522643,
+            "depositUsd": 1261.3709324225554,
+            "protect": [
+              {
+                "id": "B9U42uEL",
+                "fraction": 1,
+                "valueUsd": 376.35,
+                "costUsd": 376.35
+              },
+              {
+                "id": "CJ6nFA2o",
+                "fraction": 0.07249,
+                "valueUsd": 2746.17,
+                "costUsd": 199.07
+              },
+              {
+                "id": "A1wvnUdJ",
+                "fraction": 1,
+                "valueUsd": 88.07,
+                "costUsd": 88.07
+              }
+            ],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 258,
+            "certified": true,
+            "maxViolation": -7.021747269560058e-16,
+            "engineQAfter": null,
+            "ms": 4
+          }
+        }
+      ]
+    },
+    "wnear-usdc": {
+      "n": 16,
+      "Q": 4,
+      "Qfloat": 4,
+      "agrees": true,
+      "quoteUsd": 1.001823906247275,
+      "strengthen": {
+        "k": 4,
+        "quote": 269.3207634128514,
+        "statement": "Adding 269.321 USDC (~$270) of locked liquidity in these bins makes the sale survive any 4 withdrawals, and no placement in the candidate bins costs less."
+      },
+      "rows": [
+        {
+          "k": 4,
+          "protect": {
+            "status": "optimal",
+            "quote": 331.2158340808851,
+            "usd": 331.8199407098616,
+            "protectionUsd": 331.8199407098616,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "GB6kL1HS",
+                "fraction": 0.307957,
+                "valueUsd": 1077.49,
+                "costUsd": 331.82
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 165,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 5,
+            "ms": 5
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 269.3206273458006,
+            "usd": 269.8118429205366,
+            "protectionUsd": 0,
+            "depositUsd": 269.8118429205366,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 165,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 5,
+            "ms": 5
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 269.3206273458006,
+            "usd": 269.8118429205366,
+            "protectionUsd": 0,
+            "depositUsd": 269.8118429205366,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 165,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 5,
+            "ms": 5
+          }
+        },
+        {
+          "k": 5,
+          "protect": {
+            "status": "optimal",
+            "quote": 617.7287578514984,
+            "usd": 618.8554371920651,
+            "protectionUsd": 618.8554371920651,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "GB6kL1HS",
+                "fraction": 0.510372,
+                "valueUsd": 1077.49,
+                "costUsd": 549.92
+              },
+              {
+                "id": "D9wiFN1o",
+                "fraction": 0.27096,
+                "valueUsd": 254.41,
+                "costUsd": 68.94
+              }
+            ],
+            "deposits": 0,
+            "rounds": 2,
+            "cuts": 323,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 6,
+            "ms": 5
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 510.18522422217967,
+            "usd": 511.11575423990587,
+            "protectionUsd": 0,
+            "depositUsd": 511.11575423990587,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 275,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 6,
+            "ms": 6
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 510.18522422217967,
+            "usd": 511.11575423990587,
+            "protectionUsd": 0,
+            "depositUsd": 511.11575423990587,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 275,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 6,
+            "ms": 5
+          }
+        },
+        {
+          "k": 6,
+          "protect": {
+            "status": "optimal",
+            "quote": 833.4623963835759,
+            "usd": 834.9825536552086,
+            "protectionUsd": 834.9825536552086,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "GB6kL1HS",
+                "fraction": 0.657021,
+                "valueUsd": 1077.49,
+                "costUsd": 707.93
+              },
+              {
+                "id": "D9wiFN1o",
+                "fraction": 0.380088,
+                "valueUsd": 254.41,
+                "costUsd": 96.7
+              },
+              {
+                "id": "CATosa3P",
+                "fraction": 0.007837,
+                "valueUsd": 3872.83,
+                "costUsd": 30.35
+              }
+            ],
+            "deposits": 0,
+            "rounds": 2,
+            "cuts": 357,
+            "certified": true,
+            "maxViolation": 1.4368012123941595e-16,
+            "engineQAfter": 7,
+            "ms": 5
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 712.528061492213,
+            "usd": 713.8276458749274,
+            "protectionUsd": 0,
+            "depositUsd": 713.8276458749274,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 277,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 7,
+            "ms": 5
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 712.528061492213,
+            "usd": 713.8276458749274,
+            "protectionUsd": 0,
+            "depositUsd": 713.8276458749274,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 277,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 7,
+            "ms": 5
+          }
+        },
+        {
+          "k": 9,
+          "protect": {
+            "status": "optimal",
+            "quote": 1500.0581834413122,
+            "usd": 1502.7941489333666,
+            "protectionUsd": 1502.7941489333666,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "BmLEiZ7z",
+                "fraction": 0.566014,
+                "valueUsd": 393.1,
+                "costUsd": 222.5
+              },
+              {
+                "id": "GB6kL1HS",
+                "fraction": 0.860374,
+                "valueUsd": 1077.49,
+                "costUsd": 927.04
+              },
+              {
+                "id": "D9wiFN1o",
+                "fraction": 0.395335,
+                "valueUsd": 254.41,
+                "costUsd": 100.58
+              },
+              {
+                "id": "6TwnFF8W",
+                "fraction": 0.021386,
+                "valueUsd": 948.41,
+                "costUsd": 20.28
+              },
+              {
+                "id": "uen3EiFg",
+                "fraction": 0.136787,
+                "valueUsd": 174.28,
+                "costUsd": 23.84
+              },
+              {
+                "id": "CATosa3P",
+                "fraction": 0.05385,
+                "valueUsd": 3872.83,
+                "costUsd": 208.55
+              }
+            ],
+            "deposits": 0,
+            "rounds": 8,
+            "cuts": 1497,
+            "certified": true,
+            "maxViolation": 1.5835625768993129e-16,
+            "engineQAfter": 10,
+            "ms": 13
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 1504.2750464087335,
+            "usd": 1507.0187030634982,
+            "protectionUsd": 0,
+            "depositUsd": 1507.0187030634982,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 279,
+            "certified": true,
+            "maxViolation": 0,
+            "engineQAfter": 10,
+            "ms": 5
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 1500.058183441313,
+            "usd": 1502.7941489333675,
+            "protectionUsd": 196.47571028697277,
+            "depositUsd": 1306.3184386463947,
+            "protect": [
+              {
+                "id": "6TwnFF8W",
+                "fraction": 0.207163,
+                "valueUsd": 948.41,
+                "costUsd": 196.48
+              }
+            ],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 279,
+            "certified": true,
+            "maxViolation": 1.6731646513646808e-16,
+            "engineQAfter": 10,
+            "ms": 4
+          }
+        },
+        {
+          "k": 16,
+          "protect": {
+            "status": "optimal",
+            "quote": 1900.4118804413129,
+            "usd": 1903.8780535424453,
+            "protectionUsd": 1903.8780535424453,
+            "depositUsd": 0,
+            "protect": [
+              {
+                "id": "BmLEiZ7z",
+                "fraction": 0.191199,
+                "valueUsd": 393.1,
+                "costUsd": 75.16
+              },
+              {
+                "id": "GB6kL1HS",
+                "fraction": 1,
+                "valueUsd": 1077.49,
+                "costUsd": 1077.49
+              },
+              {
+                "id": "D9wiFN1o",
+                "fraction": 1,
+                "valueUsd": 254.41,
+                "costUsd": 254.41
+              },
+              {
+                "id": "4g4QqHCv",
+                "fraction": 1,
+                "valueUsd": 56.84,
+                "costUsd": 56.84
+              },
+              {
+                "id": "6TwnFF8W",
+                "fraction": 0.115967,
+                "valueUsd": 948.41,
+                "costUsd": 109.98
+              },
+              {
+                "id": "uen3EiFg",
+                "fraction": 1,
+                "valueUsd": 174.28,
+                "costUsd": 174.28
+              },
+              {
+                "id": "C7gZ7nyt",
+                "fraction": 1,
+                "valueUsd": 11.56,
+                "costUsd": 11.56
+              },
+              {
+                "id": "6E9TEabx",
+                "fraction": 1,
+                "valueUsd": 116.16,
+                "costUsd": 116.16
+              },
+              {
+                "id": "HxWUJdku",
+                "fraction": 1,
+                "valueUsd": 3.61,
+                "costUsd": 3.61
+              },
+              {
+                "id": "9sZ13JgE",
+                "fraction": 1,
+                "valueUsd": 24.39,
+                "costUsd": 24.39
+              }
+            ],
+            "deposits": 0,
+            "rounds": 1,
+            "cuts": 281,
+            "certified": true,
+            "maxViolation": 3.1671251537986257e-16,
+            "engineQAfter": null,
+            "ms": 5
+          },
+          "add": {
+            "status": "optimal",
+            "quote": 1902.4207595546216,
+            "usd": 1905.8905966629186,
+            "protectionUsd": 0,
+            "depositUsd": 1905.8905966629186,
+            "protect": [],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 281,
+            "certified": true,
+            "maxViolation": 1.6731646513646808e-16,
+            "engineQAfter": null,
+            "ms": 5
+          },
+          "joint": {
+            "status": "optimal",
+            "quote": 1900.4118804413122,
+            "usd": 1903.8780535424446,
+            "protectionUsd": 271.40529819774474,
+            "depositUsd": 1632.4727553446999,
+            "protect": [
+              {
+                "id": "6TwnFF8W",
+                "fraction": 0.260451,
+                "valueUsd": 948.41,
+                "costUsd": 247.01
+              },
+              {
+                "id": "9sZ13JgE",
+                "fraction": 1,
+                "valueUsd": 24.39,
+                "costUsd": 24.39
+              }
+            ],
+            "deposits": 1,
+            "rounds": 1,
+            "cuts": 281,
+            "certified": true,
+            "maxViolation": 1.6731646513646808e-16,
+            "engineQAfter": null,
+            "ms": 6
+          }
+        }
+      ]
+    }
+  }
+}
