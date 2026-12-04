@@ -10,12 +10,13 @@ import path from "node:path";
 import {
   tokenAt, realizedVol, labelWindow, purgedSplit, features, candidates, labelAll, evaluate, groupByPool, t1Report, design, MODELS, MAX_GAP_MS,
 } from "../scripts/collector-eval.js";
-import { loadCollectorRows, loadTokenRows, isOkRow, type CollectorRow, type TokenRow } from "../scripts/lib/collector-dataset.js";
+import { loadCollectorRows, loadTokenRows, isOkRow, availAt, type CollectorRow, type TokenRow } from "../scripts/lib/collector-dataset.js";
 import { synthPanel } from "./collector-synth.js";
 
 const H = 3.6e6, M = 60_000;
 const T0 = Date.parse("2026-12-01T12:00:00Z");
-const tok = (t: number, gt: number): TokenRow => ({ schema: 3, ts: new Date(t).toISOString(), mint: "T", t, risk: { gtScore: gt } });
+/** a token row whose requests finished at `done` (default: instantly); legacy = no completion time recorded */
+const tok = (t: number, gt: number, done: number | "legacy" = t): TokenRow => ({ schema: 4, ts: new Date(t).toISOString(), mint: "T", t, risk: { gtScore: gt }, ...(done === "legacy" ? {} : { captureCompletedAt: new Date(done).toISOString() }) });
 
 function row(t: number, o: { R0usd?: number | null; price?: number | null; Q?: number | null; soldUsd?: number | null; gt?: boolean } = {}): CollectorRow {
   const R0usd = o.R0usd === undefined ? 10_000 : o.R0usd, price = o.price === undefined ? 1 : o.price;
@@ -24,8 +25,15 @@ function row(t: number, o: { R0usd?: number | null; price?: number | null; Q?: n
     cg: { baseUsd: price, volume24hUsd: 1000, reserveUsd: 30_000, priceChange24h: 1, buyVolume24hUsd: 10, sellVolume24hUsd: 10 },
     chain: { soldUsd: o.soldUsd === undefined ? 1 : o.soldUsd, hhi: 2500, top1: 0.4 },
     eps: [{ eps: 0.05, Rk: [R0usd ?? 1, 5000], RkUsd: R0usd === null ? null : [R0usd, 5000], greedyK: [R0usd ?? 1, 5000], q: o.Q === undefined ? [{ usd: 2000, Q: 2 }] : [{ usd: 2000, Q: o.Q }] }],
+    ms: 500, // legacy row: available at ts + 0.5 s + 60 s
   };
 }
+/** a schema-4 row stamped at t whose capture finished at `done` */
+const recorded = (t: number, done: number, o: Parameters<typeof row>[1] = {}): CollectorRow => {
+  const r = row(t, o);
+  Object.assign(r, { schema: 4, captureStartedAt: r.ts, captureCompletedAt: new Date(done).toISOString(), ms: done - t });
+  return r;
+};
 const series = (times: number[], at: (t: number) => Parameters<typeof row>[1] = () => ({})) => times.map((t) => row(t, at(t)));
 const every30 = (fromH: number, toH: number) => Array.from({ length: Math.round((toH - fromH) * 2) + 1 }, (_, i) => T0 + fromH * H + i * 30 * M);
 
@@ -67,6 +75,67 @@ describe("T1 amendment: no future information at prediction time t", () => {
     expect(features(missing, ctx)!.qKind).toBe("missing");
     expect(features(missing, ctx)!.quorum[0]).toBeNull();
     expect(features(row(T0, { soldUsd: null, Q: null }), ctx)!.qKind).toBe("missing");
+  });
+});
+
+describe("research gates G-T: the prediction origin is the availability time", () => {
+  it("joins token rows by availability, not by stamp, at the capture completion of the pool row", () => {
+    const r = recorded(T0, T0 + 20 * M);
+    expect(availAt(r)).toBe(T0 + 20 * M);
+    const tokens = new Map([["T", [
+      tok(T0 - 2 * H, 40, T0 - 2 * H + M),
+      tok(T0 + 5 * M, 70, T0 + 10 * M), // observed after the stamp but known before the origin: usable
+      tok(T0 - 1 * M, 99, T0 + 25 * M), // stamped before t, but its requests finished after the origin: not usable
+    ]]]);
+    expect(features(r, { tokens, ohlcv: new Map() })!.gt).toEqual([0.7]);
+    // the old rule (stamp ≤ ts) would have joined the row stamped T0 − 1 min
+    expect(tokenAt(tokens.get("T"), T0)!.risk.gtScore).toBe(40);
+    const c = candidates(new Map([["P", [r]]]), { tokens, ohlcv: new Map() });
+    expect(c[0].t).toBe(T0 + 20 * M);
+  });
+
+  it("gives legacy token rows (no completion time) a conservative availability of ts + 30 min", () => {
+    expect(tokenAt([tok(T0 - 10 * M, 40, "legacy")], T0)).toBeNull();
+    expect(tokenAt([tok(T0 - 31 * M, 40, "legacy")], T0)!.risk.gtScore).toBe(40);
+    expect(tokenAt([tok(T0 - 31 * M, 40, "legacy"), tok(T0 - 10 * M, 90, "legacy")], T0)!.risk.gtScore).toBe(40);
+  });
+
+  it("uses only candles closed by the origin", () => {
+    const sec = (t: number) => t / 1000;
+    const r = recorded(T0 - 50 * M, T0); // origin T0
+    const closed = Array.from({ length: 24 }, (_, i) => [sec(T0 - (24 - i) * H), 1, 1, 1, 1 + 0.01 * (i % 2), 0]);
+    const a = features(r, { tokens: new Map(), ohlcv: new Map([["P", closed]]) })!.base[10];
+    const b = features(r, { tokens: new Map(), ohlcv: new Map([["P", [...closed, [sec(T0 - 30 * M), 1, 1, 1, 50, 0]]]]) })!.base[10];
+    expect(a).not.toBeNull();
+    expect(b).toBe(a);
+  });
+
+  it("does not count an observation made before the origin as an outcome", () => {
+    const end = T0 + 100 * H;
+    const v = series(every30(0, 24), (t) => ({ price: t === T0 + 30 * M ? 0.5 : 1 }));
+    expect(labelWindow(v, 0, 24, "composite", end)).toEqual({ kind: "label", y: 1 }); // quick capture: the drop is after the origin
+    const slow = [recorded(T0, T0 + 40 * M), ...v.slice(1)];
+    expect(labelWindow(slow, 0, 24, "composite", end)).toEqual({ kind: "label", y: 0 }); // drop at T0 + 30 min, forecast possible only at T0 + 40 min
+  });
+
+  it("no feature of any candidate on a synthetic panel was available after its origin", () => {
+    const { rows, tokens } = synthPanel({ pools: 12, hours: 30, seed: 3 });
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tdeval-"));
+    fs.writeFileSync(path.join(dir, "2026-12-01.jsonl"), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+    fs.writeFileSync(path.join(dir, "tokens-2026-12-01.jsonl"), tokens.map((r) => JSON.stringify(r)).join("\n") + "\n");
+    const byPool = groupByPool(loadCollectorRows(dir, { keep: isOkRow }).rows);
+    const ctx = { tokens: loadTokenRows(dir).byMint, ohlcv: new Map<string, number[][]>() };
+    fs.rmSync(dir, { recursive: true, force: true });
+    const cands = candidates(byPool, ctx);
+    expect(cands.length).toBeGreaterThan(100);
+    for (const c of cands) {
+      const r = byPool.get(c.pool)![c.i];
+      expect(c.t).toBe(r.tAvail);
+      expect(c.t).toBeGreaterThan(r.tObs!);
+      const tr = tokenAt(ctx.tokens.get(c.token), c.t);
+      if (tr) expect(tr.tAvail!).toBeLessThanOrEqual(c.t);
+      expect(c.f.gt[0] === null).toBe(tr === null);
+    }
   });
 });
 

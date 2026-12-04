@@ -26,6 +26,14 @@
  *   capture-error            the pool could not be read (row.error says why)
  * Older rows (schema 1–3) stay readable: scripts/lib/collector-dataset.ts loads every schema.
  *
+ * Additive fields (2026-12-04, still schema 4; older schema-4 rows simply lack them):
+ *   pool rows   cgFetchedAt   when this cycle's batched CoinGecko read returned (row.cg is that read)
+ *               eps[].capacityK / eps[].soloK   one-shot baselines (b) in-band capacity and (c) solo
+ *                             impact, k ≤ KMAX (scripts/lib/ranked-baselines.ts), for the method study
+ *   token rows  captureStartedAt / captureCompletedAt   ts is stamped BEFORE the holder, security and
+ *                             exchange requests run; captureCompletedAt is when the last one returned
+ * Times and quality tiers are read by scripts/lib/collector-dataset.ts (docs/RESEARCH-GATES.md).
+ *
  *   npx tsx scripts/collector.ts [--panel 200] [--cadence 30] [--once] [--refresh-panel]
  */
 import "dotenv/config";
@@ -41,6 +49,7 @@ import { buildMarket } from "../src/model/build.js";
 import { dualCurve, largestByValueCurve, greedyCurve, quorumFromCurve, hhi } from "../src/engine/quorum.js";
 import { marginalDepth } from "../src/context.js";
 import { transferFeeCapBinds } from "../src/analysis.js";
+import { inBandCapacityCurve, soloImpactCurve } from "./lib/ranked-baselines.js";
 
 const args = process.argv.slice(2);
 const opt = (name: string, def: number) => {
@@ -68,7 +77,7 @@ function gitInfo() {
   const git = (cmd: string) => execSync(`git ${cmd}`, { cwd: path.dirname(fileURLToPath(import.meta.url)), stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
   let solverCommit = "unknown", solverDirty: boolean | null = null;
   try { solverCommit = git("rev-parse HEAD"); } catch { /* not a git checkout */ }
-  try { solverDirty = git("status --porcelain -- ../src ../scripts/collector.ts").length > 0; } catch { /* unknown */ }
+  try { solverDirty = git("status --porcelain -- ../src ../scripts/collector.ts ../scripts/lib").length > 0; } catch { /* unknown */ }
   return { solverCommit, solverDirty };
 }
 /** hash of the frozen panel: its pool addresses, sorted (independent of file formatting) */
@@ -106,8 +115,10 @@ async function cycle(cg: CoinGecko, conn: ReturnType<typeof createConnection>["c
   const t0 = Date.now();
   // CoinGecko state first (one batched call per 30 pools), so market data and chain state are close in time.
   const cgNow = new Map<string, PoolSummary>();
+  let cgFetchedAt: string | null = null;
   try {
     for (const p of await cg.poolsMulti(panel.map((p) => p.address))) cgNow.set(p.address, p);
+    cgFetchedAt = new Date().toISOString();
   } catch (e) {
     log(`coingecko batch failed: ${(e as Error).message.slice(0, 160)}`);
   }
@@ -118,6 +129,7 @@ async function cycle(cg: CoinGecko, conn: ReturnType<typeof createConnection>["c
     const g = cgNow.get(p.address) ?? null;
     const row: any = { schema: SCHEMA, cycle: cycleId, ts: new Date(ts).toISOString(), pool: p.address, name: p.name, baseToken: p.baseToken, ...prov, captureStartedAt: new Date(ts).toISOString() };
     const flags: string[] = [];
+    row.cgFetchedAt = g ? cgFetchedAt : null;
     row.cg = g && {
       reserveUsd: g.reserveUsd, volume24hUsd: g.volume24hUsd, baseUsd: g.baseTokenPriceUsd, quoteUsd: g.quoteTokenPriceUsd,
       priceChange24h: g.priceChange24h, tx24h: g.transactions24h, fdvUsd: g.fdvUsd, marketCapUsd: g.marketCapUsd,
@@ -182,6 +194,9 @@ async function cycle(cg: CoinGecko, conn: ReturnType<typeof createConnection>["c
           // schema 3: full comparison curves for the method study (scripts/panel-study.ts)
           naiveK: Array.from(naive).map((x) => r(x)),
           greedyK: Array.from(greedyCurve(b.market, tau, KMAX)).map((x) => r(x)),
+          // one-shot baselines (b) and (c), additive 2026-12-04
+          capacityK: Array.from(inBandCapacityCurve(b.market, tau, KMAX)).map((x) => r(x)),
+          soloK: Array.from(soloImpactCurve(b.market, tau, KMAX)).map((x) => r(x)),
           floor: r(R[R.length - 1]), // depth left when every controller exits (unattributed/locked only)
           q,
         };
@@ -213,7 +228,8 @@ async function refreshTokens(cg: CoinGecko, panel: PoolSummary[], prov: Provenan
   let n = 0;
   for (const mint of new Set(panel.map((p) => p.baseToken))) {
     if (Date.now() - (tokenSeen.get(mint) ?? 0) < TOKEN_REFRESH_MS) continue;
-    const row: any = { schema: SCHEMA, kind: "token", ts: new Date().toISOString(), mint, collectorRunId: prov.collectorRunId, solverCommit: prov.solverCommit, panelId: prov.panelId };
+    const startedAt = new Date().toISOString();
+    const row: any = { schema: SCHEMA, kind: "token", ts: startedAt, mint, collectorRunId: prov.collectorRunId, solverCommit: prov.solverCommit, panelId: prov.panelId, captureStartedAt: startedAt };
     const grab = async <T>(k: string, f: () => Promise<T>) => { try { row[k] = await f(); } catch (e) { row[k] = { error: (e as Error).message.slice(0, 160) }; } };
     await grab("risk", () => cg.tokenRisk(mint));
     await grab("topHolders", async () => (await cg.topHolders(mint)).holders.map((h) => ({ rank: h.rank, address: h.address, label: h.label, valueUsd: h.valueUsd, pct: h.pct })));
@@ -224,6 +240,7 @@ async function refreshTokens(cg: CoinGecko, panel: PoolSummary[], prov: Provenan
       const sum = (a: typeof t) => a.reduce((s, k) => s + (k.costToMoveDownUsd ?? 0), 0);
       return { listed: true, coinId: id, cex: t.filter((k) => !k.isDex).length, dex: t.filter((k) => k.isDex).length, cexDown2pctUsd: sum(t.filter((k) => !k.isDex)), dexDown2pctUsd: sum(t.filter((k) => k.isDex)) };
     });
+    row.captureCompletedAt = new Date().toISOString();
     fs.appendFileSync(file, JSON.stringify(row) + "\n");
     tokenSeen.set(mint, Date.now());
     n++;

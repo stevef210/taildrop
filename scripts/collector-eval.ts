@@ -69,11 +69,23 @@
  *
  *   npx tsx scripts/collector-eval.ts [dataDir=data/collector] [--no-ohlcv] [--no-t1]
  *   --no-t1: data coverage and T2 only; no outcome is computed.
+ *
+ * ═══ RESEARCH GATES — 2026-12-04 (UTC) ════════════════════════════════════════════════════
+ * docs/RESEARCH-GATES.md, fixed before any T1 outcome was computed (tested on synthetic data only):
+ *  G-T Times. The prediction origin of a sample is the row's availability time tAvail (when the
+ *      capture had finished, scripts/lib/collector-dataset.ts rowTimes), not its stamp ts, which the
+ *      collector sets before the chain read. Token rows join only if available (captureCompletedAt,
+ *      or ts + 30 min on legacy token rows) at or before the origin; candles must close by the
+ *      origin. Outcomes are read at later rows' observation time tObs, strictly after the origin,
+ *      and the window is (origin, origin + H].
+ *  G1–G7 Tiers. The primary analysis uses research-valid rows only (features and outcome
+ *      observations alike). Sensitivity (research-valid + sensitivity-only) and legacy-inclusive
+ *      (+ schema < 4 rows) analyses are reported separately, labelled, with no acceptance rule.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { loadCollectorRows, loadTokenRows, coverage, describeLoad, isOkRow, type CollectorRow, type TokenRow } from "./lib/collector-dataset.js";
+import { loadCollectorRows, loadTokenRows, coverage, describeLoad, isOkRow, availAt, tokenAvailAt, tierRows, analysisSets, describeTiers, type CollectorRow, type TokenRow } from "./lib/collector-dataset.js";
 
 export const EPS = 0.05;
 export const SIZE = 2_000;
@@ -104,11 +116,11 @@ export const qAt = (r: Row, usd: number) => epsRow(r)?.q.find((x) => x.usd === u
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
 const pct = (a: number[], p: number) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : NaN; };
 
-/** A3: latest token row at or before t, and not older than maxAge */
+/** A3 + G-T: the latest token row AVAILABLE at or before t (its requests had finished), and observed no more than maxAge before t */
 export function tokenAt(v: TokenRow[] | undefined, t: number, maxAge = TOKEN_MAX_AGE_MS): TokenRow | null {
   if (!v?.length) return null;
   let best: TokenRow | null = null;
-  for (const x of v) { if (x.t <= t) best = x; else break; }
+  for (const x of v) if (tokenAvailAt(x) <= t && x.t <= t && (!best || x.t >= best.t)) best = x;
   return best && t - best.t <= maxAge ? best : null;
 }
 
@@ -141,13 +153,14 @@ const padTo = (c: number[], n: number) => (c.length >= n ? c : [...c, ...Array(n
 /** first k with curve[k] below the sale (relative tolerance as scripts/panel-study.ts); null = not within the curve */
 const quorumOf = (curve: number[], q: number) => { for (let k = 0; k < curve.length; k++) if (curve[k] < q - q * 1e-9) return k; return null; };
 
-/** Features at the row's own time t (r.t). null when the sample cannot be formed (no ε row, no R0, no CoinGecko block). */
+/** Features at the row's prediction origin (G-T: its availability time). null when the sample cannot be formed (no ε row, no R0, no CoinGecko block). */
 export function features(r: Row, ctx: Ctx): FeatureSet | null {
   const e = epsRow(r);
   const R0 = e?.RkUsd?.[0], R1 = e?.RkUsd?.[1];
   if (!e || !finite(R0) || !r.cg) return null;
+  const origin = availAt(r);
   const cg = r.cg, chain = r.chain ?? {};
-  const tok = r.baseToken ? tokenAt(ctx.tokens.get(r.baseToken), r.t) : null;
+  const tok = r.baseToken ? tokenAt(ctx.tokens.get(r.baseToken), origin) : null;
   const risk = tok?.risk && !tok.risk.error ? tok.risk : null;
   const holders: any[] | null = Array.isArray(tok?.topHolders) ? (tok!.topHolders as any[]) : null;
   const nonLp = holders ? holders.filter((h) => h.label !== "LP" && h.address !== r.pool).reduce((s, h) => s + (h.valueUsd ?? 0), 0) : null;
@@ -161,7 +174,7 @@ export function features(r: Row, ctx: Ctx): FeatureSet | null {
     gt, lg(risk?.holdersCount),
     finite(risk?.holdersDistribution?.top_10) ? risk.holdersDistribution.top_10 / 100 : null,
     nonLp !== null && R0 > 0 ? Math.log(1 + nonLp / R0) : null,
-    realizedVol(ctx.ohlcv.get(r.pool), r.t),
+    realizedVol(ctx.ohlcv.get(r.pool), origin),
     finite(buy) && finite(sell) && buy > 0 && sell > 0 ? Math.log(sell / buy) : null,
   ];
   const soldUsd = chain.soldUsd;
@@ -200,14 +213,19 @@ function isEvent(ref: Meas, m: Meas, k: OutcomeKind) {
 }
 
 export type Label = { kind: "label"; y: 0 | 1 } | { kind: "censored"; why: "gap" | "end" } | { kind: "pending" } | { kind: "no-reference" };
-/** Label the window (t, t + H] after row v[i] of one pool (rows sorted by time). dataEnd = last collected row time of the whole panel. */
+/**
+ * Label the window (origin, origin + H] after row v[i] of one pool (rows sorted by time). The origin is
+ * v[i]'s availability time (G-T); later rows count at their observation time, strictly after the origin.
+ * dataEnd = last collected observation time of the whole panel.
+ */
 export function labelWindow(v: Row[], i: number, H: number, kind: OutcomeKind, dataEnd: number): Label {
-  const r = v[i], end = r.t + H * HOUR;
+  const r = v[i], origin = availAt(r), end = origin + H * HOUR;
   const ref = measure(r);
   if (!refOk(ref, kind)) return { kind: "no-reference" };
   if (end > dataEnd) return { kind: "pending" };
-  let prev = r.t, y: 0 | 1 = 0, gap = false;
+  let prev = origin, y: 0 | 1 = 0, gap = false;
   for (let k = i + 1; k < v.length && v[k].t <= end; k++) {
+    if (v[k].t <= origin) continue; // observed before the forecast could be made
     const m = measure(v[k]);
     if (!observed(m, kind)) continue;
     if (v[k].t - prev > MAX_GAP_MS) gap = true;
@@ -219,19 +237,20 @@ export function labelWindow(v: Row[], i: number, H: number, kind: OutcomeKind, d
   return { kind: "label", y };
 }
 
+/** t = the prediction origin (the row's availability time, G-T) */
 export type Candidate = { pool: string; token: string; t: number; schema: number; i: number; f: FeatureSet };
-/** One candidate per pool per hour (first row with usable features at least 1 h after the previous candidate). Selection never looks at outcomes. */
+/** One candidate per pool per hour (first row with usable features at least 1 h after the previous candidate, by origin). Selection never looks at outcomes. */
 export function candidates(byPool: Map<string, Row[]>, ctx: Ctx): Candidate[] {
   const out: Candidate[] = [];
   for (const [pool, v] of byPool) {
     let lastHour = -Infinity;
     for (let i = 0; i < v.length; i++) {
-      const r = v[i];
-      if (r.t - lastHour < HOUR) continue;
+      const r = v[i], origin = availAt(r);
+      if (origin - lastHour < HOUR) continue;
       const f = features(r, ctx);
       if (!f || !((epsRow(r)!.RkUsd![0] as number) > 0)) continue; // features() guarantees a finite R0
-      lastHour = r.t;
-      out.push({ pool, token: r.baseToken ?? pool, t: r.t, schema: r.schema, i, f });
+      lastHour = origin;
+      out.push({ pool, token: r.baseToken ?? pool, t: origin, schema: r.schema, i, f });
     }
   }
   return out.sort((a, b) => a.t - b.t || (a.pool < b.pool ? -1 : 1));
@@ -445,6 +464,18 @@ export function t1Report(byPool: Map<string, Row[]>, ctx: Ctx): string[] {
   return out;
 }
 
+/** The primary-horizon, main-outcome comparison only (for the secondary tier sets). */
+export function t1Headline(byPool: Map<string, Row[]>, ctx: Ctx, H = PRIMARY_H): string[] {
+  if (!byPool.size) return ["No rows in this set."];
+  const dataEnd = Math.max(...[...byPool.values()].map((v) => (v.length ? v[v.length - 1].t : -Infinity)));
+  const lab = labelAll(candidates(byPool, ctx), byPool, H, "composite", dataEnd);
+  const res = evaluate(lab.samples, H, [MODELS.gt, MODELS.base, MODELS.full]);
+  const out = [`Horizon ${H} h, main outcome. ${labelLine(lab)}`, ""];
+  if (res.status !== "ok") out.push(`Not evaluable: ${res.reason}.`);
+  else out.push(`Train ${res.train} / test ${res.test} (${res.testPos} events). AUC: ${Object.entries(res.auc).map(([k, v]) => `${k.split(":")[0]} ${fmt(v)}`).join("; ")}. ΔAUC ${fmt(res.delta)} (95 % pool-clustered CI ${fmt(res.ciPool[0])} … ${fmt(res.ciPool[1])}).`);
+  return out;
+}
+
 /** T2 (unchanged method; rows now deduplicated). */
 export function t2Report(byPool: Map<string, Row[]>): string[] {
   const out: string[] = [];
@@ -493,20 +524,31 @@ async function main() {
   const all = loadCollectorRows(DIR);
   const load = loadCollectorRows(DIR, { keep: isOkRow });
   const okRows = load.rows;
-  const byPool = groupByPool(okRows);
+  // research gates: tier the captured rows (errors are counted from `all`)
+  const tiers = tierRows([...okRows, ...all.rows.filter((r) => !isOkRow(r))]);
+  const sets = analysisSets(tiers.byTier);
+  const byPool = groupByPool(sets.primary);
   const span = okRows.length ? (okRows[okRows.length - 1].t - okRows[0].t) / 3.6e6 : 0;
   const errorsAfterDedup = all.rows.filter((r) => r.error).length;
 
   say(`# Collector evaluation${NO_T1 ? " (coverage and T2 only; T1 not computed)" : ""} — ${new Date().toISOString()}`);
   say();
-  say(`Evaluator: Amendment 1 (2026-12-03). Rows ${all.rows.length} after deduplication (errors ${errorsAfterDedup}, ${(100 * errorsAfterDedup / Math.max(1, all.rows.length)).toFixed(2)} %), pools ${byPool.size}, cycles ${new Set(all.rows.map((r) => r.cycle)).size}, span ${span.toFixed(1)} h`);
+  say(`Evaluator: Amendment 1 (2026-12-03) + research gates (docs/RESEARCH-GATES.md). Rows ${all.rows.length} after deduplication (errors ${errorsAfterDedup}, ${(100 * errorsAfterDedup / Math.max(1, all.rows.length)).toFixed(2)} %), pools ${groupByPool(okRows).size}, cycles ${new Set(all.rows.map((r) => r.cycle)).size}, span ${span.toFixed(1)} h`);
   say();
-  say("## Data and coverage (successful rows)");
+  say("## Data and coverage (captured rows)");
   say();
-  for (const l of describeLoad(load, coverage(okRows), "successful rows")) say(l);
+  for (const l of describeLoad(load, coverage(okRows), "captured rows")) say(l);
   say(`All rows including capture errors: ${all.rawRows} before deduplication, ${all.duplicatesDropped} duplicates removed.`);
+  say();
+  say("## Quality tiers");
+  say();
+  for (const l of describeTiers(tiers.report)) say(l);
+  if (sets.primary.length) for (const l of describeLoad({ ...load, rawRows: sets.primary.length, duplicatesDropped: 0, rows: sets.primary }, coverage(sets.primary), "research-valid rows").slice(2)) say(`Research-valid ${l.charAt(0).toLowerCase()}${l.slice(1)}`);
 
+  say();
+  say("T2 below uses research-valid rows (primary); the second table uses every captured row.");
   for (const l of t2Report(byPool)) say(l);
+  for (const l of t2Report(groupByPool(okRows))) say(l.replace("## T2 — quorum stability", "## T2 — quorum stability, every captured row"));
 
   if (!NO_T1) {
     const tokens = loadTokenRows(DIR).byMint;
@@ -528,7 +570,15 @@ async function main() {
       say();
       say(`CoinGecko hourly OHLCV: ${ohlcv.size} pools (${fetched} fetched, ${failed} failed).`);
     }
+    say();
+    say("# Primary analysis: research-valid rows");
     for (const l of t1Report(byPool, { tokens, ohlcv })) say(l);
+    for (const [label, rows] of [["sensitivity: research-valid + sensitivity-only rows", sets.sensitivity], ["legacy-inclusive: + schema < 4 rows", sets.legacyInclusive]] as const) {
+      say();
+      say(`# Secondary analysis (${label}; reported separately, no acceptance rule)`);
+      say();
+      for (const l of t1Headline(groupByPool(rows), { tokens, ohlcv })) say(l);
+    }
   }
 
   fs.mkdirSync("reports", { recursive: true });
