@@ -60,11 +60,26 @@ export interface ArchitectStep {
   singleBin: { binId: number; quote: number } | null; uniformInBand: { quote: number; bins: number } | null;
   perBin: Array<{ binId: number; netPrice: number; quote: number | null; belowSpot: number }>;
   constraints: number; pivots: number; ms: number;
+  /** how the reinforced pool was re-checked (absent in older responses) */
+  verifiedWith?: "dualCurve" | "dualDepth" | null;
+  /** weak-duality lower bound on any placement in the permitted bins, and the gap to the cost (absent in older responses) */
+  optimality?: { lowerBound: number; gap: number; maxViolation: number; proven: boolean } | null;
 }
+export interface ArchitectCurvePoint { k: number; status: ArchitectStep["status"]; quote: number | null; verified: boolean; quorumAfter: number | null; bins: number; gap: number | null; ms: number }
+export interface ArchitectScope { objective: string; candidates: string; outsideBand: string; excluded: string[]; frozen: string; optimality: string }
 export interface ArchitectResult {
   pool: string; side: string; eps: number; size: number; tau: number; refPrice: number;
   soldUsd: number | null; quoteUsd: number | null; sideQuoteTotal: number; candidates: number; controllers: number; floor: number; bandBelowSpot: number | null;
   frontier: ArchitectStep[]; assumptions: string[];
+  /** fields below were added on Dec 4 and are absent from older responses (and the recorded example) */
+  fetchedAt?: string;
+  quorum?: number | null;
+  prepMs?: number;
+  /** Q − 1, Q, Q + 1, Q + 3, n, plus any asked for with `ks` */
+  targets?: ArchitectStep[];
+  /** A(k) for k = Q − 1…n, with `curve=1` */
+  curve?: ArchitectCurvePoint[] | null;
+  scope?: ArchitectScope;
 }
 export type ChangeFactor = "market" | "fees" | "lps";
 export interface ChangeOwner { owner: string; change: "new" | "exited" | "added" | "reduced" | "moved" | "rebalanced"; capacityBefore: number; capacityAfter: number; quoteBefore: number; quoteAfter: number; effect: number[] }

@@ -1,0 +1,535 @@
+/**
+ * Strengthen tab (TailDrop Architect): the least protected (locked) quote inventory to add, in the
+ * permitted bins, so the sale survives ANY k withdrawals. Extracted from App.tsx so the tab's
+ * components live in one file.
+ *
+ * Layout: objective (sale, ε, target k) → headline at the first budget that needs reinforcement
+ * (k = Q) → the budgets around Q → the resilience cost curve A(k) with its marginal cost → what the
+ * number is and is not → the earlier k = 1…5 table and the per-bin costs as advanced evidence.
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { api, type Analysis, type ArchitectResult, type ArchitectStep, type ArchitectCurvePoint, type ArchitectScope } from "./api";
+import { pct, quorumText, usd } from "./format";
+
+export type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
+type Req = Record<string, string | number | undefined>;
+
+/** a small share without rounding to "0.0%" */
+const share = (x: number) => (x > 0 && x < 0.001 ? "<0.1%" : pct(x, x < 0.1 ? 1 : 0));
+const exits = (k: number) => `${k} withdrawal${k === 1 ? "" : "s"}`;
+
+/** Fallback scope text for responses from before Dec 4 (the recorded example); the server sends the same. */
+const SCOPE_FALLBACK = (n: number): ArchitectScope => ({
+  objective: `Minimum protected quote inventory across the ${n} permitted bins`,
+  candidates: "Permitted bins run from the active bin outward on the sale's side while the bin's net price after fees is at or above the threshold τ, so every added unit sells within the tolerance.",
+  outsideBand: "The constraint is on the sale's average price, so liquidity in bins below τ also counts (better bins' surplus pays for it) and is cheaper per unit: with those bins allowed the minimum can be lower. It is a minimum over the permitted bins, not over every placement.",
+  excluded: [
+    "sold-token (base) inventory a deposit into the active bin may need",
+    "position accounts, bin-array rent and other account rent",
+    "transaction and priority fees",
+    "how long the liquidity must stay locked, and what locking it costs its owner",
+    "whether anyone can or will deploy it (deployability)",
+  ],
+  frozen: "Holds against withdrawals in this frozen snapshot. Locking stops withdrawal, not trading: other sellers can trade into the added liquidity first, turning its quote into the sold token, so it is not a guarantee after later trading.",
+  optimality: "",
+});
+
+/** Every solved budget in a response, by k (frontier, targets and any on-demand extras), preferring a full re-check. */
+function stepsByK(r: ArchitectResult | null, extra: ArchitectStep[]): Map<number, ArchitectStep> {
+  const m = new Map<number, ArchitectStep>();
+  for (const s of [...(r?.frontier ?? []), ...(r?.targets ?? []), ...extra]) {
+    const prev = m.get(s.k);
+    if (!prev || (prev.verifiedWith === "dualDepth" && s.verifiedWith !== "dualDepth")) m.set(s.k, s);
+  }
+  return m;
+}
+
+/** The budget the headline is about: Q itself, the first one that needs reinforcement. */
+const defaultTarget = (q: number | null) => (q === null ? null : Math.max(0, q));
+
+function currentText(q: number): string {
+  if (q === 0) return "The sale does not fit within the tolerance even with every LP present.";
+  if (q === 1) return "Survives no withdrawal: the sale fits only while every LP stays.";
+  return `Survives any ${exits(q - 1)}.`;
+}
+
+/* ---------------- Overview line ---------------- */
+
+/** One line of the Strengthen result on the Overview: the minimum to survive any Q withdrawals. */
+export function StrengthenLine({ a, arch, onOpen }: { a: Analysis; arch: ArchState | null; onOpen: () => void }) {
+  const q = a.quorum;
+  const r = arch?.r ?? null;
+  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
+  let text: ReactNode;
+  if (q === null) text = "No set of withdrawals can stop this sale, so there is nothing to strengthen.";
+  else if (!r && (!arch || arch.busy)) text = <span className="busy inline"><span className="spinner" />Solving how much locked liquidity would protect this sale…</span>;
+  else if (!r) text = <span className="muted">Could not solve the reinforcement: {arch?.err}</span>;
+  else {
+    const want = defaultTarget(q)!;
+    const st = stepsByK(r, []).get(want) ?? stepsByK(r, []).get(Math.max(1, Math.min(5, q)));
+    if (!st) text = "No reinforcement target in range.";
+    else if (st.status === "optimal") {
+      text = <>{currentText(q)} To survive any {exits(st.k)}: at least <b>{usd(qUsd(st.quote))}</b> of protected quote across the {r.candidates} permitted bins (Exit Quorum {quorumText(st.quorumBefore)} → {quorumText(st.quorumAfter)}).</>;
+    } else if (st.status === "already-met") text = <>This sale already survives any {exits(st.k)}.</>;
+    else if (st.status === "infeasible") text = <>No protected liquidity within the tolerance makes this sale survive any {exits(st.k)}.</>;
+    else text = <>The reinforcement solver stopped at its iteration limit for {exits(st.k)}.</>;
+  }
+  return (
+    <div className="ov-line">
+      <span className="ov-label">Strengthen</span>
+      <p>{text}</p>
+      <button className="link-btn" onClick={onOpen}>Open Strengthen →</button>
+    </div>
+  );
+}
+
+/* ---------------- the tab ---------------- */
+
+export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScenario, recorded }: {
+  a: Analysis; arch: ArchState | null; sym: string; address: string; q: Req | null;
+  sizeUsd: number; eps: number; onScenario: (s: { sizeUsd: number; eps: number }) => void; recorded: boolean;
+}) {
+  const r = arch?.r ?? null, err = arch?.err ?? null, busy = arch?.busy ?? false;
+  const Q = a.quorum;
+  const n = r?.controllers ?? a.controllers.count;
+  const qsym = a.tokens.quote.symbol ?? "quote";
+  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
+  const sUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
+
+  // budgets solved on demand (target k not in the default set), and the cost curve, both per architect result
+  const [extra, setExtra] = useState<{ key: string; steps: ArchitectStep[]; fetchedAt: string[] }>({ key: "", steps: [], fetchedAt: [] });
+  const [extraBusy, setExtraBusy] = useState<number | null>(null);
+  const [extraErr, setExtraErr] = useState<string | null>(null);
+  const [curve, setCurve] = useState<{ key: string; pts: ArchitectCurvePoint[] | null; fetchedAt?: string; err?: string; busy: boolean } | null>(null);
+  const key = arch?.key ?? "";
+  const extraSteps = extra.key === key ? extra.steps : [];
+  const steps = useMemo(() => stepsByK(r, extraSteps), [r, extraSteps]);
+
+  const [target, setTarget] = useState<number | null>(defaultTarget(Q));
+  useEffect(() => { setTarget(defaultTarget(Q)); }, [key, Q]);
+  const step = target === null ? null : steps.get(target) ?? null;
+
+  // solve a target k that is not among the default budgets
+  useEffect(() => {
+    if (!r || r.pool !== address || target === null || steps.has(target) || !q || recorded) return;
+    let cancel = false;
+    setExtraBusy(target); setExtraErr(null);
+    api.architect(address, { ...q, kMax: 5, ks: target })
+      .then((x) => {
+        if (cancel) return;
+        const s = x.targets?.find((t) => t.k === target);
+        if (!s) { setExtraErr("The server did not return this budget."); return; }
+        setExtra((prev) => ({ key, steps: [...(prev.key === key ? prev.steps : []), s], fetchedAt: [...(prev.key === key ? prev.fetchedAt : []), x.fetchedAt ?? ""] }));
+      })
+      .catch((e) => { if (!cancel) setExtraErr((e as Error).message); })
+      .finally(() => { if (!cancel) setExtraBusy(null); });
+    return () => { cancel = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r, target, key]);
+
+  // the resilience cost curve: every k from Q − 1 to n, fetched when this tab shows a result
+  useEffect(() => {
+    // r.pool !== address: the page has moved to another pool and this result is about to be replaced
+    if (!r || r.pool !== address || Q === null || !q || curve?.key === key) return;
+    if (recorded || !r.targets) { setCurve({ key, pts: null, busy: false, err: "The cost curve is not part of the recorded example: use Analyze live to compute it." }); return; }
+    let cancel = false;
+    setCurve({ key, pts: null, busy: true });
+    api.architect(address, { ...q, kMax: 5, curve: 1 })
+      .then((x) => { if (!cancel) setCurve({ key, pts: x.curve ?? null, fetchedAt: x.fetchedAt, busy: false, err: x.curve ? undefined : "The server did not return a curve." }); })
+      .catch((e) => { if (!cancel) setCurve({ key, pts: null, busy: false, err: (e as Error).message }); });
+    return () => { cancel = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r, key, Q]);
+
+  const scope = r?.scope ?? SCOPE_FALLBACK(r?.candidates ?? 0);
+  const targetKs = useMemo(() => {
+    if (Q === null) return [];
+    const base = r?.targets?.map((t) => t.k) ?? [Q - 1, Q, Q + 1, Q + 3, n].filter((k) => k >= 0 && k <= n && steps.has(k));
+    return [...new Set([...base, ...extraSteps.map((s) => s.k)])].sort((x, y) => x - y);
+  }, [r, Q, n, steps, extraSteps]);
+  const kLabel = (k: number) => (Q === null ? "" : k === Q - 1 ? "today" : k === Q ? "first that needs it" : k === n ? "all modeled LPs" : "");
+
+  return (
+    <section className="panel architect">
+      <h2>Strengthen: protected liquidity to survive more withdrawals</h2>
+      <p className="sub">
+        The inverse question. Exit Quorum counts the withdrawals that break this {usd(sUsd(r?.size ?? null) ?? sizeUsd)} {sym} sale; Strengthen asks how much
+        protected (locked) quote liquidity, and in which bins, would let it stay within {pct(a.params.eps, 1)} after <i>any</i> k LPs withdraw.
+        An exact linear program over the same dual breakpoints as the quorum.
+      </p>
+
+      <Objective sizeUsd={sizeUsd} eps={eps} onScenario={onScenario} recorded={recorded} target={target} setTarget={setTarget} Q={Q} n={n} kLabel={kLabel}
+        solvable={recorded ? [...steps.keys()].sort((x, y) => x - y) : null} />
+
+      {Q === null && <p className="muted">No set of withdrawals can stop this sale: fixed liquidity covers it, so there is nothing to strengthen.</p>}
+      {Q !== null && (busy || !arch) && !r && <div className="busy"><span className="spinner" /> Solving the reinforcement program…</div>}
+      {err && <div className="error">{err}</div>}
+
+      {r && Q !== null && target !== null && (
+        <>
+          <Headline Q={Q} target={target} step={step} r={r} qsym={qsym} qUsd={qUsd} sUsd={sUsd} busy={extraBusy === target} err={extraErr} scope={scope} />
+
+          <h3 className="subhead">The budgets around Exit Quorum</h3>
+          <div className="table-card">
+            <div className="table-wrap">
+              <table className="vtable arch-targets">
+                <thead><tr>
+                  <th>Survive any</th>
+                  <th className="r" title="Largest sale within the tolerance after the worst k withdrawals, today">Depth after worst k</th>
+                  <th className="r">Minimum added protected quote</th>
+                  <th className="r" title="Added quote as a share of the quote liquidity already on the sale's side of the pool">Of side quote</th>
+                  <th className="r" title="Net price after fees, relative to spot">Where (below spot)</th>
+                  <th className="r">Q after</th>
+                  <th className="r" title="Weak-duality gap between the cost and the lower bound on any placement in the permitted bins">Optimality</th>
+                </tr></thead>
+                <tbody>
+                  {targetKs.map((k) => {
+                    const f = steps.get(k);
+                    return (
+                      <tr key={k} className={k === target ? "current" : undefined} onClick={() => setTarget(k)} style={{ cursor: "pointer" }}>
+                        <td><b>{exits(k)}</b>{kLabel(k) && <span className="faint"> · {kLabel(k)}</span>}</td>
+                        <td className="r">{f ? usd(sUsd(f.before)) : "…"}</td>
+                        <td className="r">{!f ? "…" : f.status === "already-met" ? <span className="qbadge good"><span className="ico" aria-hidden>✓</span> already holds</span> : f.status === "optimal" ? <b>{usd(qUsd(f.quote))}</b> : f.status}</td>
+                        <td className="r">{f?.quote && r.sideQuoteTotal > 0 ? share(f.quote / r.sideQuoteTotal) : "—"}</td>
+                        <td className="r nowrap">{f ? where(f) : "—"}</td>
+                        <td className="r">{!f ? "—" : f.status === "already-met" ? quorumText(f.quorumBefore) : `${quorumText(f.quorumBefore)} → ${quorumText(f.quorumAfter)}`}</td>
+                        <td className="r">{f?.status === "optimal" ? optText(f) : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h3 className="subhead">Resilience cost curve</h3>
+          <p className="sub">A(k): the minimum added protected quote to survive any k withdrawals, for this sale, tolerance and set of permitted bins. It never falls as k grows (each extra withdrawal can only remove depth); the bars show what one more withdrawal costs, MC<sub>k</sub> = A(k+1) − A(k).</p>
+          {curve?.busy && <div className="busy"><span className="spinner" /> Solving every budget from {exits(Math.max(0, Q - 1))} to all {n} LPs…</div>}
+          {curve?.err && <p className="muted">{curve.err}</p>}
+          {curve?.pts && curve.pts.length > 1 && (
+            <div className="chart-frame">
+              <CostCurve pts={curve.pts} qUsd={qUsd} Q={Q} n={n} target={target} onPick={setTarget} />
+              {curve.fetchedAt && r.fetchedAt && curve.fetchedAt !== r.fetchedAt && (
+                <p className="faint arch-note">The curve was computed on a later read of the pool ({curve.fetchedAt.slice(11, 19)} UTC) than the table above ({r.fetchedAt.slice(11, 19)} UTC); values can differ slightly.</p>
+              )}
+              <p className="faint arch-note">Each point re-checked on its reinforced pool with the coalition-free dual curve (the headline and table use the full dual with coalitions). {curve.pts.length} budgets, {Math.round(curve.pts.reduce((s, p) => s + p.ms, 0))} ms of solving on this server.</p>
+            </div>
+          )}
+
+          <ScopeNote scope={scope} candidates={r.candidates} bandBelowSpot={r.bandBelowSpot} />
+
+          <details className="arch-advanced">
+            <summary>Advanced evidence: k = 1…{r.frontier.length}, baselines and per-bin costs</summary>
+            <FrontierTable r={r} sel={target} onSel={setTarget} qUsd={qUsd} sUsd={sUsd} />
+            {step && step.status === "optimal" && step.perBin.length > 0 && (
+              <div className="architect-detail">
+                <div className="label">Survive any {step.k}: cost if all of it goes into one bin, by distance below spot (axis not from zero; the optimum can mix bins and cost less: {usd(qUsd(step.quote))})</div>
+                <PerBinCost step={step} qUsd={qUsd} />
+                <p className="faint arch-note">
+                  {step.binSpan > 0 && `${step.binSpan} bin${step.binSpan === 1 ? "" : "s"} wide: ${step.positionsNeeded} position${step.positionsNeeded === 1 ? "" : "s"}. `}
+                  {step.constraints} constraints, {step.pivots} pivots, {step.ms} ms.
+                </p>
+              </div>
+            )}
+            <ul className="assumptions">{r.assumptions.map((x) => <li key={x}>{x}</li>)}</ul>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
+
+function where(f: ArchitectStep): string {
+  if (!f.allocation.length) return "—";
+  const lo = Math.min(...f.allocation.map((x) => x.belowSpot)), hi = Math.max(...f.allocation.map((x) => x.belowSpot));
+  return `${f.allocation.length > 1 ? `${f.allocation.length} bins, ` : ""}${hi - lo < 1e-4 ? pct(lo, 1) : `${pct(lo, 1)}–${pct(hi, 1)}`}`;
+}
+
+function optText(f: ArchitectStep): string {
+  const o = f.optimality;
+  if (!o) return "by construction";
+  if (o.proven) return o.gap < 1e-9 ? "proven, gap 0" : `proven, gap ${o.gap.toExponential(0)}`;
+  return `gap ${pct(o.gap, 2)}`;
+}
+
+/* ---------------- objective selector ---------------- */
+
+function Objective({ sizeUsd, eps, onScenario, recorded, target, setTarget, Q, n, kLabel, solvable }: {
+  sizeUsd: number; eps: number; onScenario: (s: { sizeUsd: number; eps: number }) => void; recorded: boolean;
+  target: number | null; setTarget: (k: number) => void; Q: number | null; n: number; kLabel: (k: number) => string;
+  /** the only budgets that can be shown (the recorded example cannot solve new ones); null = any k */
+  solvable: number[] | null;
+}) {
+  const [size, setSize] = useState(String(sizeUsd));
+  const [e, setE] = useState(String(+(eps * 100).toFixed(2)));
+  useEffect(() => setSize(String(sizeUsd)), [sizeUsd]);
+  useEffect(() => setE(String(+(eps * 100).toFixed(2))), [eps]);
+  const sz = Number(size), ep = Number(e) / 100;
+  const valid = sz > 0 && ep > 0 && ep < 1;
+  const changed = valid && (sz !== sizeUsd || Math.abs(ep - eps) > 1e-9);
+  const options = Q === null ? [] : solvable ?? Array.from({ length: n + 1 }, (_, k) => k);
+  return (
+    <form className="arch-objective" onSubmit={(ev) => { ev.preventDefault(); if (changed) onScenario({ sizeUsd: sz, eps: ep }); }}>
+      <label className="field">Target sale (USD)
+        <input type="number" min={1} value={size} onChange={(ev) => setSize(ev.target.value)} disabled={recorded} />
+      </label>
+      <label className="field" title="Max average discount of the sale against the reference price">Max avg. discount ε (%)
+        <input type="number" min={0.1} max={99} step={0.5} value={e} onChange={(ev) => setE(ev.target.value)} disabled={recorded} />
+      </label>
+      <button type="submit" className="ghost" disabled={!changed || recorded} title="Sale size and ε are the page's scenario: changing them re-reads the pool and recomputes every tab">Recompute all tabs</button>
+      <label className="field">Target: survive any k
+        <select value={target ?? ""} onChange={(ev) => setTarget(Number(ev.target.value))} disabled={Q === null}>
+          {options.map((k) => <option key={k} value={k}>{k}{kLabel(k) ? ` (${kLabel(k)})` : ""}</option>)}
+        </select>
+      </label>
+      <p className="faint arch-objective-note">
+        {recorded ? "The recorded example's scenario is fixed, and only the budgets it recorded can be shown." : <>Sale size and ε are shared with the whole page: <b>Recompute all tabs</b> re-reads the pool. Changing k only solves that budget, on demand.</>}
+      </p>
+    </form>
+  );
+}
+
+/* ---------------- headline ---------------- */
+
+function Headline({ Q, target, step, r, qsym, qUsd, sUsd, busy, err, scope }: {
+  Q: number; target: number; step: ArchitectStep | null; r: ArchitectResult; qsym: string;
+  qUsd: (x: number | null | undefined) => number | null; sUsd: (x: number | null | undefined) => number | null;
+  busy: boolean; err: string | null; scope: ArchitectScope;
+}) {
+  const certK = Math.max(1, Q);
+  let main: ReactNode;
+  if (!step) main = busy ? <span className="busy inline"><span className="spinner" />Solving survive any {exits(target)}…</span> : <span className="muted">{err ?? "Not solved yet."}</span>;
+  else if (step.status === "already-met") main = <>Already holds: <b>$0</b> needed. The sale survives any {exits(target)} today.</>;
+  else if (step.status === "infeasible") main = <>No amount of protected quote in the permitted bins does it: no bin on the sale's side is within the tolerance after fees.</>;
+  else if (step.status !== "optimal") main = <>The solver stopped at its iteration limit.</>;
+  else main = (
+    <>
+      {scope.objective}: <b className="arch-big">{usd(qUsd(step.quote))}</b>
+      <span className="muted"> ({fmtQuote(step.quote)} {qsym}{r.sideQuoteTotal > 0 && step.quote ? `, ${share(step.quote / r.sideQuoteTotal)} of the quote already on the sale's side` : ""})</span>
+    </>
+  );
+  return (
+    <div className="arch-headline">
+      <div className="arch-hl-rows">
+        <div><span className="arch-hl-label">Current</span><span>{currentText(Q)}</span></div>
+        <div><span className="arch-hl-label">Target</span><span>{target === 0 ? "Fit the sale with every LP present." : `Survive any ${exits(target)}.`}{target === Q && Q > 0 && " The first budget that needs reinforcement."}</span></div>
+        <div><span className="arch-hl-label">Minimum</span><span>{main}</span></div>
+        {step?.status === "optimal" && (
+          <div><span className="arch-hl-label">Where</span><span>{step.allocation.map((x) => `${usd(qUsd(x.quote))} in bin ${x.binId} (${pct(x.belowSpot, 2)} below spot)`).join(" + ")}. Exit Quorum {quorumText(step.quorumBefore)} → {quorumText(step.quorumAfter)}.</span></div>
+        )}
+      </div>
+      {step?.status === "optimal" && (
+        <ul className="vbadges arch-evidence">
+          <li className={step.verified ? "ok" : "no"} title="Recomputed independently of the LP: the allocation is merged into the pool and the worst case after any k withdrawals is solved again">
+            <span aria-hidden>{step.verified ? "✓" : "✕"}</span> Feasibility verified: after any {exits(step.k)} the reinforced pool still takes {usd(sUsd(step.after))} ≥ the sale
+          </li>
+          {step.optimality ? (
+            <li className={step.optimality.proven ? "ok" : "na"} title={scope.optimality || "Weak duality: the solver's dual weights, checked against the constraint matrix, bound the cost of any placement in the permitted bins from below"}>
+              <span aria-hidden>{step.optimality.proven ? "✓" : "–"}</span> Optimality {step.optimality.proven ? "proven" : "bounded"}: no placement in the {r.candidates} permitted bins costs less than {usd(qUsd(step.optimality.lowerBound))} (gap {step.optimality.gap < 1e-9 ? "0" : pct(step.optimality.gap, step.optimality.gap < 0.001 ? 4 : 2)})
+            </li>
+          ) : (
+            <li className="na"><span aria-hidden>–</span> Feasibility verified; optimality from the solver's construction (METHOD §4c)</li>
+          )}
+          {step.k === certK && <li className="ok" title="The Exit Certificate carries this reinforcement with its dual weights; the offline verifier re-checks feasibility and the dual bound"><span aria-hidden>✓</span> In the Exit Certificate (k = {certK}), re-checked offline</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function fmtQuote(x: number | null): string {
+  if (x === null || !isFinite(x)) return "—";
+  return x >= 100 ? Math.round(x).toLocaleString("en-US") : Number(x.toPrecision(4)).toLocaleString("en-US");
+}
+
+/* ---------------- scope ---------------- */
+
+function ScopeNote({ scope, candidates, bandBelowSpot }: { scope: ArchitectScope; candidates: number; bandBelowSpot: number | null }) {
+  return (
+    <div className="arch-scope">
+      <h3 className="subhead">What this number is, and what it is not</h3>
+      <ul>
+        <li><b>A minimum over {candidates} permitted bins.</b> {scope.candidates}{bandBelowSpot !== null && ` Here: net prices from spot to ${pct(bandBelowSpot, 1)} below it.`}</li>
+        <li><b>Not a minimum over every placement.</b> {scope.outsideBand}</li>
+        <li><b>Quote inventory, not the total cost of deploying it.</b> Not included: {scope.excluded.join("; ")}.</li>
+        <li><b>A frozen snapshot.</b> {scope.frozen}</li>
+      </ul>
+    </div>
+  );
+}
+
+/* ---------------- the earlier k = 1…5 table ---------------- */
+
+function FrontierTable({ r, sel, onSel, qUsd, sUsd }: {
+  r: ArchitectResult; sel: number | null; onSel: (k: number) => void;
+  qUsd: (x: number | null | undefined) => number | null; sUsd: (x: number | null | undefined) => number | null;
+}) {
+  return (
+    <div className="table-card">
+      <div className="table-wrap">
+        <table className="vtable">
+          <thead><tr><th>Survive any</th><th className="r">Depth after worst k</th><th className="r">Add (locked)</th><th className="r" title="Added quote liquidity as a share of the quote liquidity already on the sale's side of the pool">Of side liquidity</th><th className="r" title="Net price after fees, relative to spot">Where (net, below spot)</th><th className="r">Q after</th><th className="r" title="Cost of reaching the same guarantee with the cheapest single bin">Best single bin</th><th className="r" title="Cost of reaching the same guarantee by spreading liquidity evenly over every in-band bin">Spread evenly</th></tr></thead>
+          <tbody>
+            {r.frontier.map((f) => (
+              <tr key={f.k} className={f.k === sel ? "current" : undefined} onClick={() => onSel(f.k)} style={{ cursor: "pointer" }}>
+                <td><b>{exits(f.k)}</b></td>
+                <td className="r">{usd(sUsd(f.before))}</td>
+                <td className="r">{f.status === "already-met" ? <span className="qbadge good"><span className="ico" aria-hidden>✓</span> already holds</span> : f.status === "optimal" ? <b>{usd(qUsd(f.quote))}</b> : f.status}</td>
+                <td className="r">{f.quote && r.sideQuoteTotal > 0 ? share(f.quote / r.sideQuoteTotal) : "—"}</td>
+                <td className="r nowrap">{where(f)}</td>
+                <td className="r">{f.status === "already-met" ? quorumText(f.quorumBefore) : `${quorumText(f.quorumBefore)} → ${quorumText(f.quorumAfter)}`}</td>
+                <td className="r">{f.singleBin ? usd(qUsd(f.singleBin.quote)) : "—"}</td>
+                <td className="r">{f.uniformInBand ? `${usd(qUsd(f.uniformInBand.quote))} (+${pct(f.quote ? f.uniformInBand.quote / f.quote - 1 : 0, 0)})` : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- charts ---------------- */
+
+/** Container width in CSS pixels, so chart text stays at its real size on phones. */
+function useWidth(fallback = 640) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(fallback);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(260, Math.round(el.clientWidth))));
+    ro.observe(el);
+    setW(Math.max(260, Math.round(el.clientWidth)));
+    return () => ro.disconnect();
+  }, []);
+  return { ref, w };
+}
+
+function niceMax(v: number): number {
+  if (!(v > 0)) return 1;
+  const mag = 10 ** Math.floor(Math.log10(v));
+  return ([1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((m) => m * mag >= v) ?? 10) * mag;
+}
+
+/**
+ * A(k) as a line with a marker per budget, and below it, on its own axis (one measure per axis), the
+ * marginal cost MC_k = A(k+1) − A(k) as bars. One hover state drives both.
+ */
+function CostCurve({ pts, qUsd, Q, n, target, onPick }: {
+  pts: ArchitectCurvePoint[]; qUsd: (x: number | null | undefined) => number | null; Q: number; n: number; target: number; onPick: (k: number) => void;
+}) {
+  const { ref, w: W } = useWidth();
+  const [hover, setHover] = useState<number | null>(null);
+  const val = (p: ArchitectCurvePoint) => (p.status === "already-met" ? 0 : p.quote === null ? null : qUsd(p.quote) ?? p.quote);
+  const A = pts.map(val);
+  const k0 = pts[0].k, k1 = pts[pts.length - 1].k;
+  const mc = pts.slice(0, -1).map((p, i) => (A[i] !== null && A[i + 1] !== null ? Math.max(0, A[i + 1]! - A[i]!) : null));
+  const narrow = W < 480;
+  const m = { l: narrow ? 46 : 58, r: 12, t: 14, b: 22 };
+  const H1 = narrow ? 170 : 210, H2 = narrow ? 76 : 92;
+  // half a slot of padding at each end, so the end bars sit inside the plot and line up with the markers
+  const x = (k: number) => m.l + ((W - m.l - m.r) * (k - k0 + 0.5)) / (k1 - k0 + 1);
+  const top1 = niceMax(Math.max(...A.map((v) => v ?? 0)));
+  const y1 = (v: number) => m.t + (H1 - m.t - m.b) * (1 - v / top1);
+  const top2 = niceMax(Math.max(...mc.map((v) => v ?? 0)));
+  const y2 = (v: number) => 8 + (H2 - 8 - m.b) * (1 - v / top2);
+  const step = (W - m.l - m.r) / (k1 - k0 + 1);
+  const bw = Math.max(2, Math.min(28, step - 2));
+  const path = pts.map((p, i) => (A[i] === null ? "" : `${i && A[i - 1] !== null ? "L" : "M"}${x(p.k).toFixed(1)},${y1(A[i]!).toFixed(1)}`)).join("");
+  const span = k1 - k0;
+  const tickStep = span <= 12 ? 1 : span <= 30 ? (narrow ? 5 : 2) : span <= 80 ? (narrow ? 10 : 5) : 10;
+  const xTicks = Array.from({ length: span + 1 }, (_, i) => k0 + i).filter((k) => k === k0 || k === k1 || (k % tickStep === 0 && k - k0 >= tickStep / 2 && k1 - k >= tickStep / 2));
+  const markers = pts.length <= 40;
+  const pick = (e: React.MouseEvent<SVGSVGElement>) => {
+    const rct = e.currentTarget.getBoundingClientRect();
+    const k = Math.round(k0 - 0.5 + ((e.clientX - rct.left - m.l) / (W - m.l - m.r)) * (span + 1));
+    return k >= k0 && k <= k1 ? k : null;
+  };
+  const hi = hover === null ? -1 : hover - k0;
+  const hp = hi >= 0 ? pts[hi] : null;
+  const yTicks = [0, top1 / 2, top1];
+
+  return (
+    <div className="chart arch-curve" ref={ref}>
+      <div className="plot">
+        <svg width={W} height={H1} viewBox={`0 0 ${W} ${H1}`} role="img" aria-label={`Minimum added protected quote A(k) for k = ${k0} to ${k1}`}
+          onMouseMove={(e) => setHover(pick(e))} onMouseLeave={() => setHover(null)} onClick={(e) => { const k = pick(e); if (k !== null) onPick(k); }} style={{ cursor: "pointer" }}>
+          {yTicks.map((t) => (
+            <g key={t}>
+              <line x1={m.l} x2={W - m.r} y1={y1(t)} y2={y1(t)} className="grid" />
+              <text x={m.l - 6} y={y1(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(t)}</text>
+            </g>
+          ))}
+          {Q >= k0 && Q <= k1 && (
+            <g>
+              <line x1={x(Q)} x2={x(Q)} y1={m.t} y2={H1 - m.b} className="refline" />
+              <text x={x(Q) + 5} y={m.t + 10} className="axis strong">Q = {Q}</text>
+            </g>
+          )}
+          <path d={path} className="line" style={{ stroke: "var(--series-1)" }} />
+          {markers && pts.map((p, i) => A[i] !== null && <circle key={p.k} cx={x(p.k)} cy={y1(A[i]!)} r={3.5} className="dot" style={{ fill: "var(--series-1)" }} />)}
+          {target >= k0 && target <= k1 && A[target - k0] !== null && (
+            <g>
+              <circle cx={x(target)} cy={y1(A[target - k0]!)} r={6.5} className="dot" style={{ fill: "var(--series-1)" }} />
+              <text x={Math.min(W - m.r - 4, x(target) + 9)} y={y1(A[target - k0]!) + (A[target - k0]! > top1 * 0.7 ? 16 : -9)} className="axis strong" textAnchor={x(target) > W * 0.75 ? "end" : "start"}>{usd(A[target - k0])}</text>
+            </g>
+          )}
+          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={m.t} y2={H1 - m.b} className="crosshair" />}
+          {hover !== null && A[hi] !== null && <circle cx={x(hover)} cy={y1(A[hi]!)} r={4.5} className="dot" style={{ fill: "var(--series-1)" }} />}
+          <text x={m.l} y={H1 - 4} className="axis">A(k), minimum added protected quote</text>
+        </svg>
+        <svg width={W} height={H2} viewBox={`0 0 ${W} ${H2}`} role="img" aria-label="Marginal cost of surviving one more withdrawal, MC_k = A(k+1) − A(k)"
+          onMouseMove={(e) => setHover(pick(e))} onMouseLeave={() => setHover(null)} onClick={(e) => { const k = pick(e); if (k !== null) onPick(k); }} style={{ cursor: "pointer" }}>
+          <line x1={m.l} x2={W - m.r} y1={y2(0)} y2={y2(0)} className="grid" />
+          <line x1={m.l} x2={W - m.r} y1={y2(top2)} y2={y2(top2)} className="grid" />
+          <text x={m.l - 6} y={y2(top2)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(top2)}</text>
+          <text x={m.l - 6} y={y2(0)} className="axis" textAnchor="end" dominantBaseline="middle">$0</text>
+          {mc.map((v, i) => {
+            if (v === null || !(v > 0)) return null;
+            const k = pts[i].k, h = y2(0) - y2(v);
+            const r = Math.min(4, bw / 2, h);
+            const x0 = x(k) - bw / 2, yt = y2(v);
+            // rounded data-end, square at the baseline
+            const d = `M${x0},${y2(0)}V${yt + r}Q${x0},${yt} ${x0 + r},${yt}H${x0 + bw - r}Q${x0 + bw},${yt} ${x0 + bw},${yt + r}V${y2(0)}Z`;
+            return <path key={k} d={d} style={{ fill: "var(--series-1)", opacity: hover === null || hover === k ? 0.85 : 0.45 }} />;
+          })}
+          {xTicks.map((t) => <text key={t} x={x(t)} y={H2 - 6} className="axis" textAnchor="middle">{t === n ? `${t} (all)` : t}</text>)}
+        </svg>
+        <div className="arch-curve-caption faint">Bars: MC<sub>k</sub>, the cost of surviving one more withdrawal (k → k+1). x axis: withdrawals survived, k. Click a budget to make it the target.</div>
+        {hp && (
+          <div className="tooltip" style={{ left: x(hp.k) > W * 0.6 ? undefined : x(hp.k) + 14, right: x(hp.k) > W * 0.6 ? W - x(hp.k) + 14 : undefined, top: 0 }}>
+            <div className="tt-title">Survive any {exits(hp.k)}</div>
+            <div className="tt-row">A(k) <b>{hp.status === "infeasible" ? "not reachable" : usd(A[hi])}</b></div>
+            {hi < mc.length && <div className="tt-row">MC: one more withdrawal <b>{mc[hi] === null ? "—" : `+${usd(mc[hi])}`}</b></div>}
+            <div className="tt-row muted">Q {quorumText(Q)} → {quorumText(hp.status === "already-met" ? Q : hp.quorumAfter)}{hp.bins > 0 ? ` · ${hp.bins} bin${hp.bins === 1 ? "" : "s"}` : ""}{hp.gap !== null ? ` · gap ${hp.gap < 1e-9 ? "0" : hp.gap.toExponential(0)}` : ""}</div>
+            <div className="tt-row muted">{hp.verified ? "✓ re-checked on the reinforced pool" : "✕ not verified"}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Cost of reaching the target with all of it in one bin, by the bin's distance below spot. */
+export function PerBinCost({ step, qUsd }: { step: ArchitectStep; qUsd: (x: number | null | undefined) => number | null }) {
+  const pts = step.perBin.map((p) => ({ x: p.belowSpot, y: qUsd(p.quote) })).filter((p) => p.y !== null && Number.isFinite(p.y)) as Array<{ x: number; y: number }>;
+  if (pts.length < 2) return null;
+  const W = 640, H = 170, P = { l: 56, r: 12, t: 10, b: 28 };
+  const xMax = Math.max(...step.perBin.map((p) => p.belowSpot), 0.001);
+  // y range fitted to the data (not from zero), so differences between bins are visible
+  const lo = Math.min(...pts.map((p) => p.y)), hi = Math.max(...pts.map((p) => p.y)), pad = 0.12 * (hi - lo) + 0.03 * hi;
+  const yMin = Math.max(0, lo - pad), yMax = hi + pad;
+  const X = (x: number) => P.l + (x / xMax) * (W - P.l - P.r), Y = (y: number) => H - P.b - ((y - yMin) / (yMax - yMin)) * (H - P.t - P.b);
+  const best = step.allocation.length ? step.allocation.reduce((m, x) => (x.quote > m.quote ? x : m)) : null;
+  const firstInfeasible = step.perBin.find((p) => p.quote === null);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="arch-chart" role="img" aria-label="Cost of reaching the target with liquidity in a single bin, by distance below spot">
+      {[0, 0.5, 1].map((t) => { const v = yMin + (yMax - yMin) * t; return <g key={t}><line x1={P.l} x2={W - P.r} y1={Y(v)} y2={Y(v)} className="grid" /><text x={P.l - 6} y={Y(v) + 4} textAnchor="end" className="axis">{usd(v)}</text></g>; })}
+      <polyline className="line" stroke="var(--series-1)" points={pts.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} />
+      {firstInfeasible && <g><line x1={X(firstInfeasible.belowSpot)} x2={X(firstInfeasible.belowSpot)} y1={P.t} y2={H - P.b} className="refline" /><text x={X(firstInfeasible.belowSpot) + 4} y={P.t + 12} className="axis">beyond here one bin can't do it</text></g>}
+      {best && qUsd(best.quote) !== null && <circle cx={X(best.belowSpot)} cy={Y(Math.min(yMax, pts.find((p) => Math.abs(p.x - best.belowSpot) < 1e-9)?.y ?? qUsd(best.quote)!))} r={5} className="dot" fill="var(--series-2)" />}
+      <text x={(P.l + W - P.r) / 2} y={H - 6} textAnchor="middle" className="axis">bin net price below spot, after fees → (0 to {pct(xMax, 1)})</text>
+    </svg>
+  );
+}

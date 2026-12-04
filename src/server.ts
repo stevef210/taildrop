@@ -127,6 +127,9 @@ app.get("/api/architect/:address", wrap((req) =>
     reference: req.query.ref === "market" ? "market" : "pool",
     epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
     kMax: n(req.query.kMax, 5),
+    // extra budgets on demand ("12,15"), and the full cost curve A(k) for k = Q−1…n ("curve=1")
+    ks: req.query.ks ? String(req.query.ks).split(",").slice(0, 12).map(Number).filter((k) => Number.isInteger(k) && k >= 0) : undefined,
+    curve: req.query.curve === "1",
   }),
 ));
 
