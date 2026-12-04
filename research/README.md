@@ -65,3 +65,19 @@ Results of the run on 2026-12-04:
   - Protect-only: $131.76 at k = 8 (13.61% of one provider, 8ryc…), $300.87 at k = 9, $472.94 at k = 10, and $1,902.00 when every provider may leave (k = 60).
   - Add-new: $100.34 at k = 8, in the certificate's own candidate bins. This equals the certificate's Strengthen answer (1.55793 SOL).
 - **The two kinds of cost are not comparable.** Protection needs the provider's consent and costs it the option to withdraw. Adding liquidity needs new capital. Whether a given Meteora position can be locked this way is not verified.
+
+## lp-wallets/
+
+Who the exits depend on: positions, strategies, program-owned owners, wallets across pools, and a prototype join of Exit Anatomy × Nexus × What changed for the four recordings. Findings are in [`docs/research/LP-WALLETS.md`](../docs/research/LP-WALLETS.md). Inputs are committed data only (`baselines/`, `examples/`, `reports/nexus.json`, `reports/change-study.json`, `reports/panel-latest.json`).
+
+| File | What it is |
+|---|---|
+| `wallets.ts` | Every position and owner in `baselines/`: width, side, shape, fields, M, witness, program-owned. Writes `out/wallets.json` (not committed, ~0.6 MB). |
+| `crosspool.ts` | Owners across the baseline pools, Nexus × change-study, one-wallet pools, and a check that the baselines reproduce Nexus. |
+| `strategies.ts` | Width, side and shape counts, M = 0 owners, ladders, program-owned owners, limit orders, KLED churn between its two baseline reads. |
+| `dossier.ts` | Per recording: Exit Anatomy common wallets and participants, joined to their M over time, What changed, Nexus and other pools. |
+| `out/summary.txt` | The printed output of the run used for the note. |
+
+```
+npx tsx research/lp-wallets/wallets.ts && npx tsx research/lp-wallets/crosspool.ts && npx tsx research/lp-wallets/strategies.ts && npx tsx research/lp-wallets/dossier.ts
+```
