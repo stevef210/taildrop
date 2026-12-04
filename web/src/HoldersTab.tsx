@@ -135,6 +135,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
   const { ref, w } = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<{ x: number; y: number; i: number } | null>(null);
   const [markHover, setMarkHover] = useState<{ x: number; y: number; which: "tau" | "sale" | "depth" } | null>(null);
+  const [view, setView] = useState<"chart" | "table">("chart");
   const buckets: Bucket[] = a.liquidityMap.buckets;
   const ref0 = a.params.refPrice;
   const coal = h.coalitions[k];
@@ -160,7 +161,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
     return out;
   }, [coal, byId, buckets.length]);
 
-  const agg: Agg[] = useMemo(() => {
+  const aggregate = (g: number): Agg[] => {
     const out: Agg[] = [];
     for (let i = 0; i < buckets.length; i += g) {
       const grp = buckets.slice(i, i + g);
@@ -170,7 +171,10 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
       out.push({ priceHigh: grp[0].priceHigh, priceLow: grp[grp.length - 1].priceLow, total, locked, unattributed, coal: coalV, other: Math.max(0, total - locked - unattributed - coalV), bins: s((b) => b.bins), first: i, last: i + grp.length - 1 });
     }
     return out;
-  }, [buckets, g, coalPerBucket]);
+  };
+  const agg = useMemo(() => aggregate(g), [buckets, g, coalPerBucket]);
+  // the table always lists the display buckets at full resolution
+  const rowsFull = useMemo(() => aggregate(1), [buckets, coalPerBucket]);
 
   const yMax = Math.max(...agg.map((b) => conv(b.total)), 0) || 1;
   const ticks = niceTicks(yMax, narrow ? 3 : 4);
@@ -191,7 +195,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
   const sumTotal = buckets.reduce((s, b) => s + b.total, 0), sumUnattr = buckets.reduce((s, b) => s + b.unattributed, 0);
   const anyLocked = buckets.some((b) => b.locked > 0), anyUnattr = sumTotal > 0 && sumUnattr / sumTotal > 1e-5;
   const unattrDust = sumUnattr > 0 && !anyUnattr;
-  const series: Array<[keyof Agg, string, string]> = [
+  const series: Series = [
     ["coal", C_COAL, k === 0 ? "" : `Member of the worst ${wallets(k)}`],
     ["other", C_OTHER, k === 0 ? "Liquidity providers" : "Other liquidity providers"],
     ["unattributed", C_UNATTR, "Unattributed (stays in this view)"],
@@ -236,6 +240,14 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
   return (
     <div className="chart-frame">
       <div className="chart hx-chart" ref={ref}>
+        <div className="hx-view" role="group" aria-label="Show as">
+          <button aria-pressed={view === "chart"} onClick={() => setView("chart")}>Chart</button>
+          <button aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button>
+        </div>
+        {view === "table" ? (
+          <BucketTable rows={rowsFull} shown={shown} ref0={ref0} conv={conv} fmt={fmt} sym={sym} hasUsd={hasUsd}
+            marks={{ tau: h.tau, sale: coal.saleEndPrice, depth: coal.depthEndPrice }} after={after} />
+        ) : <>
         <div className="hx-legend" aria-label="Legend">
           {shown.map(([key, color, label]) => (
             <span key={key} className="legend-item"><span className="key-box" style={{ background: color }} />{label}</span>
@@ -311,13 +323,16 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
             <Tooltip x={markHover.x} y={markHover.y} width={ref.current.clientWidth}>{markText(markHover.which)}</Tooltip>
           )}
         </div>
+        </>}
         <div className="hx-foot">
-          <p className="note">Bars group the protocol's bins into display buckets {pct(bucketPct, 2)} of net price wide; the solver uses every protocol bin. Each bar is the {sym} its bins can absorb from a seller before the price moves on.</p>
+          <p className="note">{view === "table" ? "Rows" : "Bars"} group the protocol's bins into display buckets {pct(view === "table" ? SPAN / buckets.length : bucketPct, 2)} of net price wide; the solver uses every protocol bin. Each {view === "table" ? "row" : "bar"} is the {sym} its bins can absorb from a seller before the price moves on{view === "table" && hasUsd ? `, valued in USD at ${sym}'s price` : ""}.</p>
           <p className="note">
             {anyLocked ? <>Verified locked: {a.coverage.lockedPositions} position{a.coverage.lockedPositions === 1 ? "" : "s"} whose on-chain lock has not expired, modeled as staying. </> : <>No verified locked liquidity on this side. </>}
-            {anyUnattr ? <>Unattributed: liquidity no position or order accounts for. It stays in this view; the “unattributed liquidity can leave” scenario treats it as removable.</> : <>{unattrDust ? "Unattributed liquidity is rounding dust only (under 0.001%), so" : "No unattributed liquidity:"} every bar is removable by an identified wallet.</>}
+            {anyUnattr ? <>Unattributed: liquidity no position or order accounts for. It stays in this view; the “unattributed liquidity can leave” scenario treats it as removable.</> : <>{unattrDust ? "Unattributed liquidity is rounding dust only (under 0.001%), so" : "No unattributed liquidity:"} all of it can be withdrawn by an identified wallet.</>}
           </p>
-          <p className="note">The dashed τ line marks bins whose net price equals the limit. The limit is on the sale's average price, so bins past τ still fill while better-priced bins keep the average at or above it; the dotted line is where that stops.</p>
+          <p className="note">{view === "table"
+            ? <>The τ tag marks the bucket at the average-price limit. The limit is on the sale's average price, so buckets past τ still fill while better-priced ones keep the average at or above it, down to the “depth ends” bucket.</>
+            : <>The dashed τ line marks bins whose net price equals the limit. The limit is on the sale's average price, so bins past τ still fill while better-priced bins keep the average at or above it; the dotted line is where that stops.</>}</p>
         </div>
       </div>
     </div>
@@ -387,6 +402,55 @@ function DependencyProfile({ a, h, coalition, k, money, qsym }: { a: Analysis; h
         </div>
       </div>
     </section>
+  );
+}
+
+type Series = Array<[keyof Agg, string, string]>;
+/** column labels on a phone */
+const SHORT: Record<string, string> = { coal: "Coalition", other: "Others", unattributed: "Unattrib.", locked: "Locked" };
+
+/** The chart's data as rows: every non-empty display bucket, with the markers that fall inside it. */
+function BucketTable({ rows, shown, ref0, conv, fmt, sym, hasUsd, marks, after }: {
+  rows: Agg[]; shown: Series; ref0: number; conv: (x: number) => number; fmt: (x: number) => string; sym: string; hasUsd: boolean;
+  marks: { tau: number; sale: number | null; depth: number | null }; after: string;
+}) {
+  const inBucket = (p: number | null, b: Agg, i: number) => p !== null && p <= b.priceHigh && (p > b.priceLow || (i === rows.length - 1 && p >= b.priceLow));
+  let cum = 0;
+  const body = rows.map((b, i) => {
+    cum += b.total;
+    const tags = [
+      inBucket(marks.tau, b, i) && ["τ", "Bins at the average-price limit τ"],
+      inBucket(marks.sale, b, i) && ["sale ends", `Your sale's last unit, ${after}`],
+      inBucket(marks.depth, b, i) && ["depth ends", `Executable depth ends, ${after}`],
+    ].filter(Boolean) as Array<[string, string]>;
+    return { b, i, cum, tags };
+  }).filter((r) => r.b.total > 0 || r.tags.length);
+  return (
+    <div className="table-card hx-btable">
+      <div className="table-wrap">
+        <table>
+          <caption className="sr-only">{sym} sell capacity per net-price bucket{hasUsd ? ", in USD at the token's price" : ""}</caption>
+          <thead><tr>
+            <th>Net price vs reference</th>
+            <th className="r hide-sm">Bins</th>
+            <th className="r" title={`The ${sym} these bins can absorb from a seller${hasUsd ? `, valued in USD at ${sym}'s price` : ""}`}><span className="lbl-long">Sell capacity{hasUsd ? " (USD)" : ` (${sym})`}</span><span className="lbl-short">Total</span></th>
+            {shown.map(([key, color, label]) => <th key={key} className="r" title={label}><span className="key-box" style={{ background: color }} /> <span className="lbl-long">{label}</span><span className="lbl-short">{SHORT[key as string] ?? label}</span></th>)}
+            <th className="r hide-sm" title="Sell capacity from the reference down to the end of this bucket (liquidity above the reference not included)">Cumulative</th>
+          </tr></thead>
+          <tbody>
+            {body.map(({ b, i, cum: c, tags }) => (
+              <tr key={i}>
+                <td className="pricecell"><span className="nowrap">{b.priceHigh >= ref0 * (1 - 1e-12) ? "ref" : `−${pct(1 - b.priceHigh / ref0)}`}<span className="lbl-long"> to </span><span className="lbl-short">…</span>−{pct(1 - b.priceLow / ref0)}</span>{tags.map(([t, title]) => <span key={t} className="tag hx-rowtag" title={title}>{t}</span>)}</td>
+                <td className="r hide-sm">{b.bins}</td>
+                <td className="r"><b>{fmt(conv(b.total))}</b></td>
+                {shown.map(([key]) => <td key={key} className="r">{(b[key] as number) > 0 ? fmt(conv(b[key] as number)) : "—"}</td>)}
+                <td className="r hide-sm">{fmt(conv(c))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 

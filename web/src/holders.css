@@ -61,3 +61,24 @@
   .hx-dep th { white-space: normal; }
   .hx-dep .rankcell { display: none; }
 }
+.hx-view { display: inline-flex; gap: 4px; float: right; margin: -4px 0 6px 12px; }
+.hx-view button { height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-size: 12px; font-weight: 600; cursor: pointer; }
+.hx-view button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-ink); border-color: transparent; }
+.hx-btable { clear: both; }
+.hx-btable .table-wrap { max-height: 440px; overflow-y: auto; }
+.hx-btable thead th { position: sticky; top: 0; z-index: 1; }
+.hx-btable th, .hx-btable td { padding: 7px 10px; font-size: 13px; }
+.hx-btable th .key-box { vertical-align: -1px; }
+.hx-btable th { white-space: normal; vertical-align: bottom; }
+.hx-btable .nowrap { white-space: nowrap; }
+.hx-btable td.pricecell { white-space: nowrap; }
+.hx-btable .lbl-short { display: none; }
+.hx-rowtag { margin-left: 6px; }
+@media (max-width: 760px) { .hx-btable .hide-sm { display: none; } }
+@media (max-width: 520px) {
+  .hx-btable th, .hx-btable td { padding: 6px; font-size: 12px; }
+  .hx-btable td.pricecell { white-space: normal; }
+  .hx-btable .hx-rowtag { margin-left: 0; display: inline-block; margin-top: 2px; }
+  .hx-btable .lbl-long { display: none; }
+  .hx-btable .lbl-short { display: inline; }
+}
