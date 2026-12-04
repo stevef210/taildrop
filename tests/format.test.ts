@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { usd, usdTick } from "../web/src/format";
+import { usd, usdTick } from "../web/src/format.js";
 
 describe("usdTick (chart axis labels)", () => {
   it("drops a trailing .0 before K, M and B", () => {
