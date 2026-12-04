@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, type PanelLatest, type PanelPool, type RecordedManifest, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
-import { ChangeBridge, DepthCurve, LiquidityMap, QuorumMap } from "./charts";
+import { ChangeBridge, DepthCurve, LiquidityMap } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
 import { QuorumMapPanel } from "./SensitivityMap";

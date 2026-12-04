@@ -385,9 +385,6 @@ fieldset.side-card:disabled .field { opacity: 0.6; }
 .crosshair { stroke: var(--text-secondary); stroke-width: 1; opacity: 0.6; }
 .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .dot { stroke: var(--surface-1); stroke-width: 2; }
-.cell { stroke: none; }
-.cell.current-row { stroke: var(--text-primary); stroke-width: 1.5; }
-.cell-label { font-size: 11px; font-weight: 700; pointer-events: none; }
 /* Exit Quorum map (SensitivityMap.tsx): an HTML grid; numbers on every cell, special states marked by shape */
 .qmap { --q-ink-far: #ffffff; }
 :root[data-theme="dark"] .qmap { --q-ink-far: #0d1117; }
