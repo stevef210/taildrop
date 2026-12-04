@@ -599,6 +599,10 @@ h3.subhead { font-size: 14px; margin: 18px 0 4px; }
 .changes .bp-custom input { width: 56px; height: 24px; padding: 2px 6px; font: inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
 .changes .bp-why { margin: 2px 0 12px; font-size: 12.5px; }
 .changes .stat-card.boundary { border-color: var(--critical); background: color-mix(in srgb, var(--critical) 7%, var(--surface-1)); }
+.changes .stat-card.improved { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface-1)); }
+.changes .stat-card.improved .stat-sub b { color: var(--good-ink); }
+.hs-gap rect { fill: var(--text-secondary); opacity: 0.09; }
+.hs-gap line { stroke: var(--series-1); stroke-width: 1.5; stroke-dasharray: 3 4; opacity: 0.7; }
 .changes .stat-card.near { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 9%, var(--surface-1)); }
 .changes .comp-table .share-col { width: 28%; }
 .changes .share-bar { display: block; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }

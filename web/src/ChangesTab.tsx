@@ -1,4 +1,5 @@
 /* ---------------- What changed: state-change attribution between two snapshots ---------------- */
+import { marginState, tickLabel, timeAxis } from "./changes-model";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, isRecordedMode, type Analysis, type ChangeFactor, type ChangesResult, type ChangesSeries, type KeptSnapshot, type ReportedAtCapture } from "./api";
 import { ChangeBridge, Tooltip, useWidth } from "./charts";
@@ -22,7 +23,7 @@ const signedUsd = (x: number | null) => {
 };
 const signedPct = (x: number | null, d = 1) => (x === null || !isFinite(x) ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : "±"}${pct(Math.abs(x), d)}`);
 const rel = (x0: number | null | undefined, x1: number | null | undefined) => (x0 && x1 !== null && x1 !== undefined && x0 > 0 ? x1 / x0 - 1 : null);
-const DRIVER: Record<ChangeFactor, string> = { market: "market moves", fees: "fee changes", lps: "LP allocation changes" };
+const DRIVER: Record<ChangeFactor, string> = { market: "market-state", fees: "fee-state", lps: "LP-allocation" };
 /** The waterfall's heading: how R_k moved, and the component that pushed it most in that direction. */
 function changeTakeaway(t: { delta: number[]; before: { worstDepth: number[] }; after: { worstDepth: number[] }; shapley: Record<ChangeFactor, number[]> }, kk: number, sUsd: (x: number | null | undefined) => number | null): string {
   const d = t.delta[kk];
@@ -30,7 +31,7 @@ function changeTakeaway(t: { delta: number[]; before: { worstDepth: number[] }; 
   if (!d || usd(Math.abs(sUsd(d) ?? d)) === usd(0)) return `${what} is unchanged`;
   const top = COMPONENTS.map((c) => ({ f: c.f, v: t.shapley[c.f][kk] })).filter((c) => Math.sign(c.v) === Math.sign(d)).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0];
   const p = rel(t.before.worstDepth[kk], t.after.worstDepth[kk]);
-  return `${what} ${d > 0 ? "rose" : "fell"} ${usd(Math.abs(sUsd(d) ?? d))}${p !== null ? ` (${signedPct(p)})` : ""}${top ? `, driven most by ${DRIVER[top.f]}` : ""}`;
+  return `${what} ${d > 0 ? "rose" : "fell"} ${usd(Math.abs(sUsd(d) ?? d))}${p !== null ? ` (${signedPct(p)})` : ""}${top ? `; the largest contribution in that direction is the ${DRIVER[top.f]} component` : ""}`;
 }
 const exitsLabel = (n: number) => (n === 0 ? "no withdrawals" : `the worst ${n} withdrawal${n === 1 ? "" : "s"}`);
 
@@ -209,8 +210,8 @@ type U = (x: number | null | undefined) => number | null;
 function StatRow({ t, kk, sUsd }: { t: T; kk: number; sUsd: U }) {
   const q = t.params.size;
   const mB = t.before.worstDepth[kk] - q, mA = t.after.worstDepth[kk] - q;
-  const crossed = (mB >= 0) !== (mA >= 0);
-  const near = !crossed && Math.min(Math.abs(mB), Math.abs(mA)) < 0.1 * q;
+  const state = marginState(mB, mA, q);
+  const crossed = state === "crossed-better" || state === "crossed-worse", near = state === "near";
   return (
     <div className="stat-cards">
       <div className="stat-card">
@@ -218,11 +219,11 @@ function StatRow({ t, kk, sUsd }: { t: T; kk: number; sUsd: U }) {
         <div className="stat-value">{usd(sUsd(t.before.worstDepth[kk]))} → {usd(sUsd(t.after.worstDepth[kk]))}</div>
         <div className="stat-sub">{signedUsd(sUsd(t.delta[kk]))} ({signedPct(rel(t.before.worstDepth[kk], t.after.worstDepth[kk]))}) after {exitsLabel(kk)}</div>
       </div>
-      <div className={`stat-card${crossed ? " boundary" : near ? " near" : ""}`}>
+      <div className={`stat-card${state === "crossed-worse" ? " boundary" : state === "crossed-better" ? " improved" : near ? " near" : ""}`}>
         <div className="stat-label">Execution margin M<sub>{kk}</sub> = R<sub>{kk}</sub> − q</div>
         <div className="stat-value">{signedUsd(sUsd(mB))} → {signedUsd(sUsd(mA))}</div>
         <div className="stat-sub">{crossed
-          ? <><b>{mA < 0 ? "Crossed the decision boundary: the sale now fails" : "Crossed the decision boundary: the sale now fits"}</b> at this budget</>
+          ? <><b>{mA < 0 ? "↓ Crossed the decision boundary: the sale now fails" : "↑ Crossed the decision boundary: the sale now fits"}</b> at this budget</>
           : near ? <><b>Near the decision boundary:</b> within 10% of the {usd(sUsd(q))} sale</>
           : mA >= 0 ? `the sale of ${usd(sUsd(q))} fits at this budget, before and now` : `the sale of ${usd(sUsd(q))} fails at this budget, before and now`}</div>
       </div>
@@ -336,24 +337,28 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
   const pts = useMemo(() => {
     if (!series) return [];
     const kept = series.points.map((p) => ({ at: p.at, slot: p.slot ?? null, source: p.source as string, R: p.worstDepth[Math.min(kk, p.worstDepth.length - 1)], quorum: p.quorum }));
-    return [...kept, { at: now.after.fetchedAt, slot: now.after.slots.pair ?? null, source: "now", R: now.after.worstDepth[kk], quorum: now.after.quorum }];
+    return [...kept, { at: now.after.fetchedAt, slot: now.after.slots.pair ?? null, source: "now", R: now.after.worstDepth[kk], quorum: now.after.quorum }]
+      .sort((p1, p2) => Date.parse(p1.at) - Date.parse(p2.at));
   }, [series, kk, now]);
   if (err) return <p className="faint" style={{ marginTop: 14 }}>History series unavailable: {err}</p>;
   if (!series) return <div className="busy" style={{ marginTop: 14 }}><span className="spinner" /> Evaluating the kept snapshots…</div>;
   if (pts.length < 2) return null;
-  // snapshots are kept at irregular times (minutes to a day apart): evenly spaced, each labeled with its time
+  // snapshots are kept at irregular times (minutes to a day apart): placed at their times, with the
+  // collection gaps marked rather than drawn through
   const W = cw > 0 ? Math.max(320, Math.min(640, cw)) : 640, H = 210, m = { l: 56, r: 20, t: 18, b: 44 };
   const vals = pts.map((p) => sUsd(p.R) ?? 0);
   const all = sale !== null ? [...vals, sale] : vals;
   const top = Math.max(...all) * 1.1 || 1;
-  const idx = new Map(pts.map((p, i) => [p.at, i]));
-  const x = (iso: string) => m.l + 12 + ((W - m.l - m.r - 24) * (idx.get(iso) ?? 0)) / Math.max(1, pts.length - 1);
+  const ms = pts.map((p) => Date.parse(p.at));
+  const ax = timeAxis(ms, Math.max(2, Math.floor(W / 95)));
+  const xt = (t: number) => m.l + 12 + ((W - m.l - m.r - 24) * (t - ax.t0)) / (ax.t1 - ax.t0);
+  const x = (iso: string) => xt(Date.parse(iso));
+  const gapAfter = new Set(ax.gaps.map((g) => g.i));
   const y = (v: number) => m.t + (H - m.t - m.b) * (1 - v / top);
   const raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((v) => v * mag).find((v) => v >= raw) ?? raw;
   const ticks: number[] = []; for (let v = 0; v <= top; v += step) ticks.push(v);
-  const path = pts.map((p, i) => `${i ? "L" : "M"}${x(p.at).toFixed(1)},${y(vals[i]).toFixed(1)}`).join("");
-  const dateLabel = (iso: string) => new Date(iso).toISOString().slice(5, 16).replace("T", " ");
-  const every = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor(W / 110))));
+  // solid within each run of regular collection; a gap starts a new run
+  const path = pts.map((p, i) => `${i && !gapAfter.has(i - 1) ? "L" : "M"}${x(p.at).toFixed(1)},${y(vals[i]).toFixed(1)}`).join("");
   const h = hover ? pts[hover.i] : null;
   return (
     <>
@@ -365,6 +370,16 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
             <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Depth after the worst ${kk} withdrawals over time`} onMouseLeave={() => setHover(null)}>
               {ticks.map((v) => <g key={v}><line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} className="grid" /><text x={m.l - 8} y={y(v)} className="axis" textAnchor="end" dominantBaseline="middle">{usdTick(v)}</text></g>)}
               {sale !== null && sale <= top && <g><line x1={m.l} x2={W - m.r} y1={y(sale)} y2={y(sale)} className="refline" /><text x={m.l + 4} y={y(sale) - 6} className="axis strong">your sale {usd(sale)}</text></g>}
+              {ax.gaps.map((g) => {
+                const x0 = xt(g.from), x1 = xt(g.to), wide = x1 - x0 > 54;
+                return (
+                  <g key={g.i} className="hs-gap">
+                    <rect x={x0 + 4} y={m.t} width={Math.max(0, x1 - x0 - 8)} height={H - m.t - m.b} />
+                    <line x1={x0} x2={x1} y1={y(vals[g.i])} y2={y(vals[g.i + 1])} />
+                    {wide && <text x={(x0 + x1) / 2} y={m.t + 12} className="axis" textAnchor="middle">no reads kept · {ageText(new Date(g.from).toISOString(), new Date(g.to).toISOString())}</text>}
+                  </g>
+                );
+              })}
               <path d={path} className="line" style={{ stroke: "var(--series-1)" }} />
               {pts.map((p, i) => {
                 const cx = x(p.at), cy = y(vals[i]), isFrom = p.at === fromAt, isNow = p.source === "now";
@@ -377,10 +392,13 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
                   </g>
                 );
               })}
-              {pts.map((p, i) => (i % every === 0 || i === pts.length - 1) && (i === pts.length - 1 || pts.length - 1 - i >= every) ? (
-                <text key={p.at} x={x(p.at)} y={H - m.b + 18} className={`axis${p.source === "now" ? " strong" : ""}`} textAnchor="middle">{p.source === "now" ? "now" : dateLabel(p.at)}</text>
-              ) : null)}
-              <text x={W - m.r} y={H - 6} className="axis" textAnchor="end">snapshots in order, evenly spaced · times UTC</text>
+              {ax.ticks.map((tk, i) => (
+                <g key={tk}>
+                  <line x1={xt(tk)} x2={xt(tk)} y1={H - m.b} y2={H - m.b + 4} className="grid" />
+                  <text x={xt(tk)} y={H - m.b + 18} className="axis" textAnchor="middle">{tickLabel(tk, ax.step, i === 0)}</text>
+                </g>
+              ))}
+              <text x={W - m.r} y={H - 6} className="axis" textAnchor="end">time of each read, UTC{ax.gaps.length ? ` · ${ax.gaps.length} collection gap${ax.gaps.length === 1 ? "" : "s"} shaded` : ""}</text>
             </svg>
             {h && hover && ref.current && (
               <Tooltip x={hover.x} y={hover.y} width={ref.current.clientWidth}>
