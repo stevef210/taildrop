@@ -114,7 +114,8 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
     if (!r || r.pool !== address || target === null || steps.has(target) || !q || recorded) return;
     let cancel = false;
     setExtraBusy(target); setExtraErr(null);
-    api.architect(address, { ...q, kMax: 5, ks: target })
+    // at: the same read as the table (servers with snapshot pinning answer from it; others ignore it)
+    api.architect(address, { ...q, at: r.fetchedAt, kMax: 5, ks: target })
       .then((x) => {
         if (cancel) return;
         const s = x.targets?.find((t) => t.k === target);
@@ -134,7 +135,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
     if (recorded || !r.targets) { setCurve({ key, pts: null, busy: false, err: "The cost curve is not part of the recorded example: use Analyze live to compute it." }); return; }
     let cancel = false;
     setCurve({ key, pts: null, busy: true });
-    api.architect(address, { ...q, kMax: 5, curve: 1 })
+    api.architect(address, { ...q, at: r.fetchedAt, kMax: 5, curve: 1 })
       .then((x) => { if (!cancel) setCurve({ key, pts: x.curve ?? null, fetchedAt: x.fetchedAt, busy: false, err: x.curve ? undefined : "The server did not return a curve." }); })
       .catch((e) => { if (!cancel) setCurve({ key, pts: null, busy: false, err: (e as Error).message }); });
     return () => { cancel = true; };
