@@ -11,6 +11,11 @@ export function usd(x: number | null | undefined, digits = 0): string {
   return `$${x.toFixed(2)}`;
 }
 
+/** usd() for axis ticks: round steps read "$600K" and "$1M", not "$600.0K" and "$1.0M". */
+export function usdTick(x: number): string {
+  return usd(x).replace(/\.0(?=[KMB]$)/, "");
+}
+
 export function num(x: number | null | undefined, sig = 4): string {
   if (x === null || x === undefined || !isFinite(x)) return "—";
   const a = Math.abs(x);

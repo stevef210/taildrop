@@ -6,7 +6,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Analysis } from "./api";
 import { niceTicks } from "./charts";
-import { pct, quorumText, short, usd } from "./format";
+import { pct, quorumText, short, usd, usdTick } from "./format";
 import "./overview.css";
 import { curveInvariants, methodBenchmark, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
 
@@ -183,16 +183,20 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
   // zoom: scale to the decision (R_{Q−1} and the sale), and clip what lies above
   // (with the largest-LP depth at Q when it is still above the sale: that is the disagreement to see)
   const naiveAtQ = Q !== null && Q < naive.length && size !== null ? Math.min(conv(naive[Q]), 3 * conv(size)) : 0;
+  const curveMax = Math.max(...exact.map(conv), ...naive.map(conv));
+  // full view: a sale far above every depth (Q = 0 with a large sale) would flatten the curves onto the
+  // baseline, so the axis stays on the curves and the sale is named at the top instead of drawn
+  const saleAbove = !zoom && size !== null && conv(size) > 1.5 * curveMax;
   const yMax = zoom
     ? Math.max(conv(exact[Math.max(k0, (Q ?? k0) - 1)] ?? 0), size !== null ? conv(size) : 0, naiveAtQ) * 1.25
-    : Math.max(...exact.map(conv), ...naive.map(conv), size !== null ? conv(size) : 0);
+    : Math.max(curveMax, size !== null && !saleAbove ? conv(size) : 0);
   const ticks = niceTicks(yMax || 1, zoom ? 3 : 4);
   const top = ticks[ticks.length - 1] || 1;
   const x = (k: number) => m.l + ((W - m.l - m.r) * (k - k0)) / span;
   const y = (v: number) => m.t + (H - m.t - m.b) * (1 - v / top);
   const path = (arr: number[]) => arr.map((v, k) => [k, v] as const).filter(([k]) => inWin(k)).map(([k, v], i) => `${i ? "L" : "M"}${x(k).toFixed(1)},${y(conv(v)).toFixed(1)}`).join("");
   const xTicks = zoom ? Array.from({ length: k1 - k0 + 1 }, (_, i) => k0 + i) : niceTicks(k1, Math.min(k1, 8)).filter((t) => Number.isInteger(t) && t <= k1);
-  const sizeY = size !== null ? y(conv(size)) : null;
+  const sizeY = size !== null && !saleAbove ? y(conv(size)) : null;
   const decide = zoom && Q !== null && Q >= 1 ? [Q - 1, Q].filter(inWin) : [];
   return (
     <div className={`chart${invalid ? " invalid" : ""}`} ref={ref}>
@@ -211,7 +215,7 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
           {ticks.map((t) => (
             <g key={t}>
               <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} className="grid" />
-              <text x={m.l - 8} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(t)}</text>
+              <text x={m.l - 8} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usdTick(t)}</text>
             </g>
           ))}
           {xTicks.map((t) => <text key={t} x={x(t)} y={H - m.b + 18} className={`axis${zoom && t === Q ? " strong" : ""}`} textAnchor="middle">{t}</text>)}
@@ -221,6 +225,9 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
               <line x1={m.l} x2={W - m.r} y1={sizeY} y2={sizeY} className="refline" />
               {zoom && <text x={W - m.r} y={sizeY - 6} className="axis strong halo" textAnchor="end">{usd(conv(size))}</text>}
             </g>
+          )}
+          {saleAbove && size !== null && (
+            <text x={W - m.r} y={m.t + 4} className="axis strong halo" textAnchor="end">↑ Your {usd(conv(size))} sale is above this chart</text>
           )}
           <g clipPath={`url(#${clip})`}>
             <path d={path(exact)} className="line" style={{ stroke: "var(--series-1)" }} />
@@ -239,12 +246,19 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
               </g>
             );
           })}
-          {!zoom && Q !== null && Q <= k1 && (
-            <g>
-              <circle cx={x(Q)} cy={y(conv(exact[Q]))} r={6} className="dot" style={{ fill: "var(--series-1)" }} />
-              <text x={x(Q) + 9} y={y(conv(exact[Q])) + 17} className="axis strong halo">Q = {Q}</text>
-            </g>
-          )}
+          {!zoom && Q !== null && Q <= k1 && (() => {
+            const cx = x(Q), cy = y(conv(exact[Q]));
+            // below the dot, unless that is the x-axis tick row (R_Q near zero, the usual case) or Q = 0
+            // (the curve falls away below-right of k = 0); then above
+            const ty = H - m.b - cy < 26 || Q === 0 ? Math.max(m.t + 10, cy - 12) : cy + 17;
+            const right = cx > W - m.r - 56;
+            return (
+              <g>
+                <circle cx={cx} cy={cy} r={6} className="dot" style={{ fill: "var(--series-1)" }} />
+                <text x={right ? cx - 9 : cx + 9} y={ty} className="axis strong halo" textAnchor={right ? "end" : "start"}>Q = {Q}</text>
+              </g>
+            );
+          })()}
           {hover && (
             <g pointerEvents="none">
               <line x1={x(hover.k)} x2={x(hover.k)} y1={m.t} y2={H - m.b} className="crosshair" />

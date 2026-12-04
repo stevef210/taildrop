@@ -12,12 +12,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Analysis, Bucket, HolderOwner, Holders } from "./api";
 import { niceTicks, Tooltip } from "./charts";
-import { num, pct, short, usd } from "./format";
+import { num, pct, short, usd, usdTick } from "./format";
 import "./holders.css";
 
 type Conv = (x: number) => number | null;
 
-const C_COAL = "var(--series-2)", C_OTHER = "var(--series-1)", C_UNATTR = "var(--series-4)", C_LOCKED = "var(--series-3)";
+const C_COAL = "var(--series-2)", C_OTHER = "var(--series-1)", C_UNATTR = "var(--hx-unattr)", C_LOCKED = "var(--series-3)";
 const SPAN = 0.5; // the chart covers net prices from the reference down to 50% below it (liquidityMap)
 
 function Wallet({ id, programOwned, kind }: { id: string; programOwned?: boolean; kind?: string }) {
@@ -252,7 +252,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
           {shown.map(([key, color, label]) => (
             <span key={key} className="legend-item"><span className="key-box" style={{ background: color }} />{label}</span>
           ))}
-          <span className="legend-item" title="The limit is on the sale's average price"><span className="hx-mark tau" />τ: average-price limit ({pct(tauX.d, 1)})</span>
+          <span className="legend-item" title="The limit is on the sale's average price"><span className="hx-mark tau" />{pct(tauX.d, 1)} average-price limit (τ)</span>
           {size !== null && <span className="legend-item"><span className="hx-mark sale" />{saleX ? `Your sale's last unit, ${after}` : `Your sale does not fill, ${after}`}</span>}
           {depthX && <span className="legend-item"><span className="hx-mark depth" />Executable depth ends, {after}</span>}
         </div>
@@ -262,7 +262,7 @@ function ExitLiquidity({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders;
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} className="grid" />
-                <text x={m.l - 6} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{fmt(t)}</text>
+                <text x={m.l - 6} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{hasUsd ? usdTick(t) : num(t)}</text>
               </g>
             ))}
             {agg.map((b, i) => {

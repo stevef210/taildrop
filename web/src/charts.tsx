@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { pct, usd } from "./format";
+import { usd, usdTick } from "./format";
 
 /* ---------- shared bits ---------- */
 
@@ -44,97 +44,6 @@ export function Tooltip({ x, y, children, width }: { x: number; y: number; width
   return (
     <div className="tooltip" style={{ left, right, top: Math.max(0, y - 10) }}>
       {children}
-    </div>
-  );
-}
-
-function Legend({ items }: { items: Array<{ color: string; label: string; kind?: "line" | "box" }> }) {
-  return (
-    <div className="legend">
-      {items.map((it) => (
-        <span key={it.label} className="legend-item">
-          <span className={it.kind === "line" ? "key-line" : "key-box"} style={{ background: it.color }} />
-          {it.label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- 1. Withdrawal-depth curve ---------- */
-
-export function DepthCurve({ exact, naive, saleSize, toUsd, quorum }: {
-  exact: number[]; naive: number[]; saleSize: number | null; toUsd: (x: number) => number | null; quorum: number | null;
-}) {
-  const W = 640, H = 280, m = { l: 64, r: 20, t: 16, b: 40 };
-  const ref = useRef<HTMLDivElement>(null);
-  const { hover, setHover } = useHover<number>();
-  const kMax = Math.max(exact.length, naive.length) - 1;
-  const conv = (x: number) => toUsd(x) ?? x;
-  const yMax = Math.max(...exact.map(conv), ...naive.map(conv), saleSize ? conv(saleSize) : 0) || 1;
-  const ticks = niceTicks(yMax);
-  const top = ticks[ticks.length - 1];
-  const x = (k: number) => m.l + ((W - m.l - m.r) * k) / Math.max(1, kMax);
-  const y = (v: number) => m.t + (H - m.t - m.b) * (1 - v / top);
-  const path = (arr: number[]) => arr.map((v, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(conv(v)).toFixed(1)}`).join("");
-  const xTicks = niceTicks(kMax, Math.min(kMax, 8)).filter((t) => Number.isInteger(t) && t <= kMax);
-
-  return (
-    <div className="chart" ref={ref}>
-      <Legend items={[
-        { color: "var(--series-1)", label: "Exact worst case (Exit Quorum engine)", kind: "line" },
-        { color: "var(--series-2)", label: "Usual test: largest sell-side liquidity removed", kind: "line" },
-      ]} />
-      <div className="plot">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Executable depth after k liquidity providers withdraw"
-          onMouseLeave={() => setHover(null)}
-          onMouseMove={(e) => {
-            const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
-            const px = ((e.clientX - r.left) / r.width) * W;
-            const k = Math.round(((px - m.l) / (W - m.l - m.r)) * kMax);
-            if (k >= 0 && k <= kMax) setHover({ x: (x(k) / W) * r.width, y: ((e.clientY - r.top) / r.height) * r.height, d: k });
-          }}>
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} className="grid" />
-              <text x={m.l - 8} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(t)}</text>
-            </g>
-          ))}
-          {xTicks.map((t) => (
-            <text key={t} x={x(t)} y={H - m.b + 18} className="axis" textAnchor="middle">{t}</text>
-          ))}
-          <text x={(m.l + W - m.r) / 2} y={H - 4} className="axis" textAnchor="middle">Liquidity providers (by wallet) withdrawing, k</text>
-          {saleSize !== null && (
-            <g>
-              <line x1={m.l} x2={W - m.r} y1={y(conv(saleSize))} y2={y(conv(saleSize))} className="refline" />
-              <text x={W - m.r} y={y(conv(saleSize)) - 6} className="axis strong" textAnchor="end">Your sale {usd(conv(saleSize))}</text>
-            </g>
-          )}
-          <path d={path(naive)} className="line" style={{ stroke: "var(--series-2)" }} />
-          <path d={path(exact)} className="line" style={{ stroke: "var(--series-1)" }} />
-          {quorum !== null && quorum <= kMax && (
-            <g>
-              <circle cx={x(quorum)} cy={y(conv(exact[quorum]))} r={6} className="dot" style={{ fill: "var(--series-1)" }} />
-              <text x={x(quorum) + 10} y={y(conv(exact[quorum])) - 10} className="axis strong">Q = {quorum}</text>
-            </g>
-          )}
-          {hover && (
-            <g>
-              <line x1={x(hover.d)} x2={x(hover.d)} y1={m.t} y2={H - m.b} className="crosshair" />
-              <circle cx={x(hover.d)} cy={y(conv(exact[hover.d] ?? 0))} r={4} className="dot" style={{ fill: "var(--series-1)" }} />
-              {naive[hover.d] !== undefined && <circle cx={x(hover.d)} cy={y(conv(naive[hover.d]))} r={4} className="dot" style={{ fill: "var(--series-2)" }} />}
-            </g>
-          )}
-        </svg>
-        {hover && ref.current && (
-          <Tooltip x={hover.x} y={hover.y} width={ref.current.clientWidth}>
-            <div className="tt-title">{hover.d} withdrawal{hover.d === 1 ? "" : "s"}</div>
-            <div className="tt-row"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact worst <b>{usd(conv(exact[hover.d] ?? 0))}</b></div>
-            {naive[hover.d] !== undefined && <div className="tt-row"><span className="key-line" style={{ background: "var(--series-2)" }} />Largest sell-side removed <b>{usd(conv(naive[hover.d]))}</b></div>}
-            {naive[hover.d] !== undefined && exact[hover.d] > 0 && <div className="tt-row muted">Usual test overstates by {pct(naive[hover.d] / exact[hover.d] - 1)}</div>}
-          </Tooltip>
-        )}
-      </div>
     </div>
   );
 }
@@ -189,7 +98,7 @@ export function ChangeBridge({ steps, sale, caption }: { steps: BridgeStep[]; sa
           {ticks.map((t) => (
             <g key={t}>
               <line x1={x(t)} x2={x(t)} y1={m.t} y2={H - m.b} className="grid" />
-              <text x={x(t)} y={H - m.b + 16} className="axis" textAnchor="middle">{usd(t)}</text>
+              <text x={x(t)} y={H - m.b + 16} className="axis" textAnchor="middle">{usdTick(t)}</text>
             </g>
           ))}
           {rows.map((r, i) => {

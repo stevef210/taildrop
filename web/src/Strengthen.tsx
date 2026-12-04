@@ -10,7 +10,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type ArchitectResult, type ArchitectStep, type ArchitectCurvePoint, type ArchitectScope, type SnapshotStamp as Stamp } from "./api";
 import { SnapshotStamp } from "./SnapshotStamp";
-import { pct, quorumText, usd } from "./format";
+import { pct, quorumText, usd, usdTick } from "./format";
 
 export type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
 type Req = Record<string, string | number | undefined>;
@@ -469,13 +469,14 @@ function CostCurve({ pts, qUsd, Q, n, target, onPick }: {
           {yTicks.map((t) => (
             <g key={t}>
               <line x1={m.l} x2={W - m.r} y1={y1(t)} y2={y1(t)} className="grid" />
-              <text x={m.l - 6} y={y1(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(t)}</text>
+              <text x={m.l - 6} y={y1(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usdTick(t)}</text>
             </g>
           ))}
           {Q >= k0 && Q <= k1 && (
             <g>
               <line x1={x(Q)} x2={x(Q)} y1={m.t} y2={H1 - m.b} className="refline" />
-              <text x={x(Q) + 5} y={m.t + 10} className="axis strong">Q = {Q}</text>
+              {/* at the top, unless the curve is up there at Q (Q = 0 with a large sale): then just above the axis */}
+              <text x={x(Q) + 5} y={(A[Q - k0] ?? 0) > top1 * 0.6 ? H1 - m.b - 6 : m.t + 10} className="axis strong halo">Q = {Q}</text>
             </g>
           )}
           <path d={path} className="line" style={{ stroke: "var(--series-1)" }} />
@@ -494,7 +495,7 @@ function CostCurve({ pts, qUsd, Q, n, target, onPick }: {
           onMouseMove={(e) => setHover(pick(e))} onMouseLeave={() => setHover(null)} onClick={(e) => { const k = pick(e); if (k !== null) onPick(k); }} style={{ cursor: "pointer" }}>
           <line x1={m.l} x2={W - m.r} y1={y2(0)} y2={y2(0)} className="grid" />
           <line x1={m.l} x2={W - m.r} y1={y2(top2)} y2={y2(top2)} className="grid" />
-          <text x={m.l - 6} y={y2(top2)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(top2)}</text>
+          <text x={m.l - 6} y={y2(top2)} className="axis" textAnchor="end" dominantBaseline="middle">{usdTick(top2)}</text>
           <text x={m.l - 6} y={y2(0)} className="axis" textAnchor="end" dominantBaseline="middle">$0</text>
           {mc.map((v, i) => {
             if (v === null || !(v > 0)) return null;

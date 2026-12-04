@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, isRecordedMode, type Analysis, type ChangeFactor, type ChangesResult, type ChangesSeries, type KeptSnapshot, type ReportedAtCapture } from "./api";
 import { ChangeBridge, Tooltip, useWidth } from "./charts";
-import { num, pct, quorumText, short, usd } from "./format";
+import { num, pct, quorumText, short, usd, usdTick } from "./format";
 import { SnapshotStamp, ageText, utcStamp } from "./SnapshotStamp";
 import { FactCard } from "./TailFacts";
 import { factInputFromAnalysis, poolFacts } from "../../src/tailfacts";
@@ -248,7 +248,7 @@ function ComponentTable({ t, kk, sUsd }: { t: T; kk: number; sUsd: U }) {
             </tr>
           );
         })}
-        <tr className="sum-row"><td><b>Observed change</b> (sum)</td><td className="r"><b>{signedUsd(sUsd(d))}</b></td><td className="r faint">{pct(rel(t.before.worstDepth[kk], t.after.worstDepth[kk]) === null ? null : Math.abs(rel(t.before.worstDepth[kk], t.after.worstDepth[kk])!), 1)} of R<sub>{kk}</sub></td><td className="share-col" /></tr>
+        <tr className="sum-row"><td><b>Observed change</b> (sum)</td><td className="r"><b>{signedUsd(sUsd(d))}</b></td><td className="r faint" title={`Relative change in R${kk}: (now − before) ÷ before`}>{signedPct(rel(t.before.worstDepth[kk], t.after.worstDepth[kk]))} vs before</td><td className="share-col" /></tr>
       </tbody>
     </table></div></div>
   );
@@ -350,7 +350,7 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
         <div className="chart" ref={ref}>
           <div className="plot">
             <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Depth after the worst ${kk} withdrawals over time`} onMouseLeave={() => setHover(null)}>
-              {ticks.map((v) => <g key={v}><line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} className="grid" /><text x={m.l - 8} y={y(v)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(v)}</text></g>)}
+              {ticks.map((v) => <g key={v}><line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} className="grid" /><text x={m.l - 8} y={y(v)} className="axis" textAnchor="end" dominantBaseline="middle">{usdTick(v)}</text></g>)}
               {sale !== null && sale <= top && <g><line x1={m.l} x2={W - m.r} y1={y(sale)} y2={y(sale)} className="refline" /><text x={m.l + 4} y={y(sale) - 6} className="axis strong">your sale {usd(sale)}</text></g>}
               <path d={path} className="line" style={{ stroke: "var(--series-1)" }} />
               {pts.map((p, i) => {

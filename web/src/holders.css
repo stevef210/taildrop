@@ -82,3 +82,10 @@
   .hx-btable .lbl-long { display: none; }
   .hx-btable .lbl-short { display: inline; }
 }
+
+/* Unattributed liquidity has no owner, so it is a neutral grey, not a fourth hue: series-4 (amber) sat
+   too close to the coalition's orange for deuteranopes in dark mode (ΔE 3.5). Checked with the dataviz
+   validator against the three series beside it, in both themes. */
+.viz-root { --hx-unattr: #c6ccd4; }
+:root[data-theme="dark"] .viz-root { --hx-unattr: #555e6c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .viz-root { --hx-unattr: #555e6c; } }
