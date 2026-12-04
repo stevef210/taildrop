@@ -2,8 +2,11 @@
  * Record a pool the web app can open without Solana RPC or CoinGecko: one chain read, every
  * pool-page response computed from it, written to examples/<dir>/ (default: BTC/SOL in examples/btc-sol).
  *
- *   npx tsx scripts/record-example.ts [--pool <address> --dir <name>] [--sizeUsd 2000] [--eps 0.05]
+ *   npx tsx scripts/record-example.ts [--pool <address> --dir <name>] [--sizeUsd 2000] [--eps 0.05] [--note "<text>"]
  *   (RPC_URL and the CoinGecko key from .env)
+ *
+ * --note sets the one-line note shown with the recording, e.g. what the token is. BTC/SOL gets its
+ * own note by default; other pools get none unless one is given.
  *
  * The server serves every examples/<dir>/ at /api/recorded/…, and a pool page reads them when its
  * link carries recorded=1. The certificate verifies offline:
@@ -22,11 +25,18 @@ import { ExitQuorumService } from "../src/service.js";
 
 const BTC_SOL = "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL"; // BTC / SOL ("BTC" is the Solana token C5xph2…pump, not Bitcoin)
 const arg = (name: string, d: number) => { const i = process.argv.indexOf(`--${name}`); const v = i > 0 ? Number(process.argv[i + 1]) : d; if (!(v > 0)) throw new Error(`--${name} must be a positive number`); return v; };
-const str = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
+const str = (name: string) => {
+  const i = process.argv.indexOf(`--${name}`);
+  if (i < 0) return undefined;
+  const v = process.argv[i + 1];
+  if (v === undefined || v.startsWith("--") || !v.trim()) throw new Error(`--${name} needs a value`);
+  return v.trim();
+};
 const POOL = str("pool") ?? BTC_SOL;
 if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(POOL)) throw new Error("--pool must be a pool address");
 const DIR = str("dir") ?? (POOL === BTC_SOL ? "btc-sol" : undefined);
 if (!DIR || !/^[a-z0-9-]+$/.test(DIR)) throw new Error("--dir <name> (lowercase letters, digits, dashes) is required with --pool");
+const NOTE = str("note") ?? (POOL === BTC_SOL ? "\"BTC\" here is the Solana token C5xph2…pump, not Bitcoin." : undefined);
 const SCENARIO = { sizeUsd: arg("sizeUsd", 2000), eps: arg("eps", 0.05) };
 const OUT = path.resolve("examples", DIR);
 
@@ -71,7 +81,7 @@ const status = await svc.status();
 const manifest = {
   format: "taildrop-recorded-example/1",
   name: pool.market.coingecko?.name ?? (POOL === BTC_SOL ? "BTC / SOL" : `${pool.tokens.sold.symbol ?? "?"} / ${pool.tokens.quote.symbol ?? "?"}`),
-  ...(POOL === BTC_SOL ? { note: "\"BTC\" here is the Solana token C5xph2…pump, not Bitcoin." } : {}),
+  ...(NOTE ? { note: NOTE } : {}),
   dir: DIR,
   pool: POOL,
   soldMint,
@@ -92,4 +102,8 @@ const write = (name: string, body: unknown) => fs.writeFileSync(path.join(OUT, `
 for (const [name, body] of Object.entries({ pool, architect, changes, context, venues, token, passport, certificate })) write(name, body);
 fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`\nWrote ${OUT}: ${manifest.name}, Exit Quorum ${pool.quorum ?? "none within the budget"}, read ${pool.fetchedAt}, slot ${manifest.read.slot}`);
+console.log(opposite
+  ? `Contrast present: the usual stress test still holds after ${q} exits; the exact worst ${q} break the sale (largest-LP Q ${contrast.largestLpQ ?? `> ${contrast.kMax}`}).`
+  : `No contrast in this read: the usual stress test gives the same answer (exact Q ${q ?? "none"}, largest-LP Q ${contrast.largestLpQ ?? `> ${contrast.kMax}`}). Re-record later or pick another pool.`);
+console.log(`Open it at #/pool/${POOL}?recorded=1`);
 process.exit(0);
