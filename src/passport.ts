@@ -6,6 +6,10 @@
  * Format "taildrop-liquidity-passport/1" (docs/PASSPORT.md, docs/passport.schema.json). Pure: built
  * from a certificate, the analysis behind it, and optional live context (CoinGecko reserve, the
  * token's other venues, change since an earlier snapshot, the route to settlement).
+ *
+ * The sections come from different reads at different times (the chain snapshot, CoinGecko records that
+ * may be cached, an earlier kept snapshot), so `provenance` (format 1.2) says, per section, which read
+ * and when. The digest anchors this document as written, not one atomic market state.
  */
 import { createHash } from "node:crypto";
 import type { Analysis } from "./analysis.js";
@@ -36,7 +40,26 @@ export interface PassportContext {
     quorumResult?: QuorumResult; quorumDlmmOnlyResult?: QuorumResult;
   } | null;
   certificateUrl?: string | null;
+  /** when and from which reads the context sections were observed (src/service.ts fills it) */
+  provenance?: {
+    /** CoinGecko's pool record behind `reported` */
+    reportedObservedAt?: string | null;
+    /** the CoinGecko prices behind every USD figure */
+    pricesObservedAt?: string | null;
+    /** CoinGecko's pool list behind `venueCoverage` (cached responses keep their first fetch time) */
+    venuesObservedAt?: { oldest: string | null; newest: string | null } | null;
+    /** the two snapshots `change` compares */
+    change?: { earlier: SnapshotRefInput & { source?: string | null }; later: SnapshotRefInput } | null;
+  } | null;
 }
+
+interface SnapshotRefInput { pool?: string; fetchedAt: string; slot: number | null }
+
+/** A chain read's id: the pool, the pair account's slot and the read time ("<pool>@<slot>/<fetchedAt>"). */
+export const snapshotId = (pool: string, slot: number | null, fetchedAt: string) => `${pool}@${slot ?? "?"}/${fetchedAt}`;
+
+/** what `provenance.anchor` says, verbatim */
+export const PROVENANCE_ANCHOR = "The digest anchors this document as written. Its sections were observed by different sources at different times (below), so together they do not describe one atomic market state.";
 
 const r6 = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? null : Number(x.toPrecision(6)));
 
@@ -59,6 +82,10 @@ export function liquidityPassport(cert: Certificate, a: Analysis, ctx: PassportC
   const next = a.lockSchedule?.events?.[0] ?? null;
   const reserve = ctx.reported?.reserveUsd ?? null;
   const depthNow = usd(R[0]);
+  const pv = ctx.provenance ?? {};
+  const read = cert.snapshotRead;
+  const claimId = snapshotId(cert.pool.address, read.slots.pair, read.fetchedAt);
+  const route = ctx.route;
 
   const body = {
     format: PASSPORT_FORMAT,
@@ -136,6 +163,43 @@ export function liquidityPassport(cert: Certificate, a: Analysis, ctx: PassportC
     } : null,
     routeDependency: ctx.route ?? null,
     change: ctx.change ?? null,
+    provenance: {
+      anchor: PROVENANCE_ANCHOR,
+      claim: {
+        sections: ["state", "sale", "depth", "exitQuorum", "control", "verification", "strengthen", "lockSchedule"],
+        snapshot: {
+          id: claimId, fetchedAt: read.fetchedAt, slots: read.slots,
+          /** sha256 of the certificate's encoded snapshot (its `snapshot` field) */
+          contentSha256: createHash("sha256").update(JSON.stringify(cert.snapshot)).digest("hex"),
+        },
+        scenario: {
+          side: cert.claim.side, size: r6(cert.claim.saleSize), sizeUsd: r6(cert.claim.saleSizeUsd ?? null),
+          eps: cert.claim.eps, epsBasis: cert.claim.epsBasis ?? "all-in", reference: cert.claim.reference,
+        },
+        certificate: { digest: cert.digest, generatedAt: cert.generatedAt },
+        method: "Exact worst case under the modeled withdrawal assumptions (controllers are owner addresses; locked and unattributed liquidity stays), solved on this one chain read and re-derivable offline from the certificate.",
+      },
+      marketContext: {
+        sections: ["reported", "tokens.sold.usd", "tokens.quote.usd", "USD conversions of depth"],
+        source: "CoinGecko",
+        reportedObservedAt: ctx.reported ? pv.reportedObservedAt ?? null : null,
+        pricesObservedAt: pv.pricesObservedAt ?? null,
+      },
+      history: ctx.change ? {
+        sections: ["change"],
+        earlier: pv.change ? { id: snapshotId(cert.pool.address, pv.change.earlier.slot, pv.change.earlier.fetchedAt), fetchedAt: pv.change.earlier.fetchedAt, slot: pv.change.earlier.slot, source: pv.change.earlier.source ?? null } : { id: null, fetchedAt: ctx.change.since, slot: null, source: null },
+        later: pv.change ? { id: snapshotId(cert.pool.address, pv.change.later.slot, pv.change.later.fetchedAt), fetchedAt: pv.change.later.fetchedAt, slot: pv.change.later.slot } : null,
+        method: "Both kept snapshots re-evaluated by this build on the same sale and threshold rule; the change in depth after the worst single withdrawal split into trades (market), fees and LP moves by Shapley attribution (src/attribution.ts).",
+      } : null,
+      venues: [
+        { section: "depth, exitQuorum", venue: "this pool (Meteora DLMM)", source: "Solana chain read", observedAt: read.fetchedAt, exact: true },
+        ...(ctx.venues ? [{ section: "venueCoverage", venue: `CoinGecko pools of the sold token (${ctx.venues.pools})`, source: "CoinGecko", observedAt: pv.venuesObservedAt?.oldest ?? null, exact: false, note: "Reported reserves, not executable depth." }] : []),
+        ...(route?.computed && !route.noSettlementRoute ? [
+          { section: "routeDependency.quorumDlmmOnly", venue: "second leg on Meteora DLMM pools", source: "Solana chain reads", observedAt: null, exact: true, note: "Read when the route was computed, after this pool's read." },
+          { section: "routeDependency.quorum", venue: "second leg on every modeled venue", source: "Solana chain reads", observedAt: null, exact: false, note: "Other AMMs approximated as constant product." },
+        ] : []),
+      ],
+    },
     caveats: [
       "A snapshot of one pool at the recorded slots; liquidity can move at any time.",
       "Withdrawals are counted by owner address; one entity can control several addresses.",
@@ -146,6 +210,7 @@ export function liquidityPassport(cert: Certificate, a: Analysis, ctx: PassportC
         "Route to settlement: quorumDlmmOnly (second leg on Meteora DLMM pools, exact from chain) is a conditional, conservative bound: at most the true route quorum under the model. quorum (second leg on every modeled venue, other AMMs approximated as constant product) is an approximate scenario, not a bound.",
         `The route was evaluated for at most ${ctx.route.kMax ?? "kMax"} withdrawals: a null route quorum means none of those budgets stops the sale (quorumResult "beyond-budget"), not that no set of withdrawals does.`,
       ] : []),
+      "The digest anchors this document, not one atomic market state: its sections were observed at different times (provenance).",
       "Not investment advice and not a protocol guarantee.",
     ],
     digest: "",

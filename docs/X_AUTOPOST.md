@@ -17,15 +17,18 @@ The poster is **dry run by default**: it writes the posts and their PNGs to a lo
 | `/og/:address`, `/p/:address`, `/x/preview` | [`src/xpost/routes.ts`](../src/xpost/routes.ts) |
 | CLI | [`scripts/x-autopost.ts`](../scripts/x-autopost.ts), [`scripts/x-auth.ts`](../scripts/x-auth.ts) |
 | Profile pictures and headers | [`scripts/x-brand-assets.ts`](../scripts/x-brand-assets.ts) → `docs/x-brand/` |
-| Tests | [`tests/xpost.test.ts`](../tests/xpost.test.ts) |
+| Ticker disambiguation (BTC, OPENAI, …) | [`src/xpost/disambiguate.ts`](../src/xpost/disambiguate.ts) |
+| Tests | [`tests/xpost.test.ts`](../tests/xpost.test.ts), [`tests/xpost-hardening.test.ts`](../tests/xpost-hardening.test.ts) |
 
 ## Clickbait review
 
 A post has to land in one glance: a named coin, one big number, and a claim that contradicts what the reader would assume. Every post is built only from the fact's own `values`, the same numbers as its headline (see [TAILFACTS.md](TAILFACTS.md)). It keeps the fact's caveats:
 - the sale and the tolerance;
-- "exact worst case";
+- "exact worst case under the modeled withdrawal assumptions" (never "every coalition checked": the engine solves the worst case through its dual, it does not enumerate coalitions);
 - "not a forecast";
 - "not a claim about who controls it".
+
+**Ticker disambiguation.** A long-tail token can carry a famous symbol: the demo "BTC / SOL" pool sells a pump.fun Solana token (`C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump`), not Bitcoin. When the sold symbol is on the list in `src/xpost/disambiguate.ts` (BTC, ETH, SOL, OPENAI, SPCX, TSLA, …) and the token's CoinGecko asset tag (`src/asset-kind.ts`) does not confirm it, the post and the card add "Solana token named BTC — not Bitcoin", and the symbol loses its cashtag (X would link `$BTC` to Bitcoin). A coin is confirmed when CoinGecko's coin id is the asset or a wrapped or bridged form of it; a company only when CoinGecko files the token under a tokenized-stock category (which still implies no redemption right). Without a tag (no CoinGecko lookup, e.g. `--no-mint`, or the server's tag cache missed for 3 s) the line says "not verified as Bitcoin". The line is never dropped to fit 280 characters.
 
 A test checks every generated post and ELI5 line against the TailFacts banned-word list, plus crypto hype words (*moon, 100x, ape*).
 
@@ -76,7 +79,7 @@ Hook lines (`$T` is a cashtag when X would make one, 1–6 letters; otherwise th
 
 **Coin address:** the sold token's mint, as `CA: <mint>`, so people can search or copy it. The CLI looks it up once per pool from CoinGecko's onchain pool endpoint and caches it in `mints.json`. Without it, the pool address is shown.
 
-**Link: none by default.** X charges $0.20 for a post that contains a URL and $0.015 for one that does not (see the cost note below), so posts end with "Pool page and method: link in bio" and the card footer shows the site in bold. Put the site in the account's bio. To link anyway, `X_LINK_MODE=share` adds `/p/<pool>?<the fact's evidence query>`, which serves an `og:image` and then opens `#/pool/<pool>?tab=…&sizeUsd=…&eps=…`; `X_LINK_MODE=hash` links to the hash directly.
+**Link: none by default.** X charges $0.20 for a post that contains a URL and $0.015 for one that does not (see the cost note below), so posts end with "Current pool state and method: link in bio" and the card footer shows the site in bold. Put the site in the account's bio. To link anyway, `X_LINK_MODE=share` adds `/p/<pool>?<the fact's evidence query>`, which serves an `og:image` and then opens `#/pool/<pool>?tab=…&sizeUsd=…&eps=…`; `X_LINK_MODE=hash` links to the hash directly. Either link opens the pool **as it is now**, not the collector read the fact came from (pinned reads expire after minutes), so the link line is labeled "Current state:" and the `/p` page's description gives the fact's Solana state time and says the page shows the current state. When content-addressed links to archived reads exist, they should replace this.
 
 ## Stat card
 
@@ -119,6 +122,10 @@ reports/panel-latest.json (or <site>/api/panel-latest)
 The same key may come back after `X_REPOST_AFTER_DAYS`.
 
 **State:** JSON files under `X_STATE_DIR` (default `data/x-autopost/`, gitignored). Dry runs keep their own `dry-run/posted.json`, so going live does not skip facts that were only previewed.
+
+**Fail closed.** A live cycle refuses to post (`StateUnavailableError`) when `posted.json` cannot be read or parsed or has no valid `posts` list, and when it is missing while `sent/` already holds posts (the history was lost, or `X_STATE_DIR` points elsewhere). Without its history the poster could repeat posts or exceed its daily limit. Fix or restore the file by hand; the poster never rewrites it from nothing. Dry runs and previews stay lenient (an unreadable dry-run history reads as empty). Note that `sent/` is written just before the post is created, so a cycle whose publish failed leaves a `sent/` record without a `posted.json` entry: on a first run that makes the next live cycle refuse until it is cleared.
+
+**Lock.** Every cycle runs under `<state>/autopost.lock`, created exclusively with the process id and time. A second cycle (a second scheduler, or `--loop` plus a manual run) fails with `LockHeldError` instead of reading the same history and posting twice. A lock whose process is gone, or older than 30 minutes, is taken over.
 
 | Setting | Default | Meaning |
 |---|---|---|

@@ -7,8 +7,11 @@
  *                              which then opens the pool page at #/pool/<address>?… (same query).
  * - GET /x/preview             the next posts the auto-poster would queue (dry-run view; noindex).
  *
- * All from the committed panel file: no Solana RPC, no CoinGecko call. Facts and PNGs are cached per
- * version of the file, so a crawler storm costs one render per pool.
+ * Facts come from the committed panel file (no Solana RPC). The sold token's asset tag, for ticker
+ * disambiguation, comes from `opts.tags` (the server's 24 h CoinGecko tag cache), waited for at most
+ * TAG_WAIT_MS; without it a colliding symbol is marked "not verified as". Facts and PNGs are cached per
+ * version of the file and tag state, so a crawler storm costs one render per pool; the server also gives
+ * these routes their own per-IP budget (src/api-guard.ts).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -16,6 +19,12 @@ import type express from "express";
 import { panelCandidates, selectNext, previewHtml, configFromEnv, type Candidate, type State } from "./autopost.js";
 import { composePost } from "./compose.js";
 import { cardSpec, renderCardPng, type CardSpec } from "./card.js";
+import { disambiguate, soldTagOf } from "./disambiguate.js";
+import type { AssetTag, PoolAssetTags } from "../asset-kind.js";
+import { fmtUtc } from "../tailfacts.js";
+
+/** how long a card or preview waits for a CoinGecko asset tag before rendering without it */
+export const TAG_WAIT_MS = 3000;
 
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const TABS = new Set(["overview", "sensitivity", "holders", "strengthen", "changes", "market", "verification"]);
@@ -42,12 +51,12 @@ export function brandSpec(site: string): CardSpec {
     pair: { sold: "Can you exit?", quote: "" }, kicker: "Solana long-tail liquidity",
     hero: "Exit Quorum", heroLabel: "the fewest LP wallets whose exit stops your sale",
     eli5: "Pick a Meteora pool and a sale size. TailDrop counts how many liquidity providers would have to leave before the sale can no longer clear within your price tolerance.",
-    tiles: [], quorum: null, address: "Meteora DLMM pools on Solana", scenario: "Exact worst case, every coalition of LPs checked",
+    tiles: [], quorum: null, address: "Meteora DLMM pools on Solana", scenario: "Exact worst case under the modeled withdrawal assumptions",
     site: site.replace(/^https?:\/\//, "").replace(/\/$/, ""),
   };
 }
 
-export function mountXRoutes(app: express.Express, opts: { panelFile: string; webDist: string }) {
+export function mountXRoutes(app: express.Express, opts: { panelFile: string; webDist: string; tags?: (pool: string) => Promise<PoolAssetTags | null> }) {
   const cfg = configFromEnv();
   let cache: { mtimeMs: number; cands: Candidate[]; byPool: Map<string, Candidate[]>; cycle: string } | null = null;
   const pngs = new Map<string, Buffer>();
@@ -78,6 +87,12 @@ export function mountXRoutes(app: express.Express, opts: { panelFile: string; we
     }
     return b;
   };
+  /** the sold token's tag, or null if none arrives within TAG_WAIT_MS (never throws) */
+  const tagFor = async (c: Candidate): Promise<AssetTag | null> => {
+    if (!opts.tags) return null;
+    const t = await Promise.race([opts.tags(c.fact.pool).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), TAG_WAIT_MS).unref())]);
+    return soldTagOf(c.coin, t);
+  };
   /** absolute links in og tags: X_SITE_ORIGIN when set, else the host that was asked (https behind Render's proxy) */
   const origin = (req: express.Request) => (process.env.X_SITE_ORIGIN ?? `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
 
@@ -85,10 +100,14 @@ export function mountXRoutes(app: express.Express, opts: { panelFile: string; we
     try {
       const a = String(req.params.address);
       const c = BASE58.test(a) ? pick(a, req.query.type) : null;
+      const tag = c ? await tagFor(c) : null;
+      // the card differs by what the tag says about the symbol, so that is part of the cache key
+      const d = c ? disambiguate(c.fact.name.split("/")[0] ?? "", tag) : null;
       const body = c
-        ? await png(`${c.fact.pool}|${c.fact.type}`, () => cardSpec(c.fact, { site: origin(req), quorum: c.input.quorum }))
+        ? await png(`${c.fact.pool}|${c.fact.type}|${d?.status ?? "ok"}`, () => cardSpec(c.fact, { site: origin(req), quorum: c.input.quorum, tag }))
         : await png("brand", () => brandSpec(origin(req)));
-      res.setHeader("Cache-Control", "public, max-age=3600");
+      // a card rendered before the tag arrived is not kept long by crawlers
+      res.setHeader("Cache-Control", `public, max-age=${d?.status === "unverified" && opts.tags ? 300 : 3600}`);
       res.type("image/png").send(body);
     } catch (e) {
       console.error(e);
@@ -97,7 +116,7 @@ export function mountXRoutes(app: express.Express, opts: { panelFile: string; we
   });
 
   let indexHtml: string | null = null;
-  app.get("/p/:address", (req, res) => {
+  app.get("/p/:address", async (req, res) => {
     const a = String(req.params.address);
     if (!BASE58.test(a)) return res.redirect(302, "/");
     const qs = shareQuery(req.query as Record<string, unknown>);
@@ -105,7 +124,12 @@ export function mountXRoutes(app: express.Express, opts: { panelFile: string; we
     const c = pick(a, req.query.type);
     const o = origin(req);
     const title = c ? `${c.fact.name}: ${c.fact.kicker} · TailDrop` : "TailDrop · Exit Quorum analytics";
-    const desc = c ? c.fact.headline : "The fewest liquidity providers whose withdrawal stops your sale, solved exactly for Meteora DLMM pools on Solana.";
+    const tag = c ? await tagFor(c) : null;
+    const d = c ? disambiguate(c.fact.name.split("/")[0] ?? "", tag) : null;
+    // the fact is from a collector read; the link opens the pool as it is now, and says so
+    const desc = c
+      ? `${d ? `${d.line}. ` : ""}${c.fact.headline} (Solana state ${fmtUtc(c.fact.scenario.at)}; the page shows the pool's current state.)`
+      : "The fewest liquidity providers whose withdrawal stops your sale: the exact worst case under the modeled withdrawal assumptions, for Meteora DLMM pools on Solana.";
     const img = `${o}/og/${a}${c ? `?type=${c.fact.type}` : ""}`;
     const meta = [
       `<meta property="og:type" content="website">`, `<meta property="og:site_name" content="TailDrop">`,
@@ -126,18 +150,29 @@ export function mountXRoutes(app: express.Express, opts: { panelFile: string; we
   });
 
   app.get("/x/preview", async (_req, res) => {
+    try {
     const c = candidates();
     if (!c) return res.status(404).send("No collector cycle in this build.");
     const sim: State = { posts: [] };
     const items: Array<{ img: string; text: string; meta: string }> = [];
+    const picked: Candidate[] = [];
     for (let k = 0; k < 10; k++) {
       const n = selectNext(c.cands, sim, new Date(), { ...cfg, minScore: 0 });
       if (!n) break;
       sim.posts.push({ key: n.key, pool: n.fact.pool, type: n.fact.type, coin: n.coin, at: new Date().toISOString(), mode: "dry", text: "" });
-      const post = composePost(n.fact, { origin: cfg.origin, link: cfg.link });
-      items.push({ img: `/og/${n.fact.pool}?type=${n.fact.type}`, text: post.text, meta: `#${k + 1} · ${n.fact.kicker} · x-score ${n.xScore} · ${post.length}/280 weighted` });
+      picked.push(n);
     }
+    const tags = await Promise.all(picked.map(tagFor));
+    picked.forEach((n, k) => {
+      const post = composePost(n.fact, { origin: cfg.origin, link: cfg.link, tag: tags[k] });
+      const d = disambiguate(n.coin, tags[k]);
+      items.push({ img: `/og/${n.fact.pool}?type=${n.fact.type}`, text: post.text, meta: `#${k + 1} · ${n.fact.kicker} · x-score ${n.xScore} · ${post.length}/280 weighted${d ? ` · ticker: ${d.status === "unverified" ? "not verified (no CoinGecko tag)" : `CoinGecko tag ${tags[k]?.coinId ?? tags[k]?.kind}`}` : ""}` });
+    });
     res.setHeader("X-Robots-Tag", "noindex");
     res.type("html").send(previewHtml(items, `TailDrop X preview: next ${items.length} posts (collector cycle ${c.cycle}; coin addresses are filled in by the poster)`));
+    } catch (e) {
+      console.error(e);
+      res.status(500).send("Preview unavailable.");
+    }
   });
 }

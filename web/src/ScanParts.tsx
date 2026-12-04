@@ -108,13 +108,15 @@ export function soldTag(r: ScanRow, t?: PoolAssetTags): AssetTag | null {
 /** kinds whose holders have an exit outside Solana pools: only these get a tag in the table */
 export const taggedKind = (t: AssetTag | null): t is AssetTag => !!t && (t.kind === "tokenized-stock" || t.kind === "tokenized-asset" || t.kind === "bridged");
 export const OTHER_EXITS: Record<"tokenized-stock" | "tokenized-asset" | "bridged", string> = {
-  "tokenized-stock": "A tokenized stock may also be redeemed with its issuer or sold on an exchange.",
-  "tokenized-asset": "A tokenized asset may also be redeemed with its issuer or sold on an exchange.",
+  "tokenized-stock": "Depending on its issuer's terms, which TailDrop does not check, it may have exits outside this pool.",
+  "tokenized-asset": "Depending on its issuer's terms, which TailDrop does not check, it may have exits outside this pool.",
   bridged: "A coin from another chain can also be moved back to its home chain and sold there.",
 };
 export function AssetTagChip({ tag }: { tag: AssetTag | null }) {
   if (!taggedKind(tag)) return null;
-  const title = `${tag.label}. ${tag.why}. ${OTHER_EXITS[tag.kind as keyof typeof OTHER_EXITS]} Exit Quorum measures selling through this Solana pool; other exits are not modeled.`;
+  // older servers send no evidence field
+  const evidence = tag.evidence ? ` Evidence: ${tag.evidence}.` : "";
+  const title = `${tag.label}. ${tag.why.replace(/\.$/, "")}.${evidence} ${OTHER_EXITS[tag.kind as keyof typeof OTHER_EXITS]} Exit Quorum measures selling through this Solana pool; other exits are not modeled.`;
   return <span className={`asset-tag k-${tag.kind}`} title={title}>{tag.label}</span>;
 }
 

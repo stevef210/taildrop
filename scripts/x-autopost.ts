@@ -5,10 +5,12 @@
  *   npm run x:autopost -- --preview 6       write the next 6 posts to <state>/preview/ (state untouched)
  *   npm run x:autopost -- --loop 30         run a cycle every 30 minutes
  *   options: --panel <file> | --panel-url <origin>   facts source (default reports/panel-latest.json)
- *            --no-mint                                 skip the CoinGecko lookup of the coin address
+ *            --no-mint                                 skip the CoinGecko lookups (coin address and asset tag;
+ *                                                      a colliding ticker such as BTC is then marked "not verified as")
  *            --dry-run                                 force a dry run even when X_AUTOPOST_LIVE=1
  *
- * Writes only under X_STATE_DIR (default data/x-autopost, gitignored). Never prints tokens.
+ * Writes only under X_STATE_DIR (default data/x-autopost, gitignored). Never prints tokens. Each cycle holds
+ * <state>/autopost.lock; a live cycle refuses to post when the posting history cannot be loaded.
  */
 import "dotenv/config";
 import fs from "node:fs";
@@ -16,6 +18,8 @@ import path from "node:path";
 import { configFromEnv, panelCandidates, runCycle, previewNext, writeQueued, previewHtml, type Candidate, type AutopostConfig } from "../src/xpost/autopost.js";
 import { credsFromEnv, TokenStore, accessToken, uploadImage, createPost } from "../src/xpost/x-client.js";
 import { CoinGecko } from "../src/data/coingecko.js";
+import { poolAssetTags, type AssetTag } from "../src/asset-kind.js";
+import { soldTagOf } from "../src/xpost/disambiguate.js";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -52,6 +56,15 @@ function mintLookup() {
   };
 }
 
+/** pool → the sold token's asset tag (src/asset-kind.ts); coin records are cached on disk by the client for 24 h */
+function tagLookup() {
+  const cg = new CoinGecko();
+  return async (c: Candidate): Promise<AssetTag | null> => {
+    const tags = await poolAssetTags(cg, [c.fact.pool]);
+    return soldTagOf(c.coin, tags[c.fact.pool]);
+  };
+}
+
 function publisher() {
   const creds = credsFromEnv();
   if (!creds) throw new Error("X_AUTOPOST_LIVE=1 but X_CLIENT_ID / X_CLIENT_SECRET are not set (docs/X_AUTOPOST.md, Going live).");
@@ -67,7 +80,8 @@ async function cycle() {
   const panel = await loadPanel();
   const cands = panelCandidates(panel);
   const now = new Date();
-  const deps = { mintOf: flag("--no-mint") ? undefined : mintLookup(), publish: cfg.live ? publisher() : undefined };
+  const cgOff = flag("--no-mint");
+  const deps = { mintOf: cgOff ? undefined : mintLookup(), tagOf: cgOff ? undefined : tagLookup(), publish: cfg.live ? publisher() : undefined };
   const r = await runCycle(cands, now, cfg, deps);
   const where = cfg.live ? "LIVE" : "dry run";
   if (r.status === "skipped" || r.status === "none") console.log(`[x-autopost ${where}] ${now.toISOString()} ${r.status}: ${r.reason} (${cands.length} candidates, cycle ${panel.cycle})`);
@@ -78,7 +92,8 @@ async function preview(n: number) {
   const panel = await loadPanel();
   const cands = panelCandidates(panel);
   const now = new Date();
-  const qs = await previewNext(cands, n, now, cfg, { mintOf: flag("--no-mint") ? undefined : mintLookup() });
+  const cgOff = flag("--no-mint");
+  const qs = await previewNext(cands, n, now, cfg, { mintOf: cgOff ? undefined : mintLookup(), tagOf: cgOff ? undefined : tagLookup() });
   const dir = path.join(cfg.stateDir, "preview");
   fs.rmSync(dir, { recursive: true, force: true });
   const items = qs.map((q, k) => {

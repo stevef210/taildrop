@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyAsset, poolAssetTags } from "../src/asset-kind.js";
+import { classifyAsset, poolAssetTags, NO_REDEMPTION_IMPLIED } from "../src/asset-kind.js";
 import type { CoinFacts, CoinGecko, PoolSummary } from "../src/data/coingecko.js";
 
 // categories and platforms as CoinGecko's /coins/solana/contract/{mint} returned them (cached 2026-12-04)
@@ -18,19 +18,27 @@ describe("classifyAsset", () => {
   it("names tokenized stocks from CoinGecko's categories, public and pre-IPO", () => {
     expect(classifyAsset(NVDAX).kind).toBe("tokenized-stock");
     expect(classifyAsset(DJT).kind).toBe("tokenized-stock");
-    expect(classifyAsset(ANTHROPIC_PRE)).toMatchObject({ kind: "tokenized-stock", why: "CoinGecko category: Tokenized Pre-IPO Stocks" });
+    expect(classifyAsset(ANTHROPIC_PRE)).toMatchObject({ kind: "tokenized-stock", evidence: "CoinGecko category" });
+    expect(classifyAsset(ANTHROPIC_PRE).why).toMatch(/^CoinGecko category: Tokenized Pre-IPO Stocks\./);
+  });
+  it("never implies a redemption right from a tokenized-stock or tokenized-asset category", () => {
+    for (const c of [NVDAX, DJT, ANTHROPIC_PRE, GOLDX]) {
+      const t = classifyAsset(c);
+      expect(t.why).toContain(NO_REDEMPTION_IMPLIED);
+      expect(t.why).not.toMatch(/can (also )?be redeemed|may (also )?be redeemed/i);
+    }
   });
   it("keeps tokenized ETFs apart from stocks, and checks tokenized before the home chain", () => {
     expect(classifyAsset(GOLDX).kind).toBe("tokenized-asset");
   });
   it("marks coins from another chain by category, coin id or home platform", () => {
-    expect(classifyAsset(HYPE)).toMatchObject({ kind: "bridged", why: "CoinGecko category: Bridged-Tokens" });
-    expect(classifyAsset(ZEC)).toMatchObject({ kind: "bridged", why: "CoinGecko coin id omnibridge-bridged-zcash-solana" });
-    expect(classifyAsset(AAVE)).toMatchObject({ kind: "bridged", why: "CoinGecko lists it as issued on ethereum" });
+    expect(classifyAsset(HYPE)).toMatchObject({ kind: "bridged", why: "CoinGecko category: Bridged-Tokens", evidence: "CoinGecko category" });
+    expect(classifyAsset(ZEC)).toMatchObject({ kind: "bridged", why: "CoinGecko coin id omnibridge-bridged-zcash-solana", evidence: "CoinGecko coin record" });
+    expect(classifyAsset(AAVE)).toMatchObject({ kind: "bridged", why: "CoinGecko lists it as issued on ethereum", evidence: "CoinGecko coin record" });
     expect(classifyAsset(coin("near", null, [])).why).toBe("CoinGecko lists it as another chain's own coin");
   });
   it("leaves Solana tokens untagged, even when they are bridged out or called RWA", () => {
-    expect(classifyAsset(BONK).kind).toBe("solana");
+    expect(classifyAsset(BONK)).toMatchObject({ kind: "solana", evidence: "CoinGecko coin record" });
     expect(classifyAsset(GOLD_SOL).kind).toBe("solana");
   });
   it("treats USDC, USDT, EURC and PYUSD as Solana tokens: their issuers mint them on Solana, not through a bridge", () => {
@@ -39,8 +47,9 @@ describe("classifyAsset", () => {
     expect(classifyAsset(coin("wormhole-bridged-usdc", "solana", ["Bridged-Tokens"])).kind).toBe("bridged");
   });
   it("uses the token's own name only when CoinGecko has no coin", () => {
-    expect(classifyAsset(null, { name: "Wrapped NEAR fungible token", symbol: "wNEAR" }).kind).toBe("bridged");
-    expect(classifyAsset(null, { name: "Wrapped SOL", symbol: "SOL" }).kind).toBe("unlisted");
+    // wNEAR's "From another chain" rests on its name alone: the tag says so
+    expect(classifyAsset(null, { name: "Wrapped NEAR fungible token", symbol: "wNEAR" })).toMatchObject({ kind: "bridged", evidence: "name suggests wrapped (unverified)" });
+    expect(classifyAsset(null, { name: "Wrapped SOL", symbol: "SOL" })).toMatchObject({ kind: "unlisted", evidence: "unknown" });
     expect(classifyAsset(null, { name: "TheMuskToken", symbol: "MUSK" }).kind).toBe("unlisted");
   });
 });

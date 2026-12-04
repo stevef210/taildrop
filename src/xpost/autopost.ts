@@ -15,6 +15,7 @@ import { poolFacts, panelInputs, type PoolFactInput, type TailFact, type PanelPo
 import { xScore, dedupeKey, postable } from "./appeal.js";
 import { composePost, pairOf, type LinkMode, type ComposedPost } from "./compose.js";
 import { cardSpec, renderCardPng } from "./card.js";
+import type { AssetTag } from "../asset-kind.js";
 
 export interface AutopostConfig {
   live: boolean;
@@ -104,8 +105,91 @@ export interface State { posts: PostedEntry[] }
 export const stateFile = (cfg: Pick<AutopostConfig, "stateDir" | "live">) =>
   path.join(cfg.stateDir, cfg.live ? "posted.json" : path.join("dry-run", "posted.json"));
 
+/** The posting history could not be loaded: a live run must not post (it could repeat or exceed its limits). */
+export class StateUnavailableError extends Error {
+  constructor(msg: string) { super(msg); this.name = "StateUnavailableError"; }
+}
+
+/**
+ * The posting history, strictly: a missing file is an empty history; a file that cannot be read or parsed,
+ * or has no `posts` array, throws StateUnavailableError.
+ */
+export function loadState(file: string): State {
+  let raw: string;
+  try { raw = fs.readFileSync(file, "utf8"); } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return { posts: [] };
+    throw new StateUnavailableError(`Posting history ${file} is unreadable (${(e as NodeJS.ErrnoException).code ?? (e as Error).message}).`);
+  }
+  let s: unknown;
+  try { s = JSON.parse(raw); } catch { throw new StateUnavailableError(`Posting history ${file} is not valid JSON.`); }
+  const posts = (s as State | null)?.posts;
+  if (!Array.isArray(posts) || posts.some((p) => !p || typeof p.key !== "string" || !Number.isFinite(Date.parse(p.at)))) {
+    throw new StateUnavailableError(`Posting history ${file} has no valid posts list.`);
+  }
+  return s as State;
+}
+
+/** Lenient read for dry runs and previews: anything unreadable is an empty history. Never used to go live. */
 export function readState(file: string): State {
-  try { const s = JSON.parse(fs.readFileSync(file, "utf8")); return Array.isArray(s.posts) ? s : { posts: [] }; } catch { return { posts: [] }; }
+  try { return loadState(file); } catch { return { posts: [] }; }
+}
+
+/**
+ * The history a cycle runs on. Live: fail closed. Besides an unreadable file, a missing posted.json while
+ * sent/ already holds posts means the history was lost (or X_STATE_DIR points elsewhere), so it refuses too.
+ */
+export function stateForCycle(cfg: Pick<AutopostConfig, "stateDir" | "live">): State {
+  const file = stateFile(cfg);
+  if (!cfg.live) return readState(file);
+  const s = loadState(file);
+  if (!fs.existsSync(file)) {
+    const sent = path.join(cfg.stateDir, "sent");
+    if (fs.existsSync(sent) && fs.readdirSync(sent).some((f) => f.endsWith(".json"))) {
+      throw new StateUnavailableError(`Posting history ${file} is missing but ${sent} holds earlier posts: refusing to post.`);
+    }
+  }
+  return s;
+}
+
+/* ---------------- run lock ---------------- */
+
+/** Another cycle holds the lock (a second scheduler, or a loop and a manual run at once). */
+export class LockHeldError extends Error {
+  constructor(msg: string) { super(msg); this.name = "LockHeldError"; }
+}
+
+/** a lock older than this is taken over even if its process looks alive (a cycle takes seconds) */
+export const LOCK_STALE_MS = 30 * 60_000;
+
+const alive = (pid: number) => {
+  try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === "EPERM"; }
+};
+
+/**
+ * Runs fn while holding <stateDir>/autopost.lock (created exclusively). A lock whose process is gone, or
+ * that is older than LOCK_STALE_MS, is taken over; any other lock throws LockHeldError.
+ */
+export async function withLock<T>(stateDir: string, fn: () => Promise<T>, now: () => number = Date.now): Promise<T> {
+  fs.mkdirSync(stateDir, { recursive: true });
+  const file = path.join(stateDir, "autopost.lock");
+  const token = `${process.pid}:${now()}:${Math.random().toString(36).slice(2)}`;
+  const take = () => { const fd = fs.openSync(file, "wx"); try { fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: now(), token })); } finally { fs.closeSync(fd); } };
+  try { take(); } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    let held: { pid?: number; at?: number } = {};
+    try { held = JSON.parse(fs.readFileSync(file, "utf8")); } catch { /* half-written or unreadable: judged by age below */ }
+    const age = now() - (Number.isFinite(held.at) ? held.at! : fs.statSync(file).mtimeMs);
+    const gone = typeof held.pid === "number" && !alive(held.pid);
+    if (!(age > LOCK_STALE_MS || gone)) throw new LockHeldError(`Another x-autopost cycle holds ${file} (pid ${held.pid ?? "?"}, ${Math.round(age / 1000)} s old).`);
+    fs.rmSync(file, { force: true });
+    try { take(); } catch (e2) {
+      if ((e2 as NodeJS.ErrnoException).code === "EEXIST") throw new LockHeldError(`Another x-autopost cycle took ${file} first.`);
+      throw e2;
+    }
+  }
+  try { return await fn(); } finally {
+    try { if (JSON.parse(fs.readFileSync(file, "utf8")).token === token) fs.rmSync(file, { force: true }); } catch { /* already gone */ }
+  }
 }
 export function writeState(file: string, s: State) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -156,19 +240,22 @@ export function selectNext(cands: Candidate[], state: State, now: Date, cfg: Aut
 export interface PostDeps {
   /** sold token mint for the CA line; null when unknown (the pool address is shown instead) */
   mintOf?: (c: Candidate) => Promise<string | null>;
+  /** the sold token's asset tag (src/asset-kind.ts) for ticker disambiguation; null when unknown */
+  tagOf?: (c: Candidate) => Promise<AssetTag | null>;
   /** live posting: uploads the PNG and creates the post, returns the post id */
   publish?: (text: string, png: Buffer) => Promise<string>;
   log?: (s: string) => void;
 }
 
-export interface Queued { candidate: Candidate; post: ComposedPost; png: Buffer; mint: string | null; base: string }
+export interface Queued { candidate: Candidate; post: ComposedPost; png: Buffer; mint: string | null; tag: AssetTag | null; base: string }
 
 export async function prepare(c: Candidate, cfg: AutopostConfig, deps: PostDeps): Promise<Queued> {
   const mint = deps.mintOf ? await deps.mintOf(c).catch(() => null) : null;
-  const post = composePost(c.fact, { mint, origin: cfg.origin, link: cfg.link });
-  const png = await renderCardPng(cardSpec(c.fact, { mint, site: cfg.origin, quorum: c.input.quorum }));
+  const tag = deps.tagOf ? await deps.tagOf(c).catch(() => null) : null;
+  const post = composePost(c.fact, { mint, tag, origin: cfg.origin, link: cfg.link });
+  const png = await renderCardPng(cardSpec(c.fact, { mint, tag, site: cfg.origin, quorum: c.input.quorum }));
   const slug = pairOf(c.fact.name).sold.replace(/[^A-Za-z0-9]+/g, "").slice(0, 16) || "coin";
-  return { candidate: c, post, png, mint, base: `${slug}-${c.fact.type}-${c.fact.pool.slice(0, 6)}` };
+  return { candidate: c, post, png, mint, tag, base: `${slug}-${c.fact.type}-${c.fact.pool.slice(0, 6)}` };
 }
 
 /** Writes the post text, its card and a JSON record to the queue folder; returns the file stem. */
@@ -180,7 +267,7 @@ export function writeQueued(dir: string, q: Queued, now: Date, prefix = ""): str
   fs.writeFileSync(path.join(dir, `${stem}.png`), q.png);
   fs.writeFileSync(path.join(dir, `${stem}.json`), JSON.stringify({
     key: q.candidate.key, type: q.candidate.fact.type, kicker: q.candidate.fact.kicker, pool: q.candidate.fact.pool, name: q.candidate.fact.name,
-    mint: q.mint, xScore: q.candidate.xScore, engineScore: q.candidate.fact.score.total, weightedLength: q.post.length, priceUsd: q.post.priceUsd,
+    mint: q.mint, assetTag: q.tag, xScore: q.candidate.xScore, engineScore: q.candidate.fact.score.total, weightedLength: q.post.length, priceUsd: q.post.priceUsd,
     url: q.post.url, headline: q.candidate.fact.headline, detail: q.candidate.fact.detail, scenario: q.candidate.fact.scenario, text: q.post.text,
   }, null, 1));
   return stem;
@@ -192,10 +279,18 @@ export type CycleResult =
   | { status: "queued"; file: string; queued: Queued }
   | { status: "posted"; postId: string; file: string; queued: Queued };
 
-/** One cycle: gate, select, prepare, then queue (dry run) or post (live). Records it in the state file. */
+/**
+ * One cycle: gate, select, prepare, then queue (dry run) or post (live). Records it in the state file.
+ * Runs under the state folder's lock; live, it refuses (throws) when the history cannot be loaded.
+ */
 export async function runCycle(cands: Candidate[], now: Date, cfg: AutopostConfig, deps: PostDeps = {}): Promise<CycleResult> {
+  if (cfg.live && !deps.publish) throw new Error("Live posting needs a publisher (X credentials).");
+  return withLock(cfg.stateDir, () => cycleLocked(cands, now, cfg, deps));
+}
+
+async function cycleLocked(cands: Candidate[], now: Date, cfg: AutopostConfig, deps: PostDeps): Promise<CycleResult> {
   const file = stateFile(cfg);
-  const state = readState(file);
+  const state = stateForCycle(cfg);
   const g = gate(state, now, cfg);
   if (!g.ok) return { status: "skipped", reason: g.reason };
   const c = selectNext(cands, state, now, cfg);
