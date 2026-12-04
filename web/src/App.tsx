@@ -121,7 +121,7 @@ export default function App() {
       </header>
 
       <main className="wrap page">
-        {page === "pool" ? <PoolView address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
+        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
       </main>
 
       <footer className="site-footer">
@@ -661,7 +661,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
           </div>
 
-          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} /> : (
+          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={Number(aReq?.sizeUsd ?? sizeUsd)} stale={loading} /> : (
             <div className="hero-block">
               <div className="label">Exit Quorum</div>
               <div className="hero-q"><span className="hero-number faint">—</span></div>

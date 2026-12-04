@@ -46,7 +46,8 @@ function HeroBadge({ q }: { q: number | null }) {
   return <span className="qbadge neutral lg">{text}</span>;
 }
 
-export function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: ToUsd; sizeUsd: number }) {
+/** `sizeUsd`: the sale size that produced `a` (not the live input); `stale`: a new analysis is loading. */
+export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToUsd; sizeUsd: number; stale?: boolean }) {
   const sym = a.tokens.sold.symbol ?? "token";
   const q = a.quorum;
   const exact1 = a.worstDepth[1];
@@ -63,8 +64,8 @@ export function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: ToUsd; siz
   return (
     <>
       <SnapshotMeta a={a} />
-      <div className="hero-block">
-        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}{basisNote}</div>
+      <div className={`hero-block${stale ? " stale" : ""}`} aria-busy={stale || undefined}>
+        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}{basisNote}{stale && <span className="stale-note"> · updating…</span>}</div>
         <div className="hero-q">
           <span className={`hero-number q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</span>
           <HeroBadge q={q} />
