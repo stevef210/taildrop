@@ -19,7 +19,7 @@ import { toWire } from "./fixture.js";
 import type { AnalyzeJob, RecordJob } from "./token-worker.js";
 import { designReinforcement } from "./architect.js";
 import { buildMarket, type Side } from "./model/build.js";
-import { dualCurve } from "./engine/quorum.js";
+import { dualCurve, quorumFromCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
 import { exitCertificate, CERT_FORMAT } from "./certificate.js";
 import { SnapshotHistory } from "./history.js";
@@ -464,6 +464,10 @@ export function summarize(r: FullAnalysis) {
     worst2DepthUsd: toUsd(r.worstDepth[2]),
     naive1DepthUsd: toUsd(r.naiveDepth[1]),
     quorum: r.quorum,
+    // Exit Quorum by the largest-LP stress test (remove the k LPs with the most sell-side liquidity),
+    // on the same curve and tolerance as `quorum`; null = no break within largestLpKMax removals
+    largestLpQuorum: r.params.size === null ? null : quorumFromCurve(Float64Array.from(r.naiveDepth), r.params.size),
+    largestLpKMax: r.naiveDepth.length - 1,
     bounds: r.bounds,
     attributedFraction: r.coverage.attributedFraction,
     lockedShare: r.coverage.quoteTotal > 0 ? r.coverage.locked / r.coverage.quoteTotal : 0,
