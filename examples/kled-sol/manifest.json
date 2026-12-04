@@ -1,0 +1,44 @@
+{
+  "format": "taildrop-recorded-example/1",
+  "name": "KLED / SOL",
+  "dir": "kled-sol",
+  "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+  "soldMint": "1zJX5gRnjLgmTpq5sVwkq69mNDQkCemqoasyjaPW6jm",
+  "quoteMint": "So11111111111111111111111111111111111111112",
+  "scenario": {
+    "sizeUsd": 2000,
+    "eps": 0.05,
+    "sell": "1zJX5gRnjLgmTpq5sVwkq69mNDQkCemqoasyjaPW6jm",
+    "ref": "pool",
+    "basis": "all-in"
+  },
+  "read": {
+    "fetchedAt": "2026-12-04T17:39:31.184Z",
+    "slot": 477460877
+  },
+  "recordedAt": "2026-12-04T17:39:41.827Z",
+  "build": {
+    "release": "1.0.0",
+    "gitCommit": "3908778022d109d95816a16acc945fd0de9f9d59",
+    "certificateVersion": "taildrop-exit-certificate/1",
+    "passportFormat": "taildrop-liquidity-passport/1"
+  },
+  "certificateDigest": "c39a0510e722b2b422cf779abf5a5347bee848a553ebca4383e095057d711e90",
+  "quorum": 8,
+  "contrast": {
+    "exactQ": 8,
+    "largestLpQ": 19,
+    "kMax": 25,
+    "opposite": true
+  },
+  "files": [
+    "pool",
+    "architect",
+    "changes",
+    "context",
+    "venues",
+    "token",
+    "passport",
+    "certificate"
+  ]
+}

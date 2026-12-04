@@ -17,44 +17,62 @@ app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
 app.get("/healthz", (_req, res) => { res.json({ ok: true }); });
 
 /**
- * Recorded example: one committed BTC/SOL read and every pool-page response computed from it
- * (examples/btc-sol, written by scripts/record-example.ts). Served from disk, without Solana RPC
- * or CoinGecko, so the demo works when the public RPC is slow or the host has just woken up.
- * The query string is ignored: the recorded scenario is fixed and named in the manifest.
+ * Recorded pools: each examples/<dir>/ holds one committed read of a pool and every pool-page response
+ * computed from it (written by scripts/record-example.ts). Served from disk, without Solana RPC or
+ * CoinGecko, so a demo works when the RPC is slow or the host has just woken up. The query string
+ * is ignored: each recording's scenario is fixed and named in its manifest.
  */
-const exampleDir = path.resolve(here, "../examples/btc-sol");
-const recordedCache = new Map<string, string>();
-const recorded = (name: string): string | null => {
-  if (!recordedCache.has(name)) {
-    const file = path.join(exampleDir, `${name}.json`);
-    if (!fs.existsSync(file)) return null;
-    recordedCache.set(name, fs.readFileSync(file, "utf8"));
+const examplesDir = path.resolve(here, "../examples");
+interface Recording { dir: string; raw: string; m: { pool: string; soldMint: string; name: string; read: { slot: number } }; files: Map<string, string> }
+const recordings: Recording[] = [];
+for (const d of fs.existsSync(examplesDir) ? fs.readdirSync(examplesDir).sort() : []) {
+  const file = path.join(examplesDir, d, "manifest.json");
+  if (!fs.existsSync(file)) continue;
+  try {
+    const m = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (m.format !== "taildrop-recorded-example/1" || typeof m.pool !== "string") continue;
+    // the directory name is the recording's id (older manifests do not carry it)
+    recordings.push({ dir: d, raw: JSON.stringify({ ...m, dir: d }), m, files: new Map() });
+  } catch (e) {
+    console.warn(`[recorded] ${d}: unreadable manifest (${(e as Error).message})`);
   }
-  return recordedCache.get(name)!;
+}
+const DEFAULT_RECORDING = recordings.find((r) => r.dir === "btc-sol") ?? recordings[0];
+const recordedFile = (r: Recording, name: string): string | null => {
+  if (!r.files.has(name)) {
+    const file = path.join(examplesDir, r.dir, `${name}.json`);
+    if (!fs.existsSync(file)) return null;
+    r.files.set(name, fs.readFileSync(file, "utf8"));
+  }
+  return r.files.get(name)!;
 };
 const RECORDED = new Set(["pool", "architect", "changes", "context", "venues", "token", "passport", "certificate"]);
-app.get("/api/recorded/manifest", (_req, res) => {
-  const m = recorded("manifest");
-  if (!m) return res.status(404).json({ error: "No recorded example in this build." });
-  res.type("application/json").send(m);
+const notRecorded = (what: string) => ({ error: `${what} is not recorded. Use "Analyze live" to compute it from Solana now.` });
+/** every recording's manifest, for the homepage's demo pools */
+app.get("/api/recorded/manifests", (_req, res) => {
+  res.type("application/json").send(`[${recordings.map((r) => r.raw).join(",")}]`);
+});
+/** one recording's manifest: ?pool=<address>, or the default recording (BTC/SOL) */
+app.get("/api/recorded/manifest", (req, res) => {
+  const pool = typeof req.query.pool === "string" ? req.query.pool : null;
+  const r = pool ? recordings.find((x) => x.m.pool === pool) : DEFAULT_RECORDING;
+  if (!r) return res.status(404).json(recordings.length ? notRecorded("This pool") : { error: "No recorded pool in this build." });
+  res.type("application/json").send(r.raw);
 });
 app.get("/api/recorded/:name/:id", (req, res) => {
   const name = String(req.params.name), id = String(req.params.id);
-  const m = recorded("manifest");
-  if (!m) return res.status(404).json({ error: "No recorded example in this build." });
-  const man = JSON.parse(m) as { pool: string; soldMint: string; name: string; read: { slot: number } };
-  const body = RECORDED.has(name) ? recorded(name) : null;
   // venues and token are keyed by the sold token's mint, the rest by the pool
-  if (!body || id !== (name === "venues" || name === "token" ? man.soldMint : man.pool)) {
-    return res.status(404).json({ error: `Not part of the recorded example (${man.name}). Use "Analyze live" to compute this from Solana now.` });
-  }
+  const byMint = name === "venues" || name === "token";
+  const r = recordings.find((x) => (byMint ? x.m.soldMint : x.m.pool) === id);
+  const body = r && RECORDED.has(name) ? recordedFile(r, name) : null;
+  if (!r || !body) return res.status(404).json(notRecorded(r ? `This view of ${r.m.name}` : "This pool"));
   if (name === "passport" && req.query.withCertificate === "1") {
-    const cert = recorded("certificate");
-    if (!cert) return res.status(404).json({ error: "The recorded example has no certificate." });
+    const cert = recordedFile(r, "certificate");
+    if (!cert) return res.status(404).json({ error: `The recording of ${r.m.name} has no certificate.` });
     return res.type("application/json").send(`{"passport":${body},"certificate":${cert}}`);
   }
   if (name === "certificate" || (name === "passport" && req.query.download === "1")) {
-    res.setHeader("Content-Disposition", `attachment; filename="${name === "certificate" ? "exit-certificate" : "liquidity-passport"}-recorded-${man.pool.slice(0, 8)}-${man.read.slot}.json"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${name === "certificate" ? "exit-certificate" : "liquidity-passport"}-recorded-${r.m.pool.slice(0, 8)}-${r.m.read.slot}.json"`);
   }
   res.type("application/json").send(body);
 });

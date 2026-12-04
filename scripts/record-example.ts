@@ -1,12 +1,13 @@
 /**
- * Record the BTC/SOL example the web app can open without Solana RPC or CoinGecko:
- * one chain read, every pool-page response computed from it, written to examples/btc-sol/.
+ * Record a pool the web app can open without Solana RPC or CoinGecko: one chain read, every
+ * pool-page response computed from it, written to examples/<dir>/ (default: BTC/SOL in examples/btc-sol).
  *
- *   npx tsx scripts/record-example.ts [--sizeUsd 2000] [--eps 0.05]   (RPC_URL and the CoinGecko key from .env)
+ *   npx tsx scripts/record-example.ts [--pool <address> --dir <name>] [--sizeUsd 2000] [--eps 0.05]
+ *   (RPC_URL and the CoinGecko key from .env)
  *
- * The server serves these files at /api/recorded/… and the pool page reads them when its link
- * carries recorded=1. The certificate verifies offline:
- *   npx tsx scripts/verify-certificate.ts examples/btc-sol/certificate.json
+ * The server serves every examples/<dir>/ at /api/recorded/…, and a pool page reads them when its
+ * link carries recorded=1. The certificate verifies offline:
+ *   npx tsx scripts/verify-certificate.ts examples/<dir>/certificate.json
  *
  * Every response is computed from the same snapshot (the service keeps it for the whole run);
  * the script stops without writing anything if they disagree on the read or the prices. It also
@@ -19,10 +20,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { ExitQuorumService } from "../src/service.js";
 
-const POOL = "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL"; // BTC / SOL ("BTC" is the Solana token C5xph2…pump, not Bitcoin)
+const BTC_SOL = "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL"; // BTC / SOL ("BTC" is the Solana token C5xph2…pump, not Bitcoin)
 const arg = (name: string, d: number) => { const i = process.argv.indexOf(`--${name}`); const v = i > 0 ? Number(process.argv[i + 1]) : d; if (!(v > 0)) throw new Error(`--${name} must be a positive number`); return v; };
+const str = (name: string) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : undefined; };
+const POOL = str("pool") ?? BTC_SOL;
+if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(POOL)) throw new Error("--pool must be a pool address");
+const DIR = str("dir") ?? (POOL === BTC_SOL ? "btc-sol" : undefined);
+if (!DIR || !/^[a-z0-9-]+$/.test(DIR)) throw new Error("--dir <name> (lowercase letters, digits, dashes) is required with --pool");
 const SCENARIO = { sizeUsd: arg("sizeUsd", 2000), eps: arg("eps", 0.05) };
-const OUT = path.resolve("examples/btc-sol");
+const OUT = path.resolve("examples", DIR);
 
 const svc = new ExitQuorumService(undefined, 3_600_000); // one snapshot for the whole recording
 const req = { pool: POOL, eps: SCENARIO.eps, sizeUsd: SCENARIO.sizeUsd, reference: "pool" as const, epsBasis: "all-in" as const };
@@ -64,8 +70,9 @@ const opposite = q !== null && q >= 1 && q < pool.naiveDepth.length && pool.naiv
 const status = await svc.status();
 const manifest = {
   format: "taildrop-recorded-example/1",
-  name: pool.market.coingecko?.name ?? "BTC / SOL",
-  note: "\"BTC\" here is the Solana token C5xph2…pump, not Bitcoin.",
+  name: pool.market.coingecko?.name ?? (POOL === BTC_SOL ? "BTC / SOL" : `${pool.tokens.sold.symbol ?? "?"} / ${pool.tokens.quote.symbol ?? "?"}`),
+  ...(POOL === BTC_SOL ? { note: "\"BTC\" here is the Solana token C5xph2…pump, not Bitcoin." } : {}),
+  dir: DIR,
   pool: POOL,
   soldMint,
   quoteMint: pool.tokens.quote.mint,

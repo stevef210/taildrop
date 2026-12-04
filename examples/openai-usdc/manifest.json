@@ -1,0 +1,44 @@
+{
+  "format": "taildrop-recorded-example/1",
+  "name": "OPENAI / USDC",
+  "dir": "openai-usdc",
+  "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+  "soldMint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+  "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "scenario": {
+    "sizeUsd": 2000,
+    "eps": 0.05,
+    "sell": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",
+    "ref": "pool",
+    "basis": "all-in"
+  },
+  "read": {
+    "fetchedAt": "2026-12-04T17:39:18.654Z",
+    "slot": 477460822
+  },
+  "recordedAt": "2026-12-04T17:39:29.442Z",
+  "build": {
+    "release": "1.0.0",
+    "gitCommit": "3908778022d109d95816a16acc945fd0de9f9d59",
+    "certificateVersion": "taildrop-exit-certificate/1",
+    "passportFormat": "taildrop-liquidity-passport/1"
+  },
+  "certificateDigest": "be0ac57afad76f46ce9a759a425ae46f07908d7f945dbcb3c0aefdeecf9f8991",
+  "quorum": 1,
+  "contrast": {
+    "exactQ": 1,
+    "largestLpQ": 1,
+    "kMax": 18,
+    "opposite": false
+  },
+  "files": [
+    "pool",
+    "architect",
+    "changes",
+    "context",
+    "venues",
+    "token",
+    "passport",
+    "certificate"
+  ]
+}

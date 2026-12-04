@@ -1,5 +1,5 @@
 /**
- * The committed recorded example (examples/btc-sol, written by scripts/record-example.ts) that the
+ * The committed recorded pools (examples/<dir>/, written by scripts/record-example.ts) that the
  * web app opens without Solana RPC or CoinGecko: every file comes from one chain read, the
  * passport carries this certificate, and the certificate re-derives offline.
  */
@@ -9,10 +9,18 @@ import path from "node:path";
 import { verifyCertificate } from "../src/verify/certificate.js";
 import { certificateDigest } from "../src/certificate.js";
 
-const dir = path.resolve("examples/btc-sol");
-const read = (name: string) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8"));
+const root = path.resolve("examples");
+const dirs = fs.readdirSync(root).filter((d) => fs.existsSync(path.join(root, d, "manifest.json"))).sort();
 
-describe("recorded example", () => {
+it("records BTC/SOL and the demo pools, each pool once", () => {
+  expect(dirs).toContain("btc-sol");
+  const pools = dirs.map((d) => JSON.parse(fs.readFileSync(path.join(root, d, "manifest.json"), "utf8")).pool);
+  expect(new Set(pools).size).toBe(pools.length);
+});
+
+describe.each(dirs)("recorded pool %s", (d) => {
+  const dir = path.join(root, d);
+  const read = (name: string) => JSON.parse(fs.readFileSync(path.join(dir, `${name}.json`), "utf8"));
   const m = read("manifest");
   const pool = read("pool"), cert = read("certificate"), passport = read("passport");
 

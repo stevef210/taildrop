@@ -247,9 +247,9 @@ export interface TokenQuorum {
   venues: Array<{ pool: string; name: string; dex: string; reserveUsd: number | null; model: string; note?: string }>;
 }
 
-/** examples/btc-sol/manifest.json: the recorded example's pool, scenario and chain read */
+/** examples/<dir>/manifest.json: a recorded pool's scenario and chain read */
 export interface RecordedManifest {
-  format: string; name: string; note?: string; pool: string; soldMint: string; quoteMint: string;
+  format: string; name: string; note?: string; dir: string; pool: string; soldMint: string; quoteMint: string;
   scenario: { sizeUsd: number; eps: number; sell: string; ref: "pool" | "market"; basis: "all-in" | "impact" };
   read: { fetchedAt: string; slot: number }; recordedAt: string; certificateDigest: string; quorum: number | null;
 }
@@ -326,7 +326,8 @@ export const api = {
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
   featured: () => get<Featured | null>("/api/featured"),
   panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),
-  recordedManifest: () => get<RecordedManifest>("/api/recorded/manifest"),
+  recordedManifest: (pool: string) => get<RecordedManifest>(`/api/recorded/manifest?pool=${encodeURIComponent(pool)}`),
+  recordedManifests: () => get<RecordedManifest[]>("/api/recorded/manifests"),
   token: (mint: string, q: { eps: number; sizeUsd: number; pool?: string }) =>
     get<TokenQuorum>(`/api/token/${mint}?eps=${q.eps}&sizeUsd=${q.sizeUsd}${q.pool ? `&pool=${q.pool}` : ""}`),
   compare: (q: { pools?: string; min?: number; max?: number; limit?: number; eps: number; sizeUsd: number }) => {

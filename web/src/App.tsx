@@ -99,7 +99,9 @@ export default function App() {
           <span className="stat">Venue<b>Meteora DLMM</b></span>
           <span className="stat">Solana RPC<b>{status?.rpc ?? "—"}</b></span>
           <span className={`stat live${status?.slot ? "" : " off"}`} title="The latest Solana slot, read once when this page opened. A pool's results carry their own snapshot slot.">Network slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>
-          {recordedView && <span className="stat" title="This page reads committed files: no Solana RPC or CoinGecko call">Data<b>Recorded example</b></span>}
+          {page === "pool" && (recordedView
+            ? <span className="mode-badge recorded" title="This page reads one committed read of the pool: no Solana RPC or CoinGecko call, and its numbers do not move">Recorded</span>
+            : <span className="mode-badge live" title="This page reads the pool from Solana now, with CoinGecko prices from the same minute">Live</span>)}
           <span className="spacer" />
           <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
@@ -172,6 +174,43 @@ export default function App() {
 function qNum(q: number | null | undefined) { return q === null ? Infinity : q ?? NaN; }
 
 /** Real pairs from the collector panel: same reserve and depth now, different Exit Quorum (reports/matched-markets.md). */
+/**
+ * The recorded pools (examples/<dir>/): one committed read each, opening instantly with no Solana or
+ * CoinGecko call, next to the same pool computed live. The two are always labeled apart.
+ */
+function DemoPools() {
+  const [list, setList] = useState<RecordedManifest[] | null>(null);
+  useEffect(() => { api.recordedManifests().then(setList).catch(() => setList([])); }, []);
+  if (!list?.length) return null;
+  return (
+    <section className="demo-pools" aria-label="Demo pools">
+      <div className="demo-head">
+        <h2>Demo pools</h2>
+        <p className="faint small">
+          <span className="mode-badge recorded sm">Recorded</span> one committed read: opens instantly, never changes, certificate verifies offline.{" "}
+          <span className="mode-badge live sm">Live</span> the same pool read from Solana now.
+        </p>
+      </div>
+      <div className="demo-list">
+        {list.map((m) => {
+          const q = `sizeUsd=${m.scenario.sizeUsd}&eps=${m.scenario.eps}`;
+          return (
+            <div className="demo-card" key={m.pool}>
+              <div className="demo-name"><b>{m.name}</b><span className="faint mono">{short(m.pool)}</span></div>
+              <div className="demo-q"><span className="demo-qn">{quorumText(m.quorum)}</span><span className="faint small">Exit Quorum · sell {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)}</span></div>
+              <div className="faint small">read {utcTime(m.read.fetchedAt)}</div>
+              <div className="demo-actions">
+                <a className="link-pill" href={`#/pool/${m.pool}?recorded=1`} title={`The committed read of ${utcTime(m.read.fetchedAt)}: instant, no Solana or CoinGecko call`}>Recorded</a>
+                <a className="link-pill" href={`#/pool/${m.pool}?${q}`} title="Read this pool from Solana now">Live</a>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function FeaturedPairs() {
   const [f, setF] = useState<Featured | null>(null);
   useEffect(() => { api.featured().then(setF).catch(() => setF(null)); }, []);
@@ -360,8 +399,8 @@ function ScanView() {
       <FeaturedPairs />
       <div className="cta-row">
         <a className="btn-cta" href={`#/pool/${BTC_SOL}?sizeUsd=2000&eps=0.05`}>Open BTC/SOL: the usual stress test gives the opposite answer →</a>
-        <a className="cta-alt" href={`#/pool/${BTC_SOL}?recorded=1`} title="One committed read of this pool: opens instantly, without Solana RPC or CoinGecko, and its Exit Certificate verifies offline">or open the recorded example (loads instantly)</a>
       </div>
+      <DemoPools />
 
       <div className="stat-source">
         {live
@@ -533,16 +572,16 @@ function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: numb
 }
 
 
-/** Above the recorded example: when it was read, that nothing on it is live, how to check it, and the way back to live. */
+/** Above a recorded pool: when it was read, that nothing on it is live, how to check it, and the way back to live. */
 function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; address: string; liveHref: string }) {
   return (
     <div className="recorded-banner" role="note">
       <div>
-        <b>Recorded example.</b>{" "}
+        <b>Recorded read{m ? <> of {m.name}</> : null}.</b>{" "}
         {m ? <>
           Read from Solana on {utcTime(m.read.fetchedAt)} (slot {m.read.slot.toLocaleString()}), with CoinGecko prices from the same minute: sell {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)}.
           This page makes no Solana or CoinGecko call, so its numbers do not move with the market. The Exit Certificate behind it re-derives offline:{" "}
-          <code>npx tsx scripts/verify-certificate.ts examples/btc-sol/certificate.json</code>.
+          <code>npx tsx scripts/verify-certificate.ts examples/{m.dir}/certificate.json</code>.
           {m.pool !== address && <> This pool is not the recorded one.</>}
         </> : <>Loading which read was recorded…</>}
       </div>
@@ -573,14 +612,14 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [marketOpened, setMarketOpened] = useState(tab === "market");
   const [arch, setArch] = useState<ArchState | null>(null);
   const mainRef = useRef<HTMLDivElement>(null);
-  // Recorded example: the scenario is the one recorded (examples/btc-sol/manifest.json) and cannot change here.
+  // Recorded pool: the scenario is the one recorded (examples/<dir>/manifest.json) and cannot change here.
   const recorded = query.get("recorded") === "1";
   const [manifest, setManifest] = useState<RecordedManifest | null>(null);
   const [manifestErr, setManifestErr] = useState<string | null>(null);
   useEffect(() => {
     if (!recorded) { setManifest(null); setManifestErr(null); return; }
     let cancel = false;
-    api.recordedManifest().then((m) => {
+    api.recordedManifest(address).then((m) => {
       if (cancel) return;
       setManifest(m);
       if (m.pool !== address) return;
@@ -612,7 +651,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
     if (recorded && !manifest) { if (manifestErr) { setErr(manifestErr); setLoading(false); } return; }
     if (recorded && manifest && manifest.pool !== address) {
       setA(null); setLoading(false);
-      setErr(`The recorded example is ${manifest.name} only. Use "Analyze live" to compute this pool from Solana now.`);
+      setErr(`This pool is not recorded. Use "Analyze live" to compute it from Solana now.`);
       return;
     }
     let cancel = false;
