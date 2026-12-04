@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ExitQuorumService } from "./service.js";
 import { cohortFacts, panelInputs, TAILFACTS_VERSION } from "./tailfacts.js";
+import { mountXRoutes } from "./xpost/routes.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -274,6 +275,8 @@ app.get("/api/compare", wrap(async (req) => {
 
 // Static web app (built by `npm run build:web`)
 const webDist = path.resolve(here, "../web/dist");
+// Sharing on X: stat card PNGs (/og/:address), share links with og:image (/p/:address), auto-post preview (/x/preview)
+mountXRoutes(app, { panelFile: path.resolve(here, "../reports/panel-latest.json"), webDist });
 if (fs.existsSync(webDist)) {
   app.use(express.static(webDist));
   app.get(/^\/(?!api).*/, (_req, res) => res.sendFile(path.join(webDist, "index.html")));
