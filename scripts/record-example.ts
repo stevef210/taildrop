@@ -42,8 +42,11 @@ const step = async <T>(name: string, f: () => Promise<T>): Promise<T> => {
 const pool = await step("pool", () => svc.analyze({ ...req, verify: true }));
 const soldMint = pool.tokens.sold.mint;
 const { passport, certificate } = await step("passport", () => svc.passportWithCertificate(req));
-const architect = await step("architect", () => svc.architect({ ...req, kMax: 5 }));
+// curve: the Strengthen tab's cost curve A(k) for every k from Q − 1 to n, on the same read
+const architect = await step("architect", () => svc.architect({ ...req, kMax: 5, curve: true }));
 const changes = await step("changes", () => svc.changes({ ...req, sell: soldMint }));
+// What changed's history chart: R_k of each snapshot this machine kept for the pool, on the same scenario
+const series = await step("series", () => svc.changesSeries({ ...req, sell: soldMint }));
 const context = await step("context", () => svc.context(POOL, soldMint));
 const venues = await step("venues", () => svc.venues(soldMint));
 const token = await step("token", () => svc.token(soldMint, SCENARIO.eps, SCENARIO.sizeUsd, 5, POOL));
@@ -84,12 +87,12 @@ const manifest = {
   quorum: pool.quorum,
   /** largestLpQ: withdrawals of the LPs with the most sell-side liquidity that break the sale (null: none within kMax) */
   contrast: { ...contrast, opposite },
-  files: ["pool", "architect", "changes", "context", "venues", "token", "passport", "certificate"],
+  files: ["pool", "architect", "changes", "series", "context", "venues", "token", "passport", "certificate"],
 };
 
 fs.mkdirSync(OUT, { recursive: true });
 const write = (name: string, body: unknown) => fs.writeFileSync(path.join(OUT, `${name}.json`), JSON.stringify(body));
-for (const [name, body] of Object.entries({ pool, architect, changes, context, venues, token, passport, certificate })) write(name, body);
+for (const [name, body] of Object.entries({ pool, architect, changes, series, context, venues, token, passport, certificate })) write(name, body);
 fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`\nWrote ${OUT}: ${manifest.name}, Exit Quorum ${pool.quorum ?? "none within the budget"}, read ${pool.fetchedAt}, slot ${manifest.read.slot}`);
 process.exit(0);

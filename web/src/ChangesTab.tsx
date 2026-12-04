@@ -66,7 +66,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
   const hasAttribution = !!r?.attribution;
   const seriesKey = JSON.stringify({ address, q, at: a.fetchedAt });
   useEffect(() => {
-    if (!hasAttribution || recorded) return;
+    if (!hasAttribution) return;
     let cancel = false;
     setSeriesErr(null);
     api.changesSeries(address, { ...q, at: a.fetchedAt })
@@ -167,7 +167,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
 
           <ValueVsExecution a={a} r={r} kk={kk} sym={sym} qsym={qsym} qUsd={qUsd} />
 
-          {!recorded && <HistorySeries series={series} err={seriesErr} kk={kk} now={t} sUsd={sUsd} sale={sUsd(t.params.size)} fromAt={r.from?.at ?? null} onPick={(at) => setFrom(at)} />}
+          {(!recorded || series) && <HistorySeries series={series} err={seriesErr} kk={kk} now={t} sUsd={sUsd} sale={sUsd(t.params.size)} fromAt={r.from?.at ?? null} onPick={recorded ? undefined : (at) => setFrom(at)} />}
 
           {t.owners.length > 0 && (
             <>
@@ -326,7 +326,9 @@ function ValueVsExecution({ a, r, kk, sym, qsym, qUsd }: { a: Analysis; r: Chang
 
 /** R_k of each kept earlier snapshot and this read, valued at today's price, with the sale size. */
 function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
-  series: ChangesSeries | null; err: string | null; kk: number; now: T; sUsd: U; sale: number | null; fromAt: string | null; onPick: (at: string) => void;
+  series: ChangesSeries | null; err: string | null; kk: number; now: T; sUsd: U; sale: number | null; fromAt: string | null;
+  /** absent in a recording, which holds one comparison */
+  onPick?: (at: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const cw = useWidth(ref);
@@ -356,7 +358,7 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
   return (
     <>
       <h3 style={{ marginTop: 18 }}>R<sub>{kk}</sub> across the kept snapshots</h3>
-      <p className="sub">The {series.points.length} snapshot{series.points.length === 1 ? "" : "s"} this server kept for the pool (its own reads, not the collector's), each re-evaluated now by model v{series.model.release} · {series.model.gitCommit.slice(0, 7)}, and this read. In USD at today's price. Click a point to compare with it.</p>
+      <p className="sub">The {series.points.length} snapshot{series.points.length === 1 ? "" : "s"} this server kept for the pool (its own reads, not the collector's), each re-evaluated now by model v{series.model.release} · {series.model.gitCommit.slice(0, 7)}, and this read. In USD at today's price.{onPick ? " Click a point to compare with it." : ""}</p>
       <div className="chart-frame">
         <div className="chart" ref={ref}>
           <div className="plot">
@@ -367,7 +369,7 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
               {pts.map((p, i) => {
                 const cx = x(p.at), cy = y(vals[i]), isFrom = p.at === fromAt, isNow = p.source === "now";
                 return (
-                  <g key={p.at} style={{ cursor: isNow ? "default" : "pointer" }} onClick={() => { if (!isNow) onPick(p.at); }}
+                  <g key={p.at} style={{ cursor: isNow || !onPick ? "default" : "pointer" }} onClick={() => { if (!isNow) onPick?.(p.at); }}
                     onMouseEnter={(e) => { const rr = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setHover({ x: (cx / W) * rr.width, y: (cy / H) * rr.height, i }); }}>
                     <circle cx={cx} cy={cy} r={14} fill="transparent" />
                     <circle cx={cx} cy={cy} r={isFrom || isNow ? 6 : 4.5} className="dot" style={{ fill: isNow ? "var(--text-primary)" : "var(--series-1)" }} />
