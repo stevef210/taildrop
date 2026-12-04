@@ -288,6 +288,11 @@ function ScanView() {
   const [err, setErr] = useState<string | null>(null);
   /** recorded: the latest collector cycle; live: a scan of a CoinGecko-discovered cohort, run here */
   const [source, setSource] = useState<"recorded" | "live">(saved?.rows.length ? "live" : "recorded");
+  // The hero link claims "opposite answers" only for a recorded pool whose committed read shows it
+  // (manifest.contrast.opposite), and opens that read, so the claim cannot drift with the market.
+  const [demos, setDemos] = useState<RecordedManifest[] | null>(null);
+  useEffect(() => { api.recordedManifests().then(setDemos).catch(() => setDemos([])); }, []);
+  const contrastDemo = demos?.find((m) => m.contrast?.opposite) ?? null;
   const [view, setView] = useState<RankView>("exposed");
   const [seg, setSeg] = useState<Segment | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -436,7 +441,9 @@ function ScanView() {
             stops your sale within your price tolerance, solved exactly and checked against Meteora's own quote engine. <a href="#/method">How it's computed</a>
           </p>
           <div className="cta-row">
-            <a className="btn-cta" href={`#/pool/${BTC_SOL}?sizeUsd=2000&eps=0.05`}>Open BTC/SOL: the usual stress test gives the opposite answer →</a>
+            {contrastDemo
+              ? <a className="btn-cta" href={`#/pool/${contrastDemo.pool}?recorded=1`} title={`The committed read of ${utcTime(contrastDemo.read.fetchedAt)}: sell ${usd(contrastDemo.scenario.sizeUsd)} within ${pct(contrastDemo.scenario.eps, 0)}`}>Open {contrastDemo.name}: the usual stress test gives the opposite answer →</a>
+              : <a className="btn-cta" href={`#/pool/${BTC_SOL}?sizeUsd=2000&eps=0.05`}>Open BTC/SOL live →</a>}
           </div>
           <DemoPools />
         </div>

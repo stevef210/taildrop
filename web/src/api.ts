@@ -252,6 +252,8 @@ export interface RecordedManifest {
   format: string; name: string; note?: string; dir: string; pool: string; soldMint: string; quoteMint: string;
   scenario: { sizeUsd: number; eps: number; sell: string; ref: "pool" | "market"; basis: "all-in" | "impact" };
   read: { fetchedAt: string; slot: number }; recordedAt: string; certificateDigest: string; quorum: number | null;
+  /** largest-LP stress test vs the exact worst case at the recorded sale; opposite: the usual test survives Q exits */
+  contrast?: { exactQ: number | null; largestLpQ: number | null; kMax: number; opposite: boolean };
 }
 
 /**
