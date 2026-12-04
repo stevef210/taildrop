@@ -23,7 +23,8 @@ const ONLY = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
 const README = process.argv.includes("--readme");
 const README_POOL = arg("pool", "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv"); // KLED / SOL
 const CHROME = arg("chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe");
-const WIDTH = 1440, PORT = 9333;
+const DESKTOP = 1440, PORT = 9333;
+let WIDTH = DESKTOP;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -38,7 +39,7 @@ const POOLS = {
 
 // ---------- Chrome + CDP ----------
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "taildrop-shots-"));
-const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, `--window-size=${WIDTH},1000`, "--hide-scrollbars", "--force-device-scale-factor=1", "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
+const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, `--window-size=${DESKTOP},1000`, "--hide-scrollbars", "--force-device-scale-factor=1", "--no-first-run", "--no-default-browser-check", "about:blank"], { stdio: "ignore" });
 let ws, seq = 0;
 const pending = new Map();
 async function connect() {
@@ -79,6 +80,11 @@ async function settle(timeoutMs = 180_000, extra = "true") {
   return false;
 }
 const click = (text, sel = "button") => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(sel)})].find((x) => x.textContent.trim().includes(${JSON.stringify(text)}) && !x.disabled); if (b) b.click(); return !!b; })()`);
+/** page width for the next shots: a phone (375, touch) or the desktop default */
+async function setWidth(w) {
+  WIDTH = w;
+  await send("Emulation.setDeviceMetricsOverride", { width: w, height: w < 768 ? 812 : 1000, deviceScaleFactor: 1, mobile: w < 768 });
+}
 async function setTheme(t) { if (!(await js("location.origin")).startsWith("http")) await go("#/"); await js(`localStorage.setItem("taildrop-theme", "${t}")`); }
 
 const manifest = fs.existsSync(path.join(OUT, "manifest.json")) ? JSON.parse(fs.readFileSync(path.join(OUT, "manifest.json"), "utf8")) : {};
@@ -150,8 +156,8 @@ const README_SHOTS = [
     await sleep(2000); await settle(120_000);
   }, `({ y0: ${pageY("main", "top")}, y1: ${pageY("section.panel.overview", "bottom")} })`],
   ["landing-matched-pair.png", async () => {
-    await go("#/"); await settle(60_000, "!!document.querySelector('.featured')");
-  }, `({ y0: ${pageY("main", "top")}, y1: ${pageY("section.panel.featured", "bottom")} })`],
+    await go("#/"); await settle(60_000, "!!document.querySelector('.hero-pair:not(.loading)')");
+  }, `({ y0: ${pageY("main", "top")}, y1: ${pageY("section.hero-pair", "bottom")} })`],
   ["strengthen.png", async () => {
     await go(`#/pool/${README_POOL}?tab=strengthen&sizeUsd=2000&eps=0.05`);
     await settle(240_000, "!!document.querySelector('.architect table')");
@@ -159,59 +165,85 @@ const README_SHOTS = [
   }, `({ y0: ${pageY(".coin-main .tabs", "top")}, y1: ${pageY("section.panel.architect", "bottom")} })`],
 ];
 
+const KLED = "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv"; // KLED / SOL, a recorded demo pool
+const HOME_READY = "!!document.querySelector('.qdist') && !!document.querySelector('.hero-pair:not(.loading)')";
+const POOL_READY = "!!document.querySelector('.robust-cap')";
+/** a pool tab: the analysis first, then what that tab waits on */
+const TAB_READY = {
+  overview: "!!document.querySelector('.worst-exec')",
+  strengthen: "!!document.querySelector('.architect table')",
+  changes: "!!document.querySelector('.panel.changes')",
+};
+async function poolTab(pool, tab, { recorded = false } = {}) {
+  await go(`#/pool/${pool}?tab=${tab}&sizeUsd=2000&eps=0.05${recorded ? "&recorded=1" : ""}`);
+  await settle(240_000, POOL_READY);
+  await sleep(recorded ? 1500 : 3000);
+  await settle(240_000, TAB_READY[tab] ?? "true");
+}
+const TAB_TEXT = {
+  overview: "Overview: Exit Quorum, the depth curve against the largest-LP stress test, the worst execution, TailFacts for this pool, certificate and passport downloads",
+  sensitivity: "Sensitivity: the Exit Quorum map over sale size and discount, and how Q moves with the reference price",
+  holders: "Who holds the exit: each LP's share of the in-tolerance depth, the worst coalitions, ranges and legend",
+  strengthen: "Strengthen (Architect): the least locked liquidity, and where, that makes the sale survive any k withdrawals, with the cost curve",
+  changes: "What changed: since an earlier read of the pool, the change in depth and Q split into trades, fees and LP actions, with each LP's own effect and the series of kept reads",
+  market: "Market & venues: CoinGecko market context, every venue the token trades on, the token-level quorum and the route to cash",
+  verification: "Verification: the SDK checks, the coverage of the model and the Exit Certificate that re-derives Q offline",
+};
+
 const SHOTS = [
-  ["01-landing", "Landing page (dark): headline, the real matched-market pair from the latest collector cycle, cohort controls", async () => {
-    await go("#/"); await settle(60_000, "!!document.querySelector('.featured')");
+  ["01-home", "Homepage (dark): hero with the real matched pair, demo pools (Recorded / Live), the Exit Quorum distribution bar of the latest collector cycle, the ranked table (Most exposed / Stress test is wrong / Reserve vs sellable), TailFacts and the bottom ticker", async () => {
+    await go("#/"); await settle(90_000, HOME_READY); await sleep(1500);
   }],
-  ["02-scan-cohort", "Market scan after 'Scan cohort': CoinGecko-discovered Meteora DLMM pools, each with executable depth now, after the exact worst single exit, the conventional largest-LP estimate, and Exit Quorum", async () => {
-    await go("#/"); await settle(60_000, "!!document.querySelector('.featured')");
-    await settle(120_000, "[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Scan cohort') && !b.disabled)");
-    await click("Scan cohort");
-    await sleep(2000);
-    await settle(1_200_000, "[...document.querySelectorAll('button')].some((b) => b.textContent.includes('Scan cohort') && !b.disabled)");
+  ["02-home-stress-test-wrong", "Homepage ranking switched to 'Stress test is wrong': pools where the largest-LP stress test's answer differs from the exact Exit Quorum", async () => {
+    await go("#/"); await settle(90_000, HOME_READY);
+    await click("Stress test is wrong"); await sleep(1500); await settle(30_000);
   }],
-  ["04-pool-btc-sol", "One pool, full analysis (BTC/SOL, sell $2,000 within 5%): Exit Quorum and robustness, Exit Certificate and Liquidity Passport downloads, least capital that stops the sale, largest sale surviving k exits, depth curve vs conventional stress test, quorum map, who holds the exit, coalitions, What changed since an earlier snapshot (trades / fees / LPs), Strengthen (least locked liquidity to survive any k exits), lock expiry, market context from CoinGecko, coverage and the verification levels, venues", async () => {
-    await go(`#/pool/${POOLS.btc}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
-    await sleep(4000); await settle(120_000, "!!document.querySelector('.architect table')");
+  ["03-home-live-scan", "Homepage Live scan: a CoinGecko-discovered cohort of Meteora DLMM pools, each read from Solana now and solved", async () => {
+    await go("#/"); await settle(90_000, HOME_READY);
+    // the live view discovers a CoinGecko cohort, then "Scan N pools" reads each one from Solana
+    const scanReady = "[...document.querySelectorAll('button')].some((b) => /^Scan \d+ pools$/.test(b.textContent.trim()) && !b.disabled)";
+    await click("Live scan"); await sleep(1500);
+    await settle(180_000, scanReady);
+    await click("pools"); await sleep(2000);
+    await settle(1_200_000, scanReady);
   }],
-  ["05-pool-tOpenAI-token-view", "A Q = 1 pool (tOpenAI/USDC) with the token-level view computed: the same sale across every venue the token trades on, depth after the worst 1/2/3 exits per scope, and the redundancy premium", async () => {
-    await go(`#/pool/${POOLS.tOpenAI}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
-    await settle(120_000, "!!document.querySelector('.architect table')");
+  ...Object.keys(TAB_TEXT).map((tab, i) => [`${String(4 + i).padStart(2, "0")}-pool-kled-recorded-${tab}`, `Recorded read of KLED/SOL (sell $2,000 within 5%, Exit Quorum 8 where the largest-LP stress test says 19). ${TAB_TEXT[tab]}`, () => poolTab(KLED, tab, { recorded: true })]),
+  ["11-pool-btc-live-overview", "BTC/SOL read live from Solana now: Overview", () => poolTab(POOLS.btc, "overview")],
+  ["12-pool-btc-live-changes", "BTC/SOL live: What changed since the committed baseline", () => poolTab(POOLS.btc, "changes")],
+  ["13-pool-matched-fragile", `Matched pair, fragile side: ${matched.pairs[0].fragile.name} (Exit Quorum ${matched.pairs[0].fragile.q} in the collector), live`, () => poolTab(POOLS.fragile, "overview")],
+  ["14-pool-matched-resilient", `Matched pair, resilient side: ${matched.pairs[0].resilient.name} (Exit Quorum ${matched.pairs[0].resilient.q} in the collector), live`, () => poolTab(POOLS.resilient, "overview")],
+  ["15-pool-tOpenAI-token-view", "A Q = 1 pool (tOpenAI/USDC), Market & venues with the token-level quorum computed: the same sale across every venue the token trades on", async () => {
+    await poolTab(POOLS.tOpenAI, "market");
     await click("Compute token-level quorum"); await sleep(2000);
     await settle(300_000, "!!document.querySelector('.redundancy')");
   }],
-  ["06-pool-matched-fragile", `Matched pair, fragile side: ${matched.pairs[0].fragile.name} (Exit Quorum ${matched.pairs[0].fragile.q} in the collector)`, async () => {
-    await go(`#/pool/${POOLS.fragile}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')"); await sleep(3000); await settle(120_000);
-  }],
-  ["07-pool-matched-resilient", `Matched pair, resilient side: ${matched.pairs[0].resilient.name} (Exit Quorum ${matched.pairs[0].resilient.q} in the collector)`, async () => {
-    await go(`#/pool/${POOLS.resilient}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')"); await sleep(3000); await settle(120_000);
-  }],
-  ["11-pool-route-to-cash", "A pool quoted in a token that is not cash (MET/JUP, sell $2,000 of MET within 5%): Route to cash computed, the exit through this pool and then JUP's own markets to SOL/USDC/USDT, with Exit Quorum as cash vs to cash and which leg binds after each withdrawal", async () => {
-    await go(`#/pool/${POOLS.metJup}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')");
-    await settle(120_000, "!!document.querySelector('.architect table')");
-    await js("document.querySelector('.route')?.scrollIntoView()");
+  ["16-pool-route-to-cash", "A pool quoted in a token that is not cash (MET/JUP): Market & venues with the route to cash computed, through this pool and then JUP's own markets", async () => {
+    await poolTab(POOLS.metJup, "market");
     await click("Compute the route through"); await sleep(2000);
     await settle(400_000, "!!document.querySelector('.route .stat-cards')");
   }],
-  ["08-method", "Method page: the question, market model, exact computation, why it isn't TVL or HHI, verification levels and Exit Certificate, derived measures, limits, data sources", async () => {
-    await go("#/method"); await settle(30_000);
+  ["17-method", "Method page", async () => { await go("#/method"); await settle(30_000); }],
+  ["18-home-light", "Homepage in light mode", async () => {
+    await setTheme("light"); await go("#/"); await send("Page.reload"); await sleep(1500); await settle(90_000, HOME_READY);
   }],
-  ["09-landing-light", "Landing page in light mode", async () => {
-    await setTheme("light"); await go("#/"); await send("Page.reload"); await sleep(1500); await settle(60_000, "!!document.querySelector('.featured')");
+  ["19-pool-kled-recorded-light", "Recorded KLED/SOL Overview in light mode", () => poolTab(KLED, "overview", { recorded: true })],
+  ["20-home-phone", "Homepage on a phone (375 px, dark)", async () => {
+    await setTheme("dark"); await setWidth(375); await go("#/"); await send("Page.reload"); await sleep(1500); await settle(90_000, HOME_READY);
   }],
-  ["10-pool-btc-sol-light", "BTC/SOL pool analysis in light mode", async () => {
-    await go(`#/pool/${POOLS.btc}?sizeUsd=2000&eps=0.05`); await settle(240_000, "!!document.querySelector('.robust-cap')"); await sleep(3000); await settle(120_000);
+  ["21-pool-kled-recorded-phone", "Recorded KLED/SOL Overview on a phone (375 px)", async () => {
+    await setWidth(375); await poolTab(KLED, "overview", { recorded: true });
   }],
 ];
 
 try {
   await connect();
   await send("Page.enable"); await send("Runtime.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await setWidth(DESKTOP);
   await go("#/"); await setTheme("dark");
   if (README) for (const [file, prep, range] of README_SHOTS) { await prep(); await crop(file, range); }
   for (const [name, desc, prep] of README ? [] : SHOTS) {
     if (ONLY && !ONLY.has(name)) continue;
+    if (WIDTH !== DESKTOP && !name.includes("phone")) await setWidth(DESKTOP);
     const t0 = Date.now();
     await prep();
     await shot(name, desc);
