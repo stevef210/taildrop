@@ -1,0 +1,75 @@
+{
+  "counterexample": {
+    "exactBySwap": 0.33333333333333337,
+    "envelopeV0": 0.33333333333333326,
+    "minimiserZ": 0.4444444444444444,
+    "endpointsOnlyV0": 0.375,
+    "overstatement": 0.12499999999999978
+  },
+  "random": {
+    "markets": 1000,
+    "seed": 20261204,
+    "proceeds": {
+      "comparisons": 4538,
+      "match": 4538,
+      "bothInfeasible": 2615,
+      "maxRelErr": 3.9872125043047244e-14
+    },
+    "depth": {
+      "comparisons": 4538,
+      "match": 4538,
+      "positive": 3277,
+      "maxErrRelToCapacity": 2.0367731343119913e-11
+    },
+    "witnesses": {
+      "checked": 1923,
+      "attainV": 1923
+    },
+    "endpointsOnly": {
+      "comparisons": 1923,
+      "overstated": 1923,
+      "maxOverstatement": 0.32068134041334906,
+      "worstMarketIndex": 132
+    },
+    "discretisationBracket": {
+      "subBinsPerInterval": 16,
+      "comparisons": 1923,
+      "lowLEexactLEhigh": 1923,
+      "maxRelGap": 0.09676439763403613,
+      "depthComparisons": 4538,
+      "depthLowLEexactLEhigh": 4538
+    },
+    "regionsTotal": 7494,
+    "crossingsTotal": 2662
+  },
+  "scaling": [
+    {
+      "controllers": 20,
+      "positions": 59,
+      "regions": 126,
+      "crossings": 94,
+      "ms": 1
+    },
+    {
+      "controllers": 50,
+      "positions": 149,
+      "regions": 888,
+      "crossings": 841,
+      "ms": 18
+    },
+    {
+      "controllers": 100,
+      "positions": 299,
+      "regions": 2650,
+      "crossings": 2745,
+      "ms": 117
+    },
+    {
+      "controllers": 200,
+      "positions": 398,
+      "regions": 9778,
+      "crossings": 10888,
+      "ms": 834
+    }
+  ]
+}
