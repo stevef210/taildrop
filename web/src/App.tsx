@@ -11,6 +11,7 @@ import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
 import { MethodDiagram } from "./MethodDiagram";
+import { PoolTabBar, ScenarioBar } from "./PoolNav";
 import { DiscoveriesIndex, DiscoveriesSection, DiscoveryPage, HeroDiscovery, discoveryHref, loadDiscoveries } from "./Discoveries";
 import { addWatchHref } from "./monitor-model";
 import "./nav-fit.css";
@@ -798,7 +799,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
     setRoute(poolHash(address, { tab: t, sizeUsd, eps, sell, ref: reference, basis, recorded }), "push");
     // keep the tab bar in view when switching from far down a long tab
     const el = mainRef.current;
-    if (el) { const top = el.getBoundingClientRect().top + window.scrollY - 72; if (window.scrollY > top) window.scrollTo({ top }); }
+    const nav = document.querySelector<HTMLElement>(".site-nav")?.offsetHeight ?? 64;
+    if (el) { const top = el.getBoundingClientRect().top + window.scrollY - nav - 8; if (window.scrollY > top) window.scrollTo({ top }); }
   };
 
   useEffect(() => {
@@ -879,6 +881,10 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && aReq && !recorded && <a className="link-pill watch-link" href={addWatchHref({ pool: address, name: title, sell: aReq.sell as string | undefined, sizeUsd: Number(aReq.sizeUsd), eps: Number(aReq.eps), ref: String(aReq.ref ?? ""), basis: String(aReq.basis ?? "") })} title="Get told while the Exit Monitor is open if this sale stops surviving withdrawals">Watch this sale</a>}
           </div>
 
+          {/* below 1060 px only: the scenario form itself moves under the analysis */}
+          <ScenarioBar sizeUsd={sizeUsd} eps={eps} sym={sell && a && sell === a.tokens.quote.mint ? qsym : sym} recorded={recorded} loading={loading}
+            onApply={(x) => { setSizeUsd(x.sizeUsd); setEps(x.eps); }} />
+
           {(() => {
             const empty = (
               <div className="hero-block">
@@ -936,11 +942,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
         </aside>
 
         <div className="coin-main" ref={mainRef}>
-          <div className="tabs" role="tablist" aria-label="Pool analysis">
-            {POOL_TABS.map(([id, label]) => (
-              <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="pool-tabpanel" className={tab === id ? "active" : ""} onClick={() => selectTab(id)} disabled={!a}>{label}</button>
-            ))}
-          </div>
+          <PoolTabBar tabs={POOL_TABS} tab={tab} onSelect={selectTab} disabled={!a} />
 
           {err && <div className="error">{err}</div>}
           {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded read…" : "Reading every position in this pool from Solana…"}</div></div>}

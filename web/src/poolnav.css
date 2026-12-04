@@ -1,0 +1,36 @@
+/* Pool page navigation (PoolNav.tsx): the scrolling tab row and the phone scenario bar. */
+.tabs-wrap { position: sticky; top: 64px; z-index: 10; background: var(--surface-0); margin-bottom: 8px; }
+.tabs-wrap .tabs { position: static; margin-bottom: 0; scrollbar-width: none; }
+.tabs-wrap .tabs::-webkit-scrollbar { display: none; }
+/* fades on the edges that have more tabs beyond them */
+.tabs-wrap::before, .tabs-wrap::after { content: ""; position: absolute; top: 0; bottom: 1px; width: 36px; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
+.tabs-wrap::before { left: 0; background: linear-gradient(to right, var(--surface-0), transparent); }
+.tabs-wrap::after { right: 0; background: linear-gradient(to left, var(--surface-0) 30%, transparent); }
+.tabs-wrap.more-start::before, .tabs-wrap.more-end::after { opacity: 1; }
+.tabs-more {
+  position: absolute; right: 0; top: 6px; z-index: 1; width: 32px; height: 32px; padding: 0; border-radius: 16px;
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-size: 20px; line-height: 1; box-shadow: var(--shadow);
+}
+.tabs-count { display: none; }
+
+.scenario-bar { display: none; }
+
+@media (max-width: 1060px) {
+  .scenario-bar { display: block; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1); }
+  .scenario-bar > summary { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; list-style: none; font-size: 13.5px; }
+  .scenario-bar > summary::-webkit-details-marker { display: none; }
+  .scenario-bar .sb-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
+  .scenario-bar .sb-value { flex: 1; font-weight: 600; min-width: 0; }
+  .scenario-bar .sb-edit { color: var(--link); font-weight: 600; font-size: 13px; }
+  .scenario-bar .sb-edit::after { content: " ▾"; }
+  .scenario-bar[open] .sb-edit::after { content: " ▴"; }
+  .scenario-bar .sb-form { display: grid; gap: 10px; padding: 0 12px 12px; }
+  .scenario-bar .sb-form .btn { justify-self: start; }
+  .scenario-bar .sb-note { margin: 0; padding: 0 12px 12px; font-size: 12px; color: var(--text-secondary); }
+  .scenario-bar .sb-form .sb-note { padding: 0; }
+}
+@media (max-width: 760px) {
+  /* on a phone the row always shows where it stands among the seven */
+  .tabs-count { display: block; text-align: right; padding: 3px 2px 2px; font-size: 10.5px; line-height: 1.2; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+  .tabs-wrap::before, .tabs-wrap::after { bottom: 19px; }
+}
