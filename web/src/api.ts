@@ -6,6 +6,8 @@ export interface PoolSummary {
   supported?: boolean; reserveShare?: number | null; marketCapUsd?: number | null; fdvUsd?: number | null;
 }
 export interface Bucket { priceHigh: number; priceLow: number; total: number; worst1: number; worst2: number; worst3: number; locked: number; unattributed: number; limitOrders: number; bins: number }
+/** One ε row of the Exit Quorum map. fits = R_{Q−1} (still covers the sale), fails = R_Q (does not), sold units. */
+export interface QuorumMapRow { eps: number; baseline: number; row: Array<number | null>; fits?: Array<number | null>; fails?: Array<number | null>; breakpoints?: number }
 export interface Analysis {
   pool: string; fetchedAt: string; slots: Record<string, number>; side: "sellX" | "sellY";
   soldToken: { mint: string; decimals: number }; quoteToken: { mint: string; decimals: number };
@@ -27,7 +29,15 @@ export interface Analysis {
   greedyDepth?: number[];
   scenarios: Array<{ key: string; label: string; controllers: number; worstDepth: number[]; floorDepth: number; quorum: number | null | undefined }>;
   coalitions: Array<{ k: number; worstDepth: number; members: Member[] }>;
-  quorumMap: { sizes: number[]; rows: Array<{ eps: number; baseline: number; row: Array<number | null> }> };
+  quorumMap: {
+    sizes: number[]; rows: QuorumMapRow[];
+    /** additive (servers since the Sensitivity rework): every row's curve covers all controllers, so null cells are Q = ∞ */
+    exhaustive?: boolean; controllers?: number;
+    /** the selected scenario as its own row (ε not on the grid) and column (sale size, sold units) */
+    selected?: { eps: number; size: number | null; epsOnGrid: boolean; sizeOnGrid: boolean; row: QuorumMapRow | null; column: Array<{ eps: number; q: number | null; fits: number | null; fails: number | null }> | null };
+    /** Q non-increasing in size and non-decreasing in ε, checked on the cells served */
+    monotone?: { ok: boolean; checked: number; count: number; violations: Array<{ along: "size" | "eps"; eps: number; size: number; q: number | null; prevEps: number; prevSize: number; prevQ: number | null }> };
+  };
   executionCurve: Array<{ q: number; proceeds: number; avgPrice: number; marginalPrice: number }>;
   liquidityMap: { aboveReference: number; buckets: Bucket[] };
   binCount: number;
