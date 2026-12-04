@@ -565,6 +565,8 @@ Expected form fields; confirm each against the live form:
 - [ ] `main` and `feat/exit-quorum-mvp` point at the same final commit.
 - [ ] No secrets in git: `.env` is ignored. Run a search for API keys before the last push.
 - [ ] Keep the collector running (machine awake) until at least the T1 window closes; check `data/collector/status.json` → `at` daily.
+  - **Dec 4:** the collector stopped at 02:03 UTC mid-cycle (last complete cycle 01:30); the PC restarted at 03:43 UTC and slept 06:41–15:50 UTC. Restarted at 15:53 UTC (cycle 15:30, run `20261204T155351Z-c305761b`, solver ed592f5): a second gap of about 14 h after Dec 3's 04:30–14:00. The 72 h horizon's first training sample moves later than the Dec 11 estimate above; recompute with the evaluator's coverage report before quoting a date.
+  - **Watchdog since Dec 4, 15:56 UTC:** scheduled task "TailDrop collector watchdog" runs `scripts/collector-watchdog.ps1` at logon and every 15 min (for 30 days) and starts the collector only if no collector process is running; starts are logged to `data/collector/watchdog.log`. It cannot help while the PC sleeps: set Windows to not sleep when plugged in. Remove it with `Unregister-ScheduledTask -TaskName 'TailDrop collector watchdog'`.
 
 ### 4.8 The user's own tasks
 - [x] **Set `RPC_URL` on Render** (a dedicated RPC, for example Helius Free, `render.yaml` comment), then Manual Deploy and check `/api/status`. *(done: Helius, live on f3de2af)*
