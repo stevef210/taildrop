@@ -802,7 +802,9 @@ button.tf-all { margin-top: 12px; }
 .hero-pair .fp-side:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .hero-pair .fp-verdict { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; }
 .hero-pair .fp-verdict .qmark { flex: none; }
-.hero-pair .fp-bar { position: relative; display: block; height: 8px; margin: 2px 0 4px; border-radius: 999px; background: var(--surface-3); }
+.hero-pair .fp-barrow { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; }
+.hero-pair .fp-left { flex: none; font-size: 12px; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.hero-pair .fp-bar { position: relative; display: block; flex: 1; height: 8px; border-radius: 999px; background: var(--surface-3); }
 .hero-pair .fp-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--series-1); }
 .hero-pair .fp-sale { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-primary); }
 .hero-pair .fp-name { display: flex; align-items: center; gap: 8px; min-width: 0; }

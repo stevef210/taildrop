@@ -232,14 +232,18 @@ function FeaturedPairs() {
         <span className="fp-name"><Avatar sym={s.name} /><b>{s.name}</b></span>
         <span className="fp-q"><span className="fp-qn">{quorumText(s.q)}</span><span className="fp-ql">Exit Quorum</span></span>
         <span className="fp-verdict">{s.q === 0 || s.q === 1 ? <span className="qmark serious" aria-hidden>!</span> : null}{verdict(s.q)}</span>
-        <span className="fp-bar" aria-hidden title={`Sellable now (full bar) and after the worst exit (fill); the tick is the ${usd(f.sizeUsd)} sale`}>
-          <span className="fp-fill" style={{ width: `${after * 100}%` }} />
-          {sale !== null && sale <= 1 && <span className="fp-sale" style={{ left: `${sale * 100}%` }} />}
+        <span className="fp-barrow" title={`Sellable now (full bar) and after the worst exit (fill); the tick is the ${usd(f.sizeUsd)} sale`}>
+          <span className="fp-bar" aria-hidden>
+            <span className="fp-fill" style={{ width: `${after * 100}%` }} />
+            {sale !== null && sale <= 1 && <span className="fp-sale" style={{ left: `${sale * 100}%` }} />}
+          </span>
+          {/* a near-empty fill reads like missing data, so say what is left */}
+          {after < 0.05 && <span className="fp-left">{usd(s.worst1)} left</span>}
         </span>
       <dl>
-        <dt>CoinGecko reserve</dt><dd>{usd(s.reserve)}</dd>
+        <dt title="Pool reserve as reported by CoinGecko">Reserve</dt><dd>{usd(s.reserve)}</dd>
         <dt>Sellable now</dt><dd>{usd(s.depth)}</dd>
-        <dt>After the worst exit</dt><dd>{usd(s.worst1)}</dd>
+        <dt title="Sellable after the single LP withdrawal that hurts the sale most">After worst exit</dt><dd>{usd(s.worst1)}</dd>
       </dl>
     </a>
     );
