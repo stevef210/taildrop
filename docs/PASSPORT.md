@@ -6,6 +6,7 @@ A short, versioned JSON summary of one pool's exit liquidity for one sale. It is
 - Schema: [`passport.schema.json`](passport.schema.json) (JSON Schema 2020-12)
 - Endpoint: `GET /api/passport/:pool?sizeUsd=2000&eps=0.05[&sell=<mint>][&ref=market][&basis=impact][&route=1][&download=1][&withCertificate=1]`
 - Every request reads the chain again, so a certificate downloaded separately is a different certificate with a different digest. To keep the pair, ask for `withCertificate=1`: the response is `{ passport, certificate }`, from the same read, and `passport.verification.certificate.digest` equals `certificate.digest`.
+- `verification.certificate.url` carries the certificate's digest and read time (`…&at=<fetchedAt>&digest=<sha256>`). While the server still keeps that certificate (the most recent two dozen, up to 32 MB, until a restart), the link returns that exact file, so its digest matches. After that it returns a new certificate, from the same read if it is still pinned (`at`), else from a new read, with the header `X-Certificate-Digest-Match: false` and the new digest in `X-Certificate-Digest`. Only `withCertificate=1` guarantees the pair.
 - In the app: **Download Liquidity Passport**, under the Exit Quorum on any pool page
 - Code: `src/passport.ts` (pure: certificate + analysis + optional live context → passport); tests in `tests/passport.test.ts`
 
@@ -28,6 +29,7 @@ A short, versioned JSON summary of one pool's exit liquidity for one sale. It is
 | `lockSchedule` | Locked positions and the next lock release, with Q after it | chain |
 | `routeDependency` | Whether the quote token is cash (SOL, USDC, USDT). If not, and `route=1` was asked, the route quorum through the quote token's own markets, evaluated for at most `kMax` withdrawals. `quorumDlmmOnly` (second leg on Meteora DLMM pools, exact from chain) is a conservative bound, at most the true route quorum; `quorum` (second leg on every modeled venue, other AMMs approximated as constant product) is an approximate scenario. `quorumResult` / `quorumDlmmOnlyResult` give the typed result (below) | route bound |
 | `change` | Change since the earliest kept snapshot within 24 h: Q before and after, depth after the worst exit before and after, and which part moved it most (trades, fees or LPs) | change attribution |
+| `provenance` | Per section, which read it comes from and when (below). Optional, from 1.2 | |
 | `caveats` | What the passport does not say | |
 | `digest` | sha256 of the passport JSON without `digest`, keys in the order written | |
 
@@ -46,12 +48,25 @@ Numbers keep 6 significant figures. Depths are in USD at the sold token's CoinGe
 
 Example: 10 equal LPs on each leg at 1:1 prices and a sale of 40. Budgets 0..5 leave at least 50, so no failure; the full curve fails at 7. With `kMax` = 5 the result is `{ "kind": "beyond-budget", "evaluatedThrough": 5 }`, never `infinite`.
 
+## Provenance
+
+The sections do not come from one read. The claim is solved on one chain snapshot; the USD figures and `reported` come from CoinGecko records that may be cached; `change` compares two kept snapshots; `venueCoverage` and the route come from other reads. `provenance` says which:
+
+| Field | What it names |
+|---|---|
+| `anchor` | The digest anchors **this document as written**. Its sections were observed by different sources at different times, so together they do not describe one atomic market state. |
+| `claim` | The sections solved on the chain read (`state`, `sale`, `depth`, `exitQuorum`, `control`, `verification`, `strengthen`, `lockSchedule`); the snapshot (`id` = `<pool>@<pair slot>/<fetchedAt>`, its slots, and `contentSha256`, the sha256 of the certificate's encoded `snapshot` field); the scenario (side, size, ε, basis, reference); the certificate's digest and generation time; the method. |
+| `marketContext` | CoinGecko: when the pool record behind `reported` was fetched (`reportedObservedAt`) and when the prices behind every USD figure were taken (`pricesObservedAt`). A cached CoinGecko response keeps its first fetch time, so these can be up to 24 h before `state.fetchedAt`. |
+| `history` | For `change`: the earlier and later snapshot (id, read time, slot, and where the earlier one came from) and the method (both re-evaluated by this build; Shapley split into trades, fees and LP moves). `null` without `change`. |
+| `venues` | One row per venue a number rests on: this pool's chain read (exact), CoinGecko's pool list for `venueCoverage` (reported reserves, approximate, with the oldest observation time), and, when the route was computed, its second leg on Meteora DLMM (exact) and on every modeled venue (other AMMs approximated as constant product). |
+
 ## What it is not
 
 - **Not a live feed.** It describes the pool at the recorded slots. Liquidity can move at any time; `change` shows how much it moved recently.
 - **Not identity.** Withdrawals are counted by owner address. One entity can control several addresses, so Q is a statement about addresses.
 - **Not the token's whole market.** Depth counts this pool only; `venueCoverage` shows how much of the token's reported reserve sits elsewhere.
 - **Not authentication.** The digests show the files were not edited after generation. They do not prove the chain state: that needs the accounts re-read at the recorded slots.
+- **Not one market state.** The digest anchors the document, not an atomic snapshot of the market: the chain read, CoinGecko's records and the earlier snapshot were observed at different times (`provenance`).
 - Not investment advice and not a protocol guarantee.
 
 ## Versioning
@@ -61,3 +76,4 @@ A field is never renamed or given a new meaning within `/1`. New optional fields
 Changes within `/1`:
 
 - **1.1** (2026-12): `routeDependency` gains the optional `quorumResult` and `quorumDlmmOnlyResult` (typed results, above). The schema now lists `noSettlementRoute` and `bound`, which the service already wrote, and gives the route quorums their own definition (`$defs/routeQuorum`): a `null` route quorum always meant "no failure within `kMax`", and the schema now says so instead of reusing the pool quorum's "no set of withdrawals stops the sale". The route caveat now says that only `quorumDlmmOnly` is a conservative bound and `quorum` is an approximate scenario. No existing field changed meaning.
+- **1.2** (2026-12): optional top-level `provenance` (above): per-section reads and times, and the statement that the digest anchors the document, not one atomic market state. A caveat says the same. `verification.certificate.url` now carries `at` and `digest`. No existing field changed meaning, so the format string stays `/1`; a strict validator of the 1.1 schema rejects the new top-level key, so use the current schema.

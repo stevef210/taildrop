@@ -138,6 +138,88 @@
         "depthAfterWorstExitBefore": { "type": "number" }, "depthAfterWorstExitAfter": { "type": "number" }, "largestPart": { "enum": ["market", "fees", "lps", null] }
       }
     },
+    "provenance": {
+      "description": "Optional (1.2). Per section: which read it comes from and when. The digest anchors the document as written, not one atomic market state.",
+      "type": "object",
+      "required": ["anchor", "claim", "marketContext", "history", "venues"],
+      "additionalProperties": false,
+      "properties": {
+        "anchor": { "type": "string" },
+        "claim": {
+          "type": "object",
+          "required": ["sections", "snapshot", "scenario", "certificate", "method"],
+          "additionalProperties": false,
+          "properties": {
+            "sections": { "type": "array", "items": { "type": "string" } },
+            "snapshot": {
+              "type": "object",
+              "required": ["id", "fetchedAt", "slots", "contentSha256"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "description": "<pool>@<pair slot>/<fetchedAt>" },
+                "fetchedAt": { "type": "string", "format": "date-time" },
+                "slots": { "type": "object", "additionalProperties": { "type": "integer" } },
+                "contentSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the certificate's encoded snapshot (its snapshot field, as JSON)" }
+              }
+            },
+            "scenario": {
+              "type": "object",
+              "required": ["side", "size", "sizeUsd", "eps", "epsBasis", "reference"],
+              "additionalProperties": false,
+              "properties": {
+                "side": { "enum": ["sellX", "sellY"] }, "size": { "$ref": "#/$defs/num" }, "sizeUsd": { "$ref": "#/$defs/num" },
+                "eps": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }, "epsBasis": { "enum": ["all-in", "impact"] }, "reference": { "enum": ["pool", "market"] }
+              }
+            },
+            "certificate": {
+              "type": "object", "required": ["digest", "generatedAt"], "additionalProperties": false,
+              "properties": { "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "generatedAt": { "type": "string" } }
+            },
+            "method": { "type": "string" }
+          }
+        },
+        "marketContext": {
+          "type": "object",
+          "required": ["sections", "source", "reportedObservedAt", "pricesObservedAt"],
+          "additionalProperties": false,
+          "properties": {
+            "sections": { "type": "array", "items": { "type": "string" } },
+            "source": { "const": "CoinGecko" },
+            "reportedObservedAt": { "type": ["string", "null"], "description": "when CoinGecko's pool record behind `reported` was fetched (a cached response keeps its first fetch time)" },
+            "pricesObservedAt": { "type": ["string", "null"], "description": "when the CoinGecko prices behind the USD figures were taken" }
+          }
+        },
+        "history": {
+          "type": ["object", "null"],
+          "required": ["sections", "earlier", "later", "method"],
+          "additionalProperties": false,
+          "properties": {
+            "sections": { "type": "array", "items": { "type": "string" } },
+            "earlier": {
+              "type": "object", "required": ["id", "fetchedAt", "slot", "source"], "additionalProperties": false,
+              "properties": { "id": { "type": ["string", "null"] }, "fetchedAt": { "type": "string" }, "slot": { "type": ["integer", "null"] }, "source": { "type": ["string", "null"] } }
+            },
+            "later": {
+              "type": ["object", "null"], "required": ["id", "fetchedAt", "slot"], "additionalProperties": false,
+              "properties": { "id": { "type": "string" }, "fetchedAt": { "type": "string" }, "slot": { "type": ["integer", "null"] } }
+            },
+            "method": { "type": "string" }
+          }
+        },
+        "venues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["section", "venue", "source", "observedAt", "exact"],
+            "additionalProperties": false,
+            "properties": {
+              "section": { "type": "string" }, "venue": { "type": "string" }, "source": { "type": "string" },
+              "observedAt": { "type": ["string", "null"] }, "exact": { "type": "boolean" }, "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "caveats": { "type": "array", "items": { "type": "string" } },
     "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the passport JSON without this field, keys in the order written" }
   }

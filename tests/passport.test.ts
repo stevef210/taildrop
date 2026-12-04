@@ -9,7 +9,8 @@ import { buildMarket } from "../src/model/build.js";
 import { dualCurve } from "../src/engine/quorum.js";
 import { analyzeSnapshot } from "../src/analysis.js";
 import { exitCertificate } from "../src/certificate.js";
-import { liquidityPassport, passportDigest, PASSPORT_FORMAT } from "../src/passport.js";
+import { liquidityPassport, passportDigest, PASSPORT_FORMAT, PROVENANCE_ANCHOR, snapshotId } from "../src/passport.js";
+import { createHash } from "node:crypto";
 import { fixtures } from "./load-fixtures.js";
 import { validateSchema } from "./schema-lite.js";
 
@@ -89,6 +90,57 @@ describe("liquidity passport", () => {
     expect(validate(p, schema)).toEqual([]);
     expect(p.caveats.some((c) => c.includes("not a quorum of 0"))).toBe(true);
     expect(p.caveats.some((c) => c.includes("beyond-budget"))).toBe(false);
+  });
+
+  it("gives each section its own provenance, and says the digest anchors the document, not one market state", () => {
+    const { a, cert } = build(fixtures[0], true);
+    const p = roundTrip(liquidityPassport(cert, a, {
+      reported: { reserveUsd: 250_000, volume24hUsd: 40_000 },
+      venues: { pools: 4, totalReserveUsd: 1_000_000, poolReserveUsd: 250_000 },
+      change: { since: "2026-12-01T00:00:00.000Z", minutes: 30, quorumBefore: 3, quorumAfter: 2, depthAfterWorstExitBefore: 5000, depthAfterWorstExitAfter: 4000, largestPart: "lps" },
+      route: { quoteIsCash: false, computed: true, quorum: 1, quorumDlmmOnly: 1, kMax: 5 },
+      provenance: {
+        reportedObservedAt: "2026-12-04T10:00:00.000Z", pricesObservedAt: "2026-12-04T10:00:01.000Z",
+        venuesObservedAt: { oldest: "2026-12-04T09:30:00.000Z", newest: "2026-12-04T10:00:00.000Z" },
+        change: { earlier: { fetchedAt: "2026-12-01T00:00:00.000Z", slot: 100, source: "live" }, later: { fetchedAt: cert.snapshotRead.fetchedAt, slot: cert.snapshotRead.slots.pair } },
+      },
+    }));
+    expect(validate(p, schema)).toEqual([]);
+    const pv = p.provenance;
+    expect(pv.anchor).toBe(PROVENANCE_ANCHOR);
+    expect(pv.anchor).toMatch(/not describe one atomic market state/);
+    expect(p.caveats.some((c) => c.includes("not one atomic market state"))).toBe(true);
+    // the claim: its snapshot, scenario and certificate
+    expect(pv.claim.snapshot.id).toBe(snapshotId(cert.pool.address, cert.snapshotRead.slots.pair, cert.snapshotRead.fetchedAt));
+    expect(pv.claim.snapshot.contentSha256).toBe(createHash("sha256").update(JSON.stringify(cert.snapshot)).digest("hex"));
+    expect(pv.claim.certificate).toEqual({ digest: cert.digest, generatedAt: cert.generatedAt });
+    expect(pv.claim.scenario).toMatchObject({ side: cert.claim.side, eps: cert.claim.eps, reference: cert.claim.reference });
+    expect(pv.claim.method).toMatch(/exact worst case under the modeled withdrawal assumptions/i);
+    // market context: CoinGecko's observation times
+    expect(pv.marketContext).toMatchObject({ source: "CoinGecko", reportedObservedAt: "2026-12-04T10:00:00.000Z", pricesObservedAt: "2026-12-04T10:00:01.000Z" });
+    // history: the earlier and later snapshot ids and the method
+    expect(pv.history!.earlier).toEqual({ id: snapshotId(cert.pool.address, 100, "2026-12-01T00:00:00.000Z"), fetchedAt: "2026-12-01T00:00:00.000Z", slot: 100, source: "live" });
+    expect(pv.history!.later!.id).toBe(pv.claim.snapshot.id);
+    expect(pv.history!.method).toMatch(/Shapley/);
+    // venues: per-venue time, exact vs approximate
+    const v = Object.fromEntries(pv.venues.map((x) => [x.section, x]));
+    expect(v["depth, exitQuorum"]).toMatchObject({ exact: true, observedAt: cert.snapshotRead.fetchedAt });
+    expect(v.venueCoverage).toMatchObject({ exact: false, observedAt: "2026-12-04T09:30:00.000Z" });
+    expect(v["routeDependency.quorumDlmmOnly"].exact).toBe(true);
+    expect(v["routeDependency.quorum"].exact).toBe(false);
+  });
+
+  it("without context, provenance still names the claim and leaves the rest empty", () => {
+    const { a, cert } = build(fixtures[0], false);
+    const p = roundTrip(liquidityPassport(cert, a));
+    expect(validate(p, schema)).toEqual([]);
+    expect(p.format).toBe("taildrop-liquidity-passport/1");
+    expect(p.provenance.history).toBeNull();
+    expect(p.provenance.marketContext).toMatchObject({ reportedObservedAt: null, pricesObservedAt: null });
+    expect(p.provenance.venues).toHaveLength(1);
+    // a /1.1 consumer that ignores provenance reads every other field unchanged
+    const { provenance: _p, ...rest } = p;
+    expect(validate(rest, schema)).toEqual([]);
   });
 
   it("the digest catches an edited number", () => {

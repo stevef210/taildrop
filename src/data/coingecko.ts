@@ -13,6 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { looksLikeHtml } from "./rpc.js";
 
 export type Tier = "pro" | "demo" | "public";
@@ -121,6 +122,9 @@ const str = (x: unknown) => (x === null || x === undefined || x === "null" ? nul
 /** mint/freeze authority: null when none; CoinGecko writes "no" for none and "yes" (or an address) when present */
 const authority = (x: unknown) => { const v = str(x); return v === null || /^(no|none|false|)$/i.test(v.trim()) ? null : v; };
 
+/** times (ms) of the CoinGecko responses used inside CoinGecko.observe(), per async context */
+const observing = new AsyncLocalStorage<number[]>();
+
 /** Oldest cached CoinGecko response ever served (API Terms 6.1.1: refresh at least every 24 h). */
 export const MAX_CACHE_AGE_MS = 24 * 3600_000;
 
@@ -172,7 +176,7 @@ export class CoinGecko {
     const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
     const url = `${base}${path}${qs.size ? `?${qs}` : ""}`;
     const hit = this.cache.get(url) ?? this.diskGet(url);
-    if (hit && Date.now() - hit.at < this.ttlMs) return hit.data;
+    if (hit && Date.now() - hit.at < this.ttlMs) { observing.getStore()?.push(hit.at); return hit.data; }
     let lastTransient: string | null = null;
     for (let attempt = 0; attempt < 5; attempt++) {
       // client-side throttle so we stay under the tier's rate limit
@@ -197,12 +201,14 @@ export class CoinGecko {
       const entry = { at: Date.now(), data };
       this.cache.set(url, entry);
       this.diskPut(url, entry);
+      observing.getStore()?.push(entry.at);
       return data;
     }
     // Serve stale data rather than failing outright, and say so in logs; never data older than
     // 24 h (CoinGecko API Terms 6.1.1: cached Data is refreshed at least every 24 hours).
     if (hit && Date.now() - hit.at < MAX_CACHE_AGE_MS) {
       console.warn(`[coingecko] ${lastTransient ? `unavailable (${lastTransient})` : "rate limited"}, serving cached response from ${new Date(hit.at).toISOString()} for ${path}`);
+      observing.getStore()?.push(hit.at);
       return hit.data;
     }
     if (lastTransient) throw new Error(`CoinGecko unavailable (${lastTransient}) after 5 tries: ${path}. Retry shortly.`);
@@ -278,6 +284,17 @@ export class CoinGecko {
   /** Meteora DLMM pools on Solana ("meteora" is the DLMM dex id on CoinGecko onchain). */
   async meteoraPools(page = 1, sort: "h24_volume_usd_desc" | "h24_tx_count_desc" = "h24_volume_usd_desc") {
     return CoinGecko.parsePools(await this.get("/networks/solana/dexes/meteora/pools", { page, sort, include: "base_token,quote_token" }));
+  }
+
+  /**
+   * Runs fn and reports when the CoinGecko data it used was observed: a cached response keeps the time it
+   * was first fetched, so `oldest` can be up to 24 h back. Both null when fn used no CoinGecko response.
+   */
+  async observe<T>(fn: () => Promise<T>): Promise<{ value: T; observedAt: { oldest: string | null; newest: string | null } }> {
+    const seen: number[] = [];
+    const value = await observing.run(seen, fn);
+    const iso = (t: number) => new Date(t).toISOString();
+    return { value, observedAt: seen.length ? { oldest: iso(Math.min(...seen)), newest: iso(Math.max(...seen)) } : { oldest: null, newest: null } };
   }
 
   async pool(address: string) {
