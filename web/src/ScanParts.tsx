@@ -106,8 +106,8 @@ export function soldTag(r: ScanRow, t?: PoolAssetTags): AssetTag | null {
 /** kinds whose holders have an exit outside Solana pools: only these get a tag in the table */
 export const taggedKind = (t: AssetTag | null): t is AssetTag => !!t && (t.kind === "tokenized-stock" || t.kind === "tokenized-asset" || t.kind === "bridged");
 export const OTHER_EXITS: Record<"tokenized-stock" | "tokenized-asset" | "bridged", string> = {
-  "tokenized-stock": "Depending on its issuer's terms, which TailDrop does not check, it may have exits outside this pool; no redemption right is implied.",
-  "tokenized-asset": "Depending on its issuer's terms, which TailDrop does not check, it may have exits outside this pool; no redemption right is implied.",
+  "tokenized-stock": "Depending on its issuer's terms, which TailDrop does not check, it may have exits outside this pool.",
+  "tokenized-asset": "Depending on its issuer's terms, which TailDrop does not check, it may have exits outside this pool.",
   bridged: "A coin from another chain can also be moved back to its home chain and sold there.",
 };
 export function AssetTagChip({ tag }: { tag: AssetTag | null }) {
