@@ -16,14 +16,15 @@ import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./to
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, thresholdFor, verifyAnalysis, type Analysis, type AnalyzeParams } from "./analysis.js";
 import { toWire } from "./fixture.js";
-import type { AnalyzeJob, RecordJob } from "./token-worker.js";
+import type { AnalyzeJob, RecordJob, DepthJob } from "./token-worker.js";
 import { designReinforcement } from "./architect.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualDepth, quorumFromCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
 import { exitCertificate, CERT_FORMAT } from "./certificate.js";
-import { SnapshotHistory } from "./history.js";
-import { attributeChange } from "./attribution.js";
+import { SnapshotHistory, type HistoryEntry, type RecordPlan, type ReportedAtCapture } from "./history.js";
+import { attributeChange, type AttributionParams } from "./attribution.js";
+import { SnapshotPins, evalSec } from "./pins.js";
 
 /**
  * Which build is running, read once at startup: the package version; the commit from Render's
@@ -62,6 +63,17 @@ export interface AnalyzeRequest {
   reference?: "pool" | "market";
   verify?: boolean;
   epsBasis?: "all-in" | "impact";
+  /** the snapshot to use: the `fetchedAt` of an earlier /api/pool answer (every tab of one page view reads the same state) */
+  at?: string;
+}
+
+/** USD prices and CoinGecko's pool summary for one snapshot, taken once and reused by every request on it. */
+interface Valuation { cgPool: PoolSummary | null; prices: Record<string, number | null>; at: string }
+
+/** CoinGecko's reported reserve and prices, as kept with a history snapshot. */
+function reportedOf(v: Valuation | null | undefined): ReportedAtCapture | null {
+  const p = v?.cgPool;
+  return p ? { at: v!.at, reserveUsd: p.reserveUsd, baseToken: p.baseToken, baseTokenPriceUsd: p.baseTokenPriceUsd, quoteToken: p.quoteToken, quoteTokenPriceUsd: p.quoteTokenPriceUsd } : null;
 }
 
 export class ExitQuorumService {
@@ -75,6 +87,11 @@ export class ExitQuorumService {
   readonly history = new SnapshotHistory();
   /** the running build, read once */
   readonly release = readRelease();
+  /** recent reads per pool, so the tabs of one page view use one state (src/pins.ts) */
+  readonly pins = new SnapshotPins<PoolSnapshot>();
+  private valuations = new WeakMap<PoolSnapshot, Promise<Valuation>>();
+  /** worst-case depth curves of kept history files (immutable), by file and threshold rule */
+  private depthCache = new Map<string, { worstDepth: number[]; spot: number; tau: number; sideQuote: number; controllers: number }>();
 
   private remember(pools: PoolSummary[]) {
     const at = Date.now();
@@ -105,10 +122,46 @@ export class ExitQuorumService {
     const entry = { at: Date.now(), pending: true, snap };
     this.snaps.set(pool, entry);
     snap.then(
-      (s) => { entry.at = Date.now(); entry.pending = false; this.recordHistory(s); },
+      (s) => { entry.at = Date.now(); entry.pending = false; this.pins.add(s); this.recordHistory(s); },
       () => { if (this.snaps.get(pool) === entry) this.snaps.delete(pool); },
     );
     return snap;
+  }
+
+  /**
+   * The snapshot a request asked for by `at` (an earlier /api/pool answer's fetchedAt) while it is
+   * still pinned, else the current read. `pinned` is null when no `at` was given, false when the
+   * asked-for read is gone and a newer one was used.
+   */
+  async read(pool: string, at?: string): Promise<{ snap: PoolSnapshot; at?: string }> {
+    const hit = at ? this.pins.get(pool, at) : null;
+    return { snap: hit ?? (await this.snapshot(pool)), at };
+  }
+
+  /** Prices for a snapshot, fetched once per read and then reused, so every tab values one read the same way. */
+  private valuation(snap: PoolSnapshot, cgP?: Promise<PoolSummary | null>): Promise<Valuation> {
+    const hit = this.valuations.get(snap);
+    if (hit) return hit;
+    const v = (async () => {
+      const cgPool = await (cgP ?? this.cgPool(snap.pool)).catch(() => null);
+      let prices: Record<string, number | null> = {};
+      if (cgPool) { prices[cgPool.baseToken] = cgPool.baseTokenPriceUsd; prices[cgPool.quoteToken] = cgPool.quoteTokenPriceUsd; }
+      const mints = [snap.tokenX.mint, snap.tokenY.mint];
+      if (mints.some((m) => prices[m] == null)) prices = { ...prices, ...(await this.cg.tokenPrices(mints).catch(() => ({}))) };
+      return { cgPool, prices, at: new Date().toISOString() };
+    })();
+    this.valuations.set(snap, v);
+    // an incomplete valuation (CoinGecko unavailable) is not kept: the next request tries again
+    v.then((x) => { if (!x.cgPool && mints2(snap).some((m) => x.prices[m] == null)) this.valuations.delete(snap); }, () => this.valuations.delete(snap));
+    return v;
+  }
+
+  /** Which read and clock a response was computed on (shown with the results). */
+  private stamp(snap: PoolSnapshot, at: string | undefined, v?: Valuation | null) {
+    return {
+      fetchedAt: snap.fetchedAt, slot: snap.slots.pair, slots: snap.slots, evaluatedAtSec: evalSec(snap),
+      pricedAt: v?.at ?? null, requested: at ?? null, pinned: at ? snap.fetchedAt === at : null,
+    };
   }
 
   async status() {
@@ -138,7 +191,8 @@ export class ExitQuorumService {
 
   private async certify(req: AnalyzeRequest) {
     const out: { snap?: PoolSnapshot; cgName?: string } = {};
-    const a = await this.analyzeInner({ ...req, verify: true }, Math.floor(Date.now() / 1000), out);
+    // time: the read's own, in whole seconds (evalSec), the same as the page that links to it
+    const a = await this.analyzeInner({ ...req, verify: true }, undefined, out);
     const cert = exitCertificate(out.snap!, a, {
       sizeUsd: req.sizeUsd ?? (a.params.size !== null && a.market.soldUsd ? a.params.size * a.market.soldUsd : null),
       soldUsd: a.market.soldUsd, quoteUsd: a.market.quoteUsd,
@@ -198,7 +252,7 @@ export class ExitQuorumService {
    */
   async architect(req: AnalyzeRequest & { kMax?: number; ks?: number[]; curve?: boolean }) {
     const r = await this.resolve(req);
-    const nowSec = Date.now() / 1000;
+    const nowSec = evalSec(r.snap);
     const built = buildMarket(r.snap, { side: r.side, partition: "address", unknown: "fixed", nowSec });
     const tau = thresholdFor(built, { eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis });
     if (r.size === undefined) throw new Error("architect needs a sale size (size or sizeUsd with a CoinGecko price)");
@@ -214,6 +268,7 @@ export class ExitQuorumService {
       fetchedAt: r.snap.fetchedAt,
       soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, sideQuoteTotal: built.coverage.quoteTotal,
       tokens: { sold: r.sellMint, quote: r.quoteMint },
+      snapshot: this.stamp(r.snap, req.at, r.val),
       ...res,
     };
   }
@@ -228,7 +283,16 @@ export class ExitQuorumService {
     const r = await this.resolve(req);
     const now = Date.parse(r.snap.fetchedAt);
     const available = this.history.list(req.pool).filter((e) => Date.parse(e.at) < now - 60_000);
-    const base = { pool: req.pool, side: r.side, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, size: r.size ?? null, tokens: { sold: r.sellMint, quote: r.quoteMint }, available: available.map((e) => ({ at: e.at, source: e.source })) };
+    const info = (e: HistoryEntry) => ({ at: e.at, source: e.source, slot: e.slot ?? null, reported: e.reported ?? null });
+    const base = {
+      pool: req.pool, side: r.side, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, size: r.size ?? null, tokens: { sold: r.sellMint, quote: r.quoteMint },
+      available: available.map(info),
+      snapshot: this.stamp(r.snap, req.at, r.val),
+      /** CoinGecko's reported reserve and prices for the current read (compare with `from.reported`) */
+      reportedNow: reportedOf(r.val),
+      /** every kept snapshot is stored as raw chain state and re-evaluated by the running build */
+      model: { release: this.release.release, gitCommit: this.release.gitCommit },
+    };
     if (!available.length) return { ...base, from: null, attribution: null, message: "No earlier snapshot of this pool is kept on this server yet. TailDrop keeps one each time a pool is read, at most every 10 minutes: open the pool again later to see what changed." };
     if (r.size === undefined) throw new Error("change attribution needs a sale size (size or sizeUsd with a CoinGecko price)");
     let pick = available[0];
@@ -243,12 +307,60 @@ export class ExitQuorumService {
     const A = this.history.load(pick);
     const t0 = Date.now();
     const attribution = attributeChange(A, r.snap, {
-      side: r.side, eps: req.eps, size: r.size, kMax: 5, ownersMax: Math.max(0, Math.min(15, req.owners ?? 8)),
+      side: r.side, eps: req.eps, size: r.size, kMaxAuto: 64, ownersMax: Math.max(0, Math.min(15, req.owners ?? 8)),
       reference: req.reference === "market" && r.refPrice ? r.refPrice : "pool",
       epsBasis: req.epsBasis,
     });
     console.log(`[changes] ${req.pool} vs ${pick.at} (${pick.source}) ${Date.now() - t0}ms`);
-    return { ...base, from: { at: pick.at, source: pick.source }, attribution };
+    return { ...base, from: info(pick), attribution };
+  }
+
+  /**
+   * R_0…R_64 and Exit Quorum of each kept earlier snapshot of this pool (the newest 12, at least a
+   * minute older than the read), on the same threshold rule and sale as /api/changes. History files
+   * never change, so each curve is computed once (on the worker) and reused.
+   */
+  async changesSeries(req: AnalyzeRequest & { limit?: number }) {
+    const r = await this.resolve(req);
+    if (r.size === undefined) throw new Error("the series needs a sale size (size or sizeUsd with a CoinGecko price)");
+    const now = Date.parse(r.snap.fetchedAt);
+    const entries = this.history.list(req.pool).filter((e) => Date.parse(e.at) < now - 60_000).slice(-Math.max(1, Math.min(24, req.limit ?? 12)));
+    const params: AttributionParams & { kMax: number } = {
+      side: r.side, eps: req.eps, size: r.size, kMax: 100_000,
+      reference: req.reference === "market" && r.refPrice ? r.refPrice : "pool", epsBasis: req.epsBasis,
+    };
+    const t0 = Date.now();
+    const points = [];
+    for (const e of entries) {
+      const key = JSON.stringify([e.file, params.side, params.eps, params.reference, params.epsBasis ?? "all-in"]);
+      let d = this.depthCache.get(key);
+      if (!d) {
+        d = await this.depthOf(e.file, params);
+        this.depthCache.set(key, d);
+        if (this.depthCache.size > 300) this.depthCache.delete(this.depthCache.keys().next().value!);
+      }
+      points.push({
+        at: e.at, source: e.source, slot: e.slot ?? null, reported: e.reported ?? null,
+        worstDepth: d.worstDepth.slice(0, 65), quorum: quorumFromCurve(Float64Array.from(d.worstDepth), r.size), spot: d.spot, tau: d.tau, sideQuote: d.sideQuote, controllers: d.controllers,
+      });
+    }
+    console.log(`[series] ${req.pool} ${points.length} points ${Date.now() - t0}ms`);
+    return {
+      pool: req.pool, side: r.side, size: r.size, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd,
+      snapshot: this.stamp(r.snap, req.at, r.val), model: { release: this.release.release, gitCommit: this.release.gitCommit },
+      points,
+      note: "Each kept snapshot is raw chain state, re-evaluated now by this build at its own read time. The sale is held fixed in sold-token units; with the CoinGecko reference, every point uses the current reference price.",
+    };
+  }
+
+  private async depthOf(file: string, params: AttributionParams & { kMax: number }) {
+    const job: DepthJob = { kind: "depth", file, params };
+    if (process.env.ANALYZE_IN_WORKER === "0") {
+      const { stateDepth } = await import("./attribution.js");
+      const { loadSnapshotFile } = await import("./history.js");
+      return stateDepth(loadSnapshotFile(file), params);
+    }
+    return this.solveInWorker(job);
   }
 
   /** Quote asset dependency: the exit through the quote token's own markets to SOL / USDC / USDT. */
@@ -262,28 +374,35 @@ export class ExitQuorumService {
       { pool: req.pool, snap: r.snap, side: r.side, eps: req.eps, size: r.size, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd },
     );
     console.log(`[route] ${req.pool} ${out.settled ? "settled" : `${out.venues.length} venues`} ${Date.now() - t0}ms`);
-    return { ...out, tokens: { sold: r.sellMint, quote: r.quoteMint }, name: r.cgPool?.name ?? null };
+    return { ...out, tokens: { sold: r.sellMint, quote: r.quoteMint }, name: r.cgPool?.name ?? null, snapshot: this.stamp(r.snap, req.at, r.val) };
   }
 
   private async resolve(req: AnalyzeRequest) {
-    const [snap, cgPool] = await Promise.all([this.snapshot(req.pool), this.cgPool(req.pool)]);
+    const cgP = req.at ? undefined : this.cgPool(req.pool);
+    const { snap } = await this.read(req.pool, req.at);
+    const val = await this.valuation(snap, cgP);
+    const cgPool = val.cgPool;
     const sellMint = req.sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
     if (sellMint !== snap.tokenX.mint && sellMint !== snap.tokenY.mint) throw new Error(`mint ${sellMint} is not in pool ${req.pool}`);
     const side: Side = sellMint === snap.tokenX.mint ? "sellX" : "sellY";
     const quoteMint = side === "sellX" ? snap.tokenY.mint : snap.tokenX.mint;
-    let prices: Record<string, number | null> = {};
-    if (cgPool) { prices[cgPool.baseToken] = cgPool.baseTokenPriceUsd; prices[cgPool.quoteToken] = cgPool.quoteTokenPriceUsd; }
-    if (prices[sellMint] == null || prices[quoteMint] == null) prices = { ...prices, ...(await this.cg.tokenPrices([sellMint, quoteMint]).catch(() => ({}))) };
+    const prices = val.prices;
     const soldUsd = prices[sellMint] ?? null, quoteUsd = prices[quoteMint] ?? null;
     const marketRef = soldUsd && quoteUsd ? soldUsd / quoteUsd : undefined;
     const refPrice = req.reference === "market" ? marketRef : undefined;
     let size = req.size;
     if (size === undefined && req.sizeUsd !== undefined && soldUsd) size = req.sizeUsd / soldUsd;
-    return { snap, cgPool, sellMint, quoteMint, side, soldUsd, quoteUsd, marketRef, refPrice, size };
+    return { snap, cgPool, val, sellMint, quoteMint, side, soldUsd, quoteUsd, marketRef, refPrice, size };
   }
 
   private async analyzeInner(req: AnalyzeRequest, nowSec?: number, out?: { snap?: PoolSnapshot; cgName?: string }) {
-    const [snap, cgPool] = await Promise.all([this.snapshot(req.pool), this.cgPool(req.pool)]);
+    // a fresh read: ask CoinGecko in parallel; a pinned read already has its valuation
+    const cgP = req.at ? undefined : this.cgPool(req.pool);
+    const { snap } = await this.read(req.pool, req.at);
+    const val = await this.valuation(snap, cgP);
+    const cgPool = val.cgPool;
+    // fees and locks are evaluated at the read's own time, the same instant for every tab
+    nowSec ??= evalSec(snap);
     if (out) { out.snap = snap; out.cgName = cgPool?.name; }
     const sellMint = req.sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
     if (sellMint !== snap.tokenX.mint && sellMint !== snap.tokenY.mint) throw new Error(`mint ${sellMint} is not in pool ${req.pool}`);
@@ -292,14 +411,7 @@ export class ExitQuorumService {
 
     // USD context from CoinGecko
     // USD prices: reuse the pool's own CoinGecko prices; only call the price endpoint when missing.
-    let prices: Record<string, number | null> = {};
-    if (cgPool) {
-      prices[cgPool.baseToken] = cgPool.baseTokenPriceUsd;
-      prices[cgPool.quoteToken] = cgPool.quoteTokenPriceUsd;
-    }
-    if (prices[sellMint] == null || prices[quoteMint] == null) {
-      prices = { ...prices, ...(await this.cg.tokenPrices([sellMint, quoteMint]).catch(() => ({}))) };
-    }
+    const prices = val.prices;
     const soldUsd = prices[sellMint] ?? null;
     const quoteUsd = prices[quoteMint] ?? null;
     const marketRef = soldUsd && quoteUsd ? soldUsd / quoteUsd : undefined;
@@ -316,6 +428,7 @@ export class ExitQuorumService {
       : await this.analyzeOffThread(snap, params);
     return {
       ...a,
+      snapshot: this.stamp(snap, req.at, val),
       market: {
         coingecko: cgPool,
         soldUsd,
@@ -335,18 +448,19 @@ export class ExitQuorumService {
    * CoinGecko market context for a pool: token risk info, top holders vs executable depth,
    * composition cross-check, recent sell sizes, volatility, holder trend, other exits.
    */
-  async context(pool: string, sell?: string) {
-    const [snap, cgPool] = await Promise.all([this.snapshot(pool), this.cgPoolFull(pool)]);
+  async context(pool: string, sell?: string, at?: string) {
+    const [{ snap }, cgPool] = await Promise.all([this.read(pool, at), this.cgPoolFull(pool)]);
     const sellMint = sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
     const side: Side = sellMint === snap.tokenX.mint ? "sellX" : "sellY";
-    const built = buildMarket(snap, { side, partition: "address", unknown: "fixed" });
+    const built = buildMarket(snap, { side, partition: "address", unknown: "fixed", nowSec: evalSec(snap) });
     const R = dualDepth(built.market, built.spotPrice * 0.95);
     let soldUsd: number | null = null;
     if (cgPool) {
       const quoteUsd = built.quoteToken.mint === cgPool.quoteToken ? cgPool.quoteTokenPriceUsd : cgPool.baseTokenPriceUsd;
       soldUsd = quoteUsd === null ? null : built.spotPrice * quoteUsd;
     }
-    return marketContext(this.cg, { pool, snap, built, cgPool, soldUsd, depth5: R[0] ?? 0, worst1Depth5: R[1] ?? R[0] ?? 0 });
+    const ctx = await marketContext(this.cg, { pool, snap, built, cgPool, soldUsd, depth5: R[0] ?? 0, worst1Depth5: R[1] ?? R[0] ?? 0 });
+    return { ...ctx, snapshot: this.stamp(snap, at) };
   }
 
   /** Pool summary with CoinGecko composition and volume breakdown (one multi call). */
@@ -390,16 +504,20 @@ export class ExitQuorumService {
   private recordHistory(snap: PoolSnapshot) {
     const plan = this.history.planRecord(snap);
     if (!plan) return;
-    if (process.env.ANALYZE_IN_WORKER === "0") { this.history.record(snap); return; }
+    if (process.env.ANALYZE_IN_WORKER === "0") {
+      // the request that read it asks for its valuation right after; keep CoinGecko's figures with it
+      setTimeout(() => { void Promise.resolve(this.valuations.get(snap)).catch(() => null).then((v) => this.history.record(snap, reportedOf(v))); }, 0);
+      return;
+    }
     // The record is posted from the snapshot's own .then, i.e. before the analysis that asked for the
     // snapshot. The worker runs jobs in order, so posting it at once made every first page load wait
     // for an encode + gzip (seconds on the 0.1-CPU host). Records wait until the worker is idle.
-    this.idleRecords.push({ kind: "record", snap: toWire(snap), plan });
+    this.idleRecords.push({ snap, plan });
     if (this.idleRecords.length > 8) this.idleRecords.shift(); // a burst of scans: keep the latest
     this.scheduleIdleRecord();
   }
 
-  private idleRecords: RecordJob[] = [];
+  private idleRecords: Array<{ snap: PoolSnapshot; plan: RecordPlan }> = [];
   private idleTimer: NodeJS.Timeout | null = null;
   /** Post one queued history record once no request job has been pending for a moment. */
   private scheduleIdleRecord() {
@@ -407,9 +525,11 @@ export class ExitQuorumService {
     this.idleTimer = setTimeout(() => {
       this.idleTimer = null;
       if (this.jobs.size > 0) { this.scheduleIdleRecord(); return; }
-      const job = this.idleRecords.shift();
-      if (!job) return;
-      this.solveInWorker(job)
+      const next = this.idleRecords.shift();
+      if (!next) return;
+      // CoinGecko's reported reserve and prices for this read, if the request that read it priced it
+      Promise.resolve(this.valuations.get(next.snap)).catch(() => null)
+        .then((v) => this.solveInWorker({ kind: "record", snap: toWire(next.snap), plan: { ...next.plan, reported: reportedOf(v) } } as RecordJob))
         .catch((e) => console.warn(`[history] not recorded: ${(e as Error).message}`))
         .finally(() => this.scheduleIdleRecord());
     }, 1500);
@@ -425,7 +545,8 @@ export class ExitQuorumService {
   private solveInWorker(args: CurvesArgs): Promise<{ curves: number[][]; controllers: string[] }>;
   private solveInWorker(args: AnalyzeJob): Promise<ReturnType<typeof analyzeSnapshot>>;
   private solveInWorker(args: RecordJob): Promise<boolean>;
-  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob): Promise<any> {
+  private solveInWorker(args: DepthJob): Promise<{ worstDepth: number[]; quorum: number | null; spot: number; tau: number; sideQuote: number; controllers: number }>;
+  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob | DepthJob): Promise<any> {
     if (!this.worker) {
       const w = new Worker(new URL("./token-worker.ts", import.meta.url));
       w.unref();
@@ -507,3 +628,5 @@ export function summarize(r: FullAnalysis) {
     fetchedAt: r.fetchedAt,
   };
 }
+
+const mints2 = (s: PoolSnapshot) => [s.tokenX.mint, s.tokenY.mint];

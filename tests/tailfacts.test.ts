@@ -3,7 +3,7 @@ import fs from "node:fs";
 import {
   poolFacts, cohortFacts, historicalFacts, shareText, evidenceHash, percentile, novelty, largestLpQuorum, cpmmDepthShare,
   factInputFromAnalysis, factInputFromCompareRow, factInputFromPanelPool, panelInputs, analysisConfidence,
-  fmtUsd, fmtPct, fmtUtc, FACT_TYPES, HISTORICAL_FACTS_ENABLED, MIN_REFERENCE,
+  fmtUsd, fmtPct, fmtUtc, fmtSpan, FACT_TYPES, HISTORICAL_FACTS_ENABLED, MIN_REFERENCE,
   type PoolFactInput, type TailFact, type AnalysisLike, type HistoryPoint,
 } from "../src/tailfacts.js";
 
@@ -206,6 +206,47 @@ describe("11 · same wallet, several pools (cohort)", () => {
   });
 });
 
+describe("21 · value and depth diverge (two snapshots of one pool)", () => {
+  const ch = (o: Partial<NonNullable<PoolFactInput["change"]>>) =>
+    ({ fromAt: "2026-12-03T18:00:00Z", minutes: 960, k: 4, dDepth: 0, dValue: 0, valueBasis: "onchain" as const, ...o });
+  const f21 = (o: Partial<NonNullable<PoolFactInput["change"]>>, extra: Partial<PoolFactInput> = {}) => one(pool({ change: ch(o), ...extra }), "value-depth-divergence");
+  it("opposite directions (both at least 2%, 10 points apart)", () => {
+    const f = f21({ k: 8, dDepth: -0.395, dValue: 0.402, minutes: 1344, valueBasis: "onchain" })!;
+    expect(f.headline).toBe("Over 22.4 h, executable depth after the worst 8 withdrawals moved −40% while the pool's on-chain value moved +40%.");
+    expect(f.evidence.tab).toBe("changes");
+    expect(f.detail).toContain("not why");
+    expect(f21({ dDepth: -0.05, dValue: 0.04 })).toBeUndefined(); // 9 points apart
+    expect(f21({ dDepth: -0.15, dValue: 0.015 })).toBeDefined(); // value under 2%: one-sided, 10× → still a divergence
+  });
+  it("depth moves at least twice as much (KLED-like)", () => {
+    const f = f21({ k: 11, dDepth: 12.95, dValue: 0.248, quorumBefore: 5, quorumAfter: 12, valueBasis: "reported" })!;
+    expect(f.headline).toBe("Over 16 h, executable depth after the worst 11 withdrawals moved +1,295% while the reported reserve moved +25%.");
+    expect(f.numbers).toContainEqual({ label: "Exit Quorum", value: "5 → 12" });
+    expect(f.score.relevance).toBe(1);
+    expect(f.score.magnitude).toBe(1);
+    expect(f21({ dDepth: -0.15, dValue: -0.1 })).toBeUndefined(); // 1.5×, 5 points
+    expect(f21({ dDepth: -0.3, dValue: -0.18 })).toBeUndefined(); // 12 points but under 2×
+  });
+  it("value moves while depth does not: value is named first", () => {
+    const f = f21({ k: 1, dDepth: 0.01, dValue: -0.35, dPrice: -0.02 })!;
+    expect(f.headline).toBe("Over 16 h, the pool's on-chain value moved −35% while executable depth after the worst single withdrawal moved +1%.");
+    expect(f.detail).toContain("price moved −2%");
+    expect(f.score.relevance).toBe(0.8);
+  });
+  it("k = 0 reads as depth with every LP present", () => {
+    expect(f21({ k: 0, dDepth: -0.5, dValue: 0 })!.headline).toContain("executable depth with every LP present moved −50%");
+  });
+  it("no fact without both changes or a positive interval", () => {
+    expect(f21({ dDepth: null, dValue: 0.5 })).toBeUndefined();
+    expect(f21({ dDepth: 0.5, dValue: null })).toBeUndefined();
+    expect(f21({ dDepth: 0.5, dValue: 0, minutes: 0 })).toBeUndefined();
+    expect(one(pool(), "value-depth-divergence")).toBeUndefined();
+  });
+  it("formats the interval", () => {
+    expect([45, 960, 1344, 4320].map(fmtSpan)).toEqual(["45 min", "16 h", "22.4 h", "3 days"]);
+  });
+});
+
 describe("13/14 · reinforcement cost", () => {
   const st = (o: Partial<NonNullable<PoolFactInput["strengthen"]>>) => ({ k: 4, status: "optimal", costUsd: 900, quorumBefore: 4, quorumAfter: 5, bins: 3, ...o });
   it("small: at most half the sale", () => {
@@ -222,8 +263,25 @@ describe("13/14 · reinforcement cost", () => {
     const f = one(pool({ strengthen: st({ costUsd: 25_000 }) }), "expensive-fix")!;
     expect(f.headline).toContain("13×");
     const g = one(pool({ strengthen: st({ status: "infeasible", costUsd: null }) }), "expensive-fix")!;
-    expect(g.headline).toContain("No amount of locked liquidity");
+    expect(g.headline).toContain("No amount of protected quote inventory across the permitted bins");
     expect(g.score.magnitude).toBe(1);
+  });
+  it("says \"minimum\" only when the dual bound proves it, and names the permitted bins", () => {
+    const p = one(pool({ strengthen: st({ candidates: 12, proven: true }) }), "cheap-fix")!;
+    expect(p.headline).toMatch(/^A minimum of \$900 of protected quote inventory across the 12 permitted bins would let the \$2,000 sale survive any 4 withdrawals/);
+    expect(p.detail).toContain("Proven minimum within the permitted bins");
+    const u = one(pool({ strengthen: st({ candidates: 12, proven: false }) }), "cheap-fix")!;
+    expect(u.headline).not.toMatch(/minimum/i);
+    expect(u.detail).toContain("not proven");
+    const old = one(pool({ strengthen: st({}) }), "cheap-fix")!;
+    expect(old.headline).not.toMatch(/minimum/i);
+    expect(old.headline).toContain("across the permitted bins");
+    for (const f of [p, u, old]) expect(f.headline).not.toMatch(/capital/i);
+  });
+  it("k = 0 (the sale does not fit with every LP present) reads as fitting the sale", () => {
+    const f = one(pool({ quorum: 0, strengthen: st({ k: 0, quorumBefore: 0, quorumAfter: 1, costUsd: 108, proven: true }) }), "cheap-fix")!;
+    expect(f.headline).toContain("would fit the $2,000 sale within 5% at all");
+    expect(f.headline).not.toContain("any 0 withdrawals");
   });
   it("nothing without a Strengthen result, or when already met", () => {
     expect(one(pool(), "cheap-fix")).toBeUndefined();
@@ -416,6 +474,8 @@ describe("wording, evidence and sharing", () => {
     pool({ robustness: { holdsFromUsd: 1_500, holdsToUsd: 2_040, margin: 0.02, qEpsDown: 3, qEpsUp: 5, epsDown: 0.04, epsUp: 0.06 } }),
     pool({ name: "LONGNAMETOKEN / ANOTHERLONGNAME", depthUsd: 20_000, worstUsd: [20_000, 4_600] }),
     pool({ depthUsd: 2_000, worstUsd: [2_000, 1_680] }),
+    pool({ change: { fromAt: null, minutes: 600, k: 2, dDepth: -0.4, dValue: 0.3, valueBasis: "reported", dPrice: 0.05, quorumBefore: 4, quorumAfter: 2 } }),
+    pool({ change: { fromAt: "2026-12-04T00:00:00Z", minutes: 90, k: 0, dDepth: 0, dValue: -0.5, valueBasis: "onchain" } }),
   ];
   const all = zoo.flatMap((i) => poolFacts(i, { cohort: zoo }));
   it("covers every non-historical type in this zoo", () => {
@@ -531,11 +591,27 @@ describe("adapters", () => {
     expect(analysisConfidence(analysis({ status: { modelExact: true, sdkVerified: false } })).quality).toBe("reduced");
     expect(analysisConfidence(analysis({ status: { modelExact: true, sdkVerified: null } })).quality).toBe("model");
   });
-  it("reads the Strengthen step the Overview line uses (k = Q, capped at 5)", () => {
+  const step = (k: number, o: Record<string, unknown> = {}) => ({ k, status: k < 7 ? "already-met" : "optimal", quote: k < 7 ? 0 : k, quorumBefore: 7, quorumAfter: k < 7 ? 7 : k + 1, allocation: [{}, {}], ...o });
+  it("reads targets[k = Q] when the architect sends targets (the frontier stops at 5 and says \"already holds\" for Q > 5)", () => {
+    const i = factInputFromAnalysis(analysis({ quorum: 7 }), {
+      architect: {
+        quoteUsd: 200, quorum: 7, candidates: 14,
+        frontier: [1, 2, 3, 4, 5].map((k) => step(k)),
+        targets: [6, 7, 8, 10, 22].map((k) => step(k, { optimality: { proven: k === 7 } })),
+      },
+    })!;
+    expect(i.strengthen).toEqual({ k: 7, status: "optimal", costUsd: 1400, quorumBefore: 7, quorumAfter: 8, bins: 2, candidates: 14, proven: true });
+  });
+  it("no Strengthen input when targets lack k = Q, or Q is null", () => {
+    const arch = { quoteUsd: 200, quorum: 7, frontier: [], targets: [step(8)] };
+    expect(factInputFromAnalysis(analysis({ quorum: 7 }), { architect: arch })!.strengthen).toBeNull();
+    expect(factInputFromAnalysis(analysis({ quorum: null }), { architect: { ...arch, quorum: null } })!.strengthen).toBeNull();
+  });
+  it("older responses without targets fall back to the frontier step k = min(5, Q)", () => {
     const i = factInputFromAnalysis(analysis({ quorum: 7 }), {
       architect: { quoteUsd: 200, frontier: [1, 2, 3, 4, 5].map((k) => ({ k, status: "optimal", quote: k, quorumBefore: 7, quorumAfter: 8, allocation: [{}, {}] })) },
     })!;
-    expect(i.strengthen).toEqual({ k: 5, status: "optimal", costUsd: 1000, quorumBefore: 7, quorumAfter: 8, bins: 2 });
+    expect(i.strengthen).toEqual({ k: 5, status: "optimal", costUsd: 1000, quorumBefore: 7, quorumAfter: 8, bins: 2, candidates: null, proven: null });
   });
   it("needs a USD price", () => {
     expect(factInputFromAnalysis(analysis({ market: { coingecko: null, soldUsd: null, quoteUsd: null } }))).toBeNull();
