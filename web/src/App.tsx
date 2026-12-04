@@ -8,6 +8,7 @@ import { DEFS, FindingsStrip, RetainedChart, ScanTable, sharedNames, tip } from 
 import { countDisagreements, findings, fromCompare, fromPanel, type ScanRow } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
+import { StrengthenLine, StrengthenPanel, type ArchState } from "./Strengthen";
 import { QuorumMapPanel } from "./SensitivityMap";
 
 const CG_API = "https://www.coingecko.com/en/api";
@@ -531,7 +532,6 @@ function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: numb
   return `#/pool/${address}?${qs}`;
 }
 
-type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
 
 /** Above the recorded example: when it was read, that nothing on it is live, how to check it, and the way back to live. */
 function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; address: string; liveHref: string }) {
@@ -766,7 +766,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
               {tab === "strengthen" && (
                 <>
-                  <StrengthenPanel a={a} arch={a.quorum === null ? null : arch?.key === archKey ? arch : null} sym={sym} />
+                  <StrengthenPanel a={a} arch={a.quorum === null ? null : arch?.key === archKey ? arch : null} sym={sym} address={address} q={aReq}
+                    sizeUsd={sizeUsd} eps={eps} onScenario={(x) => { setSizeUsd(x.sizeUsd); setEps(x.eps); }} recorded={recorded} />
                   <LockSchedulePanel a={a} toUsd={toUsd} sym={sym} />
                 </>
               )}
@@ -822,36 +823,6 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
         <Downloads certUrl={certUrl} passportUrl={passportUrl} />
       </section>
     </>
-  );
-}
-
-/** One line of the Strengthen result: what it costs to survive one more withdrawal than today. */
-function StrengthenLine({ a, arch, onOpen }: { a: Analysis; arch: ArchState | null; onOpen: () => void }) {
-  const q = a.quorum;
-  const r = arch?.r ?? null;
-  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
-  let text: ReactNode;
-  if (q === null) text = "No set of withdrawals can stop this sale, so there is nothing to strengthen.";
-  else if (!r && (!arch || arch.busy)) text = <span className="busy inline"><span className="spinner" />Solving how much locked liquidity would protect this sale…</span>;
-  else if (!r) text = <span className="muted">Could not solve the reinforcement: {arch?.err}</span>;
-  else {
-    const want = Math.max(1, Math.min(5, q));
-    const st = r.frontier.find((f) => f.k === want) ?? r.frontier[0];
-    const exits = (k: number) => `${k} exit${k === 1 ? "" : "s"}`;
-    if (!st) text = "No reinforcement target in range.";
-    else if (st.status === "optimal") {
-      const where = st.allocation.length === 1 ? `in one bin ${pct(st.allocation[0].belowSpot, 1)} below spot` : `across ${st.allocation.length} bins`;
-      text = <><b>{usd(qUsd(st.quote))}</b> of locked liquidity {where} makes this sale survive any {exits(st.k)} (Exit Quorum {quorumText(st.quorumBefore)} → {quorumText(st.quorumAfter)}).</>;
-    } else if (st.status === "already-met") text = <>This sale already survives any {exits(st.k)}.</>;
-    else if (st.status === "infeasible") text = <>No amount of locked liquidity inside the tolerance makes this sale survive any {exits(st.k)}.</>;
-    else text = <>The reinforcement solver stopped at its iteration limit for {exits(st.k)}.</>;
-  }
-  return (
-    <div className="ov-line">
-      <span className="ov-label">Strengthen</span>
-      <p>{text}</p>
-      <button className="link-btn" onClick={onOpen}>Open Strengthen →</button>
-    </div>
   );
 }
 
@@ -1170,94 +1141,6 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym }: { address: strin
 }
 
 /* ---------------- Strengthen: Architect, lock expiry, market run ---------------- */
-
-/**
- * Architect: the least protected (locked) liquidity to add so the sale survives ANY k withdrawals.
- * A linear program over the same dual breakpoints as the quorum engine; every answer is checked by
- * recomputing the worst case on the reinforced pool.
- */
-function StrengthenPanel({ a, arch, sym }: { a: Analysis; arch: ArchState | null; sym: string }) {
-  // the architect result is fetched once per analysis by PoolView and shared with the Overview line
-  const r = arch?.r ?? null, err = arch?.err ?? null, busy = arch?.busy ?? false;
-  const [sel, setSel] = useState<number | null>(null);
-  useEffect(() => {
-    if (!r) return;
-    const want = Math.max(1, Math.min(5, a.quorum ?? 1));
-    setSel(r.frontier.find((f) => f.k === want) ? want : r.frontier[0]?.k ?? null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [r]);
-  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
-  const sUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
-  const step = r?.frontier.find((f) => f.k === sel) ?? null;
-  return (
-    <section className="panel architect">
-      <h2>Strengthen: least locked liquidity to survive k exits</h2>
-      <p className="sub">The inverse question. How much protected liquidity, and in which bins, would let this {usd(sUsd(r?.size ?? null) ?? undefined)} {sym} sale stay within {pct(a.params.eps, 1)} after <i>any</i> k LPs withdraw? A linear program over the same dual breakpoints as the quorum; each answer is checked by recomputing the worst case on the reinforced pool.{r && r.bandBelowSpot !== null && ` Added liquidity goes only into the ${r.candidates} bins within the tolerance (net prices after fees 0 to ${pct(r.bandBelowSpot, 1)} below spot).`}</p>
-      {a.quorum === null && <p className="muted">No set of withdrawals can stop this sale, so there is nothing to strengthen.</p>}
-      {(busy || (!arch && a.quorum !== null)) && !r && <div className="busy"><span className="spinner" /> Solving the reinforcement program…</div>}
-      {err && <div className="error">{err}</div>}
-      {r && (
-        <>
-          <div className="table-card">
-            <div className="table-wrap">
-              <table className="vtable">
-                <thead><tr><th>Survive any</th><th className="r">Depth after worst k</th><th className="r">Add (locked)</th><th className="r" title="Added quote liquidity as a share of the quote liquidity already on the sale's side of the pool">Of side liquidity</th><th className="r" title="Net price after fees, relative to spot">Where (net, below spot)</th><th className="r">Q after</th><th className="r" title="Cost of reaching the same guarantee by spreading liquidity evenly over every in-band bin">Spread evenly</th></tr></thead>
-                <tbody>
-                  {r.frontier.map((f) => (
-                    <tr key={f.k} className={f.k === sel ? "current" : undefined} onClick={() => setSel(f.k)} style={{ cursor: "pointer" }}>
-                      <td><b>{f.k} exit{f.k === 1 ? "" : "s"}</b></td>
-                      <td className="r">{usd(sUsd(f.before))}</td>
-                      <td className="r">{f.status === "already-met" ? <span className="qbadge good"><span className="ico" aria-hidden>✓</span> already holds</span> : f.status === "optimal" ? <b>{usd(qUsd(f.quote))}</b> : f.status}</td>
-                      <td className="r">{f.quote && r.sideQuoteTotal > 0 ? pct(f.quote / r.sideQuoteTotal, f.quote / r.sideQuoteTotal < 0.1 ? 1 : 0) : "—"}</td>
-                      <td className="r nowrap">{f.allocation.length ? (() => { const lo = Math.min(...f.allocation.map((x) => x.belowSpot)), hi = Math.max(...f.allocation.map((x) => x.belowSpot)); return `${f.allocation.length > 1 ? `${f.allocation.length} bins, ` : ""}${hi - lo < 1e-4 ? pct(lo, 1) : `${pct(lo, 1)}–${pct(hi, 1)}`} below spot`; })() : "—"}</td>
-                      <td className="r">{f.status === "already-met" ? quorumText(f.quorumBefore) : `${quorumText(f.quorumBefore)} → ${quorumText(f.quorumAfter)}`}</td>
-                      <td className="r">{f.uniformInBand ? `${usd(qUsd(f.uniformInBand.quote))} (+${pct(f.quote ? f.uniformInBand.quote / f.quote - 1 : 0, 0)})` : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          {step && step.status === "optimal" && (
-            <div className="architect-detail">
-              <div className="label">Survive any {step.k}: cost if all of it goes into one bin, by distance below spot (axis not from zero; the optimum can mix bins and cost less: {usd(qUsd(step.quote))})</div>
-              <PerBinCost step={step} qUsd={qUsd} />
-              <p className="faint">
-                Optimal: {step.allocation.map((x) => `${usd(qUsd(x.quote))} in bin ${x.binId} (${pct(x.belowSpot, 2)} below spot)`).join(" + ")}.
-                {" "}Checked: worst depth after any {step.k} exit{step.k === 1 ? "" : "s"} on the reinforced pool is {usd(sUsd(step.after))} ≥ the sale {step.verified ? "✓" : "✕"}.
-                {" "}{step.positionsNeeded > 0 && `${step.binSpan} bin${step.binSpan === 1 ? "" : "s"} wide: ${step.positionsNeeded} position${step.positionsNeeded === 1 ? "" : "s"}.`}
-                {" "}{step.constraints} constraints, {step.pivots} pivots, {step.ms} ms.
-              </p>
-            </div>
-          )}
-          <ul className="assumptions">{r.assumptions.map((x) => <li key={x}>{x}</li>)}</ul>
-        </>
-      )}
-    </section>
-  );
-}
-
-function PerBinCost({ step, qUsd }: { step: ArchitectStep; qUsd: (x: number | null | undefined) => number | null }) {
-  const pts = step.perBin.map((p) => ({ x: p.belowSpot, y: qUsd(p.quote) })).filter((p) => p.y !== null && Number.isFinite(p.y)) as Array<{ x: number; y: number }>;
-  if (pts.length < 2) return null;
-  const W = 640, H = 170, P = { l: 56, r: 12, t: 10, b: 28 };
-  const xMax = Math.max(...step.perBin.map((p) => p.belowSpot), 0.001);
-  // y range fitted to the data (not from zero), so differences between bins are visible
-  const lo = Math.min(...pts.map((p) => p.y)), hi = Math.max(...pts.map((p) => p.y)), pad = 0.12 * (hi - lo) + 0.03 * hi;
-  const yMin = Math.max(0, lo - pad), yMax = hi + pad;
-  const X = (x: number) => P.l + (x / xMax) * (W - P.l - P.r), Y = (y: number) => H - P.b - ((y - yMin) / (yMax - yMin)) * (H - P.t - P.b);
-  const best = step.allocation.length ? step.allocation.reduce((m, x) => (x.quote > m.quote ? x : m)) : null;
-  const firstInfeasible = step.perBin.find((p) => p.quote === null);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="arch-chart" role="img" aria-label="Cost of reaching the target with liquidity in a single bin, by distance below spot">
-      {[0, 0.5, 1].map((t) => { const v = yMin + (yMax - yMin) * t; return <g key={t}><line x1={P.l} x2={W - P.r} y1={Y(v)} y2={Y(v)} className="grid" /><text x={P.l - 6} y={Y(v) + 4} textAnchor="end" className="axis">{usd(v)}</text></g>; })}
-      <polyline className="line" stroke="var(--series-1)" points={pts.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} />
-      {firstInfeasible && <g><line x1={X(firstInfeasible.belowSpot)} x2={X(firstInfeasible.belowSpot)} y1={P.t} y2={H - P.b} className="refline" /><text x={X(firstInfeasible.belowSpot) + 4} y={P.t + 12} className="axis">beyond here one bin can't do it</text></g>}
-      {best && qUsd(best.quote) !== null && <circle cx={X(best.belowSpot)} cy={Y(Math.min(yMax, pts.find((p) => Math.abs(p.x - best.belowSpot) < 1e-9)?.y ?? qUsd(best.quote)!))} r={5} className="dot" fill="var(--series-2)" />}
-      <text x={(P.l + W - P.r) / 2} y={H - 6} textAnchor="middle" className="axis">bin net price below spot, after fees → (0 to {pct(xMax, 1)})</text>
-    </svg>
-  );
-}
 
 /** Locked liquidity counts as fixed until it unlocks: worst-case depth at each future release, all else held still. */
 function LockSchedulePanel({ a, toUsd, sym }: { a: Analysis; toUsd: (x: number) => number | null; sym: string }) {

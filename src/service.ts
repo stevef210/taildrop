@@ -192,19 +192,26 @@ export class ExitQuorumService {
 
   /**
    * Architect: the least protected liquidity to add so the sale survives any k withdrawals,
-   * for k = 1…kMax (the capital frontier), on the same model, threshold and sale as /api/pool.
+   * for k = 1…kMax (the capital frontier), for the budgets around Exit Quorum (Q − 1, Q, Q + 1, Q + 3, n)
+   * plus any in `ks`, and with `curve` for every k from Q − 1 to n, on the same model, threshold and
+   * sale as /api/pool.
    */
-  async architect(req: AnalyzeRequest & { kMax?: number }) {
+  async architect(req: AnalyzeRequest & { kMax?: number; ks?: number[]; curve?: boolean }) {
     const r = await this.resolve(req);
     const nowSec = Date.now() / 1000;
     const built = buildMarket(r.snap, { side: r.side, partition: "address", unknown: "fixed", nowSec });
     const tau = thresholdFor(built, { eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis });
     if (r.size === undefined) throw new Error("architect needs a sale size (size or sizeUsd with a CoinGecko price)");
     const t0 = Date.now();
-    const res = designReinforcement(built, tau, r.size, Math.max(1, Math.min(8, req.kMax ?? 5)));
+    const res = designReinforcement(built, tau, r.size, Math.max(1, Math.min(8, req.kMax ?? 5)), 1, {
+      ks: (req.ks ?? []).filter((k) => Number.isInteger(k) && k >= 0).slice(0, 12),
+      curve: !!req.curve,
+    });
     console.log(`[architect] ${req.pool} ${Date.now() - t0}ms`);
     return {
       pool: req.pool, side: r.side, eps: req.eps, size: r.size, tau, refPrice: r.refPrice ?? built.spotPrice,
+      // the snapshot this answer was computed on (the page compares it with the analysis it shows)
+      fetchedAt: r.snap.fetchedAt,
       soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, sideQuoteTotal: built.coverage.quoteTotal,
       tokens: { sold: r.sellMint, quote: r.quoteMint },
       ...res,
