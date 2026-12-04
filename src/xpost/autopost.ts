@@ -42,7 +42,8 @@ export function parseQuiet(s: string | undefined): [number, number] | null {
 }
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): AutopostConfig {
-  const link = env.X_LINK_MODE === "hash" || env.X_LINK_MODE === "none" ? env.X_LINK_MODE : "share";
+  // default: no link in the post (X charges $0.20 for a post with a URL, $0.015 without); "share" or "hash" opt in
+  const link: LinkMode = env.X_LINK_MODE === "share" || env.X_LINK_MODE === "hash" ? env.X_LINK_MODE : "none";
   return {
     // the only switch that enables real posting
     live: env.X_AUTOPOST_LIVE === "1",

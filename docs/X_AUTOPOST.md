@@ -76,18 +76,19 @@ Hook lines (`$T` is a cashtag when X would make one, 1–6 letters; otherwise th
 
 **Coin address:** the sold token's mint, as `CA: <mint>`, so people can search or copy it. The CLI looks it up once per pool from CoinGecko's onchain pool endpoint and caches it in `mints.json`. Without it, the pool address is shown.
 
-**Link:** `/p/<pool>?<the fact's evidence query>` on the site. That page serves an `og:image` and then opens `#/pool/<pool>?tab=…&sizeUsd=…&eps=…`. `X_LINK_MODE=hash` links to the hash directly, and `X_LINK_MODE=none` posts without a link (see the cost note below).
+**Link: none by default.** X charges $0.20 for a post that contains a URL and $0.015 for one that does not (see the cost note below), so posts end with "Pool page and method: link in bio" and the card footer shows the site in bold. Put the site in the account's bio. To link anyway, `X_LINK_MODE=share` adds `/p/<pool>?<the fact's evidence query>`, which serves an `og:image` and then opens `#/pool/<pool>?tab=…&sizeUsd=…&eps=…`; `X_LINK_MODE=hash` links to the hash directly.
 
 ## Stat card
 
 The card is 1200×675 PNG. It shows:
-- the brand and the fact's kicker;
-- the pair and a short address;
+- the brand and the fact's kicker (an outlined pill, so lime stays for the numbers that matter);
+- the pair, an Exit Quorum chip, and a short address;
 - the one hero number and what it is;
-- Exit Quorum, with "fewest LP wallets whose exit stops the sale";
-- up to two supporting numbers;
+- the best stat drawn: bars on one linear scale (every LP present vs after the worst withdrawal, with a tick for the sale; reserve vs the sellable sliver; the pool vs its peers), or dots for the largest-LP test vs the exact count. Other types show up to three number tiles;
 - an **ELI5** line in everyday words, from the same values;
-- the scenario and Solana state time, the site, and "Data: CoinGecko API".
+- the scenario and Solana state time, "Data: CoinGecko API", and the site in bold (the posts carry no link).
+
+It is sized for an X phone timeline, where it shows about 506 px wide (0.42×): no text is below 20 px, and the hero, pair and chart values are 30 px and up.
 
 **How it renders:** satori lays out an element tree and writes SVG with text as paths, using bundled Inter WOFF files. `@resvg/resvg-wasm` rasterizes it.
 - No browser and no native binary, so `npm ci` on Render needs nothing platform-specific.
@@ -123,7 +124,7 @@ The same key may come back after `X_REPOST_AFTER_DAYS`.
 |---|---|---|
 | `X_AUTOPOST_LIVE` | unset | `1` posts to X. Anything else is a dry run. `--dry-run` forces a dry run. |
 | `X_SITE_ORIGIN` | `https://taildrop-vlsp.onrender.com` | Links and card footer. |
-| `X_LINK_MODE` | `share` | `share` (`/p/…`), `hash` (`/#/pool/…`) or `none`. |
+| `X_LINK_MODE` | `none` | `none` (no URL, $0.015 a post), `share` (`/p/…`) or `hash` (`/#/pool/…`), both $0.20 a post. |
 | `X_MAX_PER_DAY` | 4 | Posts in any 24 h. |
 | `X_MIN_GAP_MINUTES` | 150 | Between posts. |
 | `X_QUIET_HOURS_UTC` | `5-12` | No posts from 05:00 to 11:59 UTC (US night). Empty = none. |
@@ -155,7 +156,7 @@ The site only serves `/p` and `/og`, which need no keys. New facts appear when `
   - Create post: **$0.015** per request.
   - Create post **with a URL: $0.20** per request.
   - Media upload: no price listed (the only media line is metadata, $0.005).
-  - At 4 posts a day: about **$24/month with links** or **$1.80/month without** (`X_LINK_MODE=none`; the card still shows the site).
+  - At 4 posts a day: about **$1.80/month** with the default `X_LINK_MODE=none`, or about **$24/month** with links.
 - **Media:** `POST https://api.x.com/2/media/upload`, multipart `media` + `media_category=tweet_image` (PNG up to 5 MB), returns `data.id`. Then `POST /2/tweets` with `{ text, media: { media_ids } }`.
 - **Auth:** OAuth 1.0a is disabled for newly created apps and retires on Jan 31, 2027. The client uses **OAuth 2.0 Authorization Code with PKCE (S256)** as a confidential client (Basic auth at the token endpoint).
   - Scopes: `tweet.read tweet.write users.read media.write offline.access`.
@@ -193,4 +194,30 @@ This is a reading of the published terms, not legal advice.
 4. **Authorize:** run `npm run x:auth`, open the link **while signed in to the account that should post**, and approve. Tokens go to `data/x-autopost/x-tokens.json` and are never printed.
 5. **Check the queue:** run `npm run x:autopost -- --preview 8` and review `data/x-autopost/preview/index.html`.
 6. **Go live:** set `X_AUTOPOST_LIVE=1` in `.env`. Run `npm run x:autopost -- --loop 30`, or schedule `npm run x:autopost` every 30 minutes.
-7. **Profile:** on the X profile, turn on the Automated label and pick a picture and header from `docs/x-brand/` (made by `npx tsx scripts/x-brand-assets.ts`).
+7. **Profile:** set it up as in the next section before the first live post.
+
+## X profile
+
+Posts say "link in bio", so the profile carries the link and explains the account.
+
+- **Name:** `TailDrop`. **Handle:** a short free handle with TailDrop in it.
+- **Bio** (160 characters at most; X counts plain characters here). Pick one:
+  - `Can you exit? Exit Quorum: the fewest LP wallets whose exit stops your sale. Daily facts on Solana long-tail pools. Automated. Long Tail hackathon entry.` (153)
+  - `Automated TailFacts on Solana long-tail pools: how few LP wallets can stop your sale. Built for the Long Tail hackathon. Data: CoinGecko API. Not advice.` (153)
+  - `Bot posting TailFacts: how few LP wallets can stop a sale in Solana long-tail pools. Run by the TailDrop team. Long Tail hackathon entry. Not advice.` (149)
+- **Website field:** `https://taildrop-vlsp.onrender.com`. This is the "link in bio"; it costs nothing.
+- **Location** (optional): `Solana`.
+- **Picture:** `docs/x-brand/pfp-1-green.png`. **Header:** `docs/x-brand/header-1-dark.png` (it explains the metric and carries the hackathon tag).
+- **Automated label:** Settings → Your account → Account information → Automation → choose the managing account. The label shows that account's handle publicly.
+- **Pinned post:** posted by hand from the X app, which uses no API credits, so it may carry the link. Attach `header-1-dark.png`. Draft (fits 280 with the link):
+
+  > What is Exit Quorum?
+  >
+  > The fewest LP wallets whose withdrawal stops your sale within your price tolerance. We solve it exactly for Solana long-tail pools.
+  >
+  > Each TailFact card has an ELI5. Built for the Long Tail hackathon.
+  >
+  > taildrop-vlsp.onrender.com
+
+- **Hackathon mention:** say "Long Tail hackathon entry" or "built for". Do not call TailDrop a CoinGecko partner or product, and do not use CoinGecko's logo (§4.1.4). If you tag the organizers, take their handles from the official hackathon page.
+
