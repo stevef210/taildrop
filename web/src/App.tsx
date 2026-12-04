@@ -1414,7 +1414,7 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
     <dl className="robust">
       <div title="Q = min{k : worst depth after k exits < sale}; it stays the same while the sale size stays between the two bracketing worst-case depths.">
         <dt>Same quorum for</dt>
-        <dd>{range}{r.margin !== null && <small className={fragile ? "warn-text" : undefined}>{fragile ? "⚠ " : ""}{pct(r.margin, 1)} from flipping</small>}</dd>
+        <dd>{range}{r.margin !== null && <small className={fragile ? "warn-text" : undefined}>{fragile ? "⚠ " : ""}A {pct(r.margin, 1)} change in the sale size reaches the nearest quorum boundary, holding the model fixed.</small>}</dd>
       </div>
       <div title="Exit Quorum one percentage point of tolerance either side">
         <dt>At {pct(r.epsDown, 1)} / {pct(r.epsUp, 1)}</dt>
