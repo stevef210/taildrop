@@ -38,13 +38,25 @@ export function QCell({ q, bounds, sub: subIn }: { q: number | null | undefined;
   );
 }
 
-function Retained({ r }: { r: ScanRow }) {
+/**
+ * Share of sellable depth left after the worst single withdrawal, with a tick at the sale (sale ÷ depth now).
+ * A fill that ends left of the tick means one withdrawal leaves less than the sale; the fill also turns the
+ * "serious" colour and the label says so to screen readers, so the tick is not the only cue.
+ */
+function Retained({ r, sizeUsd }: { r: ScanRow; sizeUsd?: number }) {
   const f = retained(r);
   if (f === null) return <span className="muted">—</span>;
+  const sale = sizeUsd ? sizeUsd / r.depthUsd! : null;
+  const under = sizeUsd !== undefined && r.worst1Usd! < sizeUsd;
+  const left = `${pct(f, 0)} of sellable depth survives the worst single withdrawal (${usd(r.worst1Usd)} left)${sizeUsd ? under ? `, less than your ${usd(sizeUsd)} sale` : `, enough for your ${usd(sizeUsd)} sale` : ""}`;
   return (
-    <span className="meter" title={`${pct(f, 0)} of sellable depth survives the worst single withdrawal`}>
-      <span className="meter-track"><span className="meter-fill" style={{ width: `${f * 100}%` }} /></span>
+    <span className={`meter${under ? " under" : ""}`} title={left}>
+      <span className="meter-track" aria-hidden>
+        <span className="meter-fill" style={{ width: `${f * 100}%` }} />
+        {sale !== null && sale <= 1 && <span className="meter-sale" style={{ left: `${sale * 100}%` }} />}
+      </span>
       <span className="meter-val">{pct(f, 0)}</span>
+      {sizeUsd !== undefined && <span className="sr-only">{under ? `, less than the ${usd(sizeUsd)} sale` : `, covers the ${usd(sizeUsd)} sale`}</span>}
     </span>
   );
 }
@@ -96,8 +108,10 @@ const stressLine = (r: ScanRow) => r.lpQ === undefined ? null : r.lpQ === null ?
  * - plainQ: the section header already says what Q means, so the cell shows only the number;
  * - note: "stress" adds the stress test's answer under Q; "gap" the share of the reserve under depth.
  */
-export function ScanTable({ rows, sections, href, live, empty, plainQ, note }: {
+export function ScanTable({ rows, sections, href, live, empty, plainQ, note, sizeUsd }: {
   rows?: ScanRow[]; sections?: TableSection[]; href: (r: ScanRow) => string; live: boolean; empty?: string;
+  /** the sale the rows were computed at: draws the sale tick on the Retained meter */
+  sizeUsd?: number;
   plainQ?: boolean; note?: "stress" | "gap";
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -122,7 +136,7 @@ export function ScanTable({ rows, sections, href, live, empty, plainQ, note }: {
           <td className="r"><QCell q={r.q} bounds={live ? r.bounds : undefined} sub={plainQ ? null : note === "stress" ? stressLine(r) : undefined} /></td>
           <td className="r">{usd(r.depthUsd)}{share !== null && <span className="cell-sub">{pct(share, share < 0.01 ? 2 : 1)} of reserve</span>}</td>
           <td className="r col-opt">{usd(r.worst1Usd)}</td>
-          <td className="r"><Retained r={r} /></td>
+          <td className="r"><Retained r={r} sizeUsd={sizeUsd} /></td>
           <td className="xcol">
             <button className="xbtn" aria-expanded={isOpen} aria-label={`${isOpen ? "Hide" : "Show"} details for ${r.base}/${r.quote}`} onClick={(e) => { e.stopPropagation(); toggle(r.pool); }}>
               <svg viewBox="0 0 16 16" aria-hidden><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
