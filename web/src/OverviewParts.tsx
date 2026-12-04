@@ -27,10 +27,12 @@ export function useCurveChecks(a: Analysis) {
 export function SnapshotMeta({ a }: { a: Analysis }) {
   const market = a.market.referenceUsed === "market";
   const gap = a.market.poolVsMarket;
-  const slot = a.slots.binArrays ?? a.slots.pair;
+  // the pair account's slot: the snapshot's slot everywhere else (certificate, /api/pool `snapshot.slot`);
+  // not the topbar's slot, which is the live network slot
+  const slot = a.slots.pair ?? a.slots.binArrays;
   return (
     <p className="snap-meta">
-      <span title={slot ? `Solana slot ${slot.toLocaleString()}` : undefined}>Snapshot {utcStamp(a.fetchedAt)}</span>
+      <span title="When this pool was read from Solana: the pair account's slot and the read time. The topbar's slot is the live network slot.">Snapshot {slot ? <>slot {slot.toLocaleString()} · </> : null}{utcStamp(a.fetchedAt)}</span>
       <span title={`The price the sale's average discount is measured against${gap !== null && Number.isFinite(gap) ? `; pool spot is ${gap >= 0 ? "+" : "−"}${pct(Math.abs(gap), 2)} vs the CoinGecko market price` : ""}. Change it under Scenario.`}>
         Reference: {market ? "CoinGecko market price" : "pool spot"}
         {gap !== null && Number.isFinite(gap) && <span className="faint"> ({market ? "pool spot " : ""}{gap >= 0 ? "+" : "−"}{pct(Math.abs(gap), 2)} vs CoinGecko)</span>}
