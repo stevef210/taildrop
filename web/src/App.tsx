@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PanelPool, type RecordedManifest, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
 import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
 import { ChangesPanel } from "./ChangesTab";
-import { SnapshotStamp } from "./SnapshotStamp";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
 
@@ -724,7 +723,6 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             ))}
           </div>
 
-          {a && <SnapshotStamp s={a.snapshot ?? { fetchedAt: a.fetchedAt, slot: a.slots.pair, slots: a.slots, evaluatedAtSec: 0, pricedAt: null, requested: null, pinned: null }} note="every tab of this page uses this read" />}
           {err && <div className="error">{err}</div>}
           {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded example…" : "Reading every position in this pool from Solana…"}</div></div>}
 
