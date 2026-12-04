@@ -50,6 +50,11 @@ export interface RawPosition {
   upperBinId: number;
   /** shares[i] corresponds to binId lowerBinId + i */
   shares: bigint[];
+  /**
+   * The position account's own lastUpdatedAt (unix seconds), as the DLMM program last wrote it. Absent in snapshots
+   * stored before it was kept (the committed baselines, fixtures and recorded certificates).
+   */
+  lastUpdatedAt?: number;
 }
 
 export interface RawLimitOrder {
@@ -232,17 +237,7 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
       await pause();
       const d = Buffer.from(account.data).subarray(0, 8).toString("hex");
       if (d === posDisc) {
-        const w: any = wrapPosition(program, pubkey, account as any);
-        positions.push({
-          address: pubkey.toBase58(),
-          owner: w.owner().toBase58(),
-          operator: w.operator().toBase58(),
-          feeOwner: w.feeOwner().toBase58(),
-          lockReleasePoint: BigInt(w.lockReleasePoint().toString()),
-          lowerBinId: w.lowerBinId().toNumber(),
-          upperBinId: w.upperBinId().toNumber(),
-          shares: w.liquidityShares().map((s: any) => BigInt(s.toString())),
-        });
+        positions.push(decodePosition(program, pubkey, account as any));
       } else if (d === loDisc) {
         limitOrders.push(decodeLimitOrder(program, pubkey, Buffer.from(account.data)));
       } else unknownAccounts++;
@@ -280,6 +275,22 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     }
   }
   return best!.snap;
+}
+
+/** One PositionV2 account (extended positions included) through the SDK's own wrapper. */
+export function decodePosition(program: any, pubkey: PublicKey, account: { data: Buffer }): RawPosition {
+  const w: any = wrapPosition(program, pubkey, account as any);
+  return {
+    address: pubkey.toBase58(),
+    owner: w.owner().toBase58(),
+    operator: w.operator().toBase58(),
+    feeOwner: w.feeOwner().toBase58(),
+    lockReleasePoint: BigInt(w.lockReleasePoint().toString()),
+    lowerBinId: w.lowerBinId().toNumber(),
+    upperBinId: w.upperBinId().toNumber(),
+    shares: w.liquidityShares().map((s: any) => BigInt(s.toString())),
+    lastUpdatedAt: Number(w.lastUpdatedAt().toString()),
+  };
 }
 
 function decodeLimitOrder(program: any, pubkey: PublicKey, data: Buffer): RawLimitOrder {

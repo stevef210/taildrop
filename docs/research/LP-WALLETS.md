@@ -234,7 +234,7 @@ So half of wNEAR's single failing 4-wallet coalition is program-owned. The singl
 
 ## 4. Data we fetch or have but do not use
 
-1. **Position accounts.** `lastUpdatedAt`, total claimed fees and unclaimed fees are decoded by the SDK wrapper but dropped in `src/data/meteora.ts` (`RawPosition` keeps owner, operator, fee owner, lock, range and shares). `lastUpdatedAt` alone would answer "when did this wallet last act" from a single read, without history.
+1. **Position accounts.** `lastUpdatedAt` is now kept: `RawPosition.lastUpdatedAt` (unix seconds, the account's own field) is set by `decodePosition` in `src/data/meteora.ts` on every new read. It is absent in snapshots stored earlier, including every baseline and recording used in this note. A live read of BMT / USDC on 2026-12-04 shows its sole sale-side holder `6zvg…eNZM` last updated its position 39.5 days earlier. Total claimed fees and unclaimed fees are still dropped.
 2. **Owner joins.** Done: `reports/nexus-owners.json` (404 KB) holds all 1,001 owners and their pools, and `scripts/reinforcement-study.ts` now writes it on every run. "What else they hold" is a lookup.
 3. **change-study.** It measures each changed owner alone (`attributeChange` returns up to 15), but the report keeps one per pool.
 4. **Program-owned flag.** It is computed for every controller (`programOwned` in `src/model/build.ts`), but the UI does not show it next to wallets in the anatomy.
@@ -247,7 +247,7 @@ For each common or witness wallet of the current anatomy, show:
 | Field | Source today | Missing |
 |---|---|---|
 | Role: common in every failing coalition, share of failing coalitions it appears in, M | `src/anatomy.ts`, Nexus maths | nothing |
-| Since when (first read we saw it, last read it changed) | history reads (`data/history`), recorded `changes.json` | `lastUpdatedAt` from the position account would give "last acted" from one read; our own first-seen is bounded by our earliest read |
+| Since when (first read we saw it, last read it changed, last time it touched its position) | history reads (`data/history`), recorded `changes.json`, `RawPosition.lastUpdatedAt` on reads made with this change | our own first-seen is bounded by our earliest read; older stored reads have no `lastUpdatedAt` |
 | What changed for it (kind, effect on R_k) | `attributeChange` (with the `left-sale-side` kind, §3.2) | keep every changed owner, not the top 8 |
 | Strategy tags (width, side, distance to price, empty positions, re-centred) | `RawPosition` | nothing (`research/lp-wallets/wallets.ts` computes them) |
 | Program-owned, and by which program | `PublicKey.isOnCurve` | one account read per address for the owning program |
