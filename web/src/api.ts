@@ -6,6 +6,8 @@ export interface PoolSummary {
   supported?: boolean; reserveShare?: number | null; marketCapUsd?: number | null; fdvUsd?: number | null;
 }
 export interface Bucket { priceHigh: number; priceLow: number; total: number; worst1: number; worst2: number; worst3: number; locked: number; unattributed: number; limitOrders: number; bins: number }
+/** One ε row of the Exit Quorum map. fits = R_{Q−1} (still covers the sale), fails = R_Q (does not), sold units. */
+export interface QuorumMapRow { eps: number; baseline: number; row: Array<number | null>; fits?: Array<number | null>; fails?: Array<number | null>; breakpoints?: number }
 export interface Analysis {
   pool: string; fetchedAt: string; slots: Record<string, number>; side: "sellX" | "sellY";
   soldToken: { mint: string; decimals: number }; quoteToken: { mint: string; decimals: number };
@@ -29,7 +31,15 @@ export interface Analysis {
   coalitions: Array<{ k: number; worstDepth: number; members: Member[] }>;
   /** the worst coalition's member (controller) ids for every k on worstDepth; [] at k = 0 (additive, absent on older responses) */
   coalitionIds?: string[][];
-  quorumMap: { sizes: number[]; rows: Array<{ eps: number; baseline: number; row: Array<number | null> }> };
+  quorumMap: {
+    sizes: number[]; rows: QuorumMapRow[];
+    /** additive (servers since the Sensitivity rework): every row's curve covers all controllers, so null cells are Q = ∞ */
+    exhaustive?: boolean; controllers?: number;
+    /** the selected scenario as its own row (ε not on the grid) and column (sale size, sold units) */
+    selected?: { eps: number; size: number | null; epsOnGrid: boolean; sizeOnGrid: boolean; row: QuorumMapRow | null; column: Array<{ eps: number; q: number | null; fits: number | null; fails: number | null }> | null };
+    /** Q non-increasing in size and non-decreasing in ε, checked on the cells served */
+    monotone?: { ok: boolean; checked: number; count: number; violations: Array<{ along: "size" | "eps"; eps: number; size: number; q: number | null; prevEps: number; prevSize: number; prevQ: number | null }> };
+  };
   executionCurve: Array<{ q: number; proceeds: number; avgPrice: number; marginalPrice: number }>;
   liquidityMap: { aboveReference: number; buckets: Bucket[] };
   binCount: number;
@@ -110,6 +120,8 @@ export interface CompareRow {
   pool: string; name?: string | null; sold?: string; quote?: string; reserveUsd?: number | null; volume24hUsd?: number | null;
   controllers?: number; hhi?: number; topShare?: number | null; sizeUsd?: number | null; baselineDepthUsd?: number | null;
   worst1DepthUsd?: number | null; worst2DepthUsd?: number | null; naive1DepthUsd?: number | null; quorum?: number | null;
+  /** Exit Quorum by the largest-LP stress test on the same curve; null = no break within largestLpKMax removals; absent from older servers */
+  largestLpQuorum?: number | null; largestLpKMax?: number;
   bounds?: { low: number | null; high: number | null } | null; attributedFraction?: number; lockedShare?: number; reconciled?: boolean; activeFee?: number; error?: string;
 }
 
@@ -191,6 +203,9 @@ export const isRecordedMode = () => recordedMode;
 const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate)\//;
 const src = (url: string) => (recordedMode && RECORDABLE.test(url) ? url.replace(/^\/api\//, "/api/recorded/") : url);
 
+/** An API error with its HTTP status, and the seconds to wait when the per-minute budget ran out (429). */
+export type ApiError = Error & { status?: number; retryAfter?: number };
+
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(src(url));
   const text = await r.text();
@@ -199,7 +214,13 @@ async function get<T>(url: string): Promise<T> {
     // an HTML page from the host (restart, cold start, proxy error) instead of the API's JSON
     throw new Error(`The server did not answer with data (HTTP ${r.status}${r.statusText ? ` ${r.statusText}` : ""}). It may be starting up or busy: try again in a minute.`);
   }
-  if (!r.ok) throw new Error(j.error ?? r.statusText);
+  if (!r.ok) {
+    const e = new Error(j.error ?? r.statusText) as ApiError;
+    e.status = r.status;
+    const ra = Number(r.headers.get("Retry-After"));
+    if (Number.isFinite(ra) && ra > 0) e.retryAfter = ra;
+    throw e;
+  }
   return j as T;
 }
 

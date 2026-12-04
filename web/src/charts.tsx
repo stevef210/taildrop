@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import type { Bucket } from "./api";
-import { pct, quorumText, usd } from "./format";
+import { pct, usd } from "./format";
 
 /* ---------- shared bits ---------- */
 
@@ -114,74 +114,6 @@ export function DepthCurve({ exact, naive, saleSize, toUsd, quorum }: {
             <div className="tt-row"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact worst <b>{usd(conv(exact[hover.d] ?? 0))}</b></div>
             {naive[hover.d] !== undefined && <div className="tt-row"><span className="key-line" style={{ background: "var(--series-2)" }} />Largest sell-side removed <b>{usd(conv(naive[hover.d]))}</b></div>}
             {naive[hover.d] !== undefined && exact[hover.d] > 0 && <div className="tt-row muted">Usual test overstates by {pct(naive[hover.d] / exact[hover.d] - 1)}</div>}
-          </Tooltip>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ---------- 2. Quorum map (eps × sale size) ---------- */
-
-const QSTEPS = ["var(--seq-150)", "var(--seq-250)", "var(--seq-350)", "var(--seq-450)", "var(--seq-550)", "var(--seq-650)"];
-function qColor(q: number | null): string {
-  if (q === null) return "var(--seq-700)";
-  if (q === 0) return "var(--neutral-cell)";
-  if (q === 1) return QSTEPS[0];
-  if (q === 2) return QSTEPS[1];
-  if (q <= 3) return QSTEPS[2];
-  if (q <= 5) return QSTEPS[3];
-  if (q <= 10) return QSTEPS[4];
-  return QSTEPS[5];
-}
-function qInk(q: number | null) {
-  return q === null || (q !== 0 && q > 3) ? "#ffffff" : "var(--text-primary)";
-}
-
-export function QuorumMap({ sizes, rows, toUsd, current }: {
-  sizes: number[]; rows: Array<{ eps: number; row: Array<number | null> }>; toUsd: (x: number) => number | null; current: { eps: number; size: number | null };
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { hover, setHover } = useHover<{ eps: number; size: number; q: number | null }>();
-  const cellW = 40, cellH = 26, left = 64, topPad = 8, bottom = 46;
-  const W = left + sizes.length * cellW + 8;
-  const H = topPad + rows.length * cellH + bottom;
-  return (
-    <div className="chart" ref={ref}>
-      <div className="legend">
-        {[["0", "var(--neutral-cell)", "Already infeasible"], ["1", QSTEPS[0], ""], ["2", QSTEPS[1], ""], ["3", QSTEPS[2], ""], ["4–5", QSTEPS[3], ""], ["6–10", QSTEPS[4], ""], [">10", QSTEPS[5], ""], ["∞", "var(--seq-700)", "No withdrawal set breaks it"]].map(([l, c, d]) => (
-          <span key={l} className="legend-item"><span className="key-box" style={{ background: c }} />{l}{d ? ` · ${d}` : ""}</span>
-        ))}
-      </div>
-      <div className="plot">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Exit Quorum by sale size and discount tolerance" onMouseLeave={() => setHover(null)}>
-          {rows.map((r, i) => (
-            <g key={r.eps}>
-              <text x={left - 8} y={topPad + i * cellH + cellH / 2} className="axis" textAnchor="end" dominantBaseline="middle">{pct(r.eps, r.eps < 0.01 ? 1 : 0)}</text>
-              {r.row.map((q, j) => (
-                <g key={j}
-                  onMouseEnter={(e) => {
-                    const rr = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
-                    setHover({ x: ((left + j * cellW + cellW) / W) * rr.width, y: ((topPad + i * cellH) / H) * rr.height, d: { eps: r.eps, size: sizes[j], q } });
-                  }}>
-                  <rect x={left + j * cellW + 1} y={topPad + i * cellH + 1} width={cellW - 2} height={cellH - 2} rx={3} style={{ fill: qColor(q) }}
-                    className={Math.abs(r.eps - current.eps) < 1e-9 ? "cell current-row" : "cell"} />
-                  <text x={left + j * cellW + cellW / 2} y={topPad + i * cellH + cellH / 2 + 1} textAnchor="middle" dominantBaseline="middle" className="cell-label" style={{ fill: qInk(q) }}>{quorumText(q)}</text>
-                </g>
-              ))}
-            </g>
-          ))}
-          {sizes.map((s, j) => (j % 3 === 0 || j === sizes.length - 1 ? (
-            <text key={j} x={left + j * cellW + cellW / 2} y={topPad + rows.length * cellH + 16} className="axis" textAnchor="middle">{usd(toUsd(s) ?? s)}</text>
-          ) : null))}
-          <text x={left + (sizes.length * cellW) / 2} y={H - 6} className="axis" textAnchor="middle">Sale size</text>
-          <text x={12} y={topPad + (rows.length * cellH) / 2} className="axis" textAnchor="middle" transform={`rotate(-90 12 ${topPad + (rows.length * cellH) / 2})`}>Max discount</text>
-        </svg>
-        {hover && ref.current && (
-          <Tooltip x={hover.x} y={hover.y} width={ref.current.clientWidth}>
-            <div className="tt-title">Sell {usd(toUsd(hover.d.size) ?? hover.d.size)} within {pct(hover.d.eps)}</div>
-            <div className="tt-row">Exit Quorum <b>{quorumText(hover.d.q)}</b></div>
-            <div className="tt-row muted">{hover.d.q === 0 ? "Not executable even with all liquidity in place" : hover.d.q === null ? "Locked/fixed liquidity alone covers it" : `${hover.d.q} controller${hover.d.q === 1 ? "" : "s"} withdrawing is enough to break it`}</div>
           </Tooltip>
         )}
       </div>
