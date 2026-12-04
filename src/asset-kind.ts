@@ -21,6 +21,8 @@ export interface AssetTag {
 /** categories that mark a share of a company (public or pre-IPO), most descriptive first: the first present names the tag */
 const STOCK_CATEGORIES = ["Tokenized Stocks", "Tokenized Pre-IPO Stocks", "Backpack Securities Ecosystem", "PreStocks Ecosystem"];
 const BRIDGED_CATEGORIES = ["Bridged-Tokens", "Wormhole Assets"];
+/** CoinGecko ids of coins their issuer mints natively on Solana (Circle's USDC and EURC, Tether's USDT, Paxos' PYUSD) */
+const NATIVE_MULTICHAIN = new Set(["usd-coin", "euro-coin", "tether", "paypal-usd"]);
 
 export function classifyAsset(coin: CoinFacts | null, token: { name?: string | null; symbol?: string | null } = {}): AssetTag {
   if (coin) {
@@ -32,6 +34,8 @@ export function classifyAsset(coin: CoinFacts | null, token: { name?: string | n
     if (asset) return { kind: "tokenized-asset", label: "Tokenized asset", why: `CoinGecko category: ${asset}`, coinId: coin.id };
     const bridged = BRIDGED_CATEGORIES.find((c) => cats.includes(c)) ?? (/(^|-)bridged(-|$)/.test(coin.id) ? `coin id ${coin.id}` : null);
     if (bridged) return { kind: "bridged", label: "From another chain", why: bridged.startsWith("coin id") ? `CoinGecko ${bridged}` : `CoinGecko category: ${bridged}`, coinId: coin.id };
+    // multi-chain coins whose issuer mints them on Solana itself: CoinGecko's platform is their first chain, not a bridge
+    if (NATIVE_MULTICHAIN.has(coin.id)) return { kind: "solana", label: "Solana token", why: "Issued natively on Solana by its issuer (CoinGecko lists another chain first)", coinId: coin.id };
     if (coin.assetPlatformId !== "solana") {
       const why = coin.assetPlatformId ? `CoinGecko lists it as issued on ${coin.assetPlatformId}` : "CoinGecko lists it as another chain's own coin";
       return { kind: "bridged", label: "From another chain", why, coinId: coin.id };

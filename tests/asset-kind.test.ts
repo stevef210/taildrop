@@ -33,6 +33,11 @@ describe("classifyAsset", () => {
     expect(classifyAsset(BONK).kind).toBe("solana");
     expect(classifyAsset(GOLD_SOL).kind).toBe("solana");
   });
+  it("treats USDC, USDT, EURC and PYUSD as Solana tokens: their issuers mint them on Solana, not through a bridge", () => {
+    for (const id of ["usd-coin", "tether", "euro-coin", "paypal-usd"]) expect(classifyAsset(coin(id, "ethereum", ["Stablecoins"])).kind).toBe("solana");
+    // a bridged copy is still bridged
+    expect(classifyAsset(coin("wormhole-bridged-usdc", "solana", ["Bridged-Tokens"])).kind).toBe("bridged");
+  });
   it("uses the token's own name only when CoinGecko has no coin", () => {
     expect(classifyAsset(null, { name: "Wrapped NEAR fungible token", symbol: "wNEAR" }).kind).toBe("bridged");
     expect(classifyAsset(null, { name: "Wrapped SOL", symbol: "SOL" }).kind).toBe("unlisted");
