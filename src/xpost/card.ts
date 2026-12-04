@@ -15,6 +15,8 @@ import satori from "satori";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import { fmtUsd, fmtPct, fmtTimes, fmtUtc, shortAddr, type TailFact } from "../tailfacts.js";
 import { pairOf } from "./compose.js";
+import { disambiguate } from "./disambiguate.js";
+import type { AssetTag } from "../asset-kind.js";
 
 export const CARD_W = 1200, CARD_H = 675;
 
@@ -39,6 +41,8 @@ export interface CardSpec {
   /** Exit Quorum as shown ("1", "∞" is written "no limit") */
   quorum: string | null;
   address: string;
+  /** "Solana token named BTC — not Bitcoin" when the symbol names a well-known asset the tag does not confirm */
+  disambiguation?: string | null;
   scenario: string;
   site: string;
 }
@@ -65,8 +69,8 @@ export function eli5(f: TailFact): string {
     case "benchmark-decision": {
       const lp = f.values.largestLpQ, Q = v(f, "quorum");
       return lp === null
-        ? `The usual check pulls the biggest LPs one by one and finds no problem. Checking every combination finds ${Q} wallets that stop a ${S} sale.`
-        : `The usual check pulls the biggest LPs one by one and needs ${lp}. Checking every combination finds ${Q} wallet${Q === 1 ? "" : "s"} can stop a ${S} sale.`;
+        ? `The usual check pulls the biggest LPs one by one and finds no problem. The exact worst case, under the modeled withdrawals, needs ${Q} to stop a ${S} sale.`
+        : `The usual check pulls the biggest LPs one by one and needs ${lp}. The exact worst case, under the modeled withdrawals, needs ${Q} to stop a ${S} sale.`;
     }
     case "withdrawal-tolerance": {
       const Q = f.values.quorum;
@@ -94,7 +98,7 @@ export function eli5(f: TailFact): string {
 }
 
 /** What the card shows for a fact: one hero number per type, from the fact's own values. */
-export function cardSpec(f: TailFact, opts: { mint?: string | null; site: string; quorum?: number | null }): CardSpec {
+export function cardSpec(f: TailFact, opts: { mint?: string | null; site: string; quorum?: number | null; /** the sold token's asset tag; undefined or null = not looked up */ tag?: AssetTag | null }): CardSpec {
   const pair = pairOf(f.name);
   const S = fmtUsd(f.scenario.sizeUsd), E = fmtPct(f.scenario.eps), size = f.scenario.sizeUsd;
   let hero = "", heroLabel = "", tiles: CardSpec["tiles"] = [];
@@ -125,7 +129,7 @@ export function cardSpec(f: TailFact, opts: { mint?: string | null; site: string
       const lpN = lp === null ? kMax : (lp as number);
       dots = [
         { label: "Usual largest-LP test: pull the biggest first", filled: lp === null ? 0 : Math.min(total, lpN), total: Math.min(total, lpN), value: lp === null ? "no break" : String(lp), more: Math.max(0, lpN - total) },
-        { label: "Exact: every combination checked", filled: Math.min(total, Q), total: Math.min(total, Q), value: String(Q), accent: true, more: Math.max(0, Q - total) },
+        { label: "Exact worst case (modeled withdrawals)", filled: Math.min(total, Q), total: Math.min(total, Q), value: String(Q), accent: true, more: Math.max(0, Q - total) },
       ];
       break;
     }
@@ -179,6 +183,7 @@ export function cardSpec(f: TailFact, opts: { mint?: string | null; site: string
     ...(dots ? { dots: dots.map((d) => ({ ...d, label: safe(d.label), value: safe(d.value) })) } : {}),
     quorum,
     address: opts.mint ? `CA ${shortAddr(opts.mint)}` : `Pool ${shortAddr(f.pool)}`,
+    disambiguation: disambiguate(pair.sold, opts.tag)?.line ?? null,
     scenario: safe(`Sale ${S} at ${E} avg. discount · ${fmtUtc(f.scenario.at)}`),
     site: opts.site.replace(/^https?:\/\//, "").replace(/\/$/, ""),
   };
@@ -273,7 +278,12 @@ function tree(s: CardSpec): El {
         h("div", { fontSize: 22, color: C.muted }, "Exit Quorum"),
         h("div", { fontSize: 30, fontWeight: 800, color: C.green }, s.quorum))] : []),
     ),
-    h("div", { fontSize: 22, color: C.muted, marginTop: 2 }, s.address),
+    s.disambiguation
+      ? h("div", { alignItems: "center", gap: 14, marginTop: 2 },
+        h("div", { fontSize: 22, color: C.muted }, s.address),
+        // what the symbol is not: set in ink on an outlined chip so it reads on the phone timeline
+        h("div", { fontSize: 22, fontWeight: 800, color: C.ink, border: `2px solid ${C.lime}`, borderRadius: 8, padding: "2px 12px" }, s.disambiguation))
+      : h("div", { fontSize: 22, color: C.muted, marginTop: 2 }, s.address),
     // hero | chart
     h("div", { width: INNER, flexGrow: 1, alignItems: "center", gap: GAP },
       h("div", { flexDirection: "column", width: LEFT },

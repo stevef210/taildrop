@@ -383,8 +383,7 @@ app.get("/api/ticker", async (_req, res) => {
  */
 const assetTagMemo = new Map<string, { at: number; tags: PoolAssetTags | null }>();
 const assetTagRuns = new Map<string, Promise<void>>();
-app.get("/api/asset-tags", wrap(async (req) => {
-  const pools = [...new Set(String(req.query.pools ?? "").split(",").filter((p) => BASE58_ADDRESS.test(p)))].slice(0, 200);
+async function assetTagsFor(pools: string[]): Promise<Record<string, PoolAssetTags>> {
   const fresh = (p: string) => { const m = assetTagMemo.get(p); return !!m && Date.now() - m.at < MAX_CACHE_AGE_MS; };
   const todo = pools.filter((p) => !fresh(p) && !assetTagRuns.has(p));
   if (todo.length) {
@@ -395,7 +394,9 @@ app.get("/api/asset-tags", wrap(async (req) => {
   }
   await Promise.all([...new Set(pools.map((p) => assetTagRuns.get(p)).filter(Boolean))]);
   return Object.fromEntries(pools.flatMap((p) => { const t = assetTagMemo.get(p)?.tags; return t ? [[p, t]] : []; }));
-}));
+}
+app.get("/api/asset-tags", wrap(async (req) =>
+  assetTagsFor([...new Set(String(req.query.pools ?? "").split(",").filter((p) => BASE58_ADDRESS.test(p)))].slice(0, 200))));
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 
 app.get("/api/compare", wrap(async (req) => {
@@ -410,7 +411,8 @@ app.get("/api/compare", wrap(async (req) => {
 // Static web app (built by `npm run build:web`)
 const webDist = path.resolve(here, "../web/dist");
 // Sharing on X: stat card PNGs (/og/:address), share links with og:image (/p/:address), auto-post preview (/x/preview)
-mountXRoutes(app, { panelFile: path.resolve(here, "../reports/panel-latest.json"), webDist });
+// the sold token's asset tag disambiguates tickers such as BTC on cards and previews (same 24 h cache as /api/asset-tags)
+mountXRoutes(app, { panelFile: path.resolve(here, "../reports/panel-latest.json"), webDist, tags: (pool) => assetTagsFor([pool]).then((t) => t[pool] ?? null) });
 if (fs.existsSync(webDist)) {
   // Vite names every built asset by its content hash, so a browser may keep it for a year without asking again
   app.use("/assets", express.static(path.join(webDist, "assets"), { immutable: true, maxAge: "1y" }));

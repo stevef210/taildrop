@@ -236,7 +236,9 @@ export interface PanelPool {
 }
 /** What kind of asset a pool token is (src/asset-kind.ts on the server), from CoinGecko's coin record */
 export type AssetKind = "tokenized-stock" | "tokenized-asset" | "bridged" | "solana" | "unlisted";
-export interface AssetTag { kind: AssetKind; label: string; why: string; coinId: string | null }
+/** how the kind was established (src/asset-kind.ts AssetEvidence); absent from older servers */
+export type AssetEvidence = "CoinGecko category" | "CoinGecko coin record" | "name suggests wrapped (unverified)" | "unknown";
+export interface AssetTag { kind: AssetKind; label: string; why: string; evidence?: AssetEvidence; coinId: string | null }
 export interface PoolAssetTags { base: { symbol: string | null; tag: AssetTag }; quote: { symbol: string | null; tag: AssetTag } }
 
 export interface PanelLatest { cycle: string; sizeUsd: number; eps: number; generatedAt: string; pools: PanelPool[] }

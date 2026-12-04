@@ -589,8 +589,8 @@ function ScanView() {
             <div className="table-foot">
               {taggedRows > 0 && (
                 <p className="note asset-note">
-                  <b>Tagged tokens</b> ({taggedRows}): <span className="asset-tag k-tokenized-stock">Tokenized stock</span> <span className="asset-tag k-bridged">From another chain</span> come from the coin's CoinGecko categories and home chain.
-                  Exit Quorum measures selling through this Solana pool. A tokenized stock may also be redeemed with its issuer or sold on an exchange, and a coin from another chain can be moved back and sold there; those exits are not modeled.
+                  <b>Tagged tokens</b> ({taggedRows}): <span className="asset-tag k-tokenized-stock">Tokenized stock</span> <span className="asset-tag k-bridged">From another chain</span> come from the coin's CoinGecko categories and home chain (a token CoinGecko does not list is tagged only when its own name says it is wrapped, which is unverified; each tag's tooltip gives its evidence).
+                  Exit Quorum measures selling through this Solana pool. A coin from another chain can be moved back and sold there, and a tokenized stock may have other exits depending on its issuer's terms (no redemption right is implied); those exits are not modeled.
                 </p>
               )}
               <p className="note">

@@ -1,13 +1,20 @@
 /**
  * Post text for one TailFact: a hook line with the coin, the one best stat, the coin address, the
- * scenario, and a link that reopens the scenario on the pool page. Every number comes from the fact's own
- * `values` (the same figures as its headline), and each template keeps the fact's caveats: the sale and
- * tolerance, "exact worst case", "not a forecast", "not a claim about who controls it".
+ * scenario, and a link that opens the pool page in its current state (labeled so, since the fact comes from
+ * an earlier collector read). Every number comes from the fact's own `values` (the same figures as its
+ * headline), and each template keeps the fact's caveats: the sale and tolerance, "exact worst case under the
+ * modeled withdrawal assumptions" (the engine solves a worst case; it does not list coalitions), "not a
+ * forecast", "not a claim about who controls it".
+ *
+ * A symbol that names a well-known asset or company (BTC, OPENAI, ...) gets a disambiguation line unless the
+ * token's CoinGecko asset tag confirms it (src/xpost/disambiguate.ts), and loses its cashtag.
  *
  * Length is X's weighted length (twitter-text v3): most Latin characters count 1, other characters 2,
  * every URL 23, limit 280.
  */
 import { fmtUsd, fmtPct, fmtTimes, fmtUtc, fmtSpan, shortAddr, type TailFact } from "../tailfacts.js";
+import type { AssetTag } from "../asset-kind.js";
+import { disambiguate } from "./disambiguate.js";
 
 export const X_MAX = 280;
 export const X_URL = 23;
@@ -32,10 +39,16 @@ export function weightedLength(text: string): number {
 
 export const hasUrl = (text: string) => { URL_RE.lastIndex = 0; const r = URL_RE.test(text); URL_RE.lastIndex = 0; return r; };
 
-/** "$HYPE" when X would make it a cashtag (1–6 letters), else the bare symbol */
-export function cashtag(sym: string): string {
-  return /^[A-Za-z]{1,6}$/.test(sym) ? `$${sym}` : sym;
+/**
+ * "$HYPE" when X would make it a cashtag (1–6 letters), else the bare symbol. `plain`: never a cashtag
+ * (a symbol that collides with a well-known asset would be linked by X to that asset's cashtag page).
+ */
+export function cashtag(sym: string, plain = false): string {
+  return !plain && /^[A-Za-z]{1,6}$/.test(sym) ? `$${sym}` : sym;
 }
+
+/** the phrase every "exact" claim carries: a worst case solved under the model, not an enumeration */
+export const EXACT_UNDER_MODEL = "exact worst case under the modeled withdrawal assumptions";
 
 export function pairOf(name: string): { sold: string; quote: string } {
   const [a, b] = name.split("/").map((s) => s.trim());
@@ -60,18 +73,28 @@ export function postUrl(f: TailFact, origin: string, mode: LinkMode): string | n
 export interface PostContext {
   /** the sold token's mint, when known; otherwise the pool address is shown */
   mint?: string | null;
+  /** the sold token's asset tag (src/asset-kind.ts); undefined or null = not looked up */
+  tag?: AssetTag | null;
   origin: string;
   link: LinkMode;
 }
 
-interface Parts { hook: string; stats: string[] }
+/** label of the link line: the link opens the pool now, not the read the fact came from */
+export const LINK_LABEL = "Current state:";
+
+interface Parts { hook: string; stats: string[]; /** disambiguation line, never dropped */ note: string | null }
 
 const v = (f: TailFact, k: string) => (typeof f.values[k] === "number" ? (f.values[k] as number) : null);
 
 /** The hook and the stat lines for each type. Only the fact's own values are used. */
-export function parts(f: TailFact): Parts {
+export function parts(f: TailFact, tag?: AssetTag | null): Parts {
+  const d = disambiguate(pairOf(f.name).sold, tag);
+  return { ...typeParts(f, d !== null), note: d ? `${d.line}.` : null };
+}
+
+function typeParts(f: TailFact, plain: boolean): Omit<Parts, "note"> {
   const { sold, quote } = pairOf(f.name);
-  const T = cashtag(sold);
+  const T = cashtag(sold, plain);
   const S = fmtUsd(f.scenario.sizeUsd), E = fmtPct(f.scenario.eps);
   switch (f.type) {
     case "single-withdrawal": {
@@ -95,12 +118,12 @@ export function parts(f: TailFact): Parts {
       const Q = v(f, "quorum"), lp = f.values.largestLpQ, kMax = v(f, "largestLpKMax");
       return lp === null
         ? {
-          hook: `The usual largest-LP stress test finds no break within ${kMax} withdrawals for a ${S} ${T} sale. The exact worst case: ${Q} stop it.`,
-          stats: [`Exit Quorum ${Q}, every coalition checked (${sold}/${quote}, within a ${E} average discount).`],
+          hook: `Largest-LP stress test: no break within ${kMax} withdrawals for a ${S} ${T} sale. Exact worst case: ${Q} stop it.`,
+          stats: [`Exit Quorum ${Q}: the ${EXACT_UNDER_MODEL} (${sold}/${quote}, within a ${E} average discount).`],
         }
         : {
-          hook: `The usual largest-LP stress test says it takes ${lp} LP withdrawals to stop a ${S} ${T} sale. The exact answer: ${Q}.`,
-          stats: [`Exit Quorum ${Q}, every coalition checked (${sold}/${quote}, within a ${E} average discount).`],
+          hook: `Largest-LP stress test: ${lp} LP withdrawals stop a ${S} ${T} sale. Exact worst case: ${Q}.`,
+          stats: [`Exit Quorum ${Q}: the ${EXACT_UNDER_MODEL} (${sold}/${quote}, within a ${E} average discount).`],
         };
     }
     case "withdrawal-tolerance": {
@@ -111,7 +134,7 @@ export function parts(f: TailFact): Parts {
       };
       if (typeof Q === "number" && Q >= 11) return {
         hook: `It takes ${Q} LP withdrawals to stop a ${S} ${T} sale.`,
-        stats: [`The sale stays within a ${E} average discount after any ${Q - 1} (${sold}/${quote}, solved exactly over every coalition).`],
+        stats: [`The sale stays within a ${E} average discount after any ${Q - 1} (${sold}/${quote}, ${EXACT_UNDER_MODEL}).`],
       };
       return {
         hook: `${T} keeps ${fmtPct(kept)} of its executable depth after the worst single LP withdrawal.`,
@@ -184,7 +207,7 @@ export interface ComposedPost {
 export const X_PRICE = { post: 0.015, postWithUrl: 0.2 };
 
 /** In "none" link mode the post points to the profile instead (a URL in the text would cost $0.20). */
-export const NO_LINK_LINE = "Pool page and method: link in bio";
+export const NO_LINK_LINE = "Current pool state and method: link in bio";
 
 /**
  * Builds the post and fits it in 280 weighted characters. Dropped in this order until it fits: the
@@ -192,25 +215,32 @@ export const NO_LINK_LINE = "Pool page and method: link in bio";
  * (shortened instead), the first stat line. The hook alone always fits (a fallback cuts at a word).
  */
 export function composePost(f: TailFact, ctx: PostContext): ComposedPost {
-  const p = parts(f);
+  const p = parts(f, ctx.tag);
   const url = postUrl(f, ctx.origin, ctx.link);
+  const head = p.note ? [p.hook, p.note] : [p.hook];
+  const linkLine = url ? `${LINK_LABEL} ${url}` : null;
   const addrFull = ctx.mint ? `CA: ${ctx.mint}` : `Pool: ${f.pool}`;
   const addrShort = ctx.mint ? `CA: ${shortAddr(ctx.mint)}` : `Pool: ${shortAddr(f.pool)}`;
   const scen = `Sell ${fmtUsd(f.scenario.sizeUsd)} within ${fmtPct(f.scenario.eps)} avg discount · Solana state ${fmtUtc(f.scenario.at)}`;
   const build = (stats: string[], addr: string, withScen: boolean, bio = false) =>
-    [p.hook, "", ...stats, ...(stats.length ? [""] : []), addr, ...(withScen ? [scen] : []), ...(url ? [url] : bio ? [NO_LINK_LINE] : [])].join("\n");
+    [...head, "", ...stats, ...(stats.length ? [""] : []), addr, ...(withScen ? [scen] : []), ...(linkLine ? [linkLine] : bio ? [NO_LINK_LINE] : [])].join("\n");
+  // when even the first stat line does not fit, the sale and tolerance still go out on a line of their own
+  const scenShort = `${fmtUsd(f.scenario.sizeUsd)} sale within ${fmtPct(f.scenario.eps)} avg. discount`;
+  const s1 = p.stats.slice(0, 1);
   const tries = [
-    ...(url ? [] : [build(p.stats, addrFull, true, true), build(p.stats, addrFull, false, true), build(p.stats.slice(0, 1), addrFull, false, true)]),
+    ...(url ? [] : [build(p.stats, addrFull, true, true), build(p.stats, addrFull, false, true), build(s1, addrFull, false, true)]),
     build(p.stats, addrFull, true),
     build(p.stats, addrFull, false),
-    build(p.stats.slice(0, 1), addrFull, false),
-    build(p.stats.slice(0, 1), addrShort, false),
+    build(s1, addrFull, false),
+    build(s1, addrShort, false),
+    build([scenShort], addrFull, false),
+    build([scenShort], addrShort, false),
     build([], addrFull, false),
     build([], addrShort, false),
   ];
   let text = tries.find((t) => weightedLength(t) <= X_MAX);
   if (!text) {
-    const tail = ["", addrShort, ...(url ? [url] : [])].join("\n");
+    const tail = [...(p.note ? ["", p.note] : []), "", scenShort, addrShort, ...(linkLine ? [linkLine] : [])].join("\n");
     let hook = p.hook;
     while (hook.length > 20 && weightedLength(`${hook}…${tail}`) > X_MAX) hook = hook.replace(/\s+\S*$/, "");
     text = `${hook}…${tail}`;
