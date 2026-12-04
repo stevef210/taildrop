@@ -304,5 +304,44 @@ describe("Architect: resilience cost curve A(k)", () => {
       }
       for (const t of res.targets) if (t.status === "optimal") expect(t.optimality!.proven).toBe(true);
     });
+
+    it(`live fixture ${f.name} ${side}: a capacity buffer re-optimises each target for the larger sale`, () => {
+      const b = buildMarket(f.snap, { side, partition: "address", unknown: "fixed", nowSec: f.nowSec });
+      if (!b.market.prices.length) return;
+      const tau = b.spotPrice * 0.95;
+      const R = dualCurve(b.market, tau).worstDepth;
+      const q = R[0] * 0.6;
+      const plain = designReinforcement(b, tau, q, 5);
+      const res = designReinforcement(b, tau, q, 5, 1, { buffer: 0.05 });
+      expect(plain.buffered).toBeNull();
+      if (res.quorum === null) return;
+      const bf = res.buffered!;
+      expect(bf.rate).toBe(0.05);
+      expect(bf.size).toBeCloseTo(q * 1.05, 9);
+      // a larger sale breaks no later
+      if (bf.quorum !== null) expect(bf.quorum).toBeLessThanOrEqual(res.quorum);
+      expect(bf.targets.map((t) => t.k)).toEqual(res.targets.map((t) => t.k));
+      bf.targets.forEach((t, i) => {
+        const p = res.targets[i];
+        // its own solve: the reinforced pool carries the larger sale after any k
+        if (t.status === "optimal") { expect(t.verified).toBe(true); expect(t.after).toBeGreaterThanOrEqual(bf.size * (1 - 1e-9)); expect(t.optimality!.proven).toBe(true); }
+        // never cheaper than the unbuffered design
+        if (t.quote !== null && p.quote !== null) expect(t.quote).toBeGreaterThanOrEqual(p.quote * (1 - 1e-7) - 1e-12);
+        // a budget that holds today may need reinforcement with the buffer
+        if (bf.quorum !== null && t.k >= bf.quorum && res.candidates > 0) expect(t.status).not.toBe("already-met");
+      });
+      // the frontier and targets of the unbuffered sale are unchanged by asking for a buffer
+      expect(res.targets.map((t) => t.quote)).toEqual(plain.targets.map((t) => t.quote));
+    });
   }
+
+  it("the buffer is capped at +50%", () => {
+    const f = fixtures[0];
+    const b = buildMarket(f.snap, { side: "sellX", partition: "address", unknown: "fixed", nowSec: f.nowSec });
+    const tau = b.spotPrice * 0.95;
+    const q = dualCurve(b.market, tau).worstDepth[0] * 0.3;
+    const res = designReinforcement(b, tau, q, 1, 1, { buffer: 3 });
+    if (res.buffered) expect(res.buffered.rate).toBe(0.5);
+    expect(designReinforcement(b, tau, q, 1, 1, { buffer: 0 }).buffered).toBeNull();
+  });
 });

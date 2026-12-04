@@ -21,3 +21,35 @@ export function exitChartRange(totals: number[], span: number, marks: Array<numb
   for (let d = 0; d <= dMax + 1e-9; d += tickStep) ticks.push(Math.round(d * 1000) / 1000);
   return { n, dMax: n * step, ticks };
 }
+
+export interface BABucket { priceHigh: number; priceLow: number; total: number; locked: number; unattributed: number }
+export interface BARow { priceHigh: number; priceLow: number; before: number; after: number; removed: number; inBefore: boolean; inAfter: boolean }
+
+/**
+ * The before/after view of "Who holds the exit": per display bucket, the sell capacity with everyone
+ * staying (`before`) and what remains once the selected coalition withdraws (`after`). The coalition can
+ * only take what is its own, so its share is capped at the bucket's withdrawable liquidity (locked and
+ * unattributed liquidity stay). A bucket is within tolerance when part of it lies above the price where
+ * executable depth ends (`endBefore` / `endAfter`; null = no executable depth).
+ * `g` merges that many consecutive buckets, as the main chart does on a phone.
+ */
+export function beforeAfterRows(buckets: BABucket[], removed: ArrayLike<number>, endBefore: number | null, endAfter: number | null, g = 1): {
+  rows: BARow[]; within: { before: number; after: number };
+} {
+  const rows: BARow[] = [];
+  for (let i = 0; i < buckets.length; i += g) {
+    const grp = buckets.slice(i, i + g);
+    let before = 0, rem = 0;
+    grp.forEach((b, j) => {
+      before += b.total;
+      rem += Math.min(Math.max(0, removed[i + j] ?? 0), Math.max(0, b.total - b.locked - b.unattributed));
+    });
+    const priceHigh = grp[0].priceHigh, priceLow = grp[grp.length - 1].priceLow;
+    rows.push({
+      priceHigh, priceLow, before, removed: rem, after: Math.max(0, before - rem),
+      inBefore: endBefore !== null && priceHigh > endBefore, inAfter: endAfter !== null && priceHigh > endAfter,
+    });
+  }
+  const within = rows.reduce((s, r) => ({ before: s.before + (r.inBefore ? r.before : 0), after: s.after + (r.inAfter ? r.after : 0) }), { before: 0, after: 0 });
+  return { rows, within };
+}

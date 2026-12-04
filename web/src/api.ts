@@ -126,6 +126,8 @@ export interface ArchitectResult {
   /** A(k) for k = Q − 1…n, with `curve=1` */
   curve?: ArchitectCurvePoint[] | null;
   scope?: ArchitectScope;
+  /** with `buffer` (e.g. 0.05): the target budgets re-optimised for a sale (1 + rate) × size, and Q at that size */
+  buffered?: { rate: number; size: number; quorum: number | null; targets: ArchitectStep[] } | null;
 }
 export type ChangeFactor = "market" | "fees" | "lps";
 export interface ChangeOwner { owner: string; change: "new" | "exited" | "added" | "reduced" | "moved" | "rebalanced"; capacityBefore: number; capacityAfter: number; quoteBefore: number; quoteAfter: number; effect: number[] }

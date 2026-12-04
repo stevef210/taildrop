@@ -46,6 +46,15 @@ describe.each(dirs)("recorded pool %s", (d) => {
 
   it("a recorded cost curve and history series belong to this read (recordings since Dec 4)", () => {
     const arch = read("architect");
+    // the Strengthen tab hides the curve section when a recording lacks it: every recording with a
+    // finite Q carries one (scripts/recorded-add-curve.ts, from the certificate's own snapshot)
+    if (pool.quorum !== null) expect(Array.isArray(arch.curve) && arch.curve.length > 0).toBe(true);
+    // the +5% capacity buffer: the same budgets, re-optimised for the larger sale
+    if (pool.quorum !== null) {
+      expect(arch.buffered.rate).toBe(0.05);
+      expect(arch.buffered.size).toBeCloseTo(arch.size * 1.05, 6);
+      expect(arch.buffered.targets.map((t: { k: number }) => t.k)).toEqual(arch.targets.map((t: { k: number }) => t.k));
+    }
     if (Array.isArray(arch.curve) && arch.curve.length) {
       const ks = arch.curve.map((p: { k: number }) => p.k);
       expect(ks).toEqual(ks.map((_: number, i: number) => ks[0] + i)); // every k, in order

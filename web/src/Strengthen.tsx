@@ -11,6 +11,11 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { api, type Analysis, type ArchitectResult, type ArchitectStep, type ArchitectCurvePoint, type ArchitectScope, type SnapshotStamp as Stamp } from "./api";
 import { SnapshotStamp } from "./SnapshotStamp";
 import { pct, quorumText, usd, usdTick } from "./format";
+import { bufferCase } from "./strengthen-model";
+
+/** The capacity buffer the tab offers: +5% on the sale, re-optimised (the recordings carry the same rate). */
+const BUFFER = 0.05;
+type Buffered = NonNullable<ArchitectResult["buffered"]>;
 
 export type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
 type Req = Record<string, string | number | undefined>;
@@ -147,7 +152,8 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
     // r.pool !== address: the page has moved to another pool and this result is about to be replaced
     if (!r || r.pool !== address || Q === null || !q || curve?.key === key) return;
     // a recording made with the curve carries it; older recordings and servers do not
-    if (recorded || !r.targets) { setCurve({ key, pts: r.curve ?? null, busy: false, err: r.curve ? undefined : "The cost curve is not part of this recorded read: use Analyze live to compute it." }); return; }
+    // (a recording without it hides the section rather than showing an apology)
+    if (recorded || !r.targets) { setCurve({ key, pts: r.curve ?? null, busy: false, err: r.curve || recorded ? undefined : "This server did not return a cost curve." }); return; }
     let cancel = false;
     setCurve({ key, pts: null, busy: true });
     api.architect(address, { ...q, at: r.fetchedAt, kMax: 5, curve: 1 })
@@ -156,6 +162,35 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
     return () => { cancel = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r, key, Q]);
+
+  // capacity buffer: the target budgets re-optimised for a sale 5% larger, off by default; a recording carries it,
+  // a live page asks for it once per architect result (and again for a target outside the default budgets)
+  const [bufOn, setBufOn] = useState(false);
+  const [buf, setBuf] = useState<{ key: string; data: Buffered | null; busy: boolean; err?: string } | null>(null);
+  const bufKey = `${key}|${target ?? ""}`;
+  useEffect(() => {
+    if (!bufOn || !r || r.pool !== address || Q === null || buf?.key === bufKey) return;
+    const has = (b: Buffered | null | undefined) => !!b && (target === null || b.targets.some((t) => t.k === target));
+    if (has(r.buffered) || recorded || !q) { setBuf({ key: bufKey, data: r.buffered ?? null, busy: false, err: r.buffered ? undefined : "The capacity buffer is not part of this recording." }); return; }
+    if (buf?.data && has(buf.data) && buf.key.startsWith(`${key}|`)) { setBuf({ ...buf, key: bufKey }); return; }
+    let cancel = false;
+    setBuf({ key: bufKey, data: null, busy: true });
+    const ks = target !== null && !r.targets?.some((t) => t.k === target) ? target : undefined;
+    // the same token quantity as the table (size, not sizeUsd: a fresh CoinGecko price would change the sale),
+    // on the same read; an answer from another read is not mixed into this one
+    api.architect(address, { ...q, sizeUsd: undefined, size: r.size, at: r.fetchedAt, kMax: 5, buffer: BUFFER, ks })
+      .then((x) => {
+        if (cancel) return;
+        const other = !!x.fetchedAt && !!r.fetchedAt && x.fetchedAt !== r.fetchedAt;
+        setBuf({ key: bufKey, data: other ? null : x.buffered ?? null, busy: false,
+          err: other ? "This server no longer holds the read the table was computed on, so the buffer cannot be compared on it: reload the page to compute both on one read." : x.buffered ? undefined : "The server did not return a buffered design." });
+      })
+      .catch((e) => { if (!cancel) setBuf({ key: bufKey, data: null, busy: false, err: (e as Error).message }); });
+    return () => { cancel = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bufOn, r, bufKey, Q]);
+  const bufData = bufOn && buf?.key === bufKey ? buf.data : null;
+  const bufStep = (k: number) => bufData?.targets.find((t) => t.k === k) ?? null;
 
   const scope = r?.scope ?? SCOPE_FALLBACK(r?.candidates ?? 0);
   // the pool answer's read (the header); the architect asks for it with `at`, and the stamp says if it got another
@@ -192,6 +227,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
             <SnapshotStamp s={targetStamp} page={{ fetchedAt: r.snapshot.fetchedAt, slot: r.snapshot.slot }} label={`Survive any ${target} computed on`} />
           )}
           <Headline Q={Q} target={target} step={step} r={r} qsym={qsym} qUsd={qUsd} sUsd={sUsd} busy={extraBusy === target} err={extraErr} scope={scope} />
+          <CapacityBuffer on={bufOn} setOn={setBufOn} state={bufOn && buf?.key === bufKey ? buf : null} target={target} step={step} sUsd={sUsd} qUsd={qUsd} Q={Q} />
 
           <h3 className="subhead">The budgets around Exit Quorum</h3>
           <div className="table-card">
@@ -201,6 +237,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
                   <th>Survive any</th>
                   <th className="r" title="Largest sale within the tolerance after the worst k withdrawals, today">Depth after worst k</th>
                   <th className="r">Minimum added protected quote</th>
+                  {bufData && <th className="r" title="The same budget re-optimised for a sale 5% larger: a planning margin, not numerical feasibility">With +{pct(bufData.rate, 0)} buffer</th>}
                   <th className="r" title="Added quote as a share of the quote liquidity already on the sale's side of the pool">Of side quote</th>
                   <th className="r" title="Net price after fees, relative to spot">Where (below spot)</th>
                   <th className="r">Q after</th>
@@ -214,6 +251,10 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
                         <td><b>{exits(k)}</b>{kLabel(k) && <span className="faint"> · {kLabel(k)}</span>}</td>
                         <td className="r">{f ? usd(sUsd(f.before)) : "…"}</td>
                         <td className="r">{!f ? "…" : f.status === "already-met" ? <span className="qbadge good"><span className="ico" aria-hidden>✓</span> already holds</span> : f.status === "optimal" ? <b>{usd(qUsd(f.quote))}</b> : f.status}</td>
+                        {bufData && (() => {
+                          const c = bufferCase(f, bufStep(k));
+                          return <td className="r">{c.kind === "holds" ? "already holds" : c.kind === "needs" ? <b>{usd(qUsd(c.quote))}</b> : c.kind === "more" ? <><b>{usd(qUsd(c.quote))}</b> <span className="faint">×{c.ratio.toFixed(2)}</span></> : c.kind === "unreachable" ? "not reachable" : "—"}</td>;
+                        })()}
                         <td className="r">{f?.quote && r.sideQuoteTotal > 0 ? share(f.quote / r.sideQuoteTotal) : "—"}</td>
                         <td className="r nowrap">{f ? where(f) : "—"}</td>
                         <td className="r">{!f ? "—" : f.status === "already-met" ? quorumText(f.quorumBefore) : `${quorumText(f.quorumBefore)} → ${quorumText(f.quorumAfter)}`}</td>
@@ -226,6 +267,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
             </div>
           </div>
 
+          {!(recorded && !curve?.pts?.length) && <>
           <h3 className="subhead">{curveTakeaway(curve?.pts ?? null, Q, n, qUsd) ?? "Resilience cost curve"}</h3>
           <p className="sub">Resilience cost curve: the minimum protected quote to add, A(k), so the sale survives any k withdrawals, for this sale, tolerance and set of permitted bins. It never falls as k grows (each extra withdrawal can only remove depth); the bars show what one more withdrawal costs (marginal cost, MC<sub>k</sub> = A(k+1) − A(k)).</p>
           {curve?.busy && <div className="busy"><span className="spinner" /> Solving every budget from {exits(Math.max(0, Q - 1))} to all {n} LPs…</div>}
@@ -236,9 +278,10 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
               {curve.snapshot && r.snapshot && curve.snapshot.fetchedAt !== r.snapshot.fetchedAt && (
                 <SnapshotStamp s={curve.snapshot} page={{ fetchedAt: r.snapshot.fetchedAt, slot: r.snapshot.slot }} label="Curve computed on" />
               )}
-              <p className="faint arch-note">Each point re-checked on its reinforced pool with the coalition-free dual curve (the headline and table use the full dual with coalitions). {curve.pts.length} budgets, {Math.round(curve.pts.reduce((s, p) => s + p.ms, 0))} ms of solving on this server.</p>
+              <p className="faint arch-note">Each point re-checked on its reinforced pool with the coalition-free dual curve (the headline and table use the full dual with coalitions). {curve.pts.length} budgets, {Math.round(curve.pts.reduce((s, p) => s + p.ms, 0))} ms of solving{recorded ? ", computed from this recording's own snapshot" : " on this server"}.</p>
             </div>
           )}
+          </>}
 
           <ScopeNote scope={scope} candidates={r.candidates} bandBelowSpot={r.bandBelowSpot} />
 
@@ -323,7 +366,7 @@ function Headline({ Q, target, step, r, qsym, qUsd, sUsd, busy, err, scope }: {
   const certK = Math.max(1, Q);
   let main: ReactNode;
   if (!step) main = busy ? <span className="busy inline"><span className="spinner" />Solving survive any {exits(target)}…</span> : <span className="muted">{err ?? "Not solved yet."}</span>;
-  else if (step.status === "already-met") main = <>Already holds: <b>$0</b> needed. The sale survives any {exits(target)} today.</>;
+  else if (step.status === "already-met") main = <>Already holds: <b>$0</b> needed. {target === 0 ? "The sale fits with every LP present today." : `The sale survives any ${exits(target)} today.`}</>;
   else if (step.status === "infeasible") main = <>No amount of protected quote in the permitted bins does it: no bin on the sale's side is within the tolerance after fees.</>;
   else if (step.status !== "optimal") main = <>The solver stopped at its iteration limit.</>;
   else main = (
@@ -357,6 +400,44 @@ function Headline({ Q, target, step, r, qsym, qUsd, sUsd, busy, err, scope }: {
           {step.k === certK && <li className="ok" title="The Exit Certificate carries this reinforcement with its dual weights; the offline verifier re-checks feasibility and the dual bound"><span aria-hidden>✓</span> In the Exit Certificate (k = {certK}), re-checked offline</li>}
         </ul>
       )}
+    </div>
+  );
+}
+
+/**
+ * Capacity buffer: the selected budget re-optimised for a sale 5% larger. The cost is solved again
+ * for the larger sale (other bins can win), not the unbuffered cost scaled by 1.05. A planning margin
+ * the user opts into; the solver's numerical margin (each design clears its sale by 1e-7 relative,
+ * then the reinforced pool is re-verified) is separate and always on.
+ */
+function CapacityBuffer({ on, setOn, state, target, step, sUsd, qUsd, Q }: {
+  on: boolean; setOn: (x: boolean) => void; state: { data: Buffered | null; busy: boolean; err?: string } | null;
+  target: number; step: ArchitectStep | null; Q: number;
+  sUsd: (x: number | null | undefined) => number | null; qUsd: (x: number | null | undefined) => number | null;
+}) {
+  const data = state?.data ?? null;
+  const bs = data?.targets.find((t) => t.k === target) ?? null;
+  const c = bufferCase(step, bs);
+  const what = target === 0 ? "fit it with every LP present" : `survive any ${exits(target)}`;
+  let body: ReactNode = null;
+  if (state?.busy) body = <span className="busy inline"><span className="spinner" />Re-optimising for the larger sale…</span>;
+  else if (state?.err) body = <span className="muted">{state.err}</span>;
+  else if (data) {
+    const sale = <b>{usd(sUsd(data.size))}</b>;
+    body = <>
+      {c.kind === "holds" && <>Designed for a {sale} sale: the pool already holds it after any {exits(target)}, so the buffer adds nothing here.</>}
+      {c.kind === "needs" && <>Designed for a {sale} sale: <b className="arch-big">{usd(qUsd(c.quote))}</b> of protected quote to {what}. The unbuffered sale needs nothing at this budget.</>}
+      {c.kind === "more" && <>Designed for a {sale} sale: <b className="arch-big">{usd(qUsd(c.quote))}</b> of protected quote to {what}, {c.ratio.toFixed(2)}× the unbuffered {usd(qUsd(step?.quote))}. The program is solved again for the larger sale, so the cost is not the unbuffered one scaled by {(1 + data.rate).toFixed(2)}.</>}
+      {c.kind === "unreachable" && <>No placement in the permitted bins lets a {sale} sale {what}.</>}
+      {c.kind === "unknown" && <>This budget was not solved with the buffer.</>}
+      {data.quorum !== Q && <> Exit Quorum for the {sale} sale is {quorumText(data.quorum)}, against {quorumText(Q)} for the sale itself.</>}
+    </>;
+  }
+  return (
+    <div className="arch-buffer">
+      <label className="field check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> Add a capacity buffer: +{pct(BUFFER, 0)} on the sale, re-optimised</label>
+      {on && <p className="arch-buffer-body">{body}</p>}
+      {on && <p className="faint arch-buffer-note">A capacity buffer is planning headroom you choose, in case the sale or the pool moves before it executes. It is not numerical feasibility: every design, buffered or not, is solved to clear its own sale by a relative 10<sup>−7</sup> and then re-verified on the reinforced pool, which only guards against rounding.</p>}
     </div>
   );
 }

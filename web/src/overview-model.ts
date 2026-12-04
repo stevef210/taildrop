@@ -159,3 +159,12 @@ export function depthTakeaway(q: number | null, sale: string | null): string {
   if (q === 1) return `Your ${sale} sale fits now, but not after the worst single withdrawal`;
   return `Your ${sale} sale fits after the worst ${q - 1} withdrawal${q - 1 === 1 ? "" : "s"}, not after ${q}`;
 }
+
+/**
+ * True when the usual stress test (remove the wallets with the largest sell-side liquidity) leaves the
+ * sale fitting at k = Q, where the exact worst case does not: the Overview's "opposite answer" box.
+ */
+export function stressTestDisagrees(a: { quorum: number | null; params: { size: number | null }; naiveDepth: number[]; worstDepth: number[] }): boolean {
+  const q = a.quorum, size = a.params.size;
+  return q !== null && q >= 1 && size !== null && q < a.naiveDepth.length && q < a.worstDepth.length && a.naiveDepth[q] >= size;
+}

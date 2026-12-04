@@ -8,7 +8,7 @@ import type { Analysis } from "./api";
 import { niceTicks } from "./charts";
 import { pct, quorumText, short, usd, usdTick } from "./format";
 import "./overview.css";
-import { curveInvariants, depthTakeaway, proceedsRows, methodBenchmark, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
+import { curveInvariants, depthTakeaway, proceedsRows, methodBenchmark, stressTestDisagrees, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
 
 type ToUsd = (x: number) => number | null;
 const wallets = (n: number) => `${n} wallet${n === 1 ? "" : "s"}`;
@@ -472,19 +472,28 @@ export function WorstExecution({ a, toUsd, qsym }: { a: Analysis; toUsd: ToUsd; 
   );
 }
 
-/** The Overview's evidence block: data-quality warning, curves, threshold evidence, benchmark, worst execution. */
-export function OverviewEvidence({ a, toUsd, sym }: { a: Analysis; toUsd: ToUsd; sym: string }) {
+/**
+ * When the usual stress test disagrees, the top of the Overview reads as one argument: the usual test
+ * gives the wrong answer, then the exact decision boundary (R_{Q−1} / R_Q), then what fixes it (`facts`,
+ * the pool's TailFacts). Otherwise the TailFacts lead and the boundary sits under the charts.
+ */
+export function OverviewEvidence({ a, toUsd, sym, facts }: { a: Analysis; toUsd: ToUsd; sym: string; facts?: ReactNode }) {
   const { violations, bench } = useCurveChecks(a);
   const invalid = violations.length > 0;
+  const disagree = stressTestDisagrees(a);
   return (
     <>
-      <FalseReassurance a={a} toUsd={toUsd} />
+      {disagree ? <>
+        <FalseReassurance a={a} toUsd={toUsd} />
+        <ThresholdEvidence a={a} toUsd={toUsd} />
+        {facts}
+      </> : facts}
       <h2>{depthTakeaway(a.quorum, a.params.size !== null ? usd(toUsd(a.params.size) ?? a.params.size) : null)}</h2>
       <p className="sub">Executable depth as wallets withdraw: the largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) withdraw, next to the usual stress test that removes the ones with the largest sell-side liquidity. Hover a k to see its worst coalition.</p>
       <DataQualityWarning violations={violations} />
       <DepthCharts a={a} toUsd={toUsd} bench={bench} invalid={invalid} />
       <DepthTable a={a} toUsd={toUsd} />
-      <ThresholdEvidence a={a} toUsd={toUsd} />
+      {!disagree && <ThresholdEvidence a={a} toUsd={toUsd} />}
       <MethodBenchmark a={a} toUsd={toUsd} bench={bench} />
     </>
   );

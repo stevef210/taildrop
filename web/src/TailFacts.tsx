@@ -11,6 +11,7 @@ import {
   type TailFact, type PoolFactInput, type Confidence,
 } from "../../src/tailfacts";
 import { usd, pct } from "./format";
+import { stressTestDisagrees } from "./overview-model";
 
 /** The collector panel, loaded once per page view (a static file on the server). */
 let panelPromise: Promise<PanelLatest | null> | null = null;
@@ -101,8 +102,7 @@ export function PoolTailFacts({ a, arch }: { a: Analysis; arch: ArchitectResult 
     if (!input) return [];
     // the Overview's own "usual stress test gives the opposite answer" box states the benchmark
     // decision whenever it shows (Q ≥ 1 and the largest-LP removal of Q leaves the sale), so skip it then
-    const q = a.quorum, size = a.params.size;
-    const boxShown = q !== null && q >= 1 && size !== null && q < a.naiveDepth.length && q < a.worstDepth.length && a.naiveDepth[q] >= size;
+    const boxShown = stressTestDisagrees(a);
     return poolFacts(input, { reference }).filter((f) => !(boxShown && f.type === "benchmark-decision"));
   }, [input, reference, a]);
   if (!input) return null;

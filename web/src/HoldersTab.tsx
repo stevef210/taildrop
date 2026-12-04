@@ -14,7 +14,7 @@ import type { Analysis, Bucket, HolderOwner, Holders } from "./api";
 import { niceTicks, Tooltip } from "./charts";
 import { num, pct, short, usd, usdTick } from "./format";
 import "./holders.css";
-import { exitChartRange } from "./holders-model";
+import { beforeAfterRows, exitChartRange } from "./holders-model";
 
 type Conv = (x: number) => number | null;
 
@@ -83,6 +83,7 @@ function HoldersView({ a, h, toUsd, sym, qsym }: { a: Analysis; h: Holders; toUs
           </p>
         </div>
         <ExitLiquidity a={a} h={h} k={kk} byId={byId} toUsd={toUsd} sym={sym} />
+        {kk >= 1 && <BeforeAfter a={a} h={h} k={kk} byId={byId} toUsd={toUsd} sym={sym} />}
       </section>
 
       <section className="panel">
@@ -112,6 +113,88 @@ function HoldersView({ a, h, toUsd, sym, qsym }: { a: Analysis; h: Holders; toUs
       </section>
       <DependencyProfile a={a} h={h} coalition={new Set(coal.members)} k={kk} money={money} qsym={qsym} />
     </>
+  );
+}
+
+/**
+ * Before / after: the sell capacity a seller can reach within tolerance with everyone staying, and what
+ * remains once the selected coalition withdraws. Same buckets, same scale, one row each; the bars past
+ * the "depth ends" price are drawn faint because a sale within ε does not reach them.
+ */
+function BeforeAfter({ a, h, k, byId, toUsd, sym }: { a: Analysis; h: Holders; k: number; byId: Map<string, HolderOwner>; toUsd: Conv; sym: string }) {
+  const { ref, w } = useWidth<HTMLDivElement>();
+  const allBuckets: Bucket[] = a.liquidityMap.buckets;
+  const ref0 = a.params.refPrice;
+  const c0 = h.coalitions[0], ck = h.coalitions[k];
+  const dOf = (p: number | null) => (p === null ? null : 1 - p / ref0);
+  const range = useMemo(() => exitChartRange(allBuckets.map((b) => b.total), SPAN, [dOf(h.tau), dOf(c0.depthEndPrice), dOf(ck.depthEndPrice)]), [allBuckets, h.tau, c0, ck, ref0]);
+  const removed = useMemo(() => {
+    const out = new Float64Array(allBuckets.length);
+    for (const id of ck.members) {
+      const o = byId.get(id);
+      if (o) o.buckets.forEach((b, t) => { out[b] += o.bucketCaps[t]; });
+    }
+    return out;
+  }, [ck, byId, allBuckets.length]);
+  const W = Math.max(300, Math.round(w || 640));
+  const narrow = W < 560;
+  const m = { l: narrow ? 46 : 60, r: narrow ? 18 : 12 };
+  const plotW = W - m.l - m.r;
+  const shownBuckets = allBuckets.slice(0, range.n);
+  const g = plotW / Math.max(1, shownBuckets.length) < 6 ? (plotW / shownBuckets.length < 3 ? 3 : 2) : 1;
+  const { rows } = useMemo(() => beforeAfterRows(shownBuckets, removed, c0.depthEndPrice, ck.depthEndPrice, g), [shownBuckets, removed, c0, ck, g]);
+  const hasUsd = toUsd(1) !== null;
+  const conv = (x: number) => toUsd(x) ?? x;
+  const fmt = (x: number) => (hasUsd ? usd(conv(x)) : `${num(x)} ${sym}`);
+  const yMax = Math.max(...rows.map((r) => conv(r.before)), 0) || 1;
+  const RH = narrow ? 70 : 80, gap = 30, top = 18;
+  const H = top + RH * 2 + gap + 22;
+  const band = plotW / Math.max(1, rows.length);
+  const bw = Math.max(1, Math.min(22, band - 2));
+  const xOf = (p: number | null) => (p === null ? null : m.l + plotW * Math.min(1, Math.max(0, (1 - p / ref0) / range.dMax)));
+  const drop = h.baselineDepth > 0 ? 1 - ck.worstDepth / h.baselineDepth : 0;
+  const leave = `the worst ${wallets(k)} withdraws`;
+  const panel = (y0: number, label: string, which: "before" | "after", end: number | null) => {
+    const ex = xOf(end);
+    return (
+      <g>
+        <text x={m.l} y={y0 - 5} className="axis hx-ba-title">{label}</text>
+        <line x1={m.l} x2={W - m.r} y1={y0 + RH} y2={y0 + RH} className="grid" />
+        {rows.map((r, i) => {
+          const x0 = m.l + i * band + (band - bw) / 2;
+          const v = conv(which === "before" ? r.before : r.after), within = which === "before" ? r.inBefore : r.inAfter;
+          const hh = (RH * v) / yMax;
+          const ghost = which === "after" && r.removed > 0 ? (RH * conv(r.before)) / yMax : 0;
+          return (
+            <g key={i}>
+              {ghost > 0 && <rect x={x0 + 0.5} y={y0 + RH - ghost} width={Math.max(0.5, bw - 1)} height={ghost} className="hx-ba-gone" />}
+              {hh > 0 && <rect x={x0} y={y0 + RH - hh} width={bw} height={Math.max(0.5, hh)} className={within ? "hx-ba-in" : "hx-ba-out"} />}
+            </g>
+          );
+        })}
+        {ex !== null && <line x1={ex} x2={ex} y1={y0 - 2} y2={y0 + RH} className="depth-line" />}
+      </g>
+    );
+  };
+  return (
+    <div className="chart-frame hx-ba">
+      <div className="label">Before and after {leave}</div>
+      <p className="hx-summary">
+        Executable depth within {pct(a.params.eps, 1)}: <b>{fmt(h.baselineDepth)}</b> before, <b>{fmt(ck.worstDepth)}</b> after ({pct(drop, drop > 0.99 && drop < 1 ? 1 : 0)} less).
+        {" "}Solid bars are sell capacity a sale within tolerance reaches; faint bars lie past where depth ends; outlines show what the coalition takes.
+      </p>
+      <div className="chart" ref={ref}>
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={`Sell capacity by net price before and after ${leave}`}>
+          {panel(top, "Before: everyone stays", "before", c0.depthEndPrice)}
+          {panel(top + RH + gap, `After: ${leave}`, "after", ck.depthEndPrice)}
+          {/* a phone keeps every other tick, so the last two labels do not run together */}
+          {range.ticks.filter((_, i) => !narrow || i % 2 === 0).map((d) => (
+            <text key={d} x={m.l + plotW * (d / range.dMax)} y={H - 6} className="axis" textAnchor={d === 0 ? "start" : d >= range.dMax - 1e-9 ? "end" : "middle"}>{d === 0 ? "ref" : `−${pct(d, 0)}`}</text>
+          ))}
+        </svg>
+      </div>
+      <p className="note">Same buckets and scale in both rows; the dotted line is where executable depth ends. Losses are not additive: the coalition's combined effect is solved exactly, not summed from each wallet's own exit.</p>
+    </div>
   );
 }
 
