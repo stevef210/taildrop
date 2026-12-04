@@ -850,6 +850,7 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
           <DepthCurve exact={a.worstDepth} naive={a.naiveDepth} saleSize={a.params.size} toUsd={toUsd} quorum={a.quorum} />
         </div>
         <RobustCapacity a={a} toUsd={toUsd} />
+        <WorstExecution a={a} toUsd={toUsd} />
       </section>
       <section className="panel overview-foot">
         <StrengthenLine a={a} arch={arch} onOpen={() => onTab("strengthen")} />
@@ -1619,6 +1620,40 @@ function RobustCapacity({ a, toUsd }: { a: Analysis; toUsd: (x: number) => numbe
           const v = a.worstDepth[k];
           const hit = a.params.size !== null && v < a.params.size;
           return <li key={k} className={hit ? "hit" : undefined}><span>{k === 0 ? "no exit" : `${k} exit${k === 1 ? "" : "s"}`}</span><b>{usd(toUsd(v))}</b>{hit && <span>below your sale</span>}</li>;
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * Worst-case execution of the chosen sale: after the worst k exits, the lowest average net price the
+ * whole sale can get and what it pays, exact over every coalition of k (the same bin model as R_k).
+ * Q is where the discount first passes ε; this shows by how much, and how fast it worsens after.
+ * Proceeds in USD convert at the reference price, so they compare directly with the sale's notional.
+ */
+function WorstExecution({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
+  const rows = a.worstExecution;
+  if (!rows || rows.length < 2 || a.params.size === null) return null;
+  const ref = a.params.tau / (1 - a.params.eps);
+  // k = 0…5, plus Q − 1 and Q (where the sale stops fitting) when Q is further out
+  const Q = a.quorum;
+  const want = new Set([0, 1, 2, 3, 4, 5, ...(Q !== null && Q > 5 ? [Q - 1, Q] : [])]);
+  const shown = rows.filter((r) => want.has(r.k));
+  return (
+    <div className="robust-cap worst-exec" title="For your sale size: the worst average net price, against the reference, after the worst possible k liquidity providers withdraw, and the proceeds at that price. Exact over every coalition of k in the bin model. Not a forecast of withdrawals.">
+      <div className="label">Your sale after the worst k exits: worst average price against the reference, and proceeds</div>
+      <ol>
+        {shown.map((r) => {
+          const hit = !r.fits;
+          const label = r.k === 0 ? "no exit" : `${r.k} exit${r.k === 1 ? "" : "s"}`;
+          return (
+            <li key={r.k} className={hit ? "hit" : undefined}>
+              <span>{label}</span>
+              <b>{r.proceeds === null || r.discount === null ? "does not fill" : `−${pct(Math.max(0, r.discount), 2)}`}</b>
+              <span>{r.proceeds === null ? "too little liquidity left" : `${usd(toUsd(r.proceeds / ref))}${hit ? `, past ${pct(a.params.eps, 1)}` : ""}`}</span>
+            </li>
+          );
         })}
       </ol>
     </div>

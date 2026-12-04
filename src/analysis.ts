@@ -6,6 +6,7 @@ import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
 import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
+import { buildEnvelope, worstProceeds } from "./engine/envelope.js";
 import { lockSchedule } from "./locks.js";
 import { baselineChecksSteps, counterfactualChecksSteps, decisiveChecksSteps, drain, drive, quotePasses, type DecisiveCheck, type QuoteCheck, type Steps } from "./validate/sdk.js";
 
@@ -129,6 +130,30 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
       qEpsDown: quorumFromCurve(dualCurve(primary.market, tauFor(epsDown)).worstDepth, q),
       qEpsUp: quorumFromCurve(dualCurve(primary.market, tauFor(epsUp)).worstDepth, q),
     };
+  }
+
+  // Worst-case execution of the sale itself after the worst k exits: the least proceeds any
+  // k-coalition leaves the sale (Robust Execution Envelope, src/engine/envelope.ts; tested equal to the
+  // dual curve and to enumeration). The discount is against τ's reference, so it passes ε exactly
+  // where Q does; null proceeds = some k-coalition leaves too little liquidity to fill the sale.
+  let worstExecution: null | Array<{ k: number; proceeds: number | null; avgPrice: number | null; discount: number | null; fits: boolean }> = null;
+  if (p.size !== undefined && p.size > 0) {
+    const q = p.size;
+    const nCtrl = primary.market.controllers.length;
+    const maxK = Math.min(nCtrl, Math.max(5, (Q ?? 0) + 1));
+    try {
+      const V = worstProceeds(buildEnvelope(primary.market, { maxK }), q);
+      const refNet = tau / (1 - p.eps);
+      worstExecution = V.map((v, k) => ({
+        k,
+        proceeds: v,
+        avgPrice: v === null ? null : v / q,
+        discount: v === null ? null : 1 - v / q / refNet,
+        fits: Q === null || Q === undefined || k < Q,
+      }));
+    } catch {
+      worstExecution = null; // envelope size guard on a very large market: the panel is simply omitted
+    }
   }
 
   // Reference-price sensitivity: same sale quantity and ε, only the reference price moves.
@@ -267,6 +292,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     bounds,
     scenarioSpread,
     robustness,
+    worstExecution,
     referenceSensitivity,
     lockSchedule: primary.coverage.lockedPositions > 0 ? lockSchedule(snap, { side: p.side, tau, size: p.size, nowSec }) : null,
     capital,

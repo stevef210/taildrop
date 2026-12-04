@@ -10,11 +10,11 @@ Exit Quorum is an executable-market-intelligence engine for Solana's long-tail t
 
 What "exact" covers is stated in three levels, never merged: **model exact** (the worst case is the exact optimum of a bin model of the pool, and the swap fills bins in the same order the model does), **SDK verified** (Meteora's own quote engine reproduces the model's proceeds, live and with the worst coalitions removed), and **protocol certified** (not claimed: nothing is executed on chain). Every pool result can be downloaded as an **Exit Certificate** and re-derived offline by an independent checker: see [docs/METHOD.md](docs/METHOD.md#exit-certificate).
 
-TVL, LP concentration (HHI) and "remove the largest LPs" stress tests can't answer this: two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
+TVL, LP concentration (HHI) and "remove the largest LPs" stress tests do not compute this. Across pools Q tracks HHI closely (Spearman 0.81–0.95 on the audit cohort, `docs/AUDIT.md`), but two pools with identical liquidity curves, identical per-LP value and identical HHI can have different exit quorums, because resilience lives in the *joint* distribution of who controls which price bins.
 
 - **CoinGecko API** discovers the long-tail market cohort, supplies USD valuation, a market reference price and every other venue a token trades on, plus token risk info (GT score, holders), top holders, trades, OHLCV and CEX ±2 % depth. Endpoint-by-endpoint coverage: [docs/COINGECKO.md](docs/COINGECKO.md).
 - **Solana / Meteora DLMM** supplies the executable state: every bin, every position, every limit order, every lock.
-- **The engine** computes worst-case executable depth for *every* withdrawal budget at once via an LP-duality reduction (no coalition enumeration), and certifies its quotes against the official Meteora SDK.
+- **The engine** computes worst-case executable depth for *every* withdrawal budget at once via an LP-duality reduction (no coalition enumeration; a standard robust-optimization step, Bertsimas & Sim 2004), answers worst-case *proceeds* for the sale itself from the same precomputation (`src/engine/envelope.ts`), and certifies its quotes against the official Meteora SDK.
 
 Built for the Long Tail hackathon (Analytics, Data & Media track). All code in this repository was written from 2026-12-02 onward.
 
@@ -155,10 +155,10 @@ The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth
 ## Limitations — what Exit Quorum does not claim
 
 - **No probability of withdrawal.** Q is a structural property of the current state, not a forecast or a rug-pull score.
-- **Controllers are addresses, not identities.** The linked scenario merges owners sharing an operator or fee owner; true common ownership may be broader, which can only lower Q.
+- **Controllers are addresses, not identities.** The linked scenario merges owners sharing an operator or fee owner; true common ownership may be broader, which can only lower Q. If each entity controls at most s addresses, the entity-level quorum lies between ⌈Q/s⌉ and Q; the upper end fails when one address (a vault or program PDA) acts for many independent depositors.
 - **One venue type modeled exactly.** Pool views model one Meteora DLMM pool. The token-level view adds the token's other DLMM pools exactly, but other AMMs only as constant-product approximations from CoinGecko balances: their LPs are not read (reported as either unable to leave or one controller per venue), concentrated-liquidity shape is ignored, and launchpad curves and proprietary AMMs are excluded.
 - **Static snapshot.** No liquidity re-entry, arbitrage or new orders during the sale.
-- The dual reduction is exact for independent fixed-price bins; it does not generalize to arbitrary multi-hop AMM networks. Prior art: network interdiction (Wood 1993), optimal CFMM routing (Angeris et al. 2022), structural liquidity fragility in CLAMMs (Liu et al. 2026). No novelty claim beyond this application.
+- The dual reduction is exact for independent fixed-price bins; it does not generalize to arbitrary multi-hop AMM networks. Prior art: for fixed λ, removing the k largest owner contributions is the budgeted-uncertainty protection function of robust optimization (Bertsimas & Sim 2004), and Architect is a covering LP under that cardinality budget; "start from the failure" is reverse stress testing (Grigat & Caccioli 2017; Baes & Schaanning 2023); worst coalitions are network interdiction (Wood 1993); see also optimal CFMM routing (Angeris et al. 2022) and structural liquidity fragility in CLAMMs (Liu et al. 2026). The methods are standard. What this project adds is applying them exactly to Meteora DLMM state, checking them against the protocol's SDK, and issuing offline-verifiable certificates.
 
 ## Repository layout
 

@@ -17,6 +17,10 @@ export interface Analysis {
   scenarioSpread?: { low: number | null; high: number | null; allAgree: boolean } | null;
   /** sale-size interval (sold units) over which Q stays the same, relative margin to the nearest flip, and Q at ε ± 1 pt */
   robustness?: { holdsFrom: number | null; holdsTo: number | null; margin: number | null; qEpsDown: number | null; qEpsUp: number | null; epsDown: number; epsUp: number } | null;
+  /** the chosen sale after the worst k exits (k = 0…): worst-case proceeds in quote units, its average
+   *  net price, the discount against the threshold's reference (fits ⇔ discount ≤ ε), or null proceeds
+   *  when some k-coalition leaves too little liquidity to fill it at all */
+  worstExecution?: Array<{ k: number; proceeds: number | null; avgPrice: number | null; discount: number | null; fits: boolean }> | null;
   /** greedy "remove the most damaging LP" heuristic vs the exact quorum */
   capital?: { quote: number | null; lower: number | null; exact: boolean; nodes: number; members: Array<{ id: string; quoteValue: number; capacity: number; kind: string }> } | null;
   greedyCheck?: { quorum: number | null; agrees: boolean | null; worstGapAtK: number } | null;

@@ -353,7 +353,7 @@ Questions that call for a demonstration more than an answer. Each answer cites i
 
 1. **"Show me where your algorithm adds nothing."**
    - Greedy matches the exact Q in 116 of 117 pools (`reports/panel-study.md`, 18:30 cycle).
-   - The guarantee still matters: greedy has no bound, and a counterexample exists (`tests/engine.test.ts`).
+   - The guarantee still matters: greedy has no guarantee. In a three-bin market its unambiguous first step ends at depth 6 where the worst pair leaves 5, so a sale of 5.5 gets greedy Q = 3 and exact Q = 2 (`tests/engine.test.ts`, "greedy has no guarantee"; added Dec 4, before which this citation pointed at a test that did not exist).
 2. **"If one LP splits into 50 wallets, what did the market gain?"**
    - Nothing. Q rises, but the least liquidity removed to stop the sale cannot rise, because splitting only adds finer coalitions (§2.4 Q1).
    - Show Q next to that liquidity figure and attribution coverage, never Q alone.

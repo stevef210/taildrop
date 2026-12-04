@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  Market, sparse, dualCurve, enumerateWorst, depth, totalCapacity, quorumFromCurve, hhi, largestByValueCurve, proceeds,
+  Market, sparse, dualCurve, enumerateWorst, depth, totalCapacity, quorumFromCurve, hhi, largestByValueCurve, proceeds, greedyCurve, capacityWithout,
 } from "../src/engine/quorum.js";
 
 function fromDense(prices: number[], rows: number[][], fixed?: number[]): Market {
@@ -137,5 +137,24 @@ describe("conventional baselines", () => {
   it("proceeds() returns null when capacity is insufficient", () => {
     expect(proceeds([1, 1], [1, 0.9], 3)).toBeNull();
     expect(proceeds([1, 1], [1, 0.9], 1.5)).toBeCloseTo(1.45, 12);
+  });
+});
+
+// Greedy removal (each step drops the controller whose exit lowers depth most) has no guarantee.
+// Three bins at 1.00 / 0.95 / 0.90, τ = 0.95. The first greedy step is unambiguous: dropping A
+// leaves 12, B or C leave 13. Then B or C alone leaves 6, but dropping B and C together leaves
+// only A, whose depth is 5. A sale of 5.5 has exact Q = 2 and greedy Q = 3.
+describe("greedy has no guarantee", () => {
+  const m = fromDense([1.0, 0.95, 0.9], [[1, 3, 3], [4, 0, 2], [2, 4, 0]]);
+  const tau = 0.95;
+  it("its first step is the unique best single removal, yet it misses the worst pair", () => {
+    const single = [0, 1, 2].map((i) => depth(capacityWithout(m, [i]), m.prices, tau));
+    expect(single.map((x) => +x.toFixed(9))).toEqual([12, 13, 13]);
+    const exact = enumerateWorst(m, tau), greedy = greedyCurve(m, tau), dual = dualCurve(m, tau).worstDepth;
+    expect(exact[2]).toBeCloseTo(5, 9);
+    expect(dual[2]).toBeCloseTo(5, 9);
+    expect(greedy[2]).toBeCloseTo(6, 9);
+    expect(quorumFromCurve(dual, 5.5)).toBe(2);
+    expect(quorumFromCurve(greedy, 5.5)).toBe(3);
   });
 });
