@@ -1153,7 +1153,7 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at, reference, bas
   return (
     <section className="panel route">
       <h2>Route to settlement</h2>
-      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants to settle must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs; withdrawals can hit either one, and an LP in both legs hits both. Every other number on this page treats {qsym} as settled.</p>
+      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants to settle must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs, here knowing how many withdrawals hit each leg (not which LPs); a seller who must fix the split in advance can get less. Withdrawals can hit either leg, and an LP in both legs hits both. Every other number on this page treats {qsym} as settled.</p>
       {!r || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading {qsym} markets…</> : r ? "Recompute for current sale" : `Compute the route through ${qsym}`}</button>
@@ -1633,7 +1633,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
   return (
     <section className="panel">
       <h2>{t && loadedKey === key ? <>Quorum across modeled venues — {pct(t.coverage.reserveShare.dlmmExact + t.coverage.reserveShare.cpmmApprox, 0)} of indexed reserve represented</> : "Quorum across modeled venues"}</h2>
-      <p className="sub">A seller can split the sale across the pools {sym} trades in. This merges the modeled pools' price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once. Proceeds in a non-stable quote token are marked at its CoinGecko price, not liquidated, and pools outside the model (see the coverage line) are left out, so this is a set of scenarios, not an exhaustive bound.</p>
+      <p className="sub">A seller can split the sale across the pools {sym} trades in. This merges the modeled pools' price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once. Depth after exits assumes the seller re-routes after seeing which LPs left; a split fixed in advance can get less. Proceeds in a non-stable quote token are marked at its CoinGecko price, not liquidated, and pools outside the model (see the coverage line) are left out, so this is a set of scenarios, not an exhaustive bound.</p>
       {!t || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading pools…</> : t ? "Recompute for current sale" : "Compute token-level quorum"}</button>
