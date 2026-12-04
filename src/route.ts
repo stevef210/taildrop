@@ -9,7 +9,7 @@
  * An adversary with k withdrawals splits them between the legs (k1 + k2 = k). The route's
  * worst-case depth, in A, is bounded below by
  *   D_k = min over splits of  max over ε1 on a grid of  min( R1_k1(ε1), R2_k2(ε2) / ref1 )
- * where ref1 is the pool price (B per A). The bound is conservative three ways: the seller's best
+ * where ref1 is the page's reference price (B per A: pool spot or CoinGecko's market price). The bound is conservative three ways: the seller's best
  * ε1 is chosen after the worst coalition at each ε1 (max-min ≤ min-max), only a grid of ε1 is
  * tried, and leg 2 must absorb the full proceeds at the reference price. Leg 2's reference is
  * CoinGecko's price for B; constant-product approximations far from it are left out (src/token.ts). An address that is an LP
@@ -22,6 +22,7 @@ import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualDepth, quorumFromCurve, classifyQuorum, type QuorumResult } from "./engine/quorum.js";
 import { collectVenues, type CurvesArgs } from "./token.js";
+import { thresholdFor } from "./analysis.js";
 
 export const SETTLEMENT: Record<string, string> = {
   So11111111111111111111111111111111111111112: "SOL",
@@ -89,19 +90,48 @@ export interface RouteDeps {
 export interface RouteArgs {
   pool: string; snap: PoolSnapshot; side: Side; eps: number;
   /** sale in sold-token units */
-  size: number; soldUsd: number | null; quoteUsd: number | null; nowSec?: number;
+  size: number; soldUsd: number | null; quoteUsd: number | null;
+  /** the page's evaluation time (fee decay), required so the route never silently runs on "now" */
+  nowSec: number;
+  /** the page's reference price for leg 1, quote per sold (e.g. CoinGecko's market price); default pool spot */
+  refPrice?: number;
+  /** what the tolerance measures on leg 1, as on the page; default all-in */
+  epsBasis?: "all-in" | "impact";
   kMax?: number; gridSteps?: number; maxDlmm?: number;
+}
+
+/**
+ * The scenario the route was computed on, shown with it. Leg 1 (this pool) follows the page: its
+ * reference, fee basis and evaluation time. Leg 2 cannot: its venues are read live (not the pinned
+ * read), measured all-in against CoinGecko's price of the quote token, and its fees evaluated at the
+ * time of that read. `matchesPage` is false whenever leg 2 runs, so the route is labelled as its own scenario.
+ */
+export interface RouteScenarioInfo {
+  reference: "pool" | "market"; refPrice: number; epsBasis: "all-in" | "impact"; evaluatedAtSec: number;
+  leg2: null | { reference: "coingecko"; epsBasis: "all-in"; readAt: string };
+  matchesPage: boolean; differences: string[];
 }
 
 export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
   const kMax = a.kMax ?? 5, N = a.gridSteps ?? 20;
   const b = buildMarket(a.snap, { side: a.side, partition: "address", unknown: "fixed", nowSec: a.nowSec });
   const quoteMint = b.quoteToken.mint, soldMint = b.soldToken.mint;
-  const ref1 = b.spotPrice;
+  const epsBasis = a.epsBasis ?? "all-in";
+  // leg 1 on the page's own threshold: its reference and fee basis (analysis.ts thresholdFor)
+  const ref1 = a.refPrice ?? b.spotPrice;
+  const tau1 = (e: number) => thresholdFor(b, { eps: e, refPrice: ref1, epsBasis });
+  const scenario = (leg2: RouteScenarioInfo["leg2"]): RouteScenarioInfo => ({
+    reference: a.refPrice === undefined ? "pool" : "market", refPrice: ref1, epsBasis, evaluatedAtSec: a.nowSec, leg2,
+    matchesPage: leg2 === null,
+    differences: leg2 === null ? [] : [
+      `the second leg's venues are read live at ${leg2.readAt}, not the pinned read`,
+      "the second leg is measured all-in against CoinGecko's price of the quote token" + (epsBasis === "impact" ? " (the page measures price impact only)" : ""),
+    ],
+  });
   const pad = (w: Float64Array) => Array.from({ length: kMax + 1 }, (_, k) => w[Math.min(k, w.length - 1)]);
   // the pool alone: the full dual curve (k = 0..n) gives the exact quorum, finite or infinite; only the
   // displayed curve is cut at kMax (a quorum read off the cut curve said null, shown as ∞, for Q > kMax)
-  const fullDirect = dualDepth(b.market, ref1 * (1 - a.eps));
+  const fullDirect = dualDepth(b.market, tau1(a.eps));
   const direct = pad(fullDirect);
   const directResult = classifyQuorum(fullDirect, a.size, b.market.controllers.length);
   const base = {
@@ -109,10 +139,11 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
     quoteSymbol: SETTLEMENT[quoteMint] ?? null, ref1, soldUsd: a.soldUsd, quoteUsd: a.quoteUsd,
     direct: { worstDepth: direct, quorum: directResult.kind === "finite" ? directResult.value : null, quorumResult: directResult },
   };
-  if (SETTLEMENT[quoteMint]) return { ...base, settled: true as const };
+  if (SETTLEMENT[quoteMint]) return { ...base, scenario: scenario(null), settled: true as const };
 
   const grid = Array.from({ length: N + 1 }, (_, i) => (a.eps * i) / N);
-  const leg1 = grid.map((e1) => pad(dualDepth(b.market, ref1 * (1 - e1))));
+  const leg1 = grid.map((e1) => pad(dualDepth(b.market, tau1(e1))));
+  const leg2ReadAt = new Date().toISOString();
   const v = await collectVenues(d.cg, d.conn, d.loadSnapshot, quoteMint, { maxDlmm: a.maxDlmm ?? 4, exclude: [a.pool], counterpart: (m) => m in SETTLEMENT });
   // leg-2 reference: CoinGecko's price of the quote token (approximated venues far from it are excluded)
   const ref2 = v.refUsd ?? a.quoteUsd;
@@ -126,7 +157,7 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
     // TD-06/07: not "Q = 0". No supported venue was found, which says nothing about whether one exists
     // (an unlisted pool, an off-chain redemption); there is no route quorum to report.
     const notEvaluated: QuorumResult = { kind: "not-evaluated", reason: "no supported settlement venue for the quote token" };
-    return { ...base, settled: false as const, noSettlementRoute: true as const, ref2: ref2 ?? null, grid, venues, shared,
+    return { ...base, scenario: scenario({ reference: "coingecko", epsBasis: "all-in", readAt: leg2ReadAt }), settled: false as const, noSettlementRoute: true as const, ref2: ref2 ?? null, grid, venues, shared,
       scenarios: { dlmm: { ...r, quorum: null, quorumResult: notEvaluated, basis: "lower-bound" as const }, allVenues: { ...r, quorum: null, quorumResult: notEvaluated, basis: "approximate" as const } },
       leg2: null, note: "No supported settlement route: no modeled venue turns the quote token into SOL, USDC or USDT. This is not a quorum of 0; the route could not be evaluated." };
   }
@@ -143,7 +174,7 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
   };
   const reserve = (m: string) => v.venues.filter((x) => x.model === m).reduce((s, x) => s + (x.reserveUsd ?? 0), 0);
   return {
-    ...base, settled: false as const, noSettlementRoute: false as const, ref2, grid, venues, shared,
+    ...base, scenario: scenario({ reference: "coingecko", epsBasis: "all-in", readAt: leg2ReadAt }), settled: false as const, noSettlementRoute: false as const, ref2, grid, venues, shared,
     /**
      * the two legs are combined conservatively (see the header). With leg 2 exact (DLMM only) the route
      * depths are lower bounds, so that quorum is at most the true one; with every venue, other AMMs are
@@ -158,7 +189,7 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
     },
     /** leg-2 depth alone at the whole tolerance (ε2 = ε), in quote-token units, both scenarios */
     leg2: { dlmm: c2dlmm.curves[0], allVenues: c2all.curves[0], controllers: c2all.controllers.length, reserveUsd: { dlmmExact: reserve("dlmm-exact"), cpmmApprox: reserve("cpmm-approx"), excluded: reserve("excluded") } },
-    note: "Conservative combination: the seller's best split of the tolerance is chosen after the worst withdrawals at each split, on a grid of splits, and leg 2 must absorb the full proceeds at the pool price. The DLMM-only scenario (leg 2 exact from chain) is a lower bound on route depth; the all-venue scenario approximates other AMMs as constant product and is approximate.",
+    note: "Conservative combination: the seller's best split of the tolerance is chosen after the worst withdrawals at each split, on a grid of splits, and leg 2 must absorb the full proceeds at the selected reference price. The DLMM-only scenario (leg 2 exact from chain) is a lower bound on route depth; the all-venue scenario approximates other AMMs as constant product and is approximate.",
   };
 }
 

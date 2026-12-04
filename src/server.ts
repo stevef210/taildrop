@@ -237,8 +237,9 @@ app.get("/api/route/:address", wrap((req) =>
     eps: n(req.query.eps, 0.05)!,
     size: n(req.query.size),
     sizeUsd: n(req.query.sizeUsd),
-    reference: "pool",
-    epsBasis: "all-in",
+    // the page's scenario, so the route's first leg is the same threshold as every other tab
+    reference: req.query.ref === "market" ? "market" : "pool",
+    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
     at: atOf(req.query.at),
   }),
 ));

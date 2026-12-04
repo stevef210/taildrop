@@ -165,11 +165,24 @@ export const SETTLEMENT_MINTS: Record<string, string> = {
   Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCzqbBkm1PN: "USDT",
 };
 export interface RouteStep { k: number; k1: number; k2: number; eps1: number; eps2: number; binding: "leg1" | "leg2"; depth: number }
-export interface RouteScenario { depth: number[]; steps: RouteStep[]; quorum: number | null }
+/** src/engine/quorum.ts QuorumResult: what a curve says about the quorum */
+export type QuorumResultLite =
+  | { kind: "finite"; value: number }
+  | { kind: "infinite"; controllers: number }
+  | { kind: "beyond-budget"; evaluatedThrough: number }
+  | { kind: "not-evaluated"; reason: string };
+export interface RouteScenario { depth: number[]; steps: RouteStep[]; quorum: number | null; quorumResult?: QuorumResultLite; basis?: "lower-bound" | "approximate" }
+/** src/route.ts RouteScenarioInfo: the scenario the route was computed on, and how it differs from the page's */
+export interface RouteScenarioInfo {
+  reference: "pool" | "market"; refPrice: number; epsBasis: "all-in" | "impact"; evaluatedAtSec: number;
+  leg2: null | { reference: "coingecko"; epsBasis: "all-in"; readAt: string };
+  matchesPage: boolean; differences: string[];
+}
 export interface RouteResult {
   pool: string; name: string | null; side: string; eps: number; size: number; kMax: number; soldMint: string; quoteMint: string; quoteSymbol: string | null;
   ref1: number; soldUsd: number | null; quoteUsd: number | null; settled: boolean; noSettlementRoute?: boolean; bound?: "conservative";
-  direct: { worstDepth: number[]; quorum: number | null };
+  direct: { worstDepth: number[]; quorum: number | null; quorumResult?: QuorumResultLite };
+  scenario?: RouteScenarioInfo;
   ref2?: number | null; grid?: number[]; shared?: string[];
   venues?: Array<{ pool: string; name: string; dex: string; reserveUsd: number | null; model: string; note?: string }>;
   scenarios?: { dlmm: RouteScenario; allVenues: RouteScenario };

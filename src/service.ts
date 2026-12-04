@@ -382,7 +382,8 @@ export class ExitQuorumService {
     const t0 = Date.now();
     const out = await quoteRoute(
       { cg: this.cg, conn: this.conn, loadSnapshot: (pool) => this.snapshot(pool), curves: (a) => this.solveInWorker(a) },
-      { pool: req.pool, snap: r.snap, side: r.side, eps: req.eps, size: r.size, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd },
+      // leg 1 on the page's scenario: the pinned read's time, its reference and its fee basis
+      { pool: req.pool, snap: r.snap, side: r.side, eps: req.eps, size: r.size, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, nowSec: evalSec(r.snap), refPrice: r.refPrice, epsBasis: req.epsBasis },
     );
     console.log(`[route] ${req.pool} ${out.settled ? "settled" : `${out.venues.length} venues`} ${Date.now() - t0}ms`);
     return { ...out, tokens: { sold: r.sellMint, quote: r.quoteMint }, name: r.cgPool?.name ?? null, snapshot: this.stamp(r.snap, req.at, r.val) };

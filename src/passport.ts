@@ -5,7 +5,7 @@
  *
  * Format "taildrop-liquidity-passport/1" (docs/PASSPORT.md, docs/passport.schema.json). Pure: built
  * from a certificate, the analysis behind it, and optional live context (CoinGecko reserve, the
- * token's other venues, change since an earlier snapshot, the route to cash).
+ * token's other venues, change since an earlier snapshot, the route to settlement).
  */
 import { createHash } from "node:crypto";
 import type { Analysis } from "./analysis.js";
@@ -141,9 +141,9 @@ export function liquidityPassport(cert: Certificate, a: Analysis, ctx: PassportC
       "Withdrawals are counted by owner address; one entity can control several addresses.",
       "Depth counts this pool only; the sold token may trade elsewhere (venueCoverage).",
       ...(ctx.route && !ctx.route.quoteIsCash ? ["The quote token is not SOL, USDC or USDT: proceeds still have to be sold (routeDependency)."] : []),
-      ...(ctx.route?.noSettlementRoute ? ["No supported settlement route was found for the quote token: the route to cash could not be evaluated (not a quorum of 0)."] : []),
+      ...(ctx.route?.noSettlementRoute ? ["No supported settlement route was found for the quote token: the route to settlement could not be evaluated (not a quorum of 0)."] : []),
       ...(ctx.route?.computed && !ctx.route.noSettlementRoute ? [
-        "Route to cash: quorumDlmmOnly (second leg on Meteora DLMM pools, exact from chain) is a conservative bound, at most the true route quorum. quorum (second leg on every modeled venue, other AMMs approximated as constant product) is an approximate scenario, not a bound.",
+        "Route to settlement: quorumDlmmOnly (second leg on Meteora DLMM pools, exact from chain) is a conditional, conservative bound: at most the true route quorum under the model. quorum (second leg on every modeled venue, other AMMs approximated as constant product) is an approximate scenario, not a bound.",
         `The route was evaluated for at most ${ctx.route.kMax ?? "kMax"} withdrawals: a null route quorum means none of those budgets stops the sale (quorumResult "beyond-budget"), not that no set of withdrawals does.`,
       ] : []),
       "Not investment advice and not a protocol guarantee.",

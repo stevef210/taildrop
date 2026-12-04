@@ -5,6 +5,7 @@ import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, S
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
+import { routeVerdicts } from "./route-model";
 import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
@@ -922,7 +923,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 <>
                   <section className="panel"><MarketRun a={a} sym={sym} /></section>
                   <MarketContextPanel ctx={ctx} err={ctxErr} sym={sym} />
-                  {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} at={a.fetchedAt} />}
+                  {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} at={a.fetchedAt} reference={a.market.referenceUsed === "market" ? "market" : "pool"} basis={a.params.epsBasis === "impact" ? "impact" : "all-in"} />}
                   <TokenQuorumPanel mint={a.tokens.sold.mint} pool={address} eps={eps} sizeUsd={sizeUsd} sym={sym} />
                   {venues ? <Venues venues={venues} current={address} sym={sym} /> : <section className="panel"><h2>Where else {sym} trades</h2><div className="busy"><span className="spinner" />Loading venues from CoinGecko…</div></section>}
                 </>
@@ -1038,30 +1039,33 @@ function PoolFacts({ a, address }: { a: Analysis; address: string }) {
   );
 }
 
-/* ---------------- Quote asset dependency: the exit route to cash ---------------- */
+/* ---------------- Quote asset dependency: the route to settlement ---------------- */
 
 /**
- * For a pool quoted in a token that is not cash, the exit is two legs: this pool, then the quote
- * token's own markets to SOL / USDC / USDT. The seller splits the tolerance; withdrawals can hit
- * either leg. Conservative bound from src/route.ts.
+ * For a pool quoted in a token that is not SOL, USDC or USDT, the exit is two legs: this pool, then
+ * the quote token's own markets. The seller splits the tolerance; withdrawals can hit either leg.
+ * src/route.ts; the labels (bound, approximate, not evaluated) come from route-model.ts.
  */
-function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at }: { address: string; sell?: string; eps: number; sizeUsd: number; sym: string; qsym: string; at?: string }) {
+function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at, reference, basis }: { address: string; sell?: string; eps: number; sizeUsd: number; sym: string; qsym: string; at?: string; reference: "pool" | "market"; basis: "all-in" | "impact" }) {
   const [r, setR] = useState<RouteResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const key = `${address}|${sell}|${eps}|${sizeUsd}|${at}`;
+  const key = `${address}|${sell}|${eps}|${sizeUsd}|${at}|${reference}|${basis}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const run = () => {
     setBusy(true); setErr(null);
-    api.route(address, { sell, eps, sizeUsd, at }).then((x) => { setR(x); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
+    api.route(address, { sell, eps, sizeUsd, at, ref: reference === "market" ? "market" : undefined, basis: basis === "impact" ? "impact" : undefined })
+      .then((x) => { setR(x); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
   };
   const u = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
   const all = r?.scenarios?.allVenues, dl = r?.scenarios?.dlmm;
   const ks = r ? Array.from({ length: r.kMax + 1 }, (_, k) => k) : [];
+  const verdicts = r && !r.settled ? routeVerdicts(r, qsym) : [];
+  const sc = r?.scenario;
   return (
     <section className="panel route">
-      <h2>Exit route to cash</h2>
-      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants cash must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs; withdrawals can hit either one, and an LP in both legs hits both. Every other number on this page treats {qsym} as cash.</p>
+      <h2>Route to settlement</h2>
+      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants to settle must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs; withdrawals can hit either one, and an LP in both legs hits both. Every other number on this page treats {qsym} as settled.</p>
       {!r || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading {qsym} markets…</> : r ? "Recompute for current sale" : `Compute the route through ${qsym}`}</button>
@@ -1071,29 +1075,27 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at }: { address: s
       {r && !r.settled && all && dl && (
         <>
           <div className="stat-cards">
-            <div className="stat-card"><div className="stat-label">Exit Quorum, {qsym} as cash</div><div className="stat-value">{quorumText(r.direct.quorum)}</div><div className="stat-sub">this pool alone</div></div>
-            {r.noSettlementRoute ? (
-              <div className="stat-card"><div className="stat-label">Exit Quorum to cash</div><div className="stat-value">no route</div><div className="stat-sub">no supported venue turns {qsym} into SOL, USDC or USDT; not a quorum of 0</div></div>
-            ) : (
-              <>
-                <div className="stat-card"><div className="stat-label">Exit Quorum to cash, bound</div><div className="stat-value">{all.quorum === null ? `> ${r.kMax}` : `≤ ${all.quorum}`}</div><div className="stat-sub">{qsym} sold on every modeled venue; conservative, at most the true quorum</div></div>
-                <div className="stat-card"><div className="stat-label">Meteora DLMM only, bound</div><div className="stat-value">{dl.quorum === null ? `> ${r.kMax}` : `≤ ${dl.quorum}`}</div><div className="stat-sub">second leg exact from chain</div></div>
-              </>
-            )}
+            {verdicts.map((v) => <div key={v.key} className={`stat-card route-${v.key}`}><div className="stat-label">{v.label}</div><div className="stat-value">{v.value}</div><div className="stat-sub">{v.sub}</div></div>)}
           </div>
+          {sc && (
+            <p className="faint small route-scenario">
+              <b>Route scenario.</b> First leg (this pool): {sc.reference === "market" ? "CoinGecko market price" : "pool spot"} reference, {sc.epsBasis === "impact" ? "price impact only" : "all-in (impact + fees)"}, fees at this page's read ({new Date(sc.evaluatedAtSec * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC), as on every other tab.
+              {!sc.matchesPage && <> This route is its own scenario: {sc.differences.join("; ")}.</>}
+            </p>
+          )}
           <div className="table-card" style={{ marginTop: 14 }}>
             <div className="table-wrap">
               <table className="vtable">
-                <thead><tr><th>Depth after</th><th className="r">{qsym} as cash</th><th className="r" title="Second leg on every modeled venue">To cash</th><th className="r" title="Second leg on Meteora DLMM pools only, exact">DLMM only</th><th className="r" title="Worst split of the withdrawals between this pool and the quote token's markets">Exits split</th><th className="r" title="The seller's best split of the tolerance: this pool + the quote token's markets">Tolerance split</th><th>Binds</th></tr></thead>
+                <thead><tr><th>Depth after</th><th className="r">{qsym} treated as settled</th><th className="r" title="Second leg on Meteora DLMM pools only, exact from chain: a conditional lower bound on depth">DLMM only (bound)</th><th className="r" title="Second leg on every modeled venue, other AMMs approximated as constant product: approximate, not a bound">All venues (approx.)</th><th className="r" title="DLMM-only route: the worst split of the withdrawals between this pool and the quote token's markets">Exits split</th><th className="r" title="DLMM-only route: the seller's best split of the tolerance, this pool + the quote token's markets">Tolerance split</th><th>Binds</th></tr></thead>
                 <tbody>
                   {ks.map((k) => {
-                    const s = all.steps[k];
+                    const s = dl.steps[k];
                     return (
                       <tr key={k}>
                         <td><b>{k === 0 ? "no withdrawals" : `worst ${k} exit${k === 1 ? "" : "s"}`}</b></td>
                         <td className="r">{usd(u(r.direct.worstDepth[k]))}</td>
-                        <td className="r"><b>{usd(u(all.depth[k]))}</b></td>
-                        <td className="r">{usd(u(dl.depth[k]))}</td>
+                        <td className="r"><b>{usd(u(dl.depth[k]))}</b></td>
+                        <td className="r">{usd(u(all.depth[k]))}</td>
                         <td className="r">{k ? `${s.k1} + ${s.k2}` : "—"}</td>
                         <td className="r">{pct(s.eps1, 2)} + {pct(s.eps2, 2)}</td>
                         <td>{s.binding === "leg1" ? "this pool" : qsym}</td>
@@ -1697,7 +1699,7 @@ function Method() {
             <li><b>Who holds the exit.</b> The worst coalition for each budget k (each solved on its own, so the worst k-set need not contain the worst (k−1)-set), and each wallet's own exit next to its share of the inventory.</li>
             <li><b>Strengthen.</b> The least protected liquidity that makes the sale survive k withdrawals, and when locks expire.</li>
             <li><b>What changed.</b> The change since an earlier read, split among market, fees and LPs.</li>
-            <li><b>Market &amp; venues.</b> A market run against circulating supply, CoinGecko context, the route to cash for pools not quoted in SOL, USDC or USDT, and the token across its other venues.</li>
+            <li><b>Market &amp; venues.</b> A market run against circulating supply, CoinGecko context, the route to settlement for pools not quoted in SOL, USDC or USDT, and the token across its other venues.</li>
             <li><b>Verification.</b> The Exit Certificate and Liquidity Passport downloads, the SDK checks and attribution coverage.</li>
           </ul>
 
