@@ -6,6 +6,7 @@ import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, readSpan, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { routeVerdicts } from "./route-model";
+import { referenceSwing, refShiftText } from "./sensitivity-model";
 import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
@@ -961,8 +962,9 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                   <section className="panel">
                     <h2>How firm is Q = {quorumText(a.quorum)}?</h2>
                     <p className="sub">The same answer under a different reference price, a nearby sale size or tolerance, a weighted count, a heuristic search and other ways of grouping positions into owners.</p>
-                    <ReferenceSensitivity a={a} />
-                    <Robustness a={a} toUsd={toUsd} />
+                    {referenceSwing(a.referenceSensitivity)?.changes
+                      ? <><ReferenceSensitivity a={a} /><Robustness a={a} toUsd={toUsd} /></>
+                      : <><Robustness a={a} toUsd={toUsd} /><ReferenceSensitivity a={a} /></>}
                   </section>
                 </>
               )}
@@ -1449,8 +1451,15 @@ function ReferenceSensitivity({ a }: { a: Analysis }) {
   const rows = a.referenceSensitivity;
   if (!rows || rows.length < 2) return null;
   const used = rows.find((r) => r.label === "used");
+  const swing = referenceSwing(rows);
   return (
-    <div className="robust-cap ref-sens" title="Exit Quorum for the same token quantity and tolerance if the reference price were different. Liquidity, ownership and bins are identical in every column: only the price the sale is judged against moves.">
+    <div className={`robust-cap ref-sens${swing?.changes ? " lead" : ""}`} title="Exit Quorum for the same token quantity and tolerance if the reference price were different. Liquidity, ownership and bins are identical in every column: only the price the sale is judged against moves.">
+      {swing?.changes && (
+        <div className="ref-sens-alert">
+          <div className="label">The reference price changes the conclusion</div>
+          <p>Q is <b>{quorumText(swing.high.quorum)}</b> at {refShiftText(swing.high)} and <b>{quorumText(swing.low.quorum)}</b> at {refShiftText(swing.low)}, with the same token quantity, tolerance, liquidity and ownership: only the price the sale is judged against moves. Read Q = {quorumText(swing.used.quorum)} as one point in that range.</p>
+        </div>
+      )}
       <div className="label">Exit Quorum if the reference price were…</div>
       <ol>
         {rows.map((r) => {
