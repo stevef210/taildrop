@@ -1,15 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
-import { ChangesPanel } from "./ChangesTab";
-import { HoldersTab } from "./HoldersTab";
-import { OverviewEvidence, SideHero, WorstExecution } from "./OverviewParts";
+import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
-import { StrengthenLine, StrengthenPanel, type ArchState } from "./Strengthen";
-import { QuorumMapPanel } from "./SensitivityMap";
+import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
 import { MethodDiagram } from "./MethodDiagram";
 
@@ -676,6 +673,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [ctxErr, setCtxErr] = useState<string | null>(null);
   const [marketOpened, setMarketOpened] = useState(tab === "market");
   const [arch, setArch] = useState<ArchState | null>(null);
+  // the tab modules load on demand (pool-chunks.ts): fetch them while the pool is read from Solana
+  useEffect(preloadPoolChunks, []);
   const mainRef = useRef<HTMLDivElement>(null);
   // Recorded pool: the scenario is the one recorded (examples/<dir>/manifest.json) and cannot change here.
   const recorded = query.get("recorded") === "1";
@@ -783,12 +782,15 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
           </div>
 
-          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={Number(aReq?.sizeUsd ?? sizeUsd)} stale={loading} /> : (
-            <div className="hero-block">
-              <div className="label">Exit Quorum</div>
-              <div className="hero-q"><span className="hero-number faint">—</span></div>
-            </div>
-          )}
+          {(() => {
+            const empty = (
+              <div className="hero-block">
+                <div className="label">Exit Quorum</div>
+                <div className="hero-q"><span className="hero-number faint">—</span></div>
+              </div>
+            );
+            return a ? <Suspense fallback={empty}><SideHero a={a} toUsd={toUsd} sizeUsd={Number(aReq?.sizeUsd ?? sizeUsd)} stale={loading} /></Suspense> : empty;
+          })()}
 
           <fieldset className="side-card" disabled={recorded} title={recorded ? "This recorded read has a fixed scenario. Use Analyze live to change it." : undefined}>
             <h3>Scenario{recorded && <span className="faint"> · fixed in the recording</span>}</h3>
@@ -848,6 +850,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
           {a && aReq && a.pool === address && (
             <div id="pool-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
+              <Suspense fallback={<div className="loading-main"><div className="busy"><span className="spinner" />Loading this tab…</div></div>}>
               {tab === "overview" && <OverviewTab a={a} toUsd={toUsd} sym={sym} arch={arch?.key === archKey ? arch : null} certUrl={certUrl} passportUrl={passportUrl} onTab={selectTab} />}
 
               {tab === "sensitivity" && (
@@ -903,6 +906,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                   <PoolFacts a={a} address={address} />
                 </>
               )}
+              </Suspense>
             </div>
           )}
         </div>
