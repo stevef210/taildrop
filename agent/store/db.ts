@@ -100,7 +100,8 @@ export class Store {
     this.db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, checksum TEXT NOT NULL, applied_at TEXT NOT NULL, code_commit TEXT NOT NULL)`);
     const applied = new Map((this.db.prepare("SELECT version, checksum FROM schema_migrations").all() as any[]).map((r) => [r.version, r.checksum]));
     for (const m of [...migrations].sort((a, b) => a.version - b.version)) {
-      const sum = sha256(m.sql);
+      // line endings normalized: a CRLF checkout (git autocrlf) must not look like an edited migration
+      const sum = sha256(m.sql.replace(/\r\n/g, "\n"));
       if (applied.has(m.version)) {
         if (applied.get(m.version) !== sum) throw new Error(`migration ${m.version} (${m.name}) was edited after it was applied; add a new migration instead`);
         continue;

@@ -166,3 +166,8 @@ describe("experiments", () => {
     expect(s.counts().audit_log).toBe(1);
   });
 });
+
+test("CRLF line endings in a migration are not an edit", () => {
+  const s = mem();
+  expect(() => s.migrate([{ ...MIGRATIONS[0], sql: MIGRATIONS[0].sql.replace(/\n/g, "\r\n") }])).not.toThrow();
+});
