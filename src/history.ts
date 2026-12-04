@@ -15,9 +15,11 @@ const KEEP = 48;
 const isPool = (s: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
 const stampOf = (iso: string) => iso.replace(/[:.]/g, "-");
 
-export interface HistoryEntry { at: string; source: "history" | "baseline"; file: string }
+/** CoinGecko's reported pool figures when a snapshot was kept (recorded since Dec 2026; absent on older files). */
+export interface ReportedAtCapture { at: string; reserveUsd: number | null; baseToken: string; baseTokenPriceUsd: number | null; quoteToken: string; quoteTokenPriceUsd: number | null }
+export interface HistoryEntry { at: string; source: "history" | "baseline"; file: string; slot?: number; reported?: ReportedAtCapture | null }
 /** Where SnapshotHistory.record keeps one snapshot, and the older files it then removes. */
-export interface RecordPlan { dir: string; name: string; prune: string[] }
+export interface RecordPlan { dir: string; name: string; prune: string[]; reported?: ReportedAtCapture | null }
 
 /**
  * Write a planned record: encode, JSON, gzip (the CPU-heavy part; the server runs it on its worker
@@ -26,11 +28,16 @@ export interface RecordPlan { dir: string; name: string; prune: string[] }
 export function writeRecord(plan: RecordPlan, snap: PoolSnapshot) {
   fs.mkdirSync(plan.dir, { recursive: true });
   fs.writeFileSync(path.join(plan.dir, `${plan.name}.json.gz`), zlib.gzipSync(JSON.stringify(encodeSnapshot(snap))));
-  fs.writeFileSync(path.join(plan.dir, `${plan.name}.meta.json`), JSON.stringify({ pool: snap.pool, fetchedAt: snap.fetchedAt, slots: snap.slots }));
+  fs.writeFileSync(path.join(plan.dir, `${plan.name}.meta.json`), JSON.stringify({ pool: snap.pool, fetchedAt: snap.fetchedAt, slots: snap.slots, ...(plan.reported ? { reported: plan.reported } : {}) }));
   for (const old of plan.prune) {
     fs.rmSync(old, { force: true });
     fs.rmSync(old.replace(/\.json\.gz$/, ".meta.json"), { force: true });
   }
+}
+
+/** Decode one kept snapshot file (gzip JSON). */
+export function loadSnapshotFile(file: string): PoolSnapshot {
+  return decodeSnapshot(JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString("utf8")));
 }
 
 export class SnapshotHistory {
@@ -49,7 +56,7 @@ export class SnapshotHistory {
       for (const f of fs.readdirSync(d).filter((x) => x.endsWith(".json.gz"))) {
         try {
           const meta = JSON.parse(fs.readFileSync(path.join(d, f.replace(/\.json\.gz$/, ".meta.json")), "utf8"));
-          out.push({ at: meta.fetchedAt, source, file: path.join(d, f) });
+          out.push({ at: meta.fetchedAt, source, file: path.join(d, f), slot: meta.slots?.pair, reported: meta.reported ?? null });
         } catch { /* a snapshot without its meta file is skipped */ }
       }
     }
@@ -57,7 +64,7 @@ export class SnapshotHistory {
   }
 
   load(entry: HistoryEntry): PoolSnapshot {
-    return decodeSnapshot(JSON.parse(zlib.gunzipSync(fs.readFileSync(entry.file)).toString("utf8")));
+    return loadSnapshotFile(entry.file);
   }
 
   /**
@@ -77,9 +84,10 @@ export class SnapshotHistory {
   }
 
   /** Keep this snapshot if the newest kept one for the pool is at least MIN_GAP older. Never throws. */
-  record(snap: PoolSnapshot) {
+  record(snap: PoolSnapshot, reported?: ReportedAtCapture | null) {
     const plan = this.planRecord(snap);
     if (!plan) return false;
+    if (reported) plan.reported = reported;
     try {
       writeRecord(plan, snap);
       return true;

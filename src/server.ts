@@ -80,6 +80,8 @@ app.use("/api", (req, res, next) => {
 });
 
 const n = (v: unknown, d?: number) => (v === undefined || v === "" ? d : Number(v));
+/** `at`: the fetchedAt of an earlier /api/pool answer, so every tab of one page view uses that snapshot (src/pins.ts) */
+const atOf = (v: unknown) => (typeof v === "string" && v.length <= 40 && Number.isFinite(Date.parse(v)) ? v : undefined);
 
 // A pool or mint in the path must be a base58 Solana address (32-44 characters); anything else is
 // answered with 400 here instead of failing deep in web3.js with a stack trace in the logs.
@@ -113,6 +115,7 @@ app.get("/api/pool/:address", wrap((req) =>
     reference: req.query.ref === "market" ? "market" : "pool",
     verify: req.query.verify === "1",
     epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
+    at: atOf(req.query.at),
   }),
 ));
 
@@ -127,6 +130,7 @@ app.get("/api/architect/:address", wrap((req) =>
     reference: req.query.ref === "market" ? "market" : "pool",
     epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
     kMax: n(req.query.kMax, 5),
+    at: atOf(req.query.at),
   }),
 ));
 
@@ -142,6 +146,22 @@ app.get("/api/changes/:address", wrap((req) =>
     epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
     from: req.query.from ? String(req.query.from) : undefined,
     owners: n(req.query.owners, 8),
+    at: atOf(req.query.at),
+  }),
+));
+
+// R_k and Q of each kept earlier snapshot (the What changed time series), on the same sale and threshold rule
+app.get("/api/changes/:address/series", wrap((req) =>
+  svc.changesSeries({
+    pool: String(req.params.address),
+    sell: req.query.sell ? String(req.query.sell) : undefined,
+    eps: n(req.query.eps, 0.05)!,
+    size: n(req.query.size),
+    sizeUsd: n(req.query.sizeUsd),
+    reference: req.query.ref === "market" ? "market" : "pool",
+    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
+    limit: n(req.query.limit, 12),
+    at: atOf(req.query.at),
   }),
 ));
 
@@ -155,6 +175,7 @@ app.get("/api/route/:address", wrap((req) =>
     sizeUsd: n(req.query.sizeUsd),
     reference: "pool",
     epsBasis: "all-in",
+    at: atOf(req.query.at),
   }),
 ));
 
@@ -170,6 +191,7 @@ app.get("/api/passport/:address", async (req, res) => {
       reference: req.query.ref === "market" ? "market" : "pool",
       epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
       route: req.query.route === "1",
+      at: atOf(req.query.at),
     });
     // withCertificate=1: { passport, certificate }, the certificate whose digest the passport carries
     const body = req.query.withCertificate === "1" ? { passport: p, certificate } : p;
@@ -192,6 +214,7 @@ app.get("/api/certificate/:address", async (req, res) => {
       sizeUsd: n(req.query.sizeUsd, req.query.size === undefined ? 2000 : undefined),
       reference: req.query.ref === "market" ? "market" : "pool",
       epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
+      at: atOf(req.query.at),
     });
     const name = `exit-certificate-${cert.pool.address.slice(0, 8)}-${cert.snapshotRead.slots.pair}.json`;
     res.setHeader("Content-Disposition", `attachment; filename="${name}"`);
@@ -204,7 +227,7 @@ app.get("/api/certificate/:address", async (req, res) => {
 
 app.get("/api/venues/:mint", wrap((req) => svc.venues(String(req.params.mint))));
 app.get("/api/token/:mint", wrap((req) => svc.token(String(req.params.mint), n(req.query.eps, 0.05)!, n(req.query.sizeUsd, 2000)!, Math.min(5, n(req.query.maxDlmm, 5)!), req.query.pool ? String(req.query.pool) : undefined)));
-app.get("/api/context/:address", wrap((req) => svc.context(String(req.params.address), req.query.sell ? String(req.query.sell) : undefined)));
+app.get("/api/context/:address", wrap((req) => svc.context(String(req.params.address), req.query.sell ? String(req.query.sell) : undefined, atOf(req.query.at))));
 // Real matched-market pairs from the collector panel (reports/matched-markets.json, committed with the repo)
 app.get("/api/featured", wrap(async () => {
   const file = path.resolve(here, "../reports/matched-markets.json");

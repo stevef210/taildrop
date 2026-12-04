@@ -529,6 +529,32 @@ h3.subhead { font-size: 14px; margin: 18px 0 4px; }
 .changes .only-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; font-size: 13px; color: var(--text-secondary); }
 .changes .only-row span { background: var(--surface-2); border-radius: 8px; padding: 4px 10px; }
 .changes .only-row b { color: var(--text-primary); }
+.changes .toolbar label { min-width: 0; max-width: 100%; }
+.changes .toolbar select { max-width: 100%; text-overflow: ellipsis; }
+.changes .note-line { margin: -4px 0 14px; font-size: 12.5px; color: var(--text-secondary); }
+.changes .budget-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 4px; }
+.changes .bp-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-right: 4px; }
+.changes .budget-picker .pill-tab { border: 1px solid var(--border); height: 30px; font-size: 13px; }
+.changes .budget-picker .pill-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+.changes .bp-custom { display: inline-flex; align-items: center; gap: 6px; cursor: text; }
+.changes .bp-custom input { width: 56px; height: 24px; padding: 2px 6px; font: inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); }
+.changes .bp-why { margin: 2px 0 12px; font-size: 12.5px; }
+.changes .stat-card.boundary { border-color: var(--critical); background: color-mix(in srgb, var(--critical) 7%, var(--surface-1)); }
+.changes .stat-card.near { border-color: var(--warning); background: color-mix(in srgb, var(--warning) 9%, var(--surface-1)); }
+.changes .comp-table .share-col { width: 28%; }
+.changes .share-bar { display: block; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.changes .share-bar span { display: block; height: 100%; border-radius: 4px; }
+.changes .sum-row td { background: var(--surface-2); }
+.changes details.counterfactuals { margin-top: 12px; }
+.changes details > summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+.changes .observation { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--series-1); background: var(--surface-2); border-radius: 0 10px 10px 0; font-size: 13.5px; line-height: 1.5; }
+.changes .series-table { margin-top: 8px; }
+@media (max-width: 560px) { .changes .comp-table .share-col { display: none; } }
+.snapshot-stamp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 10px 0 12px; font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.snapshot-stamp b { color: var(--text-primary); font-weight: 600; }
+.snapshot-stamp .ss-label { font-weight: 700; color: var(--text-primary); }
+.snapshot-stamp.stale { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--warning) 16%, transparent); }
+.snapshot-stamp .ss-warn { color: var(--text-primary); }
 
 /* ---------- pool page: real tabs, short Overview ---------- */
 .overview .false-reassurance { margin: 0 0 18px; padding: 12px 14px; }

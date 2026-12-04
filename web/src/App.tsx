@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, type PanelLatest, type PanelPool, type RecordedManifest, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
-import { ChangeBridge, DepthCurve, LiquidityMap, QuorumMap } from "./charts";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PanelPool, type RecordedManifest, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
+import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
+import { ChangesPanel } from "./ChangesTab";
+import { SnapshotStamp } from "./SnapshotStamp";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
 
@@ -91,7 +93,7 @@ export default function App() {
           {status && <span className="stat">API tier<b>{status.coingeckoTier}</b></span>}
           <span className="stat">Venue<b>Meteora DLMM</b></span>
           <span className="stat">Solana RPC<b>{status?.rpc ?? "—"}</b></span>
-          <span className={`stat live${status?.slot ? "" : " off"}`}>Slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>
+          <span className={`stat live${status?.slot ? "" : " off"}`} title="The latest Solana slot, read once when this page opened. A pool's results carry their own snapshot slot.">Network slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>
           {recordedView && <span className="stat" title="This page reads committed files: no Solana RPC or CoinGecko call">Data<b>Recorded example</b></span>}
           <span className="spacer" />
           <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
@@ -611,12 +613,13 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr]);
 
   // Strengthen (architect): fetched once per analysis and shared by the Overview line and the Strengthen tab.
-  const archKey = a && aReq ? JSON.stringify({ address, aReq, at: a.fetchedAt }) : null;
+  // only for this pool's analysis: after an in-app jump to another pool, the previous one stays in `a` until the new one arrives
+  const archKey = a && aReq && a.pool === address ? JSON.stringify({ address, aReq, at: a.fetchedAt }) : null;
   useEffect(() => {
     if (!archKey || !aReq || a?.quorum === null) return;
     let cancel = false;
     setArch((prev) => ({ key: archKey, r: prev?.r ?? null, err: null, busy: true }));
-    api.architect(address, { ...aReq, kMax: 5 })
+    api.architect(address, { ...aReq, at: a?.fetchedAt, kMax: 5 })
       .then((r) => { if (!cancel) setArch({ key: archKey, r, err: null, busy: false }); })
       .catch((e) => { if (!cancel) setArch({ key: archKey, r: null, err: (e as Error).message, busy: false }); });
     return () => { cancel = true; };
@@ -633,16 +636,18 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
     if (!marketOpened || !sellMint) return;
     let cancel = false;
     setCtx(null); setCtxErr(null);
-    api.context(address, sellMint).then((r) => { if (!cancel) setCtx(r); }).catch((e) => { if (!cancel) setCtxErr((e as Error).message); });
+    api.context(address, sellMint, a?.fetchedAt).then((r) => { if (!cancel) setCtx(r); }).catch((e) => { if (!cancel) setCtxErr((e as Error).message); });
     return () => { cancel = true; };
-  }, [marketOpened, address, sellMint]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marketOpened, address, sellMint, a?.fetchedAt]);
 
   const toUsd = (x: number) => (a?.market.soldUsd ? x * a.market.soldUsd : null);
   const cg = a?.market.coingecko;
   const sym = a?.tokens.sold.symbol ?? "token";
   const qsym = a?.tokens.quote.symbol ?? "quote";
   const title = cg?.name ?? (a ? `${sym} / ${qsym}` : short(address, 6));
-  const dlq = { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined };
+  // downloads carry this page's read (at), so the certificate and passport match what is on screen
+  const dlq = { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined, at: a?.fetchedAt };
   const certUrl = api.certificateUrl(address, dlq), passportUrl = api.passportUrl(address, dlq);
   const exact1 = a?.worstDepth[1], naive1 = a?.naiveDepth[1];
 
@@ -719,10 +724,11 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             ))}
           </div>
 
+          {a && <SnapshotStamp s={a.snapshot ?? { fetchedAt: a.fetchedAt, slot: a.slots.pair, slots: a.slots, evaluatedAtSec: 0, pricedAt: null, requested: null, pinned: null }} note="every tab of this page uses this read" />}
           {err && <div className="error">{err}</div>}
           {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded example…" : "Reading every position in this pool from Solana…"}</div></div>}
 
-          {a && aReq && (
+          {a && aReq && a.pool === address && (
             <div id="pool-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
               {tab === "overview" && <OverviewTab a={a} toUsd={toUsd} sym={sym} arch={arch?.key === archKey ? arch : null} certUrl={certUrl} passportUrl={passportUrl} onTab={selectTab} />}
 
@@ -809,7 +815,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 <>
                   <section className="panel"><MarketRun a={a} sym={sym} /></section>
                   <MarketContextPanel ctx={ctx} err={ctxErr} sym={sym} />
-                  {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} />}
+                  {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} at={a.fetchedAt} />}
                   <TokenQuorumPanel mint={a.tokens.sold.mint} pool={address} eps={eps} sizeUsd={sizeUsd} sym={sym} />
                   {venues ? <Venues venues={venues} current={address} sym={sym} /> : <section className="panel"><h2>Where else {sym} trades</h2><div className="busy"><span className="spinner" />Loading venues from CoinGecko…</div></section>}
                 </>
@@ -958,171 +964,6 @@ function PoolFacts({ a, address }: { a: Analysis; address: string }) {
   );
 }
 
-/* ---------------- What changed: change attribution between two snapshots ---------------- */
-
-const FACTOR_META: Array<[ChangeFactor, string, string, string]> = [
-  ["market", "Trades", "var(--series-1)", "Trades moved the active bin and the token mix of each bin (share values conserved)"],
-  ["fees", "Fees", "var(--series-2)", "Fee parameters and the volatility state, which decays with time"],
-  ["lps", "LPs", "var(--series-3)", "Positions added, withdrawn or moved; limit orders; lock state"],
-];
-const CHANGE_TEXT: Record<string, string> = { new: "new LP", exited: "withdrew all", added: "added", reduced: "reduced", moved: "moved bins", rebalanced: "rebalanced" };
-const since = (min: number) => (min < 90 ? `${Math.round(min)} min` : min < 48 * 60 ? `${(min / 60).toFixed(1)} h` : `${(min / 1440).toFixed(1)} days`);
-/** signed USD; a change too small to show (rounds to $0) reads "±$0", never "−$0" */
-const signedUsd = (x: number | null) => {
-  if (x === null) return "—";
-  const s = usd(Math.abs(x));
-  return s === usd(0) ? `±${s}` : `${x > 0 ? "+" : "−"}${s}`;
-};
-
-/**
- * State-change attribution: which part of this pool's state moved worst-case depth and Exit Quorum since an earlier snapshot: the change
- * in each R_k split exactly into trades, fees and LP actions (Shapley over 8 mixed states), with
- * each LP's own effect measured alone.
- */
-function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a: Analysis; q: Record<string, string | number | undefined>; sym: string; qsym: string }) {
-  const [from, setFrom] = useState<string | undefined>(undefined);
-  const [r, setR] = useState<ChangesResult | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [k, setK] = useState<number | null>(null);
-  const key = JSON.stringify({ address, q, from, at: a.fetchedAt });
-  useEffect(() => {
-    let cancel = false;
-    setBusy(true); setErr(null);
-    api.changes(address, { ...q, from })
-      .then((x) => {
-        if (cancel) return;
-        setR(x);
-        const t = x.attribution;
-        if (t) setK((prev) => prev ?? Math.max(0, Math.min(t.params.kMax, (t.before.quorum ?? t.params.kMax + 1) - 1)));
-      })
-      .catch((e) => { if (!cancel) setErr((e as Error).message); })
-      .finally(() => { if (!cancel) setBusy(false); });
-    return () => { cancel = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  const t = r?.attribution ?? null;
-  const sUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
-  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
-  const kk = t && k !== null ? Math.min(k, t.params.kMax) : 0;
-  const exitsLabel = (n: number) => (n === 0 ? "no withdrawals" : `worst ${n} exit${n === 1 ? "" : "s"}`);
-  const rel = (x0: number, x1: number) => (x0 > 0 ? x1 / x0 - 1 : null);
-  return (
-    <section className="panel changes">
-      <h2>What changed</h2>
-      <p className="sub">State-change attribution: which part of the pool's state moved the {sym} sale's worst-case depth and Exit Quorum since an earlier snapshot. Each change is split exactly into three parts: trades (the price moved through the bins), fees, and LP actions. A pure description of two states: it does not say why anyone traded or withdrew.</p>
-      {r && r.available.length > 0 && isRecordedMode() && r.from && (
-        <div className="toolbar">
-          <span>Compared with {new Date(r.from.at).toLocaleString()} · {r.from.source === "baseline" ? "committed baseline" : "kept by this server"}{t ? ` · ${since(t.observed.minutes)} earlier` : ""} (the recording holds this one comparison)</span>
-        </div>
-      )}
-      {r && r.available.length > 0 && !isRecordedMode() && (
-        <div className="toolbar">
-          <label>Compared with{" "}
-            <select value={r.from?.at ?? ""} onChange={(e) => { setFrom(e.target.value); }} aria-label="Earlier snapshot">
-              {[...r.available].reverse().map((e) => (
-                <option key={e.at} value={e.at}>{new Date(e.at).toLocaleString()} · {e.source === "baseline" ? "committed baseline" : "kept by this server"}</option>
-              ))}
-            </select>
-          </label>
-          {t && <span>{since(t.observed.minutes)} earlier · {r.available.length} snapshot{r.available.length === 1 ? "" : "s"} kept</span>}
-          {busy && <span className="spinner" aria-label="Loading" />}
-        </div>
-      )}
-      {busy && !r && <div className="busy"><span className="spinner" /> Comparing with the earlier snapshot…</div>}
-      {err && <div className="error">{err}</div>}
-      {r && !t && <p className="faint">{r.message}</p>}
-      {t && (
-        <>
-          <div className="stat-cards">
-            <div className="stat-card">
-              <div className="stat-label">Exit Quorum</div>
-              <div className="stat-value">{quorumText(t.before.quorum)} → {quorumText(t.after.quorum)}</div>
-              <div className="stat-sub">withdrawals that break the sale</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Depth after {exitsLabel(kk)}</div>
-              <div className="stat-value">{usd(sUsd(t.before.worstDepth[kk]))} → {usd(sUsd(t.after.worstDepth[kk]))}</div>
-              <div className="stat-sub">{signedUsd(sUsd(t.delta[kk]))} ({pct(rel(t.before.worstDepth[kk], t.after.worstDepth[kk]), 1)})</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">Pool value</div>
-              <div className="stat-value">{usd(qUsd(t.observed.poolValueQuoteAfter))}</div>
-              <div className="stat-sub">{pct(rel(t.observed.poolValueQuoteBefore, t.observed.poolValueQuoteAfter), 1)} · price {pct(rel(t.observed.spotBefore, t.observed.spotAfter), 2)}</div>
-            </div>
-            <div className="stat-card">
-              <div className="stat-label">LPs who changed</div>
-              <div className="stat-value">{t.observed.ownersChanged}</div>
-              <div className="stat-sub">{t.observed.controllersBefore} → {t.observed.controllersAfter} controllers with liquidity on the sale's side{t.observed.ownersChanged === 0 && t.observed.controllersBefore !== t.observed.controllersAfter ? ": no position changed, the price moved through their ranges" : ""}</div>
-            </div>
-          </div>
-
-          <div className="only-row" aria-label="Exit Quorum with one factor changed">
-            {FACTOR_META.map(([f]) => <span key={f}>{f === "market" ? "Only the trades" : f === "fees" ? "Only the fees" : "Only the LPs"}: Q <b>{quorumText(t.quorumOnly[f])}</b></span>)}
-          </div>
-
-          <div className="table-card">
-            <div className="table-wrap">
-              <table className="vtable">
-                <thead><tr><th>Depth after</th><th className="r">Before</th>{FACTOR_META.map(([f, label, color, tip]) => <th key={f} className="r" title={tip}><span className="factor-key" style={{ background: color }} />{label}</th>)}<th className="r">After</th></tr></thead>
-                <tbody>
-                  {t.delta.map((_, i) => (
-                    <tr key={i} className={i === kk ? "current" : undefined} onClick={() => setK(i)} style={{ cursor: "pointer" }}>
-                      <td><b>{exitsLabel(i)}</b></td>
-                      <td className="r">{usd(sUsd(t.before.worstDepth[i]))}</td>
-                      {FACTOR_META.map(([f]) => <td key={f} className="r">{signedUsd(sUsd(t.shapley[f][i]))}</td>)}
-                      <td className="r"><b>{usd(sUsd(t.after.worstDepth[i]))}</b></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div className="chart-frame" style={{ marginTop: 14 }}>
-            <ChangeBridge
-              caption={`Depth after ${exitsLabel(kk)}, from the earlier snapshot to now`}
-              sale={sUsd(t.params.size)}
-              steps={[
-                { key: "before", label: "Before", value: sUsd(t.before.worstDepth[kk]) ?? 0, total: true, detail: new Date(t.before.fetchedAt).toLocaleString() },
-                ...FACTOR_META.map(([f, label, color, tip]) => ({ key: f, label, value: sUsd(t.shapley[f][kk]) ?? 0, color, detail: tip })),
-                { key: "after", label: "Now", value: sUsd(t.after.worstDepth[kk]) ?? 0, total: true, detail: new Date(t.after.fetchedAt).toLocaleString() },
-              ]}
-            />
-          </div>
-
-          {t.owners.length > 0 && (
-            <>
-              <h3 style={{ marginTop: 18 }}>LPs whose positions changed</h3>
-              <p className="sub">Each one's own effect: today's trades, fees and other LPs, with only this LP as before versus as now. Largest change in capacity first{t.observed.ownersChanged > t.owners.length ? ` (top ${t.owners.length} of ${t.observed.ownersChanged})` : ""}.</p>
-              <div className="table-card">
-                <div className="table-wrap">
-                  <table className="vtable">
-                    <thead><tr><th>LP</th><th>Change</th><th className="r">{qsym} side value</th><th className="r">Effect on depth after {exitsLabel(kk)}</th></tr></thead>
-                    <tbody>
-                      {t.owners.map((o) => (
-                        <tr key={o.owner}>
-                          <td><span className="addr"><a href={`https://solscan.io/account/${o.owner}`} target="_blank" rel="noreferrer" className="mono">{short(o.owner, 4)}</a></span></td>
-                          <td>{CHANGE_TEXT[o.change] ?? o.change}</td>
-                          <td className="r">{usd(qUsd(o.quoteBefore))} → {usd(qUsd(o.quoteAfter))}</td>
-                          <td className="r">{signedUsd(sUsd(o.effect[kk]))}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </>
-          )}
-
-          {t.patterns.length > 0 && <ul className="patterns">{t.patterns.map((p) => <li key={p.key}>{p.text}.</li>)}</ul>}
-          <p className="faint" style={{ marginTop: 10 }}>{t.note} The three parts are Shapley values: they always add up to the observed change; the per-LP effects need not, because LP actions interact.</p>
-        </>
-      )}
-    </section>
-  );
-}
-
 /* ---------------- Quote asset dependency: the exit route to cash ---------------- */
 
 /**
@@ -1130,15 +971,15 @@ function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a: Analys
  * token's own markets to SOL / USDC / USDT. The seller splits the tolerance; withdrawals can hit
  * either leg. Conservative bound from src/route.ts.
  */
-function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym }: { address: string; sell?: string; eps: number; sizeUsd: number; sym: string; qsym: string }) {
+function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at }: { address: string; sell?: string; eps: number; sizeUsd: number; sym: string; qsym: string; at?: string }) {
   const [r, setR] = useState<RouteResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const key = `${address}|${sell}|${eps}|${sizeUsd}`;
+  const key = `${address}|${sell}|${eps}|${sizeUsd}|${at}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const run = () => {
     setBusy(true); setErr(null);
-    api.route(address, { sell, eps, sizeUsd }).then((x) => { setR(x); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
+    api.route(address, { sell, eps, sizeUsd, at }).then((x) => { setR(x); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
   };
   const u = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
   const all = r?.scenarios?.allVenues, dl = r?.scenarios?.dlmm;
