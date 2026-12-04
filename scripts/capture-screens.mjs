@@ -167,7 +167,8 @@ const README_SHOTS = [
 
 const KLED = "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv"; // KLED / SOL, a recorded demo pool
 const HOME_READY = "!!document.querySelector('.qdist') && !!document.querySelector('.hero-pair:not(.loading)')";
-const POOL_READY = "!!document.querySelector('.robust-cap')";
+// the header's read (slot and time) shows on every tab once the analysis is in
+const POOL_READY = "!!document.querySelector('.snap-meta')";
 /** a pool tab: the analysis first, then what that tab waits on */
 const TAB_READY = {
   overview: "!!document.querySelector('.worst-exec')",
