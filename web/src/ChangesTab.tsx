@@ -4,6 +4,8 @@ import { api, isRecordedMode, type Analysis, type ChangeFactor, type ChangesResu
 import { ChangeBridge, Tooltip, useWidth } from "./charts";
 import { num, pct, quorumText, short, usd } from "./format";
 import { SnapshotStamp, ageText, utcStamp } from "./SnapshotStamp";
+import { FactCard } from "./TailFacts";
+import { factInputFromAnalysis, poolFacts } from "../../src/tailfacts";
 
 /** The three state components; color follows the component, never its rank. */
 const COMPONENTS: Array<{ f: ChangeFactor; label: string; only: string; color: string; tip: string }> = [
@@ -152,7 +154,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
             </table></div></div>
           </details>
 
-          <ValueVsExecution r={r} kk={kk} sym={sym} qsym={qsym} qUsd={qUsd} />
+          <ValueVsExecution a={a} r={r} kk={kk} sym={sym} qsym={qsym} qUsd={qUsd} />
 
           {!recorded && <HistorySeries series={series} err={seriesErr} kk={kk} now={t} sUsd={sUsd} sale={sUsd(t.params.size)} fromAt={r.from?.at ?? null} onPick={(at) => setFrom(at)} />}
 
@@ -253,7 +255,7 @@ function ComponentTable({ t, kk, sUsd }: { t: T; kk: number; sUsd: U }) {
 }
 
 /** CoinGecko's reported pool value and price over the same interval, beside the change in executable depth. */
-function ValueVsExecution({ r, kk, sym, qsym, qUsd }: { r: ChangesResult; kk: number; sym: string; qsym: string; qUsd: U }) {
+function ValueVsExecution({ a, r, kk, sym, qsym, qUsd }: { a: Analysis; r: ChangesResult; kk: number; sym: string; qsym: string; qUsd: U }) {
   const t = r.attribution!;
   const soldMint = r.tokens.sold;
   const priceOf = (x: ReportedAtCapture | null | undefined) => (!x ? null : x.baseToken === soldMint ? x.baseTokenPriceUsd : x.quoteToken === soldMint ? x.quoteTokenPriceUsd : null);
@@ -267,6 +269,20 @@ function ValueVsExecution({ r, kk, sym, qsym, qUsd }: { r: ChangesResult; kk: nu
   const lessThan = dDepth !== null && dValue !== null && Math.abs(dValue) > Math.abs(dDepth) + 0.05;
   const opposite = dDepth !== null && dValue !== null && Math.abs(dDepth) > 0.02 && Math.abs(dValue) > 0.02 && Math.sign(dDepth) !== Math.sign(dValue);
   const interval = ageText(t.before.fetchedAt, t.after.fetchedAt);
+  // TailFacts type 21 (src/tailfacts.ts): the standalone fact for this budget, by the engine's stricter rule
+  // (≥ 10 points apart, and opposite directions or one at least 2× the other)
+  const fact = useMemo(() => {
+    const base = factInputFromAnalysis(a, {
+      link: { recorded: isRecordedMode() || undefined, sell: a.tokens.sold.mint, ref: a.market.referenceUsed === "market" ? "market" : undefined, basis: a.params.epsBasis === "impact" ? "impact" : undefined },
+    });
+    if (!base) return null;
+    const change = {
+      fromAt: r.from?.at ?? null, minutes: t.observed.minutes, k: kk,
+      dDepth, dValue, valueBasis: (dReserve !== null ? "reported" : "onchain") as "reported" | "onchain",
+      dPrice: rel(t.observed.spotBefore, t.observed.spotAfter), quorumBefore: t.before.quorum, quorumAfter: t.after.quorum,
+    };
+    return poolFacts({ ...base, change }).find((f) => f.type === "value-depth-divergence") ?? null;
+  }, [a, r, t, kk, dDepth, dValue, dReserve]);
   const row = (label: ReactNode, unit: string, b: number | null | undefined, a: number | null | undefined, fmt: (x: number | null | undefined) => string, missing?: string) => (
     <tr><td>{label} <span className="faint">{unit}</span></td><td className="r">{b === null || b === undefined ? <span className="faint">{missing ?? "—"}</span> : fmt(b)}</td><td className="r">{fmt(a)}</td><td className="r">{signedPct(rel(b ?? null, a ?? null))}</td></tr>
   );
@@ -285,7 +301,9 @@ function ValueVsExecution({ r, kk, sym, qsym, qUsd }: { r: ChangesResult; kk: nu
         </tbody>
       </table></div></div>
       {!before && <p className="faint" style={{ marginTop: 6 }}>CoinGecko's reported reserve was not kept with this earlier snapshot (snapshots kept before Dec 4, 2026 hold chain state only); the on-chain pool value is shown instead{now?.reserveUsd != null ? `, and CoinGecko reports ${usd(now.reserveUsd)} now (${usd(qUsd(t.observed.poolValueQuoteAfter))} on chain)` : ""}.</p>}
-      {(moreThan || opposite) ? (
+      {fact ? (
+        <div className="tf-pool changes-fact"><FactCard fact={fact} here /></div>
+      ) : (moreThan || opposite) ? (
         <p className="observation"><b>Structural observation.</b> Executable depth R<sub>{kk}</sub> moved {signedPct(dDepth)} while {valueName} moved {signedPct(dValue)} over the same {interval}{opposite ? ", in the opposite direction" : ""}. Reported value does not show this change in what a seller can execute.</p>
       ) : lessThan ? (
         <p className="observation"><b>Structural observation.</b> {valueName[0].toUpperCase() + valueName.slice(1)} moved {signedPct(dValue)} while executable depth R<sub>{kk}</sub> moved {signedPct(dDepth)} over the same {interval}. The change in reported value did not carry through to what a seller can execute after {exitsLabel(kk)}.</p>
