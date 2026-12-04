@@ -4,10 +4,11 @@
  */
 import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
-import { dualCurve, dualDepth, type DualResult, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
+import { dualCurve, dualDepth, type DualResult, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, capacityWithout, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
 import { buildEnvelope, worstProceeds } from "./engine/envelope.js";
 import { lockSchedule } from "./locks.js";
+import { buildQuorumMap } from "./quorum-map.js";
 import { baselineChecksSteps, counterfactualChecksSteps, decisiveChecksSteps, drain, drive, quotePasses, type DecisiveCheck, type QuoteCheck, type Steps } from "./validate/sdk.js";
 
 export interface AnalyzeParams {
@@ -235,13 +236,18 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     }),
   }));
 
-  // Quorum map: eps grid × size grid (primary scenario)
-  const epsGrid = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3];
-  const totalCap = cap.reduce((a, b) => a + b, 0);
-  const sizeGrid = totalCap > 0 ? Array.from({ length: 16 }, (_, i) => totalCap * Math.exp(Math.log(0.0005) + (Math.log(0.6 / 0.0005) * i) / 15)) : [];
-  const quorumMap = epsGrid.map((e) => {
-    const d = depthAt(tauFor(e));
-    return { eps: e, baseline: d[0], row: sizeGrid.map((s) => quorumFromCurve(d, s)) };
+  // The worst coalition's member ids for every budget on the curve (k = 0…maxK), for the depth chart's
+  // hover. dualCurve already holds them; this only maps indices to ids (k ≤ 25, a few KB at most).
+  const coalitionIds = prim.worstDepth.map((_, k) => (k === 0 ? [] : (prim.dual.coalitions[k] ?? []).map((j) => primary.market.controllers[j].id)));
+
+  // Quorum map: ε grid × size grid (primary scenario), plus the selected ε row and sale-size column
+  // when they are not grid points (src/quorum-map.ts). The selected ε reuses τ's exact curve.
+  const quorumMap = buildQuorumMap({
+    totalCap: cap.reduce((a, b) => a + b, 0),
+    controllers: primary.market.controllers.length,
+    prices: primary.market.prices,
+    tauFor, depthAt,
+    selected: { eps: p.eps, size: p.size },
   });
 
   const plan = p.verify || p.planVerify ? verifyPlanOf(prim.dual, Q, p.size) : null;
@@ -287,6 +293,11 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     k.worst1 += perBin[j].c1; k.worst2 += perBin[j].c2; k.worst3 += perBin[j].c3;
   });
 
+  const holders = holdersOf(snap, primary, prim.dual, Q, p.size, (j) => {
+    const np = primary.bins[j].netPrice;
+    return np > pHi || np < pLo ? -1 : Math.min(B - 1, Math.floor(((pHi - np) / (pHi - pLo)) * B));
+  });
+
   const curve = executionCurve(cap, primary.market.prices);
   const stride = Math.max(1, Math.ceil(curve.length / 300));
   const curveDs = curve.filter((_, i) => i % stride === 0 || i === curve.length - 1);
@@ -318,9 +329,11 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     greedyCheck,
     scenarios: scen,
     coalitions,
-    quorumMap: { sizes: sizeGrid, rows: quorumMap },
+    coalitionIds,
+    quorumMap,
     executionCurve: curveDs,
     liquidityMap: { aboveReference: aboveRef, buckets },
+    holders,
     binCount: primary.bins.length,
     controllers: {
       count: primary.controllers.length,
@@ -332,6 +345,83 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     verification,
     status,
     ...(p.planVerify && plan ? { verifyPlan: { ...plan, market: verifyMarketOf(primary, plan, (id) => metaById.get(id)?.addresses ?? []) } } : {}),
+  };
+}
+
+/** Marginal net price of the last unit when `q` is sold best-price-first; null when the bins hold less than q. */
+function fillEndPrice(cap: ArrayLike<number>, prices: ArrayLike<number>, q: number): number | null {
+  if (!(q > 0)) return null;
+  let acc = 0;
+  for (let j = 0; j < prices.length; j++) {
+    if (!(cap[j] > 0)) continue;
+    acc += cap[j];
+    if (acc >= q * (1 - 1e-12)) return prices[j];
+  }
+  return null;
+}
+
+/**
+ * "Who holds the exit": the worst coalition of every budget k = 1..kMax, each solved on its own
+ * (they need not be nested), where the sale and the executable depth end after it exits, and each
+ * listed wallet's own exit: the depth lost if that wallet alone withdraws, next to its share of the
+ * sell-side inventory. Owners listed: the 20 whose lone exit costs the most depth, the 20 largest by
+ * inventory, and every member of a listed coalition. Cost: one O(bins) depth pass per controller.
+ */
+function holdersOf(snap: PoolSnapshot, primary: BuiltMarket, dual: DualResult, Q: number | null | undefined, size: number | undefined, bucketOf: (j: number) => number) {
+  const m = primary.market;
+  const n = m.controllers.length;
+  const tau = dual.tau;
+  const kMax = Math.min(n, 20, Math.max(3, Q === null || Q === undefined ? 10 : Q));
+  const full = totalCapacity(m);
+  const R0 = depth(full, m.prices, tau);
+  const ends = (cap: Float64Array, d: number) => ({ saleEndPrice: size === undefined ? null : fillEndPrice(cap, m.prices, size), depthEndPrice: fillEndPrice(cap, m.prices, d) });
+  const ids = m.controllers.map((c) => c.id);
+  const coalitions = [];
+  for (let k = 0; k <= kMax; k++) {
+    const idx = k === 0 ? [] : dual.coalitions[k] ?? [];
+    const d = dual.worstDepth[k];
+    coalitions.push({ k, worstDepth: d, members: idx.map((i) => ids[i]), ...ends(k === 0 ? full : capacityWithout(m, idx), d) });
+  }
+  // depth left when each controller alone withdraws
+  const tmp = new Float64Array(full.length);
+  const without = m.controllers.map((c) => {
+    tmp.set(full);
+    const a = c.alloc;
+    for (let t = 0; t < a.bins.length; t++) tmp[a.bins[t]] = Math.max(0, tmp[a.bins[t]] - a.caps[t]);
+    return depth(tmp, m.prices, tau);
+  });
+  const metaById = new Map(primary.controllers.map((c) => [c.id, c]));
+  const sideQuote = primary.coverage.quoteTotal;
+  const byLoss = ids.map((_, i) => i).sort((x, y) => without[x] - without[y]);
+  const byValue = ids.map((_, i) => i).sort((x, y) => (metaById.get(ids[y])?.quoteValue ?? 0) - (metaById.get(ids[x])?.quoteValue ?? 0));
+  const pick = new Set<number>([...byLoss.slice(0, 20), ...byValue.slice(0, 20)]);
+  const inCoalition = new Set(coalitions.flatMap((c) => c.members));
+  ids.forEach((id, i) => { if (inCoalition.has(id)) pick.add(i); });
+  // locked positions per owner (address-level owners): their liquidity is modeled as fixed, not the owner's
+  const lockedByOwner = new Map<string, number>();
+  for (const pos of snap.positions) if (pos.lockReleasePoint > snap.currentPoint) lockedByOwner.set(pos.owner, (lockedByOwner.get(pos.owner) ?? 0) + 1);
+  const owners = [...pick].map((i) => {
+    const meta = metaById.get(ids[i])!;
+    const perBucket = new Map<number, number>();
+    const a = m.controllers[i].alloc;
+    for (let t = 0; t < a.bins.length; t++) {
+      const b = bucketOf(a.bins[t]);
+      if (b >= 0) perBucket.set(b, (perBucket.get(b) ?? 0) + a.caps[t]);
+    }
+    const bk = [...perBucket.keys()].sort((x, y) => x - y);
+    return {
+      id: ids[i], positions: meta.positions, limitOrders: meta.limitOrders, programOwned: meta.programOwned, kind: meta.kind,
+      lockedPositions: meta.addresses.reduce((s, ad) => s + (lockedByOwner.get(ad) ?? 0), 0),
+      quoteValue: meta.quoteValue, capacity: meta.capacity,
+      inventoryShare: sideQuote > 0 ? meta.quoteValue / sideQuote : 0,
+      depthWithout: without[i], depthLost: Math.max(0, R0 - without[i]),
+      buckets: bk, bucketCaps: bk.map((b) => perBucket.get(b)!),
+    };
+  }).sort((x, y) => y.depthLost - x.depthLost || y.quoteValue - x.quoteValue);
+  return {
+    tau, baselineDepth: R0, kMax, controllers: n, sideQuoteTotal: sideQuote,
+    lockedQuote: primary.coverage.locked, unattributedQuote: primary.coverage.unattributed,
+    coalitions, owners,
   };
 }
 

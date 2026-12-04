@@ -18,7 +18,7 @@
  * with g_j the quote inventory one unit of capacity in bin j needs. Solved by src/engine/lp.ts
  * and then checked by rebuilding the augmented market and recomputing R_k with the dual engine.
  */
-import { dualCurve, dualWeight, quorumFromCurve, type Market } from "./quorum.js";
+import { dualCurve, dualDepth, dualWeight, quorumFromCurve, type Market } from "./quorum.js";
 import { solveCover } from "./lp.js";
 
 export interface CandidateBin {
@@ -56,6 +56,59 @@ export interface Reinforcement {
   target: number;
   /** optimality certificate: dual weights y ≥ 0 on the λ constraints, with Σ y·(target − D_k(λ)) = cost */
   dual: Array<{ lambda: number; y: number }>;
+  /**
+   * The certificate checked here, by weak duality, without trusting the LP's primal: `lowerBound` =
+   * Σ y·(target − D_k(λ)) is a lower bound on the cost of ANY placement in the candidate bins that
+   * reaches the target, provided y is dual feasible (Σ_λ y·w_j(λ) ≤ g_j for every candidate j, checked
+   * with relative slack `maxViolation`). `gap` = (cost − lowerBound) / cost. null when nothing was solved.
+   */
+  optimality: { lowerBound: number; gap: number; maxViolation: number; proven: boolean } | null;
+}
+
+/**
+ * Everything about (market, candidates, τ) that does not depend on k or q, computed once and shared
+ * by every k: the worst-depth curve, the breakpoints Λ', and at each λ the fixed weighted capacity and
+ * the controllers' weighted contributions sorted in descending order (so D_k(λ) is a suffix sum).
+ */
+export interface ReinforcePrep {
+  curve: Float64Array;
+  lams: number[];
+  fixedW: Float64Array;
+  /** per λ: controllers' v_i(λ), descending */
+  sortedV: Float64Array[];
+}
+
+export function prepareReinforce(m: Market, cands: CandidateBin[], tau: number, curve?: Float64Array): ReinforcePrep {
+  const lamSet = new Set<number>([0]);
+  for (const p of m.prices) if (p < tau) lamSet.add(1 / (tau - p));
+  for (const c of cands) if (c.netPrice < tau) lamSet.add(1 / (tau - c.netPrice));
+  const lams = [...lamSet].sort((a, b) => a - b);
+  const n = m.controllers.length;
+  const fixedW = new Float64Array(lams.length);
+  const sortedV = lams.map((lam, l) => {
+    let fixed = 0;
+    for (let j = 0; j < m.prices.length; j++) if (m.fixed[j] > 0) fixed += m.fixed[j] * weight(m.prices[j], tau, lam);
+    fixedW[l] = fixed;
+    const v = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = m.controllers[i].alloc;
+      let s = 0;
+      for (let t = 0; t < a.bins.length; t++) s += a.caps[t] * weight(m.prices[a.bins[t]], tau, lam);
+      v[i] = s;
+    }
+    return Float64Array.from(Array.from(v).sort((x, y) => y - x));
+  });
+  return { curve: curve ?? dualCurve(m, tau).worstDepth, lams, fixedW, sortedV };
+}
+
+/** D_k(λ) for every λ of a prep: the same sums, in the same order, as worstWeighted. */
+function worstFromPrep(prep: ReinforcePrep, k: number): number[] {
+  return prep.lams.map((_, l) => {
+    const v = prep.sortedV[l];
+    let rest = 0;
+    for (let i = Math.min(k, v.length); i < v.length; i++) rest += v[i];
+    return prep.fixedW[l] + rest;
+  });
 }
 
 const weight = dualWeight;
@@ -103,22 +156,26 @@ export function augment(m: Market, binIds: ArrayLike<number>, cands: CandidateBi
 
 export function reinforce(
   m: Market, binIds: ArrayLike<number>, cands: CandidateBin[], tau: number, q: number, k: number,
-  opts: { margin?: number; maxPivots?: number } = {},
+  opts: {
+    margin?: number; maxPivots?: number;
+    /** shared precompute for this (market, candidates, τ); built here when absent */
+    prep?: ReinforcePrep;
+    /** recompute the reinforced pool's curve with dualCurve (default) or the coalition-free dualDepth */
+    verifyWith?: "dualCurve" | "dualDepth";
+  } = {},
 ): Reinforcement {
-  const curve = dualCurve(m, tau).worstDepth;
+  const curve = opts.prep?.curve ?? dualCurve(m, tau).worstDepth;
   const kk = Math.min(k, m.controllers.length);
   const before = curve[kk];
   const target = q * (1 + (opts.margin ?? 1e-7));
-  const base = { k, saleSize: q, tau, before, quorumBefore: quorumFromCurve(curve, q), constraints: 0, pivots: 0, target, dual: [] as Array<{ lambda: number; y: number }> };
+  const base = { k, saleSize: q, tau, before, quorumBefore: quorumFromCurve(curve, q), constraints: 0, pivots: 0, target, dual: [] as Array<{ lambda: number; y: number }>, optimality: null };
   if (before >= target) {
     return { ...base, status: "already-met", after: before, quorumAfter: base.quorumBefore, quote: 0, allocation: [], singleBin: null, uniformInBand: null, perBin: [], verified: true };
   }
   // Λ': 0 and every breakpoint of existing and candidate bins
-  const lamSet = new Set<number>([0]);
-  for (const p of m.prices) if (p < tau) lamSet.add(1 / (tau - p));
-  for (const c of cands) if (c.netPrice < tau) lamSet.add(1 / (tau - c.netPrice));
-  const lams = [...lamSet].sort((a, b) => a - b);
-  const D = worstWeighted(m, tau, kk, lams);
+  const prep = opts.prep ?? prepareReinforce(m, cands, tau, curve);
+  const lams = prep.lams;
+  const D = worstFromPrep(prep, kk);
   const rowsIdx = lams.map((_, l) => l).filter((l) => target - D[l] > 0);
   const W = rowsIdx.map((l) => cands.map((c) => weight(c.netPrice, tau, lams[l])));
   const d = rowsIdx.map((l) => target - D[l]);
@@ -146,13 +203,24 @@ export function reinforce(
     return { ...base, status: lp.status, after: null, quorumAfter: null, quote: NaN, allocation: [], singleBin, uniformInBand, perBin, constraints: W.length, pivots: lp.pivots, verified: false };
   }
   const aug = augment(m, binIds, cands, lp.b);
-  const afterCurve = dualCurve(aug, tau).worstDepth;
+  const afterCurve = opts.verifyWith === "dualDepth" ? dualDepth(aug, tau) : dualCurve(aug, tau).worstDepth;
   const after = afterCurve[kk];
   const allocation = cands.map((c, j) => ({ binId: c.binId, netPrice: c.netPrice, capacity: lp.b[j], quote: lp.b[j] * g[j] }))
     .filter((x) => x.capacity > 1e-12 * q);
+  // weak duality, checked here from W, d and g rather than read off the solver: if Σ_r y_r W_rj ≤ g_j
+  // for every candidate, no placement in the candidates reaching the target costs less than Σ_r y_r d_r
+  let lowerBound = 0, maxViolation = 0;
+  for (let r = 0; r < W.length; r++) lowerBound += lp.y[r] * d[r];
+  for (let j = 0; j < g.length; j++) {
+    let s = 0;
+    for (let r = 0; r < W.length; r++) s += lp.y[r] * W[r][j];
+    maxViolation = Math.max(maxViolation, s / g[j] - 1);
+  }
+  const gap = lp.cost > 0 ? Math.max(0, (lp.cost - lowerBound) / lp.cost) : 0;
   return {
     ...base, status: "optimal", after, quorumAfter: quorumFromCurve(afterCurve, q), quote: lp.cost, allocation, singleBin, uniformInBand, perBin,
     constraints: W.length, pivots: lp.pivots, verified: after >= q * (1 - 1e-9),
     dual: rowsIdx.map((l, r) => ({ lambda: lams[l], y: lp.y[r] })).filter((x) => x.y > 0),
+    optimality: { lowerBound, gap, maxViolation, proven: maxViolation <= 1e-9 && gap <= 1e-6 },
   };
 }

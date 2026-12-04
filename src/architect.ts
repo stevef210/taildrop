@@ -1,10 +1,12 @@
 /**
  * TailDrop Architect for one pool: the least protected (locked) liquidity to add, and where,
- * so that a sale survives any k = 1…kMax controller withdrawals. See src/engine/architect.ts
+ * so that a sale survives any k controller withdrawals: k = 1…kMax (the frontier), the budgets
+ * around Exit Quorum (targets), and on request every k up to n (the cost curve A(k)). See src/engine/architect.ts
  * for the linear program and docs/METHOD.md §4c for the derivation.
  */
 import type { BuiltMarket } from "./model/build.js";
-import { reinforce, type CandidateBin } from "./engine/architect.js";
+import { reinforce, prepareReinforce, type CandidateBin } from "./engine/architect.js";
+import { quorumFromCurve } from "./engine/quorum.js";
 
 /** Meteora DLMM positions span at most this many bins (wider ranges need several positions). */
 export const POSITION_MAX_BINS = 70;
@@ -26,18 +28,41 @@ export function candidateBins(built: BuiltMarket, tau: number, floor = 1, maxBin
   return out;
 }
 
-export function designReinforcement(built: BuiltMarket, tau: number, size: number, kMax = 5, floor = 1) {
+/**
+ * The budgets worth showing when Exit Quorum Q is finite: Q − 1 (the most the sale survives today),
+ * Q (the first budget that needs reinforcement), Q + 1, Q + 3, and n (every modeled controller
+ * withdraws), capped at n. Empty when no withdrawals can stop the sale.
+ */
+export function targetBudgets(quorum: number | null, controllers: number): number[] {
+  if (quorum === null) return [];
+  const ks = [quorum - 1, quorum, quorum + 1, quorum + 3, controllers].filter((k) => k >= 0 && k <= controllers);
+  return [...new Set(ks)].sort((a, b) => a - b);
+}
+
+export interface DesignOptions {
+  /** extra budgets to solve (on demand), besides kMax's frontier and the default targets */
+  ks?: number[];
+  /** also solve every k from max(0, Q − 1) to n: the resilience cost curve A(k) */
+  curve?: boolean;
+}
+
+export function designReinforcement(built: BuiltMarket, tau: number, size: number, kMax = 5, floor = 1, opts: DesignOptions = {}) {
   const cands = candidateBins(built, tau, floor);
   const binIds = built.bins.map((b) => b.binId);
   const n = built.market.controllers.length;
   const spot = built.spotPrice;
-  const frontier = [];
-  for (let k = 1; k <= Math.min(kMax, Math.max(1, n)); k++) {
+  // one curve and one λ table for every k (the LP rows differ only in which controllers are dropped)
+  const t00 = performance.now();
+  const prep = prepareReinforce(built.market, cands, tau);
+  const prepMs = Math.round(performance.now() - t00);
+  const quorum = quorumFromCurve(prep.curve, size);
+  const solved = new Map<number, ReturnType<typeof stepFor>>();
+  const stepFor = (k: number, light: boolean) => {
     const t0 = performance.now();
-    const r = reinforce(built.market, binIds, cands, tau, size, k);
+    const r = reinforce(built.market, binIds, cands, tau, size, k, { prep, verifyWith: light ? "dualDepth" : "dualCurve" });
     const ids = r.allocation.map((a) => a.binId);
     const span = ids.length ? Math.max(...ids) - Math.min(...ids) + 1 : 0;
-    frontier.push({
+    return {
       k,
       status: r.status,
       before: r.before,
@@ -46,23 +71,67 @@ export function designReinforcement(built: BuiltMarket, tau: number, size: numbe
       quorumAfter: r.quorumAfter,
       quote: r.status === "already-met" ? 0 : Number.isFinite(r.quote) ? r.quote : null,
       verified: r.verified,
+      /** "dualCurve": the reinforced pool's worst case recomputed with coalitions; "dualDepth": the coalition-free curve */
+      verifiedWith: r.status === "optimal" ? (light ? "dualDepth" : "dualCurve") : null,
+      optimality: r.optimality,
       allocation: r.allocation.map((a) => ({ ...a, belowSpot: 1 - a.netPrice / spot })),
       binSpan: span,
       positionsNeeded: span ? Math.ceil(span / POSITION_MAX_BINS) : 0,
       singleBin: r.singleBin,
       uniformInBand: r.uniformInBand,
-      perBin: r.perBin.slice(0, 60).map((x) => ({ ...x, belowSpot: 1 - x.netPrice / spot })),
+      perBin: light ? [] : r.perBin.slice(0, 60).map((x) => ({ ...x, belowSpot: 1 - x.netPrice / spot })),
       constraints: r.constraints,
       pivots: r.pivots,
       ms: Math.round(performance.now() - t0),
-    });
+    };
+  };
+  const solve = (k: number, light = false) => {
+    const hit = solved.get(k);
+    if (hit && (light || hit.verifiedWith !== "dualDepth")) return hit;
+    const s = stepFor(k, light);
+    solved.set(k, s);
+    return s;
+  };
+  const frontier = [];
+  for (let k = 1; k <= Math.min(kMax, Math.max(1, n)); k++) frontier.push(solve(k));
+  const targetKs = [...new Set([...targetBudgets(quorum, n), ...(opts.ks ?? []).filter((k) => Number.isInteger(k) && k >= 0 && k <= n)])].sort((a, b) => a - b);
+  const targets = targetKs.map((k) => solve(k));
+  let curve: Array<{ k: number; status: string; quote: number | null; verified: boolean; quorumAfter: number | null; bins: number; gap: number | null; ms: number }> | null = null;
+  if (opts.curve && quorum !== null) {
+    curve = [];
+    for (let k = Math.max(0, quorum - 1); k <= n; k++) {
+      const s = solve(k, true);
+      curve.push({ k, status: s.status, quote: s.quote, verified: s.verified, quorumAfter: s.quorumAfter, bins: s.allocation.length, gap: s.optimality?.gap ?? null, ms: s.ms });
+    }
   }
   return {
     candidates: cands.length,
     floor,
     bandBelowSpot: cands.length ? 1 - cands[cands.length - 1].netPrice / spot : null,
     controllers: n,
+    /** Exit Quorum of the sale on this model (null: no withdrawals can stop it) */
+    quorum,
+    prepMs,
     frontier,
+    /** the default budgets (targetBudgets) plus any asked for with `ks` */
+    targets,
+    /** A(k) for k = max(0, Q − 1)…n when asked for (`curve`), verified with the coalition-free curve */
+    curve,
+    /** what the number is, and what it is not */
+    scope: {
+      objective: `Minimum protected quote inventory across the ${cands.length} permitted bins`,
+      candidates: "Permitted bins run from the active bin outward on the sale's side while the bin's net price after fees is at or above the threshold τ, so every added unit sells within the tolerance.",
+      outsideBand: "The constraint is on the sale's average price, so liquidity in bins below τ also counts (better bins' surplus pays for it) and is cheaper per unit: with those bins allowed the minimum can be lower. It is a minimum over the permitted bins, not over every placement.",
+      excluded: [
+        "sold-token (base) inventory a deposit into the active bin may need",
+        "position accounts, bin-array rent and other account rent",
+        "transaction and priority fees",
+        "how long the liquidity must stay locked, and what locking it costs its owner",
+        "whether anyone can or will deploy it (deployability)",
+      ],
+      frozen: "Holds against withdrawals in this frozen snapshot. Locking stops withdrawal, not trading: other sellers can trade into the added liquidity first, turning its quote into the sold token, so it is not a guarantee after later trading.",
+      optimality: "Feasibility: the reinforced pool's worst case is recomputed and must be at least the sale. Optimality: the solver's dual weights give a lower bound on the cost of any placement in the permitted bins (weak duality, checked here against the constraint matrix); gap = (cost − bound) / cost.",
+    },
     assumptions: [
       "Added liquidity is protected: it cannot be withdrawn in the scenario (for example a Meteora position with a lock release point after the sale).",
       "Static snapshot: prices, fees and existing positions are held at their current values; no re-entry or arbitrage during the sale.",

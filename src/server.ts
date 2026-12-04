@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ExitQuorumService } from "./service.js";
+import { cohortFacts, panelInputs, TAILFACTS_VERSION } from "./tailfacts.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -66,7 +67,7 @@ const usage = new Map<string, { start: number; used: number }>();
 setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
 app.use("/api", (req, res, next) => {
   if (!(API_PER_MIN > 0)) return next();
-  const cost = /^\/(compare|discover|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
+  const cost = /^\/(compare|discover(?!-facts)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
   const key = req.ip ?? "?";
   const now = Date.now();
   let u = usage.get(key);
@@ -131,6 +132,9 @@ app.get("/api/architect/:address", wrap((req) =>
     epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
     kMax: n(req.query.kMax, 5),
     at: atOf(req.query.at),
+    // extra budgets on demand ("12,15"), and the full cost curve A(k) for k = Q−1…n ("curve=1")
+    ks: req.query.ks ? String(req.query.ks).split(",").slice(0, 12).map(Number).filter((k) => Number.isInteger(k) && k >= 0) : undefined,
+    curve: req.query.curve === "1",
   }),
 ));
 
@@ -240,6 +244,22 @@ app.get("/api/panel-latest", wrap(async () => {
   const file = path.resolve(here, "../reports/panel-latest.json");
   if (!fs.existsSync(file)) return null;
   return JSON.parse(fs.readFileSync(file, "utf8"));
+}));
+// TailDrop Discover: one TailFact per pool of the latest collector cycle (src/tailfacts.ts). Computed from
+// reports/panel-latest.json only (no Solana RPC, no CoinGecko call), once per version of that file.
+let discoverFacts: { mtimeMs: number; body: unknown } | null = null;
+app.get("/api/discover-facts", wrap(async (req) => {
+  const file = path.resolve(here, "../reports/panel-latest.json");
+  if (!fs.existsSync(file)) return null;
+  const mtimeMs = fs.statSync(file).mtimeMs;
+  if (discoverFacts?.mtimeMs !== mtimeMs) {
+    const panel = JSON.parse(fs.readFileSync(file, "utf8"));
+    const facts = cohortFacts(panelInputs(panel));
+    discoverFacts = { mtimeMs, body: { engine: TAILFACTS_VERSION, cycle: panel.cycle, sizeUsd: panel.sizeUsd, eps: panel.eps, pools: panel.pools.length, facts } };
+  }
+  const limit = Math.max(1, Math.min(200, n(req.query.limit, 200)!));
+  const body = discoverFacts.body as { facts: unknown[] };
+  return { ...body, facts: body.facts.slice(0, limit) };
 }));
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 

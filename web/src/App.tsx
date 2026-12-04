@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PanelPool, type RecordedManifest, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
-import { DepthCurve, LiquidityMap, QuorumMap } from "./charts";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
+import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { ChangesPanel } from "./ChangesTab";
+import { HoldersTab } from "./HoldersTab";
+import { OverviewEvidence, SideHero, WorstExecution } from "./OverviewParts";
+import { DEFS, FindingsStrip, RetainedChart, ScanTable, sharedNames, tip } from "./ScanParts";
+import { countDisagreements, findings, fromCompare, fromPanel, type ScanRow } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
+import { StrengthenLine, StrengthenPanel, type ArchState } from "./Strengthen";
+import { QuorumMapPanel } from "./SensitivityMap";
 
 const CG_API = "https://www.coingecko.com/en/api";
 
@@ -121,7 +127,7 @@ export default function App() {
       </header>
 
       <main className="wrap page">
-        {page === "pool" ? <PoolView address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
+        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
       </main>
 
       <footer className="site-footer">
@@ -210,74 +216,133 @@ const utcTime = (iso: string) => `${new Date(iso).toLocaleString("en-US", { mont
 /** ranked by how few withdrawals break the sale; pools that cannot take the sale at all (Q = 0) go last */
 const panelRank = (q: number | null | undefined) => (q === undefined ? 3e9 : q === 0 ? 2e9 : q === null ? 1e9 : q);
 
+const SCAN_KEY = "taildrop-scan-v1";
+interface SavedScan { at: string; params: { sizeUsd: number; eps: number }; pools: PoolSummary[]; rows: CompareRow[]; ms: Record<string, number>; complete: boolean }
+const loadScan = (): SavedScan | null => { try { const s = sessionStorage.getItem(SCAN_KEY); return s ? JSON.parse(s) as SavedScan : null; } catch { return null; } };
+const saveScan = (s: SavedScan | null) => { try { if (s) sessionStorage.setItem(SCAN_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SCAN_KEY); } catch { /* private mode */ } };
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type Progress = { i: number; n: number; name: string; t0: number; done: number; failed: number; waitUntil?: number };
+
 function ScanView() {
+  const saved = useMemo(loadScan, []);
   const [panel, setPanel] = useState<PanelLatest | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [min, setMin] = useState(20_000);
   const [max, setMax] = useState(1_000_000);
-  const [sizeUsd, setSizeUsd] = useState(2_000);
-  const [eps, setEps] = useState(0.05);
-  const [pools, setPools] = useState<PoolSummary[] | null>(null);
-  const [rows, setRows] = useState<CompareRow[] | null>(null);
+  const [sizeUsd, setSizeUsd] = useState(saved?.params.sizeUsd ?? 2_000);
+  const [eps, setEps] = useState(saved?.params.eps ?? 0.05);
+  const [pools, setPools] = useState<PoolSummary[] | null>(saved?.pools ?? null);
+  const [rows, setRows] = useState<CompareRow[] | null>(saved?.rows ?? null);
+  /** the sale and tolerance the rows were computed at, and when (the inputs may have changed since) */
+  const [scanned, setScanned] = useState<{ params: { sizeUsd: number; eps: number }; at: string; complete: boolean; ms: Record<string, number> } | null>(saved ? { params: saved.params, at: saved.at, complete: saved.complete, ms: saved.ms ?? {} } : null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const [, setTick] = useState(0);
   const [err, setErr] = useState<string | null>(null);
-  const [tab, setTab] = useState<"panel" | "cohort" | "quorum">("panel");
+  const [tab, setTab] = useState<"panel" | "cohort" | "quorum">(saved?.rows.length ? "quorum" : "panel");
+  const stop = useRef(false);
   useEffect(() => { api.panelLatest().then(setPanel).catch(() => setPanel(null)); }, []);
+  // leaving the page stops the scan after the pool in flight; its rows stay in this tab's session
+  useEffect(() => () => { stop.current = true; }, []);
+  useEffect(() => {
+    if (!progress) return;
+    const t = setInterval(() => setTick((x) => x + 1), 500);
+    return () => clearInterval(t);
+  }, [!!progress]);
 
   const discover = async () => {
-    setBusy("Discovering Meteora DLMM pools via CoinGecko…"); setErr(null); setRows(null);
+    setBusy("Discovering Meteora DLMM pools via CoinGecko…"); setErr(null); setRows(null); setScanned(null); saveScan(null);
     try { setPools(await api.discover(min, max, 15)); } catch (e) { setErr((e as Error).message); }
     setBusy(null);
   };
-  useEffect(() => { discover(); }, []);
+  useEffect(() => { if (!saved) discover(); }, []);
 
-  const scan = async () => {
+  /** One /api/compare call per pool, in order. resume: keep the computed rows and do the rest. */
+  const scan = async (resume = false) => {
     if (!pools?.length) return;
-    setErr(null); setTab("quorum");
-    const acc: CompareRow[] = [];
-    setRows([]);
-    for (let i = 0; i < pools.length; i++) {
-      setBusy(`Reading pool ${i + 1} of ${pools.length} from Solana and computing exact withdrawal curves…`);
-      try {
-        const r = await api.compare({ pools: pools[i].address, eps, sizeUsd });
-        acc.push(...r.rows);
-      } catch (e) {
-        acc.push({ pool: pools[i].address, error: (e as Error).message });
+    const params = resume && scanned ? scanned.params : { sizeUsd, eps };
+    if (!resume) { setSizeUsd(params.sizeUsd); setEps(params.eps); }
+    setErr(null); setTab("quorum"); stop.current = false;
+    const acc: CompareRow[] = resume && rows ? rows.filter((r) => !r.error) : [];
+    const ms: Record<string, number> = resume && scanned ? { ...scanned.ms } : {};
+    const at = resume && scanned ? scanned.at : new Date().toISOString();
+    const have = new Set(acc.map((r) => r.pool));
+    const todo = pools.filter((p) => !have.has(p.address));
+    const write = (complete: boolean) => {
+      const s = { params, at, complete, ms: { ...ms } };
+      setRows([...acc]); setScanned(s);
+      saveScan({ ...s, pools, rows: acc });
+    };
+    write(false);
+    let failed = 0;
+    for (const p of todo) {
+      if (stop.current) break;
+      let t0 = Date.now();
+      const base = { i: acc.length + 1, n: pools.length, name: `${p.baseSymbol ?? short(p.baseToken)}/${p.quoteSymbol ?? short(p.quoteToken)}`, t0, done: acc.length - failed, failed };
+      setProgress(base);
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const r = await api.compare({ pools: p.address, eps: params.eps, sizeUsd: params.sizeUsd });
+          acc.push(...r.rows);
+          if (r.rows.some((x) => x.error)) failed++;
+          break;
+        } catch (e) {
+          const ae = e as ApiError;
+          // the public server allows a few scans a minute per visitor: wait for the budget, then retry
+          if (ae.status === 429 && attempt < 3 && !stop.current) {
+            const until = Date.now() + (ae.retryAfter ?? 20) * 1000;
+            setProgress({ ...base, waitUntil: until });
+            while (Date.now() < until && !stop.current) await pause(250);
+            // time the pool from the retry, not from the wait
+            t0 = Date.now();
+            setProgress({ ...base, t0 });
+            if (stop.current) { acc.push({ pool: p.address, error: "stopped while waiting for the per-minute limit" }); failed++; break; }
+            continue;
+          }
+          acc.push({ pool: p.address, error: ae.message });
+          failed++;
+          break;
+        }
       }
-      setRows([...acc]);
+      ms[p.address] = Date.now() - t0;
+      write(false);
     }
-    setBusy(null);
+    write(!stop.current && acc.length >= pools.length);
+    setProgress(null);
   };
 
-  const sorted = useMemo(() => rows ? [...rows].sort((a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || (a.reserveUsd ?? 0) - (b.reserveUsd ?? 0)) : null, [rows]);
+  const names = useMemo(() => new Map((pools ?? []).map((p) => [p.address, `${p.baseSymbol ?? short(p.baseToken)} / ${p.quoteSymbol ?? short(p.quoteToken)}`])), [pools]);
+  const liveRows = useMemo(() => (rows ?? []).map((r) => ({ ...fromCompare(r, names.get(r.pool)), ms: scanned?.ms[r.pool] })), [rows, names, scanned]);
+  const sorted = useMemo(() => [...liveRows].sort((a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || (a.reserveUsd ?? 0) - (b.reserveUsd ?? 0)), [liveRows]);
 
-  const stats = useMemo(() => {
-    const done = (rows ?? []).filter((r) => !r.error);
-    const qs = done.map((r) => qNum(r.quorum)).filter((q) => !Number.isNaN(q)).sort((a, b) => a - b);
+  const summary = (xs: ScanRow[]) => {
+    const done = xs.filter((r) => !r.error && r.q !== undefined);
+    const qs = done.map((r) => qNum(r.q)).filter((q) => !Number.isNaN(q)).sort((a, b) => a - b);
     const median = qs.length ? qs[Math.floor((qs.length - 1) / 2)] : undefined;
-    const fragile = done.filter((r) => r.quorum === 1).length;
-    const infeasible = done.filter((r) => r.quorum === 0).length;
-    const overstated = done.filter((r) => r.naive1DepthUsd != null && r.worst1DepthUsd != null && r.naive1DepthUsd > r.worst1DepthUsd * 1.0001).length;
-    const reserve = (pools ?? []).reduce((s, p) => s + (p.reserveUsd ?? 0), 0);
-    return { done: done.length, median: median === undefined ? undefined : median === Infinity ? null : median, fragile, infeasible, overstated, reserve };
-  }, [rows, pools]);
-
-  // the latest collector cycle, until a live scan has results
-  const pstats = useMemo(() => {
-    if (!panel) return null;
-    const ok = panel.pools.filter((p) => !p.error && p.q !== undefined);
-    const qs = ok.map((p) => qNum(p.q)).sort((a, b) => a - b);
-    const med = qs.length ? qs[Math.floor((qs.length - 1) / 2)] : undefined;
-    const compared = ok.filter((p) => p.largestLpQ !== undefined && p.q !== null && (p.q ?? 0) >= 1);
-    const overstated = compared.filter((p) => p.largestLpQ === null || (p.largestLpQ ?? 0) > (p.q ?? 0)).length;
     return {
-      pools: ok.length, reserve: ok.reduce((s, p) => s + (p.reserveUsd ?? 0), 0), median: med === undefined ? undefined : med === Infinity ? null : med,
-      fragile: ok.filter((p) => p.q === 1).length, infeasible: ok.filter((p) => p.q === 0).length, overstated, compared: compared.length,
+      done: done.length, failed: xs.length - done.length, median: median === undefined ? undefined : median === Infinity ? null : median,
+      fragile: done.filter((r) => r.q === 1).length, infeasible: done.filter((r) => r.q === 0).length,
+      reserve: done.reduce((s, r) => s + (r.reserveUsd ?? 0), 0), dis: countDisagreements(done),
     };
-  }, [panel]);
-  const ranked = useMemo(() => panel ? [...panel.pools].sort((a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || panelRank(a.q) - panelRank(b.q) || (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0)) : null, [panel]);
+  };
+  const stats = useMemo(() => summary(liveRows), [liveRows]);
+  const panelRows = useMemo(() => panel ? panel.pools.map(fromPanel) : null, [panel]);
+  const pstats = useMemo(() => panelRows ? summary(panelRows) : null, [panelRows]);
+  const ranked = useMemo(() => panelRows ? [...panelRows].sort((a, b) => (a.error ? 1 : 0) - (b.error ? 1 : 0) || panelRank(a.q) - panelRank(b.q) || (b.reserveUsd ?? 0) - (a.reserveUsd ?? 0)) : null, [panelRows]);
   const live = stats.done > 0;
   const ps = !live ? pstats : null;
+  const cohortReserve = (pools ?? []).reduce((s, p) => s + (p.reserveUsd ?? 0), 0);
+  const sp = scanned?.params ?? { sizeUsd, eps };
+  const liveHref = (r: ScanRow) => `#/pool/${r.pool}?sizeUsd=${sp.sizeUsd}&eps=${sp.eps}`;
+  const panelHref = (r: ScanRow) => `#/pool/${r.pool}?sizeUsd=${panel?.sizeUsd ?? 2000}&eps=${panel?.eps ?? 0.05}`;
+  const facts = useMemo(() => live ? findings(liveRows) : panelRows ? findings(panelRows) : [], [live, liveRows, panelRows]);
+  const shared = useMemo(() => sharedNames(live ? liveRows : panelRows ?? []), [live, liveRows, panelRows]);
+  const changed = !!scanned && !progress && (sizeUsd !== scanned.params.sizeUsd || eps !== scanned.params.eps);
+  const incomplete = !!scanned && !progress && !scanned.complete && !!pools?.length && (rows?.length ?? 0) > 0;
+  const now = Date.now();
+  const sale = live ? `sell ${usd(sp.sizeUsd)} within ${pct(sp.eps, 0)}` : panel ? `sell ${usd(panel.sizeUsd)} within ${pct(panel.eps, 0)}` : "";
+  const dis = live ? stats.dis : ps?.dis;
 
   return (
     <div className="stack">
@@ -299,41 +364,51 @@ function ScanView() {
       </div>
 
       <div className="stat-source">
-        {live ? <>Live scan · {stats.done} of {pools?.length ?? 0} pools computed from Solana now</> : panel ? <>Collector cycle {utcTime(panel.cycle)} · {pstats?.pools} pools · press Scan cohort to recompute live</> : <>Loading the latest collector cycle…</>}
+        {live
+          ? <><span className="src-tag live">Live</span>Scan started {utcTime(scanned!.at)} · {stats.done} of {pools?.length ?? 0} pools computed from Solana{stats.failed ? ` · ${stats.failed} not computed` : ""} · {sale}</>
+          : panel ? <><span className="src-tag">Recorded</span>Collector cycle {utcTime(panel.cycle)} · {pstats?.done} pools · {sale} · press Scan cohort to recompute live</>
+          : <>Loading the latest collector cycle…</>}
       </div>
       <div className="stat-cards">
         <div className="stat-card">
-          <div className="stat-label">Pools in {live ? "cohort" : "panel"}</div>
-          <div className="stat-value">{live ? pools?.length ?? "—" : ps ? ps.pools : pools ? pools.length : "—"}</div>
-          <div className="stat-sub">{live ? `${usd(stats.reserve)} combined reserve · discovered via CoinGecko` : ps ? `${usd(ps.reserve)} combined reserve · CoinGecko-discovered Meteora pools` : pools ? `${usd(stats.reserve)} combined reserve · discovered via CoinGecko` : "Discovering via CoinGecko…"}</div>
+          <div className="stat-label">Pools {live ? "computed" : "in panel"}</div>
+          <div className="stat-value">{live ? `${stats.done} / ${pools?.length ?? 0}` : ps ? ps.done : pools ? pools.length : "—"}</div>
+          <div className="stat-sub">{live ? `${usd(stats.reserve)} combined reserve of the computed pools` : ps ? `${usd(ps.reserve)} combined reserve · CoinGecko-discovered Meteora pools` : pools ? `${usd(cohortReserve)} combined reserve · discovered via CoinGecko` : "Discovering via CoinGecko…"}</div>
         </div>
         <div className="stat-card">
           <div className="stat-label">Median Exit Quorum</div>
           <div className="stat-value">{live ? quorumText(stats.median) : ps ? quorumText(ps.median) : "—"}</div>
-          <div className="stat-sub">{live ? `${stats.done} of ${pools?.length ?? 0} pools computed · sell ${usd(sizeUsd)} within ${pct(eps, 0)}` : panel ? `sell ${usd(panel.sizeUsd)} within ${pct(panel.eps, 0)}` : "Run a scan to compute"}</div>
+          <div className="stat-sub">{live || ps ? `withdrawals that break the sale · ${sale}` : "Run a scan to compute"}</div>
         </div>
         <div className="stat-card">
-          <div className="stat-label">Single-withdrawal exits (Q = 1)</div>
+          <div className="stat-label">Single-wallet dependency (Q = 1)</div>
           <div className="stat-value">{live ? stats.fragile : ps ? ps.fragile : "—"}</div>
-          <div className="stat-sub">one liquidity provider can break the sale{live ? ` · ${stats.infeasible} more can't take it at all (Q = 0)` : ps ? ` · ${ps.infeasible} more can't take it at all (Q = 0)` : ""}</div>
+          <div className="stat-sub">one LP wallet's withdrawal breaks the sale{live ? ` · ${stats.infeasible} more can't take it even with everyone present (Q = 0)` : ps ? ` · ${ps.infeasible} more can't take it even with everyone present (Q = 0)` : ""}</div>
         </div>
-        <div className="stat-card">
-          <div className="stat-label">Largest-LP stress test misses the worst case</div>
-          <div className="stat-value">{live ? `${stats.overstated} / ${stats.done}` : ps ? `${ps.overstated} / ${ps.compared}` : "—"}</div>
-          <div className="stat-sub" title="The usual stress test removes the LPs with the largest sell-side liquidity at bin prices.">{live ? "removing the largest sell-side liquidity leaves more depth than the exact worst exit" : "with the largest sell-side liquidity removed, the sale survives more withdrawals than it really does"}</div>
+        <div className="stat-card" title={tip("Largest-LP stress test", DEFS.stress)}>
+          <div className="stat-label">Largest-LP stress test gives the wrong answer</div>
+          <div className="stat-value">{dis && dis.decisionOf ? `${dis.decision} / ${dis.decisionOf}` : "—"}</div>
+          <div className="stat-sub">
+            {dis && dis.decisionOf ? "of the pools some withdrawals can break, it says the sale survives withdrawals that break it" : live ? "this server does not report the stress test's Exit Quorum" : ""}
+            {live && dis && dis.numericalOf ? <> · {dis.numerical} more get the right answer but overstate the depth left after one exit</> : null}
+            {!live && ps ? " · the collector records only its answer, not its depth" : null}
+          </div>
         </div>
       </div>
+
+      <FindingsStrip items={facts} href={live ? liveHref : panelHref} shared={shared}
+        source={live ? `From the live scan: ${stats.done} of ${pools?.length ?? 0} pools${progress ? " so far" : ""} · ${sale}` : panel ? `From collector cycle ${utcTime(panel.cycle)}: ${pstats?.done} pools · ${sale}` : ""} />
 
       <div className="tablist-row">
         <div className="pill-tabs" role="tablist">
           <button className={`pill-tab${tab === "panel" ? " active" : ""}`} role="tab" aria-selected={tab === "panel"} onClick={() => setTab("panel")} disabled={!panel} title="Exit Quorum for every pool in the latest collector cycle">
-            Ranked by Exit Quorum <span className="count">{pstats?.pools ?? 0}</span>
+            Ranked by Exit Quorum <span className="count">{pstats?.done ?? 0}</span>
           </button>
           <button className={`pill-tab${tab === "cohort" || (tab === "panel" && !panel) ? " active" : ""}`} role="tab" aria-selected={tab === "cohort" || (tab === "panel" && !panel)} onClick={() => setTab("cohort")}>
             Cohort <span className="count">{pools?.length ?? 0}</span>
           </button>
           <button className={`pill-tab${tab === "quorum" ? " active" : ""}`} role="tab" aria-selected={tab === "quorum"} onClick={() => setTab("quorum")} disabled={!rows} title={rows ? "Pools with Exit Quorum computed" : "Press Scan cohort to compute each pool's Exit Quorum"}>
-            Live scan {rows ? <span className="count">{rows.filter((r) => !r.error).length}{busy && pools ? ` / ${pools.length}` : ""}</span> : <span className="count muted">not scanned</span>}
+            Live scan {rows ? <span className="count">{stats.done}{pools && (progress || stats.done < pools.length) ? ` / ${pools.length}` : ""}</span> : <span className="count muted">not scanned</span>}
           </button>
         </div>
         <span className="muted small">CoinGecko discovers the cohort; Solana state decides the exit.</span>
@@ -342,104 +417,63 @@ function ScanView() {
       <div className="toolbar">
         <label className="field">Reserve from (USD)<input type="number" value={min} onChange={(e) => setMin(+e.target.value)} /></label>
         <label className="field">to<input type="number" value={max} onChange={(e) => setMax(+e.target.value)} /></label>
-        <button className="ghost" onClick={() => { setTab("cohort"); discover(); }} disabled={!!busy}>Discover</button>
+        <button className="ghost" onClick={() => { setTab("cohort"); discover(); }} disabled={!!busy || !!progress}>Discover</button>
         <span className="sep" />
-        <label className="field">Sale size (USD)<input type="number" value={sizeUsd} onChange={(e) => setSizeUsd(+e.target.value)} /></label>
-        <label className="field">Max discount<select value={eps} onChange={(e) => setEps(+e.target.value)}>
+        <label className="field">Sale size (USD)<input type="number" value={sizeUsd} onChange={(e) => setSizeUsd(+e.target.value)} disabled={!!progress} /></label>
+        <label className="field">Max discount<select value={eps} onChange={(e) => setEps(+e.target.value)} disabled={!!progress}>
           {[0.01, 0.02, 0.03, 0.05, 0.1, 0.2].map((x) => <option key={x} value={x}>{pct(x, 0)}</option>)}
         </select></label>
         <span className="grow" />
-        <button onClick={scan} disabled={!!busy || !pools?.length}>Scan cohort</button>
+        {progress
+          ? <button className="ghost" onClick={() => { stop.current = true; }}>Stop after this pool</button>
+          : <>
+            {incomplete && !changed && <button className="ghost" onClick={() => scan(true)}>Continue scan ({(pools?.length ?? 0) - stats.done} left)</button>}
+            <button onClick={() => scan(false)} disabled={!!busy || !pools?.length}>Scan cohort</button>
+          </>}
       </div>
       {busy && <div className="busy"><span className="spinner" />{busy}</div>}
+      {progress && (
+        <div className="busy" role="status">
+          <span className="spinner" />
+          {progress.waitUntil
+            ? <>Pool {progress.i} of {progress.n} · {progress.name} · the server's per-minute limit was reached: retrying in {Math.max(0, Math.ceil((progress.waitUntil - now) / 1000))} s</>
+            : <>Pool {progress.i} of {progress.n} · {progress.name} · reading positions from Solana and computing exact withdrawal curves · {Math.floor((now - progress.t0) / 1000)} s so far</>}
+          <span className="muted"> · {progress.done} computed{progress.failed ? `, ${progress.failed} not computed` : ""}</span>
+        </div>
+      )}
+      {changed && <div className="warn">These results are for {usd(scanned!.params.sizeUsd)} within {pct(scanned!.params.eps, 0)}. Press Scan cohort to recompute at {usd(sizeUsd)} within {pct(eps, 0)}.</div>}
+      {incomplete && !changed && <div className="warn">This scan stopped after {rows?.length} of {pools?.length} pools. The figures above count only the {stats.done} computed pool{stats.done === 1 ? "" : "s"}.</div>}
       {err && <div className="error">{err}</div>}
 
       {tab === "panel" && panel && ranked ? (
         <div className="table-card">
-          <div className="table-head">Collector cycle {utcTime(panel.cycle)} · sell {usd(panel.sizeUsd)} within {pct(panel.eps, 0)} · fewest withdrawals to break the sale first</div>
+          <div className="table-head"><span className="src-tag">Recorded</span>Collector cycle {utcTime(panel.cycle)} · sell {usd(panel.sizeUsd)} within {pct(panel.eps, 0)} · fewest withdrawals to break the sale first</div>
           <div className="table-wrap">
-            <table>
-              <thead><tr>
-                <th className="rank">#</th><th>Pool</th><th className="r">Exit Quorum</th>
-                <th className="r" title="Exit Quorum by the usual stress test: remove the LPs with the largest sell-side liquidity at bin prices, one by one">Largest sell-side removed</th>
-                <th className="r">CoinGecko reserve</th><th className="r">Depth now</th><th className="r">After worst exit</th><th className="r">Depth kept</th><th className="r">HHI</th>
-              </tr></thead>
-              <tbody>
-                {(showAll ? ranked : ranked.slice(0, 20)).map((p, i) => p.error ? (
-                  <tr key={p.pool}><td className="rank">{i + 1}</td><td>{p.name}</td><td colSpan={7} className="muted">{p.error}</td></tr>
-                ) : (
-                  <tr key={p.pool} className="click" onClick={() => go(`#/pool/${p.pool}?sizeUsd=${panel.sizeUsd}&eps=${panel.eps}`)}>
-                    <td className="rank">{i + 1}</td>
-                    <td>
-                      <div className="token-cell">
-                        <Avatar sym={p.name.split("/")[0]} />
-                        <span className="pair"><b>{p.name.split("/")[0].trim()}</b> <span className="q">/ {p.name.split("/")[1]?.trim()}</span><span className="pair-sub">Meteora DLMM · {short(p.pool)}</span></span>
-                      </div>
-                    </td>
-                    <td className="r"><QBadge q={p.q} /></td>
-                    <td className="r"><LargestLpQ p={p} /></td>
-                    <td className="r">{usd(p.reserveUsd)}</td>
-                    <td className="r">{usd(p.depthUsd)}</td>
-                    <td className="r">{usd(p.worst1Usd)}</td>
-                    <td className="r"><DepthKept now={p.depthUsd} after={p.worst1Usd} /></td>
-                    <td className="r">{p.hhi === undefined ? "—" : Math.round(p.hhi).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ScanTable rows={showAll ? ranked : ranked.slice(0, 20)} href={panelHref} live={false} />
           </div>
           <div className="table-foot">
             {ranked.length > 20 && <button className="ghost" onClick={() => setShowAll((x) => !x)}>{showAll ? "Show the first 20" : `Show all ${ranked.length} pools`}</button>}
-            <p className="note">Recorded by the collector from Solana every 30 minutes (reports/panel-latest.json). Q = 0: the pool cannot take the sale even with everyone present. "Largest sell-side removed" is the Exit Quorum the usual stress test reports; ⚠ marks pools where it says the sale survives more withdrawals than it does. Click a row to recompute live.</p>
+            <p className="note">Recorded by the collector from Solana every 30 minutes (reports/panel-latest.json). Click a row for LP count, HHI and the largest-LP stress test; open a pool to recompute it live. <b>Sellable now</b>: {DEFS.now} <b>After worst 1 withdrawal</b>: {DEFS.worst1} Exit Quorum 0: the pool cannot take the sale even with everyone present.</p>
           </div>
         </div>
-      ) : tab === "quorum" && sorted ? (
-        <div className="table-card">
-          <div className="table-wrap">
-            <table>
-              <thead><tr>
-                <th className="rank">#</th><th>Pool</th><th className="r">Exit Quorum</th><th className="r">CoinGecko reserve</th><th className="r">24h volume</th>
-                <th className="r">LPs</th><th className="r">Largest LP</th><th className="r">Depth now</th><th className="r">After worst exit</th>
-                <th className="r" title="Depth after removing the LP with the largest sell-side liquidity at bin prices (the usual stress test)">Largest sell-side removed</th><th className="r">Depth kept</th><th className="r">Attributed</th>
-              </tr></thead>
-              <tbody>
-                {sorted.length === 0 && <tr><td colSpan={12} className="empty">Computing the first pool…</td></tr>}
-                {sorted.map((r, i) => r.error ? (
-                  <tr key={r.pool}><td className="rank">{i + 1}</td><td><code>{short(r.pool)}</code></td><td colSpan={10} className="muted">{r.error}</td></tr>
-                ) : (
-                  <tr key={r.pool} className="click" onClick={() => go(`#/pool/${r.pool}?sizeUsd=${sizeUsd}&eps=${eps}`)}>
-                    <td className="rank">{i + 1}</td>
-                    <td>
-                      <div className="token-cell">
-                        <Avatar sym={r.sold} />
-                        <span className="pair"><b>{r.sold}</b> <span className="q">/ {r.quote}</span><span className="pair-sub">Meteora DLMM · {short(r.pool)}</span></span>
-                      </div>
-                    </td>
-                    <td className="r"><QBadge q={r.quorum} bounds={r.bounds} /></td>
-                    <td className="r">{usd(r.reserveUsd)}</td>
-                    <td className="r">{usd(r.volume24hUsd)}</td>
-                    <td className="r">{r.controllers}</td>
-                    <td className="r">{pct(r.topShare)}</td>
-                    <td className="r">{usd(r.baselineDepthUsd)}</td>
-                    <td className="r">{usd(r.worst1DepthUsd)}</td>
-                    <td className="r muted">{usd(r.naive1DepthUsd)}</td>
-                    <td className="r"><DepthKept now={r.baselineDepthUsd} after={r.worst1DepthUsd} /></td>
-                    <td className="r">{pct(r.attributedFraction)}{r.reconciled ? "" : " ⚠"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      ) : tab === "quorum" && rows ? (
+        <>
+          <div className="table-card">
+            <div className="table-head"><span className="src-tag live">Live</span>Computed from Solana, scan started {scanned ? utcTime(scanned.at) : "now"} · sell {usd(sp.sizeUsd)} within {pct(sp.eps, 0)} · smallest reserve first</div>
+            <div className="table-wrap">
+              <ScanTable rows={sorted} href={liveHref} live empty={progress ? "Computing the first pool…" : "No pools computed."} />
+            </div>
+            <div className="table-foot">
+              <p className="note">Click a row for volume, LP wallets, largest LP, ownership coverage and the largest-LP stress test. <b>Sellable now</b>: {DEFS.now} <b>After worst 1 withdrawal</b>: {DEFS.worst1} <b>Retained</b>: {DEFS.retained}</p>
+            </div>
           </div>
-          <div className="table-foot">
-            <p className="note">Depth = largest sale of the pool's base token executable at an average price within {pct(eps, 0)} of the active-bin price, fees included.
-              "After worst exit" = exact minimum over every single liquidity provider (by wallet). "Largest sell-side removed" removes the LP with the largest sell-side liquidity instead. "Depth kept" = after worst exit ÷ depth now. Click a row for the full certificate.</p>
-          </div>
-        </div>
+          <RetainedChart rows={liveRows} sizeUsd={sp.sizeUsd} />
+        </>
       ) : (
         <div className="table-card">
           <div className="table-wrap">
             <table>
-              <thead><tr><th className="rank">#</th><th>Pool</th><th className="r">Reserve</th><th className="r">24h volume</th><th className="r">24h txns</th><th className="r">Created</th><th /></tr></thead>
+              <thead><tr><th className="rank">#</th><th>Pool</th><th className="r">Reserve</th><th className="r">24h volume</th><th className="r col-opt">24h txns</th><th className="r col-opt">Created</th><th /></tr></thead>
               <tbody>
                 {!pools && <tr><td colSpan={7} className="empty">{busy ? "Loading cohort…" : "No cohort yet. Set a reserve range and press Discover."}</td></tr>}
                 {pools?.length === 0 && <tr><td colSpan={7} className="empty">No Meteora DLMM pools in this reserve range.</td></tr>}
@@ -448,12 +482,11 @@ function ScanView() {
                     <td className="rank">{i + 1}</td>
                     <td>
                       <div className="token-cell">
-                        <Avatar sym={p.baseSymbol} />
-                        <span className="pair"><b>{p.baseSymbol ?? short(p.baseToken)}</b> <span className="q">/ {p.quoteSymbol ?? short(p.quoteToken)}</span><span className="pair-sub">Meteora DLMM · {short(p.address)}</span></span>
+                        <span className="pair"><b>{p.baseSymbol ?? short(p.baseToken)}</b> <span className="q">/ {p.quoteSymbol ?? short(p.quoteToken)}</span><span className="pair-sub">{short(p.address)}</span></span>
                       </div>
                     </td>
-                    <td className="r">{usd(p.reserveUsd)}</td><td className="r">{usd(p.volume24hUsd)}</td><td className="r">{p.transactions24h?.toLocaleString() ?? "—"}</td>
-                    <td className="r muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "—"}</td>
+                    <td className="r">{usd(p.reserveUsd)}</td><td className="r">{usd(p.volume24hUsd)}</td><td className="r col-opt">{p.transactions24h?.toLocaleString() ?? "—"}</td>
+                    <td className="r muted col-opt">{p.createdAt ? new Date(p.createdAt).toLocaleDateString() : "—"}</td>
                     <td className="r"><span className="link-pill">Analyze</span></td>
                   </tr>
                 ))}
@@ -462,25 +495,9 @@ function ScanView() {
           </div>
         </div>
       )}
+
+      <TailFactsSection panel={panel} rows={rows} sizeUsd={sizeUsd} eps={eps} />
     </div>
-  );
-}
-
-function LargestLpQ({ p }: { p: PanelPool }) {
-  if (p.largestLpQ === undefined || p.q === undefined) return <span className="muted">—</span>;
-  const text = p.largestLpQ === null ? ((p.controllers ?? 0) > (p.kMax ?? 0) ? `> ${p.kMax}` : "∞") : String(p.largestLpQ);
-  const over = p.q !== null && p.q >= 1 && (p.largestLpQ === null || p.largestLpQ > p.q);
-  return <span className={over ? "overstated" : "muted"} title={over ? `The usual test says the sale survives ${p.largestLpQ === null ? `more than ${(p.kMax ?? 0) - 1}` : p.largestLpQ - 1} withdrawals; the exact worst case breaks it with ${p.q}.` : undefined}>{over && "⚠ "}{text}</span>;
-}
-
-function DepthKept({ now, after }: { now?: number | null; after?: number | null }) {
-  if (now == null || after == null || !(now > 0)) return <span className="muted">—</span>;
-  const f = Math.max(0, Math.min(1, after / now));
-  return (
-    <span className="meter" title={`${pct(f, 0)} of executable depth survives the worst single withdrawal`}>
-      <span className="meter-track"><span className="meter-fill" style={{ width: `${f * 100}%` }} /></span>
-      <span className="meter-val">{pct(f, 0)}</span>
-    </span>
   );
 }
 
@@ -515,7 +532,6 @@ function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: numb
   return `#/pool/${address}?${qs}`;
 }
 
-type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
 
 /** Above the recorded example: when it was read, that nothing on it is live, how to check it, and the way back to live. */
 function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; address: string; liveHref: string }) {
@@ -612,7 +628,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr]);
 
   // Strengthen (architect): fetched once per analysis and shared by the Overview line and the Strengthen tab.
-  // only for this pool's analysis: after an in-app jump to another pool, the previous one stays in `a` until the new one arrives
+  // (only once `a` is this pool's: right after switching pools it still holds the previous one's sell mint)
   const archKey = a && aReq && a.pool === address ? JSON.stringify({ address, aReq, at: a.fetchedAt }) : null;
   useEffect(() => {
     if (!archKey || !aReq || a?.quorum === null) return;
@@ -663,7 +679,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
           </div>
 
-          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={sizeUsd} /> : (
+          {a ? <SideHero a={a} toUsd={toUsd} sizeUsd={Number(aReq?.sizeUsd ?? sizeUsd)} stale={loading} /> : (
             <div className="hero-block">
               <div className="label">Exit Quorum</div>
               <div className="hero-q"><span className="hero-number faint">—</span></div>
@@ -708,9 +724,9 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             {a && (
               <>
                 <div><dt>Executable depth now</dt><dd>{usd(toUsd(a.baselineDepth))}<small>{num(a.baselineDepth)} {sym}</small></dd></div>
-                <div><dt>After the worst single exit</dt><dd>{usd(toUsd(exact1 ?? 0))}<small>{a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""}</small></dd></div>
+                <div><dt>After worst single-wallet withdrawal</dt><dd>{usd(toUsd(exact1 ?? 0))}<small>{a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""}</small></dd></div>
                 <div title="The usual stress test: remove the LP with the most sell-side liquidity at bin prices (formerly 'conventional estimate')."><dt>Largest sell-side liquidity removed</dt><dd>{usd(toUsd(naive1 ?? 0))}<small>{naive1 !== undefined && exact1 !== undefined && exact1 > 0 && naive1 > exact1 * 1.0001 ? `overstates by ${pct(naive1 / exact1 - 1)}` : "matches exact"}</small></dd></div>
-                <div title="Controllers: addresses that can withdraw liquidity (an LP wallet, or a program for vaults). Not a claim about identity."><dt>Liquidity providers (by wallet)</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
+                <div title="Addresses that can withdraw liquidity (an LP wallet, or a program for vaults). Not a claim about identity."><dt>Liquidity providers (by wallet)</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
               </>
             )}
           </dl>
@@ -734,9 +750,9 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 <>
                   <section className="panel">
                     <h2>Exit Quorum map</h2>
-                    <p className="sub">Minimum withdrawals that break a sale, for every size and tolerance. Computed exactly: {a.breakpoints} dual breakpoints, no coalition enumeration.</p>
+                    <p className="sub">Explore how the number of required withdrawals changes with sale size and acceptable execution discount.</p>
                     <div className="chart-frame">
-                      <QuorumMap sizes={a.quorumMap.sizes} rows={a.quorumMap.rows} toUsd={toUsd} current={{ eps: a.params.eps, size: a.params.size }} />
+                      <QuorumMapPanel a={a} toUsd={toUsd} sym={sym} loading={loading} onSelect={recorded ? undefined : (s, e) => { setSizeUsd(s); setEps(e); }} />
                     </div>
                   </section>
                   <section className="panel">
@@ -748,61 +764,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 </>
               )}
 
-              {tab === "holders" && (
-                <>
-                  <section className="panel">
-                    <h2>Who holds the exit</h2>
-                    <p className="sub">{qsym} liquidity a {sym} seller can hit, by net price below the reference, split by the liquidity providers in the worst withdrawal coalitions.
-                      {a.liquidityMap.aboveReference > 0 && <> {usd(toUsd(a.liquidityMap.aboveReference))} sits above the reference price.</>}</p>
-                    <div className="chart-frame">
-                      <LiquidityMap buckets={a.liquidityMap.buckets} toUsd={toUsd} eps={a.params.eps} />
-                    </div>
-                  </section>
-                  <div className="grid2 panel-row">
-                    <section className="panel">
-                      <h2>Worst withdrawal coalitions</h2>
-                      <p className="sub">The exact minimizing set for each budget. Each member is a controller: an address that can withdraw, not a claim about identity or intent.</p>
-                      <div className="table-card">
-                        <table>
-                          <thead><tr><th>k</th><th>Members</th><th className="r">Depth left</th></tr></thead>
-                          <tbody>
-                            {a.coalitions.map((c) => (
-                              <tr key={c.k}>
-                                <td>{c.k}</td>
-                                <td><span className="members">{c.members.map((m) => <Addr key={m.id} id={m.id} programOwned={m.programOwned} kind={m.kind} />)}</span></td>
-                                <td className="r">{usd(toUsd(c.worstDepth))}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                    <section className="panel">
-                      <h2 title="Largest controllers">Largest liquidity providers (by wallet)</h2>
-                      <p className="sub">By the {qsym} they could withdraw from this side of the book. HHI {num(a.controllers.hhi)} across {a.controllers.count} controllers.</p>
-                      <div className="table-card">
-                        <table>
-                          <thead><tr><th>Controller</th><th className="r">Positions</th><th className="r">{qsym} value</th><th className="r">Share</th></tr></thead>
-                          <tbody>
-                            {a.controllers.top.slice(0, 8).map((c) => (
-                              <tr key={c.id}>
-                                <td><Addr id={c.id} programOwned={c.programOwned} kind={c.kind} /></td>
-                                <td className="r">{c.positions + c.limitOrders}</td>
-                                <td className="r">{num(c.quoteValue)}</td>
-                                <td className="r">{pct(c.share)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                  </div>
-                </>
-              )}
+              {tab === "holders" && <HoldersTab a={a} toUsd={toUsd} sym={sym} qsym={qsym} />}
 
               {tab === "strengthen" && (
                 <>
-                  <StrengthenPanel a={a} arch={a.quorum === null ? null : arch?.key === archKey ? arch : null} sym={sym} />
+                  <StrengthenPanel a={a} arch={a.quorum === null ? null : arch?.key === archKey ? arch : null} sym={sym} address={address} q={aReq}
+                    sizeUsd={sizeUsd} eps={eps} onScenario={(x) => { setSizeUsd(x.sizeUsd); setEps(x.eps); }} recorded={recorded} />
                   <LockSchedulePanel a={a} toUsd={toUsd} sym={sym} />
                 </>
               )}
@@ -847,12 +814,8 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
   return (
     <>
       <section className="panel overview">
-        <FalseReassurance a={a} toUsd={toUsd} />
-        <h2>Executable depth as liquidity providers withdraw</h2>
-        <p className="sub">Largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) pull their liquidity, next to the usual stress test that removes the ones with the largest sell-side liquidity.</p>
-        <div className="chart-frame">
-          <DepthCurve exact={a.worstDepth} naive={a.naiveDepth} saleSize={a.params.size} toUsd={toUsd} quorum={a.quorum} />
-        </div>
+        <PoolTailFacts a={a} arch={arch?.r ?? null} />
+        <OverviewEvidence a={a} toUsd={toUsd} sym={sym} />
         <RobustCapacity a={a} toUsd={toUsd} />
         <WorstExecution a={a} toUsd={toUsd} />
       </section>
@@ -862,36 +825,6 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
         <Downloads certUrl={certUrl} passportUrl={passportUrl} />
       </section>
     </>
-  );
-}
-
-/** One line of the Strengthen result: what it costs to survive one more withdrawal than today. */
-function StrengthenLine({ a, arch, onOpen }: { a: Analysis; arch: ArchState | null; onOpen: () => void }) {
-  const q = a.quorum;
-  const r = arch?.r ?? null;
-  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
-  let text: ReactNode;
-  if (q === null) text = "No set of withdrawals can stop this sale, so there is nothing to strengthen.";
-  else if (!r && (!arch || arch.busy)) text = <span className="busy inline"><span className="spinner" />Solving how much locked liquidity would protect this sale…</span>;
-  else if (!r) text = <span className="muted">Could not solve the reinforcement: {arch?.err}</span>;
-  else {
-    const want = Math.max(1, Math.min(5, q));
-    const st = r.frontier.find((f) => f.k === want) ?? r.frontier[0];
-    const exits = (k: number) => `${k} exit${k === 1 ? "" : "s"}`;
-    if (!st) text = "No reinforcement target in range.";
-    else if (st.status === "optimal") {
-      const where = st.allocation.length === 1 ? `in one bin ${pct(st.allocation[0].belowSpot, 1)} below spot` : `across ${st.allocation.length} bins`;
-      text = <><b>{usd(qUsd(st.quote))}</b> of locked liquidity {where} makes this sale survive any {exits(st.k)} (Exit Quorum {quorumText(st.quorumBefore)} → {quorumText(st.quorumAfter)}).</>;
-    } else if (st.status === "already-met") text = <>This sale already survives any {exits(st.k)}.</>;
-    else if (st.status === "infeasible") text = <>No amount of locked liquidity inside the tolerance makes this sale survive any {exits(st.k)}.</>;
-    else text = <>The reinforcement solver stopped at its iteration limit for {exits(st.k)}.</>;
-  }
-  return (
-    <div className="ov-line">
-      <span className="ov-label">Strengthen</span>
-      <p>{text}</p>
-      <button className="link-btn" onClick={onOpen}>Open Strengthen →</button>
-    </div>
   );
 }
 
@@ -1045,94 +978,6 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at }: { address: s
 }
 
 /* ---------------- Strengthen: Architect, lock expiry, market run ---------------- */
-
-/**
- * Architect: the least protected (locked) liquidity to add so the sale survives ANY k withdrawals.
- * A linear program over the same dual breakpoints as the quorum engine; every answer is checked by
- * recomputing the worst case on the reinforced pool.
- */
-function StrengthenPanel({ a, arch, sym }: { a: Analysis; arch: ArchState | null; sym: string }) {
-  // the architect result is fetched once per analysis by PoolView and shared with the Overview line
-  const r = arch?.r ?? null, err = arch?.err ?? null, busy = arch?.busy ?? false;
-  const [sel, setSel] = useState<number | null>(null);
-  useEffect(() => {
-    if (!r) return;
-    const want = Math.max(1, Math.min(5, a.quorum ?? 1));
-    setSel(r.frontier.find((f) => f.k === want) ? want : r.frontier[0]?.k ?? null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [r]);
-  const qUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.quoteUsd ? null : x * r.quoteUsd);
-  const sUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
-  const step = r?.frontier.find((f) => f.k === sel) ?? null;
-  return (
-    <section className="panel architect">
-      <h2>Strengthen: least locked liquidity to survive k exits</h2>
-      <p className="sub">The inverse question. How much protected liquidity, and in which bins, would let this {usd(sUsd(r?.size ?? null) ?? undefined)} {sym} sale stay within {pct(a.params.eps, 1)} after <i>any</i> k LPs withdraw? A linear program over the same dual breakpoints as the quorum; each answer is checked by recomputing the worst case on the reinforced pool.{r && r.bandBelowSpot !== null && ` Added liquidity goes only into the ${r.candidates} bins within the tolerance (net prices after fees 0 to ${pct(r.bandBelowSpot, 1)} below spot).`}</p>
-      {a.quorum === null && <p className="muted">No set of withdrawals can stop this sale, so there is nothing to strengthen.</p>}
-      {(busy || (!arch && a.quorum !== null)) && !r && <div className="busy"><span className="spinner" /> Solving the reinforcement program…</div>}
-      {err && <div className="error">{err}</div>}
-      {r && (
-        <>
-          <div className="table-card">
-            <div className="table-wrap">
-              <table className="vtable">
-                <thead><tr><th>Survive any</th><th className="r">Depth after worst k</th><th className="r">Add (locked)</th><th className="r" title="Added quote liquidity as a share of the quote liquidity already on the sale's side of the pool">Of side liquidity</th><th className="r" title="Net price after fees, relative to spot">Where (net, below spot)</th><th className="r">Q after</th><th className="r" title="Cost of reaching the same guarantee by spreading liquidity evenly over every in-band bin">Spread evenly</th></tr></thead>
-                <tbody>
-                  {r.frontier.map((f) => (
-                    <tr key={f.k} className={f.k === sel ? "current" : undefined} onClick={() => setSel(f.k)} style={{ cursor: "pointer" }}>
-                      <td><b>{f.k} exit{f.k === 1 ? "" : "s"}</b></td>
-                      <td className="r">{usd(sUsd(f.before))}</td>
-                      <td className="r">{f.status === "already-met" ? <span className="qbadge good"><span className="ico" aria-hidden>✓</span> already holds</span> : f.status === "optimal" ? <b>{usd(qUsd(f.quote))}</b> : f.status}</td>
-                      <td className="r">{f.quote && r.sideQuoteTotal > 0 ? pct(f.quote / r.sideQuoteTotal, f.quote / r.sideQuoteTotal < 0.1 ? 1 : 0) : "—"}</td>
-                      <td className="r nowrap">{f.allocation.length ? (() => { const lo = Math.min(...f.allocation.map((x) => x.belowSpot)), hi = Math.max(...f.allocation.map((x) => x.belowSpot)); return `${f.allocation.length > 1 ? `${f.allocation.length} bins, ` : ""}${hi - lo < 1e-4 ? pct(lo, 1) : `${pct(lo, 1)}–${pct(hi, 1)}`} below spot`; })() : "—"}</td>
-                      <td className="r">{f.status === "already-met" ? quorumText(f.quorumBefore) : `${quorumText(f.quorumBefore)} → ${quorumText(f.quorumAfter)}`}</td>
-                      <td className="r">{f.uniformInBand ? `${usd(qUsd(f.uniformInBand.quote))} (+${pct(f.quote ? f.uniformInBand.quote / f.quote - 1 : 0, 0)})` : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          {step && step.status === "optimal" && (
-            <div className="architect-detail">
-              <div className="label">Survive any {step.k}: cost if all of it goes into one bin, by distance below spot (axis not from zero; the optimum can mix bins and cost less: {usd(qUsd(step.quote))})</div>
-              <PerBinCost step={step} qUsd={qUsd} />
-              <p className="faint">
-                Optimal: {step.allocation.map((x) => `${usd(qUsd(x.quote))} in bin ${x.binId} (${pct(x.belowSpot, 2)} below spot)`).join(" + ")}.
-                {" "}Checked: worst depth after any {step.k} exit{step.k === 1 ? "" : "s"} on the reinforced pool is {usd(sUsd(step.after))} ≥ the sale {step.verified ? "✓" : "✕"}.
-                {" "}{step.positionsNeeded > 0 && `${step.binSpan} bin${step.binSpan === 1 ? "" : "s"} wide: ${step.positionsNeeded} position${step.positionsNeeded === 1 ? "" : "s"}.`}
-                {" "}{step.constraints} constraints, {step.pivots} pivots, {step.ms} ms.
-              </p>
-            </div>
-          )}
-          <ul className="assumptions">{r.assumptions.map((x) => <li key={x}>{x}</li>)}</ul>
-        </>
-      )}
-    </section>
-  );
-}
-
-function PerBinCost({ step, qUsd }: { step: ArchitectStep; qUsd: (x: number | null | undefined) => number | null }) {
-  const pts = step.perBin.map((p) => ({ x: p.belowSpot, y: qUsd(p.quote) })).filter((p) => p.y !== null && Number.isFinite(p.y)) as Array<{ x: number; y: number }>;
-  if (pts.length < 2) return null;
-  const W = 640, H = 170, P = { l: 56, r: 12, t: 10, b: 28 };
-  const xMax = Math.max(...step.perBin.map((p) => p.belowSpot), 0.001);
-  // y range fitted to the data (not from zero), so differences between bins are visible
-  const lo = Math.min(...pts.map((p) => p.y)), hi = Math.max(...pts.map((p) => p.y)), pad = 0.12 * (hi - lo) + 0.03 * hi;
-  const yMin = Math.max(0, lo - pad), yMax = hi + pad;
-  const X = (x: number) => P.l + (x / xMax) * (W - P.l - P.r), Y = (y: number) => H - P.b - ((y - yMin) / (yMax - yMin)) * (H - P.t - P.b);
-  const best = step.allocation.length ? step.allocation.reduce((m, x) => (x.quote > m.quote ? x : m)) : null;
-  const firstInfeasible = step.perBin.find((p) => p.quote === null);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="arch-chart" role="img" aria-label="Cost of reaching the target with liquidity in a single bin, by distance below spot">
-      {[0, 0.5, 1].map((t) => { const v = yMin + (yMax - yMin) * t; return <g key={t}><line x1={P.l} x2={W - P.r} y1={Y(v)} y2={Y(v)} className="grid" /><text x={P.l - 6} y={Y(v) + 4} textAnchor="end" className="axis">{usd(v)}</text></g>; })}
-      <polyline className="line" stroke="var(--series-1)" points={pts.map((p) => `${X(p.x)},${Y(p.y)}`).join(" ")} />
-      {firstInfeasible && <g><line x1={X(firstInfeasible.belowSpot)} x2={X(firstInfeasible.belowSpot)} y1={P.t} y2={H - P.b} className="refline" /><text x={X(firstInfeasible.belowSpot) + 4} y={P.t + 12} className="axis">beyond here one bin can't do it</text></g>}
-      {best && qUsd(best.quote) !== null && <circle cx={X(best.belowSpot)} cy={Y(Math.min(yMax, pts.find((p) => Math.abs(p.x - best.belowSpot) < 1e-9)?.y ?? qUsd(best.quote)!))} r={5} className="dot" fill="var(--series-2)" />}
-      <text x={(P.l + W - P.r) / 2} y={H - 6} textAnchor="middle" className="axis">bin net price below spot, after fees → (0 to {pct(xMax, 1)})</text>
-    </svg>
-  );
-}
 
 /** Locked liquidity counts as fixed until it unlocks: worst-case depth at each future release, all else held still. */
 function LockSchedulePanel({ a, toUsd, sym }: { a: Analysis; toUsd: (x: number) => number | null; sym: string }) {
@@ -1324,44 +1169,6 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
   );
 }
 
-function SideHero({ a, toUsd, sizeUsd }: { a: Analysis; toUsd: (x: number) => number | null; sizeUsd: number }) {
-  const sym = a.tokens.sold.symbol ?? "token";
-  const q = a.quorum;
-  const exact1 = a.worstDepth[1];
-  const lowCoverage = a.coverage.attributedFraction < 0.95 || a.coverage.shareReconciliation.mismatchedBins > 0;
-  const lp = (n: number) => `${n} liquidity provider${n === 1 ? "" : "s"} (by wallet)`;
-  const headline = q === 0
-    ? `A ${usd(sizeUsd)} ${sym} sale is already outside a ${pct(a.params.eps, 1)} average discount.`
-    : q === null
-      ? `No set of withdrawals can push a ${usd(sizeUsd)} ${sym} sale past ${pct(a.params.eps, 1)}: fixed liquidity covers it.`
-      : `${lp(q)} withdrawing ${q === 1 ? "is" : "are"} enough to make a ${usd(sizeUsd)} ${sym} sale impossible within ${pct(a.params.eps, 1)}.`;
-  const basisNote = a.params.epsBasis === "impact" ? " (price impact only)" : "";
-  const kept = a.baselineDepth > 0 && exact1 !== undefined ? Math.max(0, Math.min(1, exact1 / a.baselineDepth)) : null;
-  return (
-    <>
-      <div className="hero-block">
-        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}{basisNote}</div>
-        <div className="hero-q">
-          <span className={`hero-number q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</span>
-          <QBadge q={q} lg />
-        </div>
-        <p className="headline" title="Exit Quorum: the fewest controllers (addresses that can withdraw) whose exit stops the sale within the tolerance.">{headline}</p>
-        {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
-      </div>
-      {kept !== null && (
-        <div className="range" title="Executable depth kept after the worst single withdrawal">
-          <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
-          <div className="range-labels">
-            <span><b>{usd(toUsd(exact1 ?? 0))}</b> after worst exit</span>
-            <span>Depth kept {pct(kept, 0)}</span>
-            <span><b>{usd(toUsd(a.baselineDepth))}</b> now</span>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
 /**
  * How much to trust the integer: the sale-size range over which Q stays the same, the
  * margin to the nearest flip, Q one point of tolerance either side, whether a greedy
@@ -1411,24 +1218,6 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
   );
 }
 
-/**
- * The conventional stress test removes the Q largest LPs by value. When that leaves at least the
- * sale while the exact worst coalition of the same size does not, the simpler method gives the
- * opposite answer to the same question.
- */
-function FalseReassurance({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
-  const q = a.quorum, size = a.params.size;
-  if (q === null || q === undefined || q < 1 || size === null || q >= a.naiveDepth.length || q >= a.worstDepth.length) return null;
-  const naive = a.naiveDepth[q], exact = a.worstDepth[q];
-  if (!(naive >= size)) return null;
-  return (
-    <div className="false-reassurance" title="Usual stress test: remove the LPs with the largest sell-side liquidity at bin prices. Exact: the worst coalition of the same size for this sale and tolerance.">
-      <div className="label">The usual stress test gives the opposite answer</div>
-      <p>Removing the {q} liquidity provider{q === 1 ? "" : "s"} with the largest sell-side liquidity leaves <b>{usd(toUsd(naive))}</b> of depth within {pct(a.params.eps, 1)}, so the sale looks safe. The worst {q} for this sale leave <b>{usd(toUsd(exact))}</b>, and it fails. The usual test overstates depth here by {pct(exact > 0 ? naive / exact - 1 : Infinity, 0)}.</p>
-    </div>
-  );
-}
-
 /** Same sale quantity and ε; only the reference price moves. Liquidity and ownership are unchanged. */
 function ReferenceSensitivity({ a }: { a: Analysis }) {
   const rows = a.referenceSensitivity;
@@ -1453,46 +1242,12 @@ function RobustCapacity({ a, toUsd }: { a: Analysis; toUsd: (x: number) => numbe
   if (ks.length < 2) return null;
   return (
     <div className="robust-cap" title="The largest sale that stays within the tolerance after any k LPs withdraw: the worst-case depth R_k, exact over every coalition of k.">
-      <div className="label">Largest sale that survives any k exits (within {pct(a.params.eps, 1)})</div>
+      <div className="label">Largest sale that survives any k modeled wallet withdrawals (within {pct(a.params.eps, 1)})</div>
       <ol>
         {ks.map((k) => {
           const v = a.worstDepth[k];
           const hit = a.params.size !== null && v < a.params.size;
-          return <li key={k} className={hit ? "hit" : undefined}><span>{k === 0 ? "no exit" : `${k} exit${k === 1 ? "" : "s"}`}</span><b>{usd(toUsd(v))}</b>{hit && <span>below your sale</span>}</li>;
-        })}
-      </ol>
-    </div>
-  );
-}
-
-/**
- * Worst-case execution of the chosen sale: after the worst k exits, the lowest average net price the
- * whole sale can get and what it pays, exact over every coalition of k (the same bin model as R_k).
- * Q is where the discount first passes ε; this shows by how much, and how fast it worsens after.
- * Proceeds in USD convert at the reference price, so they compare directly with the sale's notional.
- */
-function WorstExecution({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | null }) {
-  const rows = a.worstExecution;
-  if (!rows || rows.length < 2 || a.params.size === null) return null;
-  const ref = a.params.tau / (1 - a.params.eps);
-  // k = 0…5, plus Q − 1 and Q (where the sale stops fitting) when Q is further out
-  const Q = a.quorum;
-  const want = new Set([0, 1, 2, 3, 4, 5, ...(Q !== null && Q > 5 ? [Q - 1, Q] : [])]);
-  const shown = rows.filter((r) => want.has(r.k));
-  return (
-    <div className="robust-cap worst-exec" title="For your sale size: the worst average net price, against the reference, after the worst possible k liquidity providers withdraw, and the proceeds at that price. Exact over every coalition of k in the bin model. Not a forecast of withdrawals.">
-      <div className="label">Your sale after the worst k exits: worst average price against the reference, and proceeds</div>
-      <ol>
-        {shown.map((r) => {
-          const hit = !r.fits;
-          const label = r.k === 0 ? "no exit" : `${r.k} exit${r.k === 1 ? "" : "s"}`;
-          return (
-            <li key={r.k} className={hit ? "hit" : undefined}>
-              <span>{label}</span>
-              <b>{r.proceeds === null || r.discount === null ? "does not fill" : `−${pct(Math.max(0, r.discount), 2)}`}</b>
-              <span>{r.proceeds === null ? "too little liquidity left" : `${usd(toUsd(r.proceeds / ref))}${hit ? `, past ${pct(a.params.eps, 1)}` : ""}`}</span>
-            </li>
-          );
+          return <li key={k} className={hit ? "hit" : undefined}><span>{k === 0 ? "none" : `${k} withdrawal${k === 1 ? "" : "s"}`}</span><b>{usd(toUsd(v))}</b>{hit && <span>below your sale</span>}</li>;
         })}
       </ol>
     </div>

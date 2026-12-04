@@ -8,11 +8,11 @@
  */
 import { describe, it, expect } from "vitest";
 import { solveCover } from "../src/engine/lp.js";
-import { reinforce, augment, worstWeighted, type CandidateBin } from "../src/engine/architect.js";
+import { reinforce, augment, worstWeighted, prepareReinforce, type CandidateBin } from "../src/engine/architect.js";
 import { dualCurve, enumerateWorst, sparse, type Market } from "../src/engine/quorum.js";
 import { buildMarket } from "../src/model/build.js";
 import { fixtures } from "./load-fixtures.js";
-import { candidateBins, designReinforcement } from "../src/architect.js";
+import { candidateBins, designReinforcement, targetBudgets } from "../src/architect.js";
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -219,6 +219,90 @@ describe("Architect frontier on captured live pools (tolerance-band candidates)"
           } else expect(R[Math.min(s.k, R.length - 1)]).toBeGreaterThanOrEqual(q * (1 + 1e-7) - 1e-12);
         }
       }
+    });
+  }
+});
+
+/**
+ * The resilience cost curve A(k): least added protected quote to survive any k withdrawals, for a
+ * fixed market, sale, candidate set and assumptions. D_k(λ) drops the k largest contributions, so it
+ * is non-increasing in k, every constraint of budget k + 1 is at least as demanding as at k, and the
+ * feasible set shrinks: A must be non-decreasing in k, MC_k = A(k+1) − A(k) ≥ 0.
+ */
+describe("Architect: resilience cost curve A(k)", () => {
+  it("random markets: A(k) is non-decreasing in k = 0…n; the shared precompute changes nothing; the dual bound proves each optimum", () => {
+    const R = rng(29);
+    let curves = 0;
+    for (let trial = 0; trial < 150; trial++) {
+      const { m, ids, cands } = randomMarket(R, 2 + Math.floor(R() * 8), 1 + Math.floor(R() * 6));
+      const tau = cands[0].netPrice * (1 - [0.005, 0.01, 0.02, 0.05][Math.floor(R() * 4)]);
+      const R0 = dualCurve(m, tau).worstDepth[0];
+      const q = Math.max(1e-3, R0 * (0.3 + R() * 1.5));
+      const prep = prepareReinforce(m, cands, tau);
+      let prev = 0, prevStatus = "";
+      for (let k = 0; k <= m.controllers.length; k++) {
+        const r = reinforce(m, ids, cands, tau, q, k, { prep });
+        expect(["already-met", "optimal", "infeasible"]).toContain(r.status);
+        // once infeasible, every larger budget is too (the feasible set only shrinks)
+        if (prevStatus === "infeasible") expect(r.status).toBe("infeasible");
+        prevStatus = r.status;
+        if (r.status === "infeasible") continue;
+        const a = r.status === "already-met" ? 0 : r.quote;
+        expect(a).toBeGreaterThanOrEqual(prev * (1 - 1e-7) - 1e-12);
+        prev = a;
+        const plain = reinforce(m, ids, cands, tau, q, k);
+        expect(plain.status).toBe(r.status);
+        if (r.status === "optimal") {
+          expect(plain.quote).toBeCloseTo(r.quote, 9);
+          expect(r.optimality!.maxViolation).toBeLessThanOrEqual(1e-9);
+          expect(r.optimality!.lowerBound).toBeLessThanOrEqual(r.quote * (1 + 1e-9));
+          expect(r.optimality!.gap).toBeLessThanOrEqual(1e-7);
+          // the coalition-free verifier agrees
+          const fast = reinforce(m, ids, cands, tau, q, k, { prep, verifyWith: "dualDepth" });
+          expect(fast.verified).toBe(true);
+          expect(Math.abs(fast.after! - r.after!)).toBeLessThanOrEqual(1e-9 * Math.max(1, r.after!));
+        }
+      }
+      curves++;
+    }
+    expect(curves).toBe(150);
+  });
+
+  it("targetBudgets: Q − 1, Q, Q + 1, Q + 3 and n, capped at n", () => {
+    expect(targetBudgets(12, 25)).toEqual([11, 12, 13, 15, 25]);
+    expect(targetBudgets(1, 3)).toEqual([0, 1, 2, 3]);
+    expect(targetBudgets(0, 4)).toEqual([0, 1, 3, 4]);
+    expect(targetBudgets(5, 5)).toEqual([4, 5]);
+    expect(targetBudgets(null, 9)).toEqual([]);
+  });
+
+  for (const f of fixtures) for (const side of ["sellX", "sellY"] as const) {
+    it(`live fixture ${f.name} ${side}: targets and the curve are monotone, verified and proven optimal`, () => {
+      const b = buildMarket(f.snap, { side, partition: "address", unknown: "fixed", nowSec: f.nowSec });
+      if (!b.market.prices.length) return;
+      const tau = b.spotPrice * 0.95;
+      const R = dualCurve(b.market, tau).worstDepth;
+      const q = R[0] * 0.6;
+      const res = designReinforcement(b, tau, q, 5, 1, { curve: true });
+      const n = b.market.controllers.length;
+      if (res.quorum === null) { expect(res.targets).toEqual([]); return; }
+      expect(res.targets.map((t) => t.k)).toEqual(targetBudgets(res.quorum, n));
+      // below Q nothing is needed; at Q something is (unless no in-band bin exists)
+      for (const t of res.targets) if (t.k < res.quorum) expect(t.status).toBe("already-met");
+      const atQ = res.targets.find((t) => t.k === res.quorum)!;
+      if (res.candidates > 0) { expect(atQ.status).toBe("optimal"); expect(atQ.quote!).toBeGreaterThan(0); }
+      expect(res.curve![0].k).toBe(Math.max(0, res.quorum - 1));
+      expect(res.curve![res.curve!.length - 1].k).toBe(n);
+      let prev = 0;
+      for (const c of res.curve!) {
+        if (c.status === "infeasible") continue;
+        expect(c.verified).toBe(true);
+        expect(c.quote!).toBeGreaterThanOrEqual(prev * (1 - 1e-7) - 1e-12);
+        prev = c.quote!;
+        const t = res.targets.find((x) => x.k === c.k);
+        if (t && t.quote !== null) expect(c.quote!).toBeCloseTo(t.quote, 6);
+      }
+      for (const t of res.targets) if (t.status === "optimal") expect(t.optimality!.proven).toBe(true);
     });
   }
 });
