@@ -108,6 +108,8 @@ export interface CompareRow {
   pool: string; name?: string | null; sold?: string; quote?: string; reserveUsd?: number | null; volume24hUsd?: number | null;
   controllers?: number; hhi?: number; topShare?: number | null; sizeUsd?: number | null; baselineDepthUsd?: number | null;
   worst1DepthUsd?: number | null; worst2DepthUsd?: number | null; naive1DepthUsd?: number | null; quorum?: number | null;
+  /** Exit Quorum by the largest-LP stress test on the same curve; null = no break within largestLpKMax removals; absent from older servers */
+  largestLpQuorum?: number | null; largestLpKMax?: number;
   bounds?: { low: number | null; high: number | null } | null; attributedFraction?: number; lockedShare?: number; reconciled?: boolean; activeFee?: number; error?: string;
 }
 
@@ -189,6 +191,9 @@ export const isRecordedMode = () => recordedMode;
 const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate)\//;
 const src = (url: string) => (recordedMode && RECORDABLE.test(url) ? url.replace(/^\/api\//, "/api/recorded/") : url);
 
+/** An API error with its HTTP status, and the seconds to wait when the per-minute budget ran out (429). */
+export type ApiError = Error & { status?: number; retryAfter?: number };
+
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(src(url));
   const text = await r.text();
@@ -197,7 +202,13 @@ async function get<T>(url: string): Promise<T> {
     // an HTML page from the host (restart, cold start, proxy error) instead of the API's JSON
     throw new Error(`The server did not answer with data (HTTP ${r.status}${r.statusText ? ` ${r.statusText}` : ""}). It may be starting up or busy: try again in a minute.`);
   }
-  if (!r.ok) throw new Error(j.error ?? r.statusText);
+  if (!r.ok) {
+    const e = new Error(j.error ?? r.statusText) as ApiError;
+    e.status = r.status;
+    const ra = Number(r.headers.get("Retry-After"));
+    if (Number.isFinite(ra) && ra > 0) e.retryAfter = ra;
+    throw e;
+  }
   return j as T;
 }
 
