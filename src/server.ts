@@ -10,6 +10,7 @@ import { MAX_CACHE_AGE_MS } from "./data/coingecko.js";
 import { poolAssetTags, type PoolAssetTags } from "./asset-kind.js";
 import { mountXRoutes } from "./xpost/routes.js";
 import { allDiscoveries, DISCOVERY_FORMAT, type Discovery, type RecordingFiles } from "./discovery.js";
+import { parseDiscoveryPath, resolveDiscovery } from "./discovery-id.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -109,10 +110,21 @@ app.get("/api/discoveries", (_req, res) => {
     res.json({ format: DISCOVERY_FORMAT, items: discoveries() });
   } catch (e) { console.error(e); res.status(500).json({ error: (e as Error).message }); }
 });
-app.get("/api/discoveries/:dir/:kind", (req, res) => {
+// /api/discoveries/<permanent id> resolves only to that exact evidence; /api/discoveries/latest/<dir>/<kind>
+// (or the older <dir>/<kind>) follows the committed recording (src/discovery-id.ts).
+app.get("/api/discoveries/*path", (req, res) => {
   try {
-    const d = discoveries().find((x) => x.id === `${req.params.dir}/${req.params.kind}`);
-    if (!d) return res.status(404).json({ error: "No such discovery. It may belong to a recording that was replaced." });
+    const p = (req.params as { path?: string[] | string }).path;
+    const ref = parseDiscoveryPath(Array.isArray(p) ? p.join("/") : String(p ?? ""));
+    const { found: d, current } = resolveDiscovery(discoveries(), ref);
+    if (!d) {
+      return res.status(404).json({
+        error: ref.type === "permanent"
+          ? "This permanent link names a recording (pool, slot, scenario and certificate) that is not in this build. Its evidence is gone; nothing else is substituted."
+          : "No such discovery.",
+        ...(current ? { current: { id: current.id, latest: current.links.latest, slot: current.provenance.slot, certificateDigest: current.verification.certificateDigest } } : {}),
+      });
+    }
     res.setHeader("Cache-Control", "public, max-age=300");
     res.json(d);
   } catch (e) { console.error(e); res.status(500).json({ error: (e as Error).message }); }

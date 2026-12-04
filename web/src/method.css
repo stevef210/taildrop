@@ -13,3 +13,12 @@
   .md-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .md-step:not(:last-child)::after { content: none; }
 }
+
+/* The Method page's top summary (App.tsx Method): five short rows, each linking down to its full section. */
+.method-summary { margin: 4px 0 20px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1); }
+.method-summary h2 { margin: 0 0 6px; font-size: 17px; }
+.method-summary dl { margin: 0; display: flex; flex-direction: column; }
+.method-summary dl > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 2px 14px; padding: 7px 0; border-top: 1px solid var(--border); }
+.method-summary dt { font-weight: 650; font-size: 13.5px; }
+.method-summary dd { margin: 0; font-size: 14px; line-height: 1.5; }
+@media (max-width: 640px) { .method-summary dl > div { grid-template-columns: 1fr; } }

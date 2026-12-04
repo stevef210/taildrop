@@ -61,6 +61,18 @@
 .dx-digest { font-size: 11.5px; overflow-wrap: anywhere; }
 .dx-page pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .small-h { font-size: 15px; margin: 0 0 8px; }
+.dx-block .small-h { margin-top: 14px; }
+.dx-linknote { margin: 0; max-width: 80ch; }
+/* statuses: neutral chips; the label says the state, colour only supports it */
+.dx-status { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+.dx-status > div { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: 2px 14px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.dx-status dt { font-size: 13px; font-weight: 650; }
+.dx-status dd { margin: 0; font-size: 13.5px; line-height: 1.5; min-width: 0; }
+.dx-st { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; margin-right: 6px; line-height: 18px; color: var(--text-secondary); white-space: nowrap; }
+.st-ok .dx-st { color: var(--text-primary); border-color: color-mix(in srgb, var(--text-primary) 35%, var(--border)); }
+.st-partial .dx-st { color: var(--text-primary); border-color: color-mix(in srgb, var(--warning) 60%, var(--border)); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+.st-none .dx-st { border-style: dashed; }
+.st-not-claimed .dx-st { border-style: dashed; color: var(--text-tertiary); }
 
 @media (max-width: 720px) {
   .dx-member-grid { grid-template-columns: 1fr; }
@@ -75,4 +87,5 @@
   .dx-cf .r.faint { font-size: 12px; }
   .dx-vs-side b { font-size: 20px; }
   .dx-level { margin-left: 0; }
+  .dx-status > div { grid-template-columns: 1fr; }
 }

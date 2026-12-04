@@ -1,5 +1,13 @@
 # Exit Quorum — method
 
+## Summary
+
+- **Question.** You want to sell *q* tokens into one Meteora DLMM pool at an average price no worse than ε below a reference. What is the fewest LP wallets whose withdrawal makes that sale impossible? That number is the Exit Quorum Q (§1).
+- **Market model.** Each bin is a fixed-price venue with its pool fee (and Token-2022 transfer fee) applied; each bin's capacity is split among the wallets that can withdraw it, read from every position on Solana at reported slots (§1, §3). Static: no re-entry or arbitrage during the sale.
+- **Result.** The worst-case depth after k withdrawals, for every k at once, computed exactly by LP duality, and Q from it (§2). The same dual gives worst-case proceeds, the sensitivity map over every size and tolerance from one precomputation (`src/engine/envelope.ts`), and the inverse: the least locked liquidity that makes the sale survive k withdrawals (§4c).
+- **Evidence.** Meteora's SDK re-quotes the sale on the live state and with the worst coalitions removed (§4). An Exit Certificate names a witness set of Q wallets, proves no Q − 1 suffice, and re-derives offline with code that shares nothing with the engine. Heuristics are compared on the same snapshots (§5): the largest-LP test often overstates depth; price-aware rankings and greedy removal usually find the exact Q, but nothing guarantees it.
+- **Limitations.** Addresses, not identities; one static snapshot; no probability that anyone withdraws; one pool exactly, other venues approximately (§6).
+
 ## 1. Definitions
 
 A seller wants to sell *q* units of token *A* into one Meteora DLMM pool. Bins on the seller's side of the active bin are indexed *j = 1…m* in order of execution (descending price for the seller).
@@ -322,11 +330,19 @@ How often, across the collector panel: `scripts/panel-study.ts` compares the lar
 
 Greedy removal (each step removes the controller whose exit lowers depth most) matched the exact Exit Quorum in **116 of 117** pools at $2,000 within 5 % in the 18:30 UTC cycle, and in 950 of 952 pool × size × tolerance cases of that cycle. Over the 7 cycles with full curves it matched in at least 99.5 % of snapshots in every size × tolerance cell, and in the 9 snapshots where it differed it overstated Q. On the separate 40-pool audit cohort of Dec 2 it matched in 97.1 % of cases (462/476, `docs/AUDIT.md` §3.3). (The earlier 16:00-only run, c82cec9, had 972 of 972; that held for that cycle, not for later ones.) So on this panel the exact method rarely changes the answer compared with greedy; what it adds is a guarantee and a certificate (greedy has no guarantee: in a three-bin market its unambiguous first step leads it to a pair whose removal leaves 6 where the worst pair leaves 5, so a sale of 5.5 gets greedy Q = 3 and exact Q = 2; `tests/engine.test.ts`, "greedy has no guarantee") and it does so faster than enumeration. This is reported as found.
 
-A stronger intuitive baseline removes the LPs with the most capacity *inside the sale's price band*. It was run on the 40-pool audit cohort (`docs/AUDIT.md` §3.5, X8): same depth as the exact worst case at k = 1 in 55 of 59 cases, but a different Q in 45 of 236 and k = 2 depth overstated by up to 62 %. It has not been run on the collector panel.
+**Price-aware one-shot rankings.** The largest-LP test ranks wallets by aggregate inventory, wherever it sits in price. Rankings that look at price do much better. Three are in the engine (`src/engine/quorum.ts`), each ranking once and removing in that order:
 
-**What exactness adds over greedy**, since greedy usually finds the same Q:
+- **in-band value** (`inBandValueScores`): quote value held in bins at or above τ;
+- **in-band capacity** (`inBandCapacityCurve`): tokens held in bins at or above τ;
+- **solo impact** (`soloImpactCurve`): the depth each wallet's exit alone removes.
 
-- **Proof, not a search.** Greedy has no guarantee (the three-bin example above).
+On the KLED/SOL recording (Dec 4, 17:39 UTC; $2,000 within 5 %), after 8 withdrawals: largest-LP leaves $4,059.53 (its Q is 19); in-band value $1,864; in-band capacity and solo impact $1,821.93, the same as the exact worst case (Q 8). An independent audit on Dec 4 found the same numbers, and `tests/baselines.test.ts` reproduces them. On all four recordings in-band capacity and solo impact find the exact Q, and every Discovery's counterfactual shows them next to the largest-LP test, greedy and exact. In-band capacity was also run on the 40-pool audit cohort (`docs/AUDIT.md` §3.5, X8): same depth as the exact worst case at k = 1 in 55 of 59 cases, but a different Q in 45 of 236 and k = 2 depth overstated by up to 62 %. None of these rankings has been run on the collector panel.
+
+So the claim is narrow: **ranking by aggregate inventory misses execution-critical positions; price-aware heuristics can recover the answer in some markets, and fail in others.** TailDrop does not claim that only the exact computation finds the worst set.
+
+**What exactness adds over greedy and the price-aware rankings**, since they often find the same Q:
+
+- **Proof, not a search.** No heuristic says whether a worse set exists. Greedy can miss it (the three-bin example above); the one-shot rankings can too (the audit cohort above).
 - **A witness anyone can re-check.** The certificate names Q wallets whose removal stops the sale and proves `R_{Q−1} ≥ q`. The offline verifier re-derives both.
 - **Every sale size and tolerance from one precomputation.** The exact curve comes from a dual that does not depend on τ (`src/engine/envelope.ts`). Greedy's removal order changes with τ, so it is rerun per tolerance.
 - **Worst-case proceeds** for the sale itself.
@@ -336,22 +352,24 @@ Where greedy and exact differ in the recordings: all four have the same Q, but o
 
 ## 5b. Related work
 
-The closest prior work is Liu, Jiang, Huang, Fan, Ren and Cai, *Structure Over Scale: Diagnosing Liquidity Fragility in Concentrated-Liquidity AMMs*, Proceedings of the ACM Web Conference 2026 (WWW '26), doi:10.1145/3774904.3792867. On 4,454 pool-days of PancakeSwap V3 on BNB Chain, they find that the largest LP's share of active liquidity and the presence of buffer liquidity 5–30 % from the price predict lower returns and crashes, while TVL does not. TailDrop shares the premise that structure, not scale, decides. It moves from a pool-level statistic to a trade-specific **reverse stress test**: for a given sale and tolerance, the smallest set of withdrawals that makes it fail, solved over every set of wallets (not only the largest), with a certificate.
+The closest prior work is Liu, Jiang, Huang, Fan, Ren and Cai, *Structure Over Scale: Diagnosing Liquidity Fragility in Concentrated-Liquidity AMMs*, Proceedings of the ACM Web Conference 2026 (WWW '26), doi:10.1145/3774904.3792867. On 4,454 pool-days of PancakeSwap V3 on BNB Chain, they find that the largest LP's share of active liquidity and the presence of buffer liquidity 5–30 % from the price predict lower returns and crashes, while TVL does not. TailDrop shares the premise that structure, not scale, decides. It moves from a pool-level statistic to a trade-specific **reverse stress test**: for a given sale and tolerance, the smallest set of withdrawals that makes it fail, solved over every set of wallets (not only the largest), with a certificate. Simple trade-aware heuristics (§5: in-band capacity, solo impact, greedy) often reach the same answer; what TailDrop adds is the guarantee, a witness anyone can re-check, an envelope reusable across sizes and tolerances, worst-case proceeds and the inverse design (§4c).
 
 The exact step uses the budgeted-uncertainty argument of Bertsimas and Sim, *The Price of Robustness*, Operations Research 52(1), 2004: for a fixed dual point, the worst budget-k adversary removes the k largest contributions. TailDrop does not claim it as new mathematics (§2).
 
 ## 5c. Discoveries
 
-A discovery (`src/discovery.ts`, `/api/discoveries`, page `#/discoveries/<recording>/<kind>`) is a TailFact about a recorded pool (§4g), packaged so a reader can check it:
+A discovery (`src/discovery.ts`, `/api/discoveries`, page `#/discoveries/<id>`) is a TailFact about a recorded pool (§4g), packaged so a reader can check it:
 
-- **Claim.** One sentence with the sale it is about.
-- **Counterfactual.** The largest-LP test, greedy removal and the exact worst case at k = Q.
-- **Explanation.** The minimum explanatory facts: the wallets only one method removes, their sell-side liquidity, the share of it in bins priced at or above τ, and the depth each removes alone. Computed with the independent verifier's code (`src/verify/independent.ts`) on the certificate's bin market. `tests/discovery.test.ts` checks that it reproduces the engine's `worstDepth[Q]` and `naiveDepth[Q]` to 1e-9.
-- **Peers.** Robust z-scores `(x − median) / (1.4826 · MAD)` against pools of the latest collector cycle: same sale and tolerance, reserve within a factor of 2, and the same quote token (reserve alone when that leaves fewer than 8). The metrics are Q, the depth left after the worst single exit, and sellable depth ÷ reserve. The peers come from a different read than the recording, and the page says so.
-- **Provenance and verification.** Snapshot time and slots, recording time, engine release and git commit, and the certificate digest with the command that re-derives it.
+- **Claim.** One sentence with the sale it is about. When the largest-LP test gives the opposite answer, the claim names that test and says which price-aware rankings recover the exact answer.
+- **Counterfactual.** The largest-LP test, the in-band capacity and solo-impact rankings, greedy removal and the exact worst case at k = Q.
+- **Explanation ("why the methods disagree").** Facts that explain the gap, not a proof that they are minimal: the wallets only one method removes, their sell-side liquidity, the share of it in bins priced at or above τ, and the depth each removes alone. Computed with the independent verifier's code (`src/verify/independent.ts`) on the certificate's bin market. `tests/discovery.test.ts` checks that it reproduces the engine's `worstDepth[Q]` and `naiveDepth[Q]` to 1e-9.
+- **Peers.** Robust z-scores `(x − median) / (1.4826 · MAD)` against pools of the latest collector cycle: same sale and tolerance, reserve within a factor of 2, and the same quote token (reserve alone when that leaves fewer than 8). The metrics are Q, the depth left after the worst single exit, and sellable depth ÷ reserve. The peers come from a different read than the recording, and the page says so. A measure without a robust z (too few peers, or peers that do not vary) is no comparison; the page says "close to the peer median on the N displayed measures" only over the measures that have one.
+- **Provenance and verification.** Snapshot time and slots, recording time, engine release and git commit, and the certificate digest with the command that re-derives it. The badge reads "Underlying execution model: SDK verified" and covers only that. Separate statuses cover the optimization (exact and proven), data coverage, historical evidence, peer comparison, reinforcement feasibility and optimality, and deployment (not claimed).
 - **Limitations.**
 
-Ranking: an opposite answer from the stress test first, then the verification level, then economic size (log USD) and the largest |z|. The link to a discovery keeps working for as long as its recording is in the repository.
+Ranking: an opposite answer from the largest-LP test first, then the verification level, then economic size (log USD) and the largest |z|.
+
+**Links.** The permanent link is content-addressed (`src/discovery-id.ts`): `#/discoveries/<symbol>-<pool8>/<slot>/<scenario8>/<kind>/<digest8>`, carrying the pool, the snapshot slot, a hash of the scenario, the claim kind and the certificate digest. It resolves only to that exact evidence; if the recording is replaced, the page says the recording is gone and shows no other numbers. The latest link, `#/discoveries/latest/<recording>/<kind>` (the older `#/discoveries/<recording>/<kind>` reads the same way), follows whichever recording is committed, so its numbers can change.
 
 ## 6. Scope
 
