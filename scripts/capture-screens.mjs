@@ -191,7 +191,7 @@ const TAB_TEXT = {
 };
 
 const SHOTS = [
-  ["01-home", "Homepage (dark): hero with the real matched pair, demo pools (Recorded / Live), the Exit Quorum distribution bar of the latest collector cycle, the ranked table (Most exposed / Stress test is wrong / Reserve vs sellable), TailFacts and the bottom ticker", async () => {
+  ["01-home", "Homepage (dark): plain lead with Q 0 and Q 1 named separately, the featured discovery (KLED/SOL) beside the real matched pair, demo pools with their read, sale, engine and certificate (Recorded / Live), the Exit Quorum distribution bar of the latest collector cycle, the ranked table (Most exposed / Stress test is wrong / Reserve vs sellable), TailFacts and the bottom ticker", async () => {
     await go("#/"); await settle(90_000, HOME_READY); await sleep(1500);
   }],
   ["02-home-stress-test-wrong", "Homepage ranking switched to 'Stress test is wrong': pools where the largest-LP stress test's answer differs from the exact Exit Quorum", async () => {
@@ -223,6 +223,12 @@ const SHOTS = [
     await settle(400_000, "!!document.querySelector('.route .stat-cards')");
   }],
   ["17-method", "Method page", async () => { await go("#/method"); await settle(30_000); }],
+  ["17a-discoveries", "Discoveries: certificate-backed claims about the recorded pools, each with its snapshot, engine version and certificate digest", async () => {
+    await go("#/discoveries"); await settle(60_000, "!!document.querySelector('main a[href*=\"#/discoveries/\"]')"); await sleep(1000);
+  }],
+  ["17b-discovery-kled", "One discovery (KLED/SOL): the largest-LP stress test, greedy removal and the exact answer side by side, why they differ, the cheapest fix, a peer comparison, provenance and limitations", async () => {
+    await go("#/discoveries/kled-sol/opposite-answer"); await settle(60_000); await sleep(1000);
+  }],
   ["18-home-light", "Homepage in light mode", async () => {
     await setTheme("light"); await go("#/"); await send("Page.reload"); await sleep(1500); await settle(90_000, HOME_READY);
   }],
