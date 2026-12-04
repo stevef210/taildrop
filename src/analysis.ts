@@ -235,6 +235,10 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     }),
   }));
 
+  // The worst coalition's member ids for every budget on the curve (k = 0…maxK), for the depth chart's
+  // hover. dualCurve already holds them; this only maps indices to ids (k ≤ 25, a few KB at most).
+  const coalitionIds = prim.worstDepth.map((_, k) => (k === 0 ? [] : (prim.dual.coalitions[k] ?? []).map((j) => primary.market.controllers[j].id)));
+
   // Quorum map: eps grid × size grid (primary scenario)
   const epsGrid = [0.005, 0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3];
   const totalCap = cap.reduce((a, b) => a + b, 0);
@@ -318,6 +322,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     greedyCheck,
     scenarios: scen,
     coalitions,
+    coalitionIds,
     quorumMap: { sizes: sizeGrid, rows: quorumMap },
     executionCurve: curveDs,
     liquidityMap: { aboveReference: aboveRef, buckets },

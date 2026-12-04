@@ -1,0 +1,128 @@
+/**
+ * Pure helpers for the pool page's Overview tab: the invariants every depth curve must satisfy,
+ * and the benchmark of the exact worst case against the two simpler stress tests.
+ * No React and no DOM, so tests/overview-model.test.ts runs them on real analysis output.
+ */
+
+/** The subset of the /api/pool analysis these helpers read. */
+export interface CurveInput {
+  worstDepth: number[];
+  naiveDepth: number[];
+  greedyDepth?: number[];
+  baselineDepth: number;
+  quorum: number | null;
+  params: { size: number | null };
+  controllers: { count: number };
+}
+
+/** Relative tolerance for float rounding: the same 1e-9 the engine's quorumFromCurve uses. */
+const REL = 1e-9;
+const leq = (a: number, b: number, scale: number) => a <= b + REL * Math.max(1, Math.abs(scale));
+
+export type CurveName = "exact" | "largest-LP" | "greedy";
+export interface Violation { rule: "non-increasing" | "exact-is-worst" | "baseline" | "quorum" | "finite"; curve: CurveName; k: number; detail: string }
+
+/**
+ * Checks, for every k on the curves:
+ *  - each curve is finite and non-negative, and non-increasing: R_{k+1} ≤ R_k (removing one more wallet never adds depth);
+ *  - the exact worst case is the worst: R_k(exact) ≤ R_k(largest-LP) and ≤ R_k(greedy) (both remove some k wallets);
+ *  - R_0 equals the baseline depth, and Q is the first k with R_k below the sale.
+ * Any violation means the plotted curves are not a valid worst case: show it, do not plot it quietly.
+ */
+export function curveInvariants(a: CurveInput): Violation[] {
+  const out: Violation[] = [];
+  const scale = Math.max(a.baselineDepth, a.worstDepth[0] ?? 0);
+  const curves: Array<[CurveName, number[] | undefined]> = [["exact", a.worstDepth], ["largest-LP", a.naiveDepth], ["greedy", a.greedyDepth]];
+  for (const [name, c] of curves) {
+    if (!c) continue;
+    c.forEach((v, k) => {
+      if (!Number.isFinite(v) || v < -REL * scale) out.push({ rule: "finite", curve: name, k, detail: `${name} depth at k = ${k} is ${v}` });
+      if (k > 0 && !leq(v, c[k - 1], scale)) out.push({ rule: "non-increasing", curve: name, k, detail: `${name} depth rises from k = ${k - 1} to k = ${k}` });
+    });
+  }
+  for (const [name, c] of curves.slice(1)) {
+    if (!c) continue;
+    const n = Math.min(c.length, a.worstDepth.length);
+    for (let k = 0; k < n; k++) {
+      if (!leq(a.worstDepth[k], c[k], scale)) out.push({ rule: "exact-is-worst", curve: name, k, detail: `exact depth exceeds ${name} at k = ${k}` });
+    }
+  }
+  if (a.worstDepth.length && Math.abs(a.worstDepth[0] - a.baselineDepth) > 1e-6 * Math.max(1, scale)) {
+    out.push({ rule: "baseline", curve: "exact", k: 0, detail: "exact depth at k = 0 differs from the baseline depth" });
+  }
+  const size = a.params.size;
+  if (size !== null && size > 0) {
+    const q = quorumOf(a.worstDepth, size);
+    // null from the curve can also mean "beyond the curve's budget"; only a finite disagreement is a contradiction
+    if (q !== null && a.quorum !== q) out.push({ rule: "quorum", curve: "exact", k: q, detail: `Q is ${a.quorum ?? "∞"} but the curve first drops below the sale at k = ${q}` });
+    if (q === null && a.quorum !== null && a.quorum < a.worstDepth.length) out.push({ rule: "quorum", curve: "exact", k: a.quorum, detail: `Q is ${a.quorum} but the curve never drops below the sale` });
+  }
+  return out;
+}
+
+/** The first k whose depth is below the sale (same tolerance as the engine), or null if none on this curve. */
+export function quorumOf(curve: number[] | undefined, size: number): number | null {
+  if (!curve) return null;
+  const tol = size * REL;
+  for (let k = 0; k < curve.length; k++) if (curve[k] < size - tol) return k;
+  return null;
+}
+
+/** A quorum read off a curve that may stop before every wallet is removed. */
+export interface MethodQ { q: number | null; beyond: number | null }
+/** q: the first failing k; beyond: when the curve ends before every wallet is removed with no failure, Q is only known to exceed this k. */
+export function methodQ(curve: number[] | undefined, size: number, controllers: number): MethodQ {
+  if (!curve || !curve.length) return { q: null, beyond: null };
+  const q = quorumOf(curve, size);
+  if (q !== null) return { q, beyond: null };
+  return { q: null, beyond: curve.length - 1 < controllers ? curve.length - 1 : null };
+}
+
+export interface Benchmark {
+  exact: MethodQ; largestLp: MethodQ; greedy: MethodQ | null;
+  /** largest overstatement of depth, over every k, by either simpler method, by amount (other − exact),
+   *  with its relative size (other / exact − 1; Infinity where exact is 0). By amount, not ratio: deep
+   *  in the tail both curves are near 0 and a ratio there is meaningless. */
+  maxGap: { method: CurveName; k: number; rel: number; exact: number; other: number } | null;
+  /** whether a simpler method gives a different Q for this sale */
+  decisionChanged: { largestLp: boolean; greedy: boolean | null };
+  /** the curves agree to rounding at every k */
+  identical: { largestLp: boolean; greedy: boolean | null };
+}
+
+const sameQ = (a: MethodQ, b: MethodQ) => a.q === b.q && a.beyond === b.beyond;
+
+export function methodBenchmark(a: CurveInput): Benchmark | null {
+  const size = a.params.size;
+  if (size === null || !(size > 0)) return null;
+  const n = a.controllers.count;
+  const exact = methodQ(a.worstDepth, size, n);
+  const largestLp = methodQ(a.naiveDepth, size, n);
+  const greedy = a.greedyDepth?.length ? methodQ(a.greedyDepth, size, n) : null;
+  let maxGap: Benchmark["maxGap"] = null;
+  const identical = { largestLp: true, greedy: a.greedyDepth?.length ? true : null } as Benchmark["identical"];
+  const scan = (method: CurveName, c: number[] | undefined) => {
+    if (!c) return;
+    const m = Math.min(c.length, a.worstDepth.length);
+    for (let k = 0; k < m; k++) {
+      const e = a.worstDepth[k], o = c[k];
+      const same = Math.abs(o - e) <= REL * Math.max(1, Math.abs(a.baselineDepth)) * 10;
+      if (!same) { if (method === "largest-LP") identical.largestLp = false; else identical.greedy = false; }
+      const rel = e > 0 ? o / e - 1 : o > 0 ? Infinity : 0;
+      if (!same && o > e && (!maxGap || o - e > maxGap.other - maxGap.exact)) maxGap = { method, k, rel, exact: e, other: o };
+    }
+  };
+  scan("largest-LP", a.naiveDepth);
+  scan("greedy", a.greedyDepth);
+  return {
+    exact, largestLp, greedy, maxGap,
+    decisionChanged: { largestLp: !sameQ(exact, largestLp), greedy: greedy ? !sameQ(exact, greedy) : null },
+    identical,
+  };
+}
+
+/** The budgets around the decision: k = Q−2 … Q+2, clipped to the curve. */
+export function thresholdWindow(q: number | null, kMax: number): [number, number] | null {
+  if (q === null || q < 1 || q > kMax) return null;
+  return [Math.max(0, q - 2), Math.min(kMax, q + 2)];
+}

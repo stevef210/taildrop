@@ -27,6 +27,8 @@ export interface Analysis {
   greedyDepth?: number[];
   scenarios: Array<{ key: string; label: string; controllers: number; worstDepth: number[]; floorDepth: number; quorum: number | null | undefined }>;
   coalitions: Array<{ k: number; worstDepth: number; members: Member[] }>;
+  /** the worst coalition's member (controller) ids for every k on worstDepth; [] at k = 0 (additive, absent on older responses) */
+  coalitionIds?: string[][];
   quorumMap: { sizes: number[]; rows: Array<{ eps: number; baseline: number; row: Array<number | null> }> };
   executionCurve: Array<{ q: number; proceeds: number; avgPrice: number; marginalPrice: number }>;
   liquidityMap: { aboveReference: number; buckets: Bucket[] };
