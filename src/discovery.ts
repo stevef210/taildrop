@@ -250,7 +250,7 @@ export function priceAwareBaselines(cert: NonNullable<RecordingFiles["certificat
   const m = engineMarket(cert.market), tau = cert.claim.tau, px = cert.tokens.sold.usd;
   const defs = [
     { key: "in-band-capacity" as const, name: "In-band capacity ranking", how: "remove the wallets with the most tokens in bins priced within the tolerance", curve: inBandCapacityCurve(m, tau) },
-    { key: "solo-impact" as const, name: "Solo-impact ranking", how: "remove the wallets whose exit alone removes the most sellable depth, ranked once", curve: soloImpactCurve(m, tau) },
+    { key: "solo-impact" as const, name: "Solo-impact ranking", how: "remove the wallets whose exit alone removes the most sellable depth", curve: soloImpactCurve(m, tau) },
   ];
   return defs.map(({ curve, ...d }) => {
     const depth = k < curve.length ? curve[k] : null;

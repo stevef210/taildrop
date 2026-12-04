@@ -31,6 +31,8 @@ export const discoveryHref = (d: Pick<Discovery, "id">) => `#/discoveries/${d.id
 function Badge({ d }: { d: Discovery }) {
   return <span className="dx-level" title="Covers the execution model only (Meteora's SDK reproduced the quotes). The page lists what else is and is not established.">{d.verification.badge}</span>;
 }
+/** "The largest-LP …" → "the largest-LP …": only the first letter, so acronyms keep their case */
+const lowerFirst = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 const sale = (d: Discovery) => `${usd(d.scenario.sizeUsd)} of ${d.scenario.sold} within ${pct(d.scenario.eps, 0)}`;
 
 /** One line of provenance: what was read, when, by which build, and the certificate. */
@@ -69,7 +71,7 @@ function Counterfactual({ d }: { d: Discovery }) {
         {c.baselines.map((b) => (
           <tr key={b.key}>
             <td>{b.name}<span className="dx-sub">{b.how}; ranked once, no guarantee</span></td>
-            <td className="r" data-label={left}>{usd(b.depthUsd)}{b.recoversExact && <span className="dx-sub">same as exact</span>}</td>
+            <td className="r" data-label={left}><span>{usd(b.depthUsd)}{b.recoversExact && <span className="dx-sub">same as exact</span>}</span></td>
             <td data-label="Says the sale">{b.depthUsd === null ? "–" : b.fails ? "fails" : <>survives <b className="dx-wrong-tag">(wrong)</b></>}</td>
             <td className="r" data-label="Its Exit Quorum">{b.quorum ?? "–"}</td>
           </tr>
@@ -135,7 +137,7 @@ export function HeroDiscovery() {
         <span className="dx-tag">Featured discovery</span>
         <Badge d={d} />
       </div>
-      <h2 className="dx-hero-title"><a href={discoveryHref(d)}>{d.name}: {d.kicker.toLowerCase()}</a></h2>
+      <h2 className="dx-hero-title"><a href={discoveryHref(d)}>{d.name}: {lowerFirst(d.kicker)}</a></h2>
       {c && c.disagrees ? (
         <div className="dx-vs" role="group" aria-label={`After ${c.k} withdrawals`}>
           <div className="dx-vs-side"><span className="dx-vs-l">Largest {c.k} LPs leave</span><b>{usd(c.conventional.depthUsd)}</b><span className="dx-vs-v">sale survives</span></div>
@@ -230,7 +232,7 @@ export function DiscoveryPage({ path }: { path: string }) {
       <div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><a href="#/discoveries">Discoveries</a><span aria-hidden>›</span><span className="here">{d.name}</span></div>
       <header className="dx-page-head">
         <div className="dx-hero-head"><span className="dx-tag">Discovery</span><span className="dx-kicker">{d.kicker}</span><Badge d={d} /></div>
-        <h1>{d.name}: {d.kicker.toLowerCase()}</h1>
+        <h1>{d.name}: {lowerFirst(d.kicker)}</h1>
         <p className="lead">{d.plain}</p>
         <Provenance d={d} />
         <div className="cta-row">
