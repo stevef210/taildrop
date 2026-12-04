@@ -203,7 +203,7 @@ const SHOTS = [
     // the live view discovers a CoinGecko cohort, then "Scan N pools" reads each one from Solana
     const scanReady = "[...document.querySelectorAll('button')].some((b) => /^Scan \d+ pools$/.test(b.textContent.trim()) && !b.disabled)";
     await click("Live scan"); await sleep(1500);
-    await settle(180_000, scanReady);
+    if (!(await settle(60_000, scanReady))) { await click("Discover"); await sleep(1500); await settle(180_000, scanReady); }
     await click("pools"); await sleep(2000);
     await settle(1_200_000, scanReady);
   }],
