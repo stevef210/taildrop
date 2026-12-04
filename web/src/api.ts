@@ -252,7 +252,11 @@ export interface RecordedManifest {
   format: string; name: string; note?: string; dir: string; pool: string; soldMint: string; quoteMint: string;
   scenario: { sizeUsd: number; eps: number; sell: string; ref: "pool" | "market"; basis: "all-in" | "impact" };
   read: { fetchedAt: string; slot: number }; recordedAt: string; certificateDigest: string; quorum: number | null;
+  build?: { release: string; gitCommit: string; certificateVersion: string; passportFormat?: string };
+  contrast?: { exactQ: number | null; largestLpQ: number | null; kMax: number; opposite: boolean };
 }
+export type { Discovery, DiscoveryMember, PeerContext } from "../../src/discovery";
+import type { Discovery } from "../../src/discovery";
 
 /**
  * Recorded mode: the pool page's requests go to /api/recorded/… (committed files, no Solana RPC
@@ -328,6 +332,7 @@ export const api = {
   panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),
   recordedManifest: (pool: string) => get<RecordedManifest>(`/api/recorded/manifest?pool=${encodeURIComponent(pool)}`),
   recordedManifests: () => get<RecordedManifest[]>("/api/recorded/manifests"),
+  discoveries: () => get<{ format: string; items: Discovery[] }>("/api/discoveries"),
   token: (mint: string, q: { eps: number; sizeUsd: number; pool?: string }) =>
     get<TokenQuorum>(`/api/token/${mint}?eps=${q.eps}&sizeUsd=${q.sizeUsd}${q.pool ? `&pool=${q.pool}` : ""}`),
   compare: (q: { pools?: string; min?: number; max?: number; limit?: number; eps: number; sizeUsd: number }) => {
