@@ -126,3 +126,15 @@ export function thresholdWindow(q: number | null, kMax: number): [number, number
   if (q === null || q < 1 || q > kMax) return null;
   return [Math.max(0, q - 2), Math.min(kMax, q + 2)];
 }
+
+/**
+ * The Overview chart's heading: what the depth curve decides, in words. `sale` is the formatted sale
+ * size, or null when no sale is set; Q = null means no number of withdrawable wallets breaks the sale.
+ */
+export function depthTakeaway(q: number | null, sale: string | null): string {
+  if (sale === null) return "Executable depth as wallets withdraw";
+  if (q === 0) return `Your ${sale} sale does not fit even with every wallet present`;
+  if (q === null) return `Your ${sale} sale fits even after every withdrawable wallet leaves`;
+  if (q === 1) return `Your ${sale} sale fits now, but not after the worst single withdrawal`;
+  return `Your ${sale} sale fits after the worst ${q - 1} withdrawal${q - 1 === 1 ? "" : "s"}, not after ${q}`;
+}

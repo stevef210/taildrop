@@ -1,0 +1,15 @@
+/* The Method page's figure (MethodDiagram.tsx): four steps from a pool read to Q, and a schematic curve. */
+.md-figure { margin: 16px 0 20px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-1);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.md-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.md-step { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 10px; background: var(--surface-2); font-size: 12.5px; line-height: 1.4; color: var(--text-secondary); }
+.md-step b { color: var(--text-primary); font-size: 13px; }
+.md-step:not(:last-child)::after { content: "→"; position: absolute; right: -8px; top: 50%; transform: translate(50%, -50%); color: var(--text-tertiary); font-size: 14px; }
+.md-n { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--surface-1); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border); }
+.md-chart { max-width: 300px; }
+.md-curve { width: 100%; height: auto; display: block; overflow: visible; }
+.md-figure figcaption { grid-column: 1 / -1; font-size: 12px; color: var(--text-secondary); }
+@media (max-width: 640px) {
+  .md-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .md-step:not(:last-child)::after { content: none; }
+}

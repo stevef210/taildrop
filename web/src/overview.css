@@ -8,6 +8,9 @@
 .hero-block.stale .hero-number, .hero-block.stale .qbadge, .hero-block.stale .headline { opacity: 0.45; transition: opacity 0.15s; }
 .hero-block .stale-note { color: var(--text-primary); font-weight: 600; }
 .qbadge.neutral { background: var(--surface-2); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--border); }
+/* the side column is narrow: "Survives any 10 modeled wallet withdrawals" ran past its edge at 1280 px */
+.hero-q { min-width: 0; }
+.hero-q .qbadge.lg { white-space: normal; min-width: 0; line-height: 1.25; border-radius: 12px; }
 
 /* below 1060 px the header sits above the tabs: keep it short so the analysis starts sooner */
 @media (max-width: 1060px) {
@@ -51,8 +54,9 @@
 
 /* ---------- depth curve + threshold zoom ---------- */
 .depth-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.frame-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; }
+.key-box.zoom-key { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--text-tertiary); }
 .depth-grid.single { grid-template-columns: minmax(0, 1fr); }
-.zoom-frame .zoom-title { color: var(--text-primary); font-weight: 600; }
 .line.dashed { stroke-dasharray: 7 5; }
 .axis.halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 4px; stroke-linejoin: round; }
 .zoom-band { fill: var(--surface-3); opacity: 0.55; }

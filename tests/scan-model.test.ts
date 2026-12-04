@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { countDisagreements, disagreement, findings, fromPanel, retained, type ScanRow } from "../web/src/scan-model.js";
+import { bandOf, bandSections, countDisagreements, disagreement, distribution, findings, fromPanel, rankRows, retained, segmentRows, stressGap, type ScanRow } from "../web/src/scan-model.js";
 
 const row = (o: Partial<ScanRow>): ScanRow => ({ pool: o.pool ?? "P", base: o.base ?? "A", quote: "USDC", reserveUsd: 100_000, depthUsd: 10_000, worst1Usd: 5_000, q: 3, ...o });
 
@@ -12,6 +12,14 @@ describe("stress-test disagreement", () => {
   it("is a decision disagreement when the stress test needs more withdrawals than the exact worst case", () => {
     expect(disagreement(row({ q: 1, lpQ: 3 }))).toBe("decision");
     expect(disagreement(row({ q: 2, lpQ: null, lpKMax: 25 }))).toBe("decision");
+    expect(disagreement(row({ q: 10, lpQ: null, lpKMax: 10 }))).toBe("decision");
+  });
+  it("is not a wrong answer when the exact Q lies beyond the stress test's horizon", () => {
+    // "no break within 10 removals" and "the 30th withdrawal breaks it" both hold
+    expect(disagreement(row({ q: 30, lpQ: null, lpKMax: 10 }))).toBe("agree");
+    expect(disagreement(row({ q: 11, lpQ: null, lpKMax: 10 }))).toBe("agree");
+    // without the horizon there is nothing to compare
+    expect(disagreement(row({ q: 3, lpQ: null }))).toBe("agree");
   });
   it("is numerical when the answer matches but the depth after one exit is overstated", () => {
     expect(disagreement(row({ q: 2, lpQ: 2, naive1Usd: 6_000, worst1Usd: 5_000 }))).toBe("numerical");
@@ -76,5 +84,41 @@ describe("findings", () => {
     const c = countDisagreements(rs);
     expect(c.numericalOf).toBe(0); // the panel has no stress-test depth
     expect(c.decision).toBeLessThanOrEqual(c.decisionOf);
+    // a wrong answer is never claimed beyond the stress test's horizon
+    for (const r of rs) if (disagreement(r) === "decision" && r.lpQ === null) expect(r.q as number).toBeLessThanOrEqual(r.lpKMax!);
+  });
+});
+
+describe("ranking", () => {
+  const rows = [
+    row({ pool: "a", q: 1, depthUsd: 9_000, reserveUsd: 800_000 }),
+    row({ pool: "b", q: 1, depthUsd: 60_000, reserveUsd: 500_000 }),
+    row({ pool: "c", q: 0, depthUsd: 900, reserveUsd: 300_000 }),
+    row({ pool: "d", q: 3, depthUsd: 5_000, lpQ: null, lpKMax: 10 }),
+    row({ pool: "e", q: null, depthUsd: 700_000, reserveUsd: 1_800_000 }),
+    row({ pool: "f", q: 12, depthUsd: 30_000, lpQ: null, lpKMax: 10 }),
+    row({ pool: "g", q: 2, depthUsd: 6_000, lpQ: 5 }),
+    row({ pool: "x", error: "rpc", q: undefined }),
+  ];
+  it("bands Q, with infinity in 10+", () => {
+    expect([0, 1, 2, 3, 4, 9, 10, 199, null, undefined].map(bandOf)).toEqual(["0", "1", "2", "3", "4-9", "4-9", "10+", "10+", "10+", undefined]);
+    expect(distribution(rows)).toEqual({ counts: { "0": 1, "1": 2, "2-3": 2, "4-9": 0, "10+": 2 }, computed: 7, notComputed: 1 });
+  });
+  it("most exposed: fewest withdrawals first, deepest first within a Q, Q = 0 and errors left out", () => {
+    expect(rankRows(rows, "exposed").map((r) => r.pool)).toEqual(["b", "a", "g", "d", "f", "e"]);
+    expect(bandSections(rankRows(rows, "exposed")).map((s) => [s.band, s.rows.map((x) => x.rank)])).toEqual([["1", [1, 2]], ["2", [3]], ["3", [4]], ["10+", [5, 6]]]);
+  });
+  it("stress view: strict wrong answers only, the largest gap first", () => {
+    expect(rankRows(rows, "stress").map((r) => [r.pool, stressGap(r)])).toEqual([["d", 8], ["g", 3]]);
+  });
+  it("gap view: smallest share of the reserve sellable first", () => {
+    // a 1.1%, g 6%, d 5%... shares: a 9k/800k, b 60k/500k, d 5k/100k, e 700k/1.8M, f 30k/100k, g 6k/100k
+    expect(rankRows(rows, "gap").map((r) => r.pool)).toEqual(["a", "d", "g", "b", "f", "e"]);
+  });
+  it("segments: Q = 0 by reserve, 10+ safest first, input order never matters", () => {
+    expect(segmentRows(rows, "0").map((r) => r.pool)).toEqual(["c"]);
+    expect(segmentRows(rows, "10+").map((r) => r.pool)).toEqual(["e", "f"]);
+    expect(rankRows([...rows].reverse(), "exposed")).toEqual(rankRows(rows, "exposed"));
+    expect(rankRows([...rows].reverse(), "stress")).toEqual(rankRows(rows, "stress"));
   });
 });

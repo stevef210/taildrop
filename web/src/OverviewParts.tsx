@@ -6,9 +6,9 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Analysis } from "./api";
 import { niceTicks } from "./charts";
-import { pct, quorumText, short, usd } from "./format";
+import { pct, quorumText, short, usd, usdTick } from "./format";
 import "./overview.css";
-import { curveInvariants, methodBenchmark, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
+import { curveInvariants, depthTakeaway, methodBenchmark, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
 
 type ToUsd = (x: number) => number | null;
 const wallets = (n: number) => `${n} wallet${n === 1 ? "" : "s"}`;
@@ -62,6 +62,8 @@ export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToU
       ? <>No set of modeled wallet withdrawals can breach this sale's price constraint: fixed liquidity completes {sale} within a {within}.</>
       : <>{q === 1 ? "A single wallet" : `A coalition of ${wallets(q)}`} can breach this sale's price constraint: after {q === 1 ? "its" : "their"} withdrawal, {sale} cannot complete within a {within}.</>;
   const basisNote = a.params.epsBasis === "impact" ? " (price impact only)" : "";
+  // the sale on the same scale as the bar (share of depth now), so the bar reads against the decision
+  const saleAt = a.params.size !== null && a.baselineDepth > 0 ? a.params.size / a.baselineDepth : null;
   const kept = a.baselineDepth > 0 && exact1 !== undefined ? Math.max(0, Math.min(1, exact1 / a.baselineDepth)) : null;
   return (
     <>
@@ -78,7 +80,13 @@ export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToU
       </div>
       {kept !== null && (
         <div className="range" title="Executable depth kept after the worst single-wallet withdrawal">
-          <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
+          <div className="range-bar">
+            <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
+            {saleAt !== null && <span className="range-sale" style={{ left: `${Math.min(1, saleAt) * 100}%` }} aria-hidden />}
+          </div>
+          {saleAt !== null && (
+            <div className="range-sale-note"><span className="range-sale-key" aria-hidden />Your {usd(sizeUsd)} sale{saleAt > 1 ? ", more than the depth now" : kept < saleAt ? ": more than is left after the worst single withdrawal" : ": fits after the worst single withdrawal"}</div>
+          )}
           <div className="range-labels">
             <span><b>{usd(toUsd(exact1 ?? 0))}</b> after worst single-wallet withdrawal</span>
             <span><b>{pct(kept, 1)}</b> retained</span>
@@ -130,7 +138,7 @@ function HoverBody({ a, k, conv }: { a: Analysis; k: number; conv: (x: number) =
       <div className="tt-title">k = {k}: {k === 0 ? "no withdrawal" : `worst ${withdrawals(k)}`}</div>
       <div className="tt-row"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact worst case <b>{usd(conv(e))}</b></div>
       {n !== undefined && <div className="tt-row"><DashKey />Largest-LP test <b>{usd(conv(n))}</b></div>}
-      {g !== undefined && <div className="tt-row"><span className="key-line" style={{ background: "transparent" }} />Greedy <b>{usd(conv(g))}</b></div>}
+      {g !== undefined && <div className="tt-row"><span className="key-line" aria-hidden />Greedy heuristic (not drawn) <b>{usd(conv(g))}</b></div>}
       {size !== null && <div className="tt-row tt-verdict">{fitsSale(e, size) ? `Your ${usd(conv(size))} sale fits` : "Cannot complete the sale within the specified average discount"}</div>}
       {k > 0 && ids && (
         <div className="tt-coal">
@@ -143,9 +151,13 @@ function HoverBody({ a, k, conv }: { a: Analysis; k: number; conv: (x: number) =
   );
 }
 
-/** A tooltip that stays inside its chart: beside the point where it fits, else centered below it. */
-function FitTooltip({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
+/**
+ * A tooltip that stays inside its chart: beside the point where it fits, else centered below it.
+ * `dock` puts it under the plot instead, so it never covers the few points of the zoom.
+ */
+function FitTooltip({ x, y, width, dock, children }: { x: number; y: number; width: number; dock?: boolean; children: ReactNode }) {
   const tw = Math.min(250, width);
+  if (dock) return <div className="tooltip" style={{ left: Math.max(0, Math.min(width - tw, x - tw / 2)), top: "calc(100% + 6px)", width: tw, minWidth: 0 }}>{children}</div>;
   const left = width - x - 14 >= tw ? x + 14 : x - 14 >= tw ? x - 14 - tw : Math.max(0, Math.min(width - tw, x - tw / 2));
   const below = !(width - x - 14 >= tw || x - 14 >= tw);
   return <div className="tooltip" style={{ left, top: Math.max(0, below ? y + 24 : y - 10), width: tw, minWidth: 0 }}>{children}</div>;
@@ -183,16 +195,20 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
   // zoom: scale to the decision (R_{Q−1} and the sale), and clip what lies above
   // (with the largest-LP depth at Q when it is still above the sale: that is the disagreement to see)
   const naiveAtQ = Q !== null && Q < naive.length && size !== null ? Math.min(conv(naive[Q]), 3 * conv(size)) : 0;
+  const curveMax = Math.max(...exact.map(conv), ...naive.map(conv));
+  // full view: a sale far above every depth (Q = 0 with a large sale) would flatten the curves onto the
+  // baseline, so the axis stays on the curves and the sale is named at the top instead of drawn
+  const saleAbove = !zoom && size !== null && conv(size) > 1.5 * curveMax;
   const yMax = zoom
     ? Math.max(conv(exact[Math.max(k0, (Q ?? k0) - 1)] ?? 0), size !== null ? conv(size) : 0, naiveAtQ) * 1.25
-    : Math.max(...exact.map(conv), ...naive.map(conv), size !== null ? conv(size) : 0);
+    : Math.max(curveMax, size !== null && !saleAbove ? conv(size) : 0);
   const ticks = niceTicks(yMax || 1, zoom ? 3 : 4);
   const top = ticks[ticks.length - 1] || 1;
   const x = (k: number) => m.l + ((W - m.l - m.r) * (k - k0)) / span;
   const y = (v: number) => m.t + (H - m.t - m.b) * (1 - v / top);
   const path = (arr: number[]) => arr.map((v, k) => [k, v] as const).filter(([k]) => inWin(k)).map(([k, v], i) => `${i ? "L" : "M"}${x(k).toFixed(1)},${y(conv(v)).toFixed(1)}`).join("");
   const xTicks = zoom ? Array.from({ length: k1 - k0 + 1 }, (_, i) => k0 + i) : niceTicks(k1, Math.min(k1, 8)).filter((t) => Number.isInteger(t) && t <= k1);
-  const sizeY = size !== null ? y(conv(size)) : null;
+  const sizeY = size !== null && !saleAbove ? y(conv(size)) : null;
   const decide = zoom && Q !== null && Q >= 1 ? [Q - 1, Q].filter(inWin) : [];
   return (
     <div className={`chart${invalid ? " invalid" : ""}`} ref={ref}>
@@ -211,7 +227,7 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
           {ticks.map((t) => (
             <g key={t}>
               <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} className="grid" />
-              <text x={m.l - 8} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(t)}</text>
+              <text x={m.l - 8} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usdTick(t)}</text>
             </g>
           ))}
           {xTicks.map((t) => <text key={t} x={x(t)} y={H - m.b + 18} className={`axis${zoom && t === Q ? " strong" : ""}`} textAnchor="middle">{t}</text>)}
@@ -221,6 +237,9 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
               <line x1={m.l} x2={W - m.r} y1={sizeY} y2={sizeY} className="refline" />
               {zoom && <text x={W - m.r} y={sizeY - 6} className="axis strong halo" textAnchor="end">{usd(conv(size))}</text>}
             </g>
+          )}
+          {saleAbove && size !== null && (
+            <text x={W - m.r} y={m.t + 4} className="axis strong halo" textAnchor="end">↑ Your {usd(conv(size))} sale is above this chart</text>
           )}
           <g clipPath={`url(#${clip})`}>
             <path d={path(exact)} className="line" style={{ stroke: "var(--series-1)" }} />
@@ -239,12 +258,19 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
               </g>
             );
           })}
-          {!zoom && Q !== null && Q <= k1 && (
-            <g>
-              <circle cx={x(Q)} cy={y(conv(exact[Q]))} r={6} className="dot" style={{ fill: "var(--series-1)" }} />
-              <text x={x(Q) + 9} y={y(conv(exact[Q])) + 17} className="axis strong halo">Q = {Q}</text>
-            </g>
-          )}
+          {!zoom && Q !== null && Q <= k1 && (() => {
+            const cx = x(Q), cy = y(conv(exact[Q]));
+            // below the dot, unless that is the x-axis tick row (R_Q near zero, the usual case) or Q = 0
+            // (the curve falls away below-right of k = 0); then above
+            const ty = H - m.b - cy < 26 || Q === 0 ? Math.max(m.t + 10, cy - 12) : cy + 17;
+            const right = cx > W - m.r - 56;
+            return (
+              <g>
+                <circle cx={cx} cy={cy} r={6} className="dot" style={{ fill: "var(--series-1)" }} />
+                <text x={right ? cx - 9 : cx + 9} y={ty} className="axis strong halo" textAnchor={right ? "end" : "start"}>Q = {Q}</text>
+              </g>
+            );
+          })()}
           {hover && (
             <g pointerEvents="none">
               <line x1={x(hover.k)} x2={x(hover.k)} y1={m.t} y2={H - m.b} className="crosshair" />
@@ -253,7 +279,7 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
           )}
         </svg>
         {hover && ref.current && (
-          <FitTooltip x={hover.x} y={hover.y} width={ref.current.clientWidth}>
+          <FitTooltip x={hover.x} y={hover.y} width={ref.current.clientWidth} dock={zoom}>
             <HoverBody a={a} k={hover.k} conv={conv} />
           </FitTooltip>
         )}
@@ -262,33 +288,70 @@ function DepthPlot({ a, conv, k0, k1, W: W0, H, zoom, band, invalid }: {
   );
 }
 
-/** The full curve next to a zoom on k = Q−2…Q+2, where the sale stops fitting. */
+/**
+ * The decision first: a zoom on k = Q−2…Q+2, where the sale stops fitting, beside the full curve for
+ * context (its shaded band is the zoom). Without a threshold to zoom on, the full curve alone.
+ */
 export function DepthCharts({ a, toUsd, bench, invalid }: { a: Analysis; toUsd: ToUsd; bench: Benchmark | null; invalid: boolean }) {
   const conv = (x: number) => toUsd(x) ?? x;
   const kMax = a.worstDepth.length - 1;
   const win = thresholdWindow(a.quorum, kMax);
   const same = bench?.identical.largestLp;
-  return (
-    <div className={`depth-grid${win ? "" : " single"}`}>
-      <div className="chart-frame">
-        <div className="legend">
-          <span className="legend-item"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact worst case (Exit Quorum engine)</span>
-          <span className="legend-item"><DashKey />Usual test: largest sell-side liquidity removed{same ? " (identical at every k)" : ""}</span>
-          <span className="legend-item"><svg width="14" height="4" aria-hidden><line x1="0" x2="14" y1="2" y2="2" className="refline" /></svg>Your sale{a.params.size !== null ? ` ${usd(conv(a.params.size))}` : ""}</span>
-        </div>
-        <DepthPlot a={a} conv={conv} k0={0} k1={kMax} W={640} H={280} band={win} invalid={invalid} />
-      </div>
-      {win && (
-        <div className="chart-frame zoom-frame">
-          <div className="legend">
-            <span className="legend-item zoom-title">Zoom: k = {win[0]}–{win[1]}, where the sale stops fitting</span>
-            <span className="legend-item"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact</span>
-            <span className="legend-item"><DashKey />Largest-LP</span>
-          </div>
-          <DepthPlot a={a} conv={conv} k0={win[0]} k1={win[1]} W={320} H={280} zoom invalid={invalid} />
-        </div>
-      )}
+  const legend = (
+    <div className="legend">
+      <span className="legend-item"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact worst case (Exit Quorum engine)</span>
+      <span className="legend-item"><DashKey />Usual test: largest sell-side liquidity removed{same ? " (identical at every k)" : ""}</span>
+      <span className="legend-item"><svg width="14" height="4" aria-hidden><line x1="0" x2="14" y1="2" y2="2" className="refline" /></svg>Your sale{a.params.size !== null ? ` ${usd(conv(a.params.size))}` : ""}</span>
     </div>
+  );
+  if (!win) {
+    return (
+      <div className="depth-grid single">
+        <div className="chart-frame">
+          {legend}
+          <DepthPlot a={a} conv={conv} k0={0} k1={kMax} W={640} H={280} invalid={invalid} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="depth-grid">
+      <div className="chart-frame zoom-frame">
+        <div className="frame-title">Where the sale stops fitting: k = {win[0]}–{win[1]}</div>
+        {legend}
+        <DepthPlot a={a} conv={conv} k0={win[0]} k1={win[1]} W={560} H={280} zoom invalid={invalid} />
+      </div>
+      <div className="chart-frame context-frame">
+        <div className="frame-title">All k = 0–{kMax}, for context</div>
+        <div className="legend"><span className="legend-item"><span className="key-box zoom-key" />Shaded: the zoom</span></div>
+        <DepthPlot a={a} conv={conv} k0={0} k1={kMax} W={320} H={280} band={win} invalid={invalid} />
+      </div>
+    </div>
+  );
+}
+
+/** The depth curves as rows, for keyboard and screen-reader use and for exact values. */
+function DepthTable({ a, toUsd }: { a: Analysis; toUsd: ToUsd }) {
+  const conv = (x: number) => toUsd(x) ?? x;
+  const size = a.params.size, Q = a.quorum, g = a.greedyDepth;
+  return (
+    <details className="table-view">
+      <summary>Table view: every k</summary>
+      <div className="table-wrap"><table className="vtable">
+        <thead><tr><th>Withdrawals, k</th><th className="r">Exact worst case</th><th className="r">Largest-LP test</th>{g && <th className="r">Greedy</th>}{size !== null && <th>Your {usd(conv(size))} sale</th>}</tr></thead>
+        <tbody>
+          {a.worstDepth.map((e, k) => (
+            <tr key={k} className={k === Q ? "current" : undefined}>
+              <td>{k}{k === Q ? <span className="faint"> · Q</span> : null}</td>
+              <td className="r">{usd(conv(e))}</td>
+              <td className="r">{a.naiveDepth[k] === undefined ? "—" : usd(conv(a.naiveDepth[k]))}</td>
+              {g && <td className="r">{g[k] === undefined ? "—" : usd(conv(g[k]))}</td>}
+              {size !== null && <td>{fitsSale(e, size) ? "fits" : "does not fit"}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+    </details>
   );
 }
 
@@ -413,10 +476,11 @@ export function OverviewEvidence({ a, toUsd, sym }: { a: Analysis; toUsd: ToUsd;
   return (
     <>
       <FalseReassurance a={a} toUsd={toUsd} />
-      <h2>Executable depth as wallets withdraw</h2>
-      <p className="sub">Largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) withdraw, next to the usual stress test that removes the ones with the largest sell-side liquidity. Hover a k to see its worst coalition.</p>
+      <h2>{depthTakeaway(a.quorum, a.params.size !== null ? usd(toUsd(a.params.size) ?? a.params.size) : null)}</h2>
+      <p className="sub">Executable depth as wallets withdraw: the largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) withdraw, next to the usual stress test that removes the ones with the largest sell-side liquidity. Hover a k to see its worst coalition.</p>
       <DataQualityWarning violations={violations} />
       <DepthCharts a={a} toUsd={toUsd} bench={bench} invalid={invalid} />
+      <DepthTable a={a} toUsd={toUsd} />
       <ThresholdEvidence a={a} toUsd={toUsd} />
       <MethodBenchmark a={a} toUsd={toUsd} bench={bench} />
     </>

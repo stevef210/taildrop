@@ -33,7 +33,7 @@ export interface CardSpec {
   /** the best stat drawn: two or three bars on one linear scale, and a marker for the sale */
   bars?: { rows: CardBar[]; marker?: { frac: number; label: string } };
   /** a count drawn as dots: e.g. the largest-LP test's withdrawals vs the exact worst case */
-  dots?: Array<{ label: string; filled: number; total: number; value: string; accent?: boolean }>;
+  dots?: Array<{ label: string; filled: number; total: number; value: string; accent?: boolean; /** withdrawals past the drawn dots, shown as "+N" */ more?: number }>;
   /** plain-language explanation for a reader new to DeFi liquidity (one or two short sentences) */
   eli5: string;
   /** Exit Quorum as shown ("1", "∞" is written "no limit") */
@@ -119,11 +119,13 @@ export function cardSpec(f: TailFact, opts: { mint?: string | null; site: string
       const lp = f.values.largestLpQ, Q = v(f, "quorum") ?? 0, kMax = v(f, "largestLpKMax") ?? 0;
       const total = Math.min(12, Math.max(kMax, typeof lp === "number" ? lp : 0, Q));
       hero = `${Q} vs ${lp === null ? `${kMax}+` : lp}`;
-      heroLabel = `LP exits to stop a ${S} sale`;
+      heroLabel = `LP exits to stop a ${S} sale: exact worst case vs the usual test`;
       tiles = [{ label: "Largest-LP stress test", value: lp === null ? `no break within ${kMax}` : `${lp} withdrawals` }, { label: "Exact worst case", value: `${Q} withdrawal${Q === 1 ? "" : "s"}` }];
+      // at most 12 dots a row; a count past that shows as "+N", so the dots never understate it
+      const lpN = lp === null ? kMax : (lp as number);
       dots = [
-        { label: "Usual largest-LP test: pull the biggest first", filled: lp === null ? 0 : Math.min(total, lp as number), total: lp === null ? Math.min(total, kMax) : Math.min(total, lp as number), value: lp === null ? "no break" : String(lp) },
-        { label: "Exact: every combination checked", filled: Math.min(total, Q), total: Math.min(total, Q), value: String(Q), accent: true },
+        { label: "Usual largest-LP test: pull the biggest first", filled: lp === null ? 0 : Math.min(total, lpN), total: Math.min(total, lpN), value: lp === null ? "no break" : String(lp), more: Math.max(0, lpN - total) },
+        { label: "Exact: every combination checked", filled: Math.min(total, Q), total: Math.min(total, Q), value: String(Q), accent: true, more: Math.max(0, Q - total) },
       ];
       break;
     }
@@ -228,7 +230,9 @@ function barChart(b: NonNullable<CardSpec["bars"]>): El {
 
 /** a count as dots, one per LP withdrawal: filled = the withdrawals that stop the sale; hollow = searched, no break */
 function dotChart(rows: NonNullable<CardSpec["dots"]>): El {
-  const most = Math.max(...rows.map((r) => r.total)), d = Math.min(30, Math.floor((RIGHT - 170) / most) - 8);
+  // room for the value, and for a "+N" past the drawn dots when a row has one
+  const extra = rows.some((r) => r.more) ? 56 : 0;
+  const most = Math.max(...rows.map((r) => r.total)), d = Math.min(30, Math.floor((RIGHT - 170 - extra) / most) - 8);
   return h("div", { flexDirection: "column", width: RIGHT, gap: 26 },
     ...rows.map((r) => h("div", { flexDirection: "column", width: RIGHT },
       h("div", { fontSize: 22, color: C.muted }, r.label),
@@ -237,6 +241,7 @@ function dotChart(rows: NonNullable<CardSpec["dots"]>): El {
           const on = k < r.filled, col = r.accent ? C.lime : C.ink;
           return h("div", { width: d, height: d, borderRadius: d / 2, background: on ? col : "transparent", border: `3px solid ${on ? col : "#4a5563"}` });
         }),
+        ...(r.more ? [h("div", { fontSize: 22, fontWeight: 700, color: C.muted, whiteSpace: "nowrap" }, `+${r.more}`)] : []),
         h("div", { fontSize: 30, fontWeight: 800, color: r.accent ? C.lime : C.ink, marginLeft: 10, whiteSpace: "nowrap" }, r.value)),
     )));
 }

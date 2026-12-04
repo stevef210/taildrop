@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, isRecordedMode, type Analysis, type ChangeFactor, type ChangesResult, type ChangesSeries, type KeptSnapshot, type ReportedAtCapture } from "./api";
 import { ChangeBridge, Tooltip, useWidth } from "./charts";
-import { num, pct, quorumText, short, usd } from "./format";
+import { num, pct, quorumText, short, usd, usdTick } from "./format";
 import { SnapshotStamp, ageText, utcStamp } from "./SnapshotStamp";
 import { FactCard } from "./TailFacts";
 import { factInputFromAnalysis, poolFacts } from "../../src/tailfacts";
@@ -22,6 +22,16 @@ const signedUsd = (x: number | null) => {
 };
 const signedPct = (x: number | null, d = 1) => (x === null || !isFinite(x) ? "—" : `${x > 0 ? "+" : x < 0 ? "−" : "±"}${pct(Math.abs(x), d)}`);
 const rel = (x0: number | null | undefined, x1: number | null | undefined) => (x0 && x1 !== null && x1 !== undefined && x0 > 0 ? x1 / x0 - 1 : null);
+const DRIVER: Record<ChangeFactor, string> = { market: "market moves", fees: "fee changes", lps: "LP allocation changes" };
+/** The waterfall's heading: how R_k moved, and the component that pushed it most in that direction. */
+function changeTakeaway(t: { delta: number[]; before: { worstDepth: number[] }; after: { worstDepth: number[] }; shapley: Record<ChangeFactor, number[]> }, kk: number, sUsd: (x: number | null | undefined) => number | null): string {
+  const d = t.delta[kk];
+  const what = `Depth after ${kk === 0 ? "no withdrawals" : `the worst ${kk} withdrawal${kk === 1 ? "" : "s"}`}`;
+  if (!d || usd(Math.abs(sUsd(d) ?? d)) === usd(0)) return `${what} is unchanged`;
+  const top = COMPONENTS.map((c) => ({ f: c.f, v: t.shapley[c.f][kk] })).filter((c) => Math.sign(c.v) === Math.sign(d)).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0];
+  const p = rel(t.before.worstDepth[kk], t.after.worstDepth[kk]);
+  return `${what} ${d > 0 ? "rose" : "fell"} ${usd(Math.abs(sUsd(d) ?? d))}${p !== null ? ` (${signedPct(p)})` : ""}${top ? `, driven most by ${DRIVER[top.f]}` : ""}`;
+}
 const exitsLabel = (n: number) => (n === 0 ? "no withdrawals" : `the worst ${n} withdrawal${n === 1 ? "" : "s"}`);
 
 type Budget = "0" | "1" | "5" | "q-1" | "q" | "custom";
@@ -56,7 +66,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
   const hasAttribution = !!r?.attribution;
   const seriesKey = JSON.stringify({ address, q, at: a.fetchedAt });
   useEffect(() => {
-    if (!hasAttribution || recorded) return;
+    if (!hasAttribution) return;
     let cancel = false;
     setSeriesErr(null);
     api.changesSeries(address, { ...q, at: a.fetchedAt })
@@ -124,7 +134,8 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
 
           <StatRow t={t} kk={kk} sUsd={sUsd} />
 
-          <div className="chart-frame" style={{ marginTop: 14 }}>
+          <h3 style={{ marginTop: 18 }}>{changeTakeaway(t, kk, sUsd)}</h3>
+          <div className="chart-frame" style={{ marginTop: 8 }}>
             <ChangeBridge
               caption={`R${kk}, depth after ${exitsLabel(kk)}: earlier snapshot, the three components (largest first), now`}
               sale={sUsd(t.params.size)}
@@ -136,8 +147,8 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
             />
           </div>
 
-          <h3 style={{ marginTop: 18 }}>Contribution of each component to R<sub>{kk}</sub></h3>
-          <p className="sub">φ<sub>i</sub>(R<sub>k</sub>): each component's Shapley share of the change in depth. The three always add up to the observed change.</p>
+          <h3 style={{ marginTop: 18 }}>What each component contributed to R<sub>{kk}</sub></h3>
+          <p className="sub">Each component's share of the change in depth (its Shapley value, φ<sub>i</sub>). The three always add up to the observed change.</p>
           <ComponentTable t={t} kk={kk} sUsd={sUsd} />
 
           <details className="counterfactuals">
@@ -156,7 +167,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
 
           <ValueVsExecution a={a} r={r} kk={kk} sym={sym} qsym={qsym} qUsd={qUsd} />
 
-          {!recorded && <HistorySeries series={series} err={seriesErr} kk={kk} now={t} sUsd={sUsd} sale={sUsd(t.params.size)} fromAt={r.from?.at ?? null} onPick={(at) => setFrom(at)} />}
+          {(!recorded || series) && <HistorySeries series={series} err={seriesErr} kk={kk} now={t} sUsd={sUsd} sale={sUsd(t.params.size)} fromAt={r.from?.at ?? null} onPick={recorded ? undefined : (at) => setFrom(at)} />}
 
           {t.owners.length > 0 && (
             <>
@@ -248,7 +259,7 @@ function ComponentTable({ t, kk, sUsd }: { t: T; kk: number; sUsd: U }) {
             </tr>
           );
         })}
-        <tr className="sum-row"><td><b>Observed change</b> (sum)</td><td className="r"><b>{signedUsd(sUsd(d))}</b></td><td className="r faint">{pct(rel(t.before.worstDepth[kk], t.after.worstDepth[kk]) === null ? null : Math.abs(rel(t.before.worstDepth[kk], t.after.worstDepth[kk])!), 1)} of R<sub>{kk}</sub></td><td className="share-col" /></tr>
+        <tr className="sum-row"><td><b>Observed change</b> (sum)</td><td className="r"><b>{signedUsd(sUsd(d))}</b></td><td className="r faint" title={`Relative change in R${kk}: (now − before) ÷ before`}>{signedPct(rel(t.before.worstDepth[kk], t.after.worstDepth[kk]))} vs before</td><td className="share-col" /></tr>
       </tbody>
     </table></div></div>
   );
@@ -315,7 +326,9 @@ function ValueVsExecution({ a, r, kk, sym, qsym, qUsd }: { a: Analysis; r: Chang
 
 /** R_k of each kept earlier snapshot and this read, valued at today's price, with the sale size. */
 function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
-  series: ChangesSeries | null; err: string | null; kk: number; now: T; sUsd: U; sale: number | null; fromAt: string | null; onPick: (at: string) => void;
+  series: ChangesSeries | null; err: string | null; kk: number; now: T; sUsd: U; sale: number | null; fromAt: string | null;
+  /** absent in a recording, which holds one comparison */
+  onPick?: (at: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const cw = useWidth(ref);
@@ -345,18 +358,18 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
   return (
     <>
       <h3 style={{ marginTop: 18 }}>R<sub>{kk}</sub> across the kept snapshots</h3>
-      <p className="sub">The {series.points.length} snapshot{series.points.length === 1 ? "" : "s"} this server kept for the pool (its own reads, not the collector's), each re-evaluated now by model v{series.model.release} · {series.model.gitCommit.slice(0, 7)}, and this read. In USD at today's price. Click a point to compare with it.</p>
+      <p className="sub">The {series.points.length} snapshot{series.points.length === 1 ? "" : "s"} this server kept for the pool (its own reads, not the collector's), each re-evaluated now by model v{series.model.release} · {series.model.gitCommit.slice(0, 7)}, and this read. In USD at today's price.{onPick ? " Click a point to compare with it." : ""}</p>
       <div className="chart-frame">
         <div className="chart" ref={ref}>
           <div className="plot">
             <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Depth after the worst ${kk} withdrawals over time`} onMouseLeave={() => setHover(null)}>
-              {ticks.map((v) => <g key={v}><line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} className="grid" /><text x={m.l - 8} y={y(v)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(v)}</text></g>)}
+              {ticks.map((v) => <g key={v}><line x1={m.l} x2={W - m.r} y1={y(v)} y2={y(v)} className="grid" /><text x={m.l - 8} y={y(v)} className="axis" textAnchor="end" dominantBaseline="middle">{usdTick(v)}</text></g>)}
               {sale !== null && sale <= top && <g><line x1={m.l} x2={W - m.r} y1={y(sale)} y2={y(sale)} className="refline" /><text x={m.l + 4} y={y(sale) - 6} className="axis strong">your sale {usd(sale)}</text></g>}
               <path d={path} className="line" style={{ stroke: "var(--series-1)" }} />
               {pts.map((p, i) => {
                 const cx = x(p.at), cy = y(vals[i]), isFrom = p.at === fromAt, isNow = p.source === "now";
                 return (
-                  <g key={p.at} style={{ cursor: isNow ? "default" : "pointer" }} onClick={() => { if (!isNow) onPick(p.at); }}
+                  <g key={p.at} style={{ cursor: isNow || !onPick ? "default" : "pointer" }} onClick={() => { if (!isNow) onPick?.(p.at); }}
                     onMouseEnter={(e) => { const rr = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setHover({ x: (cx / W) * rr.width, y: (cy / H) * rr.height, i }); }}>
                     <circle cx={cx} cy={cy} r={14} fill="transparent" />
                     <circle cx={cx} cy={cy} r={isFrom || isNow ? 6 : 4.5} className="dot" style={{ fill: isNow ? "var(--text-primary)" : "var(--series-1)" }} />
