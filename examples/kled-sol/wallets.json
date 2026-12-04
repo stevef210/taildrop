@@ -1,0 +1,620 @@
+{
+  "format": "taildrop-wallet-links/1",
+  "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+  "source": "recorded",
+  "computedAt": "2026-12-04T23:36:18.110Z",
+  "wallets": [
+    {
+      "id": "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:46:04.029Z",
+          "source": "baseline",
+          "slot": 477042909,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -1777,
+            -1708
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T00:52:10.773Z",
+          "source": "baseline",
+          "slot": 477178877,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -1777,
+            -1708
+          ],
+          "changed": false
+        },
+        {
+          "at": "2026-12-04T17:39:31.184Z",
+          "source": "recording",
+          "slot": 477460877,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:46:04.029Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:16.735Z",
+        "slot": 477560452,
+        "pools": []
+      },
+      "nexus": null
+    },
+    {
+      "id": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:46:04.029Z",
+          "source": "baseline",
+          "slot": 477042909,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -1797,
+            -1774
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T00:52:10.773Z",
+          "source": "baseline",
+          "slot": 477178877,
+          "present": true,
+          "positions": 2,
+          "limitOrders": 0,
+          "bins": [
+            -1768,
+            -1743
+          ],
+          "changed": true
+        },
+        {
+          "at": "2026-12-04T17:39:31.184Z",
+          "source": "recording",
+          "slot": 477460877,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:46:04.029Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:16.855Z",
+        "slot": 477560453,
+        "pools": [
+          {
+            "pool": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
+            "name": "DOGE / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+            "name": "FLOAT / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
+            "name": "USELESS / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "B1ZJJDY63cZabq2HdG3tfYLHi56wvJuNZibJSdVtFKLr",
+            "name": "NIO / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "D1rDVEp78cvBctREKZmpLdRnPNe3Ufmgq6ZjMYye9kmq",
+            "name": "MASK / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+            "name": "Pois / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+            "name": "STONK / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "2RX1ZogEMsjv1YjMF3m5U1DN7gVCtSLaQHs27F17ECve",
+            "name": "WOJAK / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+            "name": "BTC / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8",
+            "name": "DCTY / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3WY9N19nTtPSqrbWTeaFn2HfJ9MfdyLRSrRvy97GnDgY",
+            "name": "TripleT / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "4iVHkn5WhmGwrKb2fYFNPnTkqhwYTEEezvsju9YEBY76",
+            "name": "ALLINU / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116",
+            "name": "CLAUDIA / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5u7PMsDxbaALbV9viti9Y4pEBVJqWSSp69uEsXGtiANq",
+            "name": "JEANPHIL / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5zXu4FATpAK1fEfReQYCUuxAydo4eUTLEpeYAPuzWzbn",
+            "name": "Rings / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "6e7V9eegCHw997T72MxgwwJipZ6GJyZF8NvjkzT1rvpN",
+            "name": "ANSEM / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "7hvn8egrNGkpQFGyziHxvGkJFWtmoCyXmYYXp4V7tszd",
+            "name": "SAPLING / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "7o3bfXjeDL6Wzuwk1VR8nvEwSJTA2hHJhBgUA95nFDDa",
+            "name": "BP / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "7U8DUKAds4SKeKU9zWNdM6iVXrsLc7fx8VUY5sw2zjWz",
+            "name": "ZBCN / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "86FbfpLQCjAuZ3utsmzN8TqKnbZWzjF7jhRbC9mvUxCh",
+            "name": "LEAN / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8AW7UaDsPZCshkAXVn2uGvLixZHZy9dHgKc43rVHnCPt",
+            "name": "DJT / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
+            "name": "mihao / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "91iHWaWXneUyoNDJhSno7ezxQg1VW5P6PdarNGyFfPCz",
+            "name": "STANK / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "92iqiEu5XADScMugFLSjaQUqS1uAKWeCsstNuJo35Cbs",
+            "name": "mihao / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "9heAJ37E1MGBKUmSGXkXrj7N745RjFHB6ND2SeXnNVwC",
+            "name": "BRK.Bx / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ",
+            "name": "SI / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AqqQuXtFzNHrJ8vWfemRipANptDvviB42C3gf3nR3z9J",
+            "name": "STRK / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "bFsVzSMig72r5fBBTzXRpkvpbntKnj9VMrtA7EVwJrU",
+            "name": "baton / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+            "name": "TROLL / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "CHGfdEfKFYDWGPASCsZnpkDzvpLKNEVoAb4UEorPPkGK",
+            "name": "TSLAx / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "DLZhgwhLVCQWucBVSmY7QwKgcDCQaVvNwQ3DnAoatYzy",
+            "name": "CARDS / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "DnmL7vYnNTACb8e6a4EpbeeeNDW8hwp1EvQZ4BWKCgjK",
+            "name": "GATO / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6",
+            "name": "Jimothy / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "EDaiLFduGDWR3VJuCBxGxJZiYnFbz5QAXTRnMVttBSP1",
+            "name": "DacityCoin / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "EWBCL4hKY6VdzZVcCY7pMPvRhG78koHY6nQnt8EW99Br",
+            "name": "LMAO! / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "F6HVCtf8UnBiCz7nKMTGTHrDNYTmS7sbw4CgoMSN9Dr5",
+            "name": "QI / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "FmMXv9kLxzn1vaJXMD4rnWumeYVchtwinyVJ9zxBJqjM",
+            "name": "Buttcoin / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+            "name": "ZEC / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "GuPbekwP9MqB23CghhiMQZTaigPdUJooovo1neCErhM8",
+            "name": "ZCAT / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "GvR6ZGhxFrh2MDdzX2wLtEhCwaFKZPCRE1e2Hn4gFhtr",
+            "name": "CLAUDIA / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "HW4DYbSJwHVe3BQcANXBYSBCnr9AMsR15hqDwaQAmxY7",
+            "name": "ETCHY / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "XcATqTyxC2JCT8mUqC1buEEiBWEpaBUPXg81ErnBvWD",
+            "name": "ANT / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a",
+            "name": "GTA6 / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": {
+        "poolsTouched": 25,
+        "poolsAbove25": 2,
+        "poolsAbove50": 1,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "5zpKxLAdxPYnaSFLLnuBkYXYQaaZXcTovs8SWLC4PTPe",
+            "name": "MoonBoy / SOL",
+            "share": 0.5396
+          },
+          {
+            "pool": "4iVHkn5WhmGwrKb2fYFNPnTkqhwYTEEezvsju9YEBY76",
+            "name": "ALLINU / SOL",
+            "share": 0.3594
+          },
+          {
+            "pool": "2RX1ZogEMsjv1YjMF3m5U1DN7gVCtSLaQHs27F17ECve",
+            "name": "WOJAK / SOL",
+            "share": 0.1603
+          }
+        ]
+      }
+    },
+    {
+      "id": "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:46:04.029Z",
+          "source": "baseline",
+          "slot": 477042909,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -1859,
+            -1657
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T00:52:10.773Z",
+          "source": "baseline",
+          "slot": 477178877,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -1859,
+            -1657
+          ],
+          "changed": false
+        },
+        {
+          "at": "2026-12-04T17:39:31.184Z",
+          "source": "recording",
+          "slot": 477460877,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:46:04.029Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:16.964Z",
+        "slot": 477560454,
+        "pools": []
+      },
+      "nexus": null
+    },
+    {
+      "id": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:46:04.029Z",
+          "source": "baseline",
+          "slot": 477042909,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -1852,
+            -1763
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T00:52:10.773Z",
+          "source": "baseline",
+          "slot": 477178877,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -1820,
+            -1751
+          ],
+          "changed": true
+        },
+        {
+          "at": "2026-12-04T17:39:31.184Z",
+          "source": "recording",
+          "slot": 477460877,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:46:04.029Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:17.077Z",
+        "slot": 477560454,
+        "pools": [
+          {
+            "pool": "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
+            "name": "mihao / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ",
+            "name": "SI / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "bFsVzSMig72r5fBBTzXRpkvpbntKnj9VMrtA7EVwJrU",
+            "name": "baton / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AhRRRnULBeKeCCwWi4wBqX5hu8NMJxFtbjpc9XkBKc1e",
+            "name": "AGI / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+            "name": "MET / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "D1rDVEp78cvBctREKZmpLdRnPNe3Ufmgq6ZjMYye9kmq",
+            "name": "MASK / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+            "name": "Pois / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Eq9tFRMHQ2y7pu9Cp1J8WfQMtQWxCm6KqG3E8XqHAxUg",
+            "name": "STRK / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "GvR6ZGhxFrh2MDdzX2wLtEhCwaFKZPCRE1e2Hn4gFhtr",
+            "name": "CLAUDIA / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+            "name": "STONK / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": null
+    },
+    {
+      "id": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:46:04.029Z",
+          "source": "baseline",
+          "slot": 477042909,
+          "present": true,
+          "positions": 6,
+          "limitOrders": 0,
+          "bins": [
+            -1903,
+            -1679
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T00:52:10.773Z",
+          "source": "baseline",
+          "slot": 477178877,
+          "present": true,
+          "positions": 6,
+          "limitOrders": 0,
+          "bins": [
+            -1903,
+            -1679
+          ],
+          "changed": false
+        },
+        {
+          "at": "2026-12-04T17:39:31.184Z",
+          "source": "recording",
+          "slot": 477460877,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:46:04.029Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:17.181Z",
+        "slot": 477560455,
+        "pools": []
+      },
+      "nexus": null
+    }
+  ],
+  "nexusStudy": {
+    "at": "2026-12-03T19:09:05.422Z",
+    "pools": 189,
+    "listed": 25
+  },
+  "notes": [
+    "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",
+    "Other pools are listed from the wallet's Meteora DLMM positions and limit orders now; how much it holds in each is not read.",
+    "One address in several pools means one decision could move several exits at once. Whether one party controls it is not established: an address can be a program's vault acting for many depositors."
+  ]
+}

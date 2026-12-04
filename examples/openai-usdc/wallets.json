@@ -1,0 +1,697 @@
+{
+  "format": "taildrop-wallet-links/1",
+  "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+  "source": "recorded",
+  "computedAt": "2026-12-04T23:37:23.086Z",
+  "wallets": [
+    {
+      "id": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:47:52.623Z",
+          "source": "baseline",
+          "slot": 477043419,
+          "present": true,
+          "positions": 16,
+          "limitOrders": 0,
+          "bins": [
+            -8,
+            438
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:18.654Z",
+          "source": "recording",
+          "slot": 477460822,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:47:52.623Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:28.783Z",
+        "slot": 477560509,
+        "pools": [
+          {
+            "pool": "CoqYNCGKpiGgLJJ6DntdbcvKmqTZBrxdvQDrxDCfb9GH",
+            "name": "OPENAI / SOL",
+            "positions": 17,
+            "limitOrders": 0
+          },
+          {
+            "pool": "GhznDwSWioFirbyAJY5GWpwcfN4NNR2KPY9Q9XPHT8Ry",
+            "name": "NEURALINK / USDC",
+            "positions": 5,
+            "limitOrders": 0
+          },
+          {
+            "pool": "6LxRD9RTCiBnM84GBH15qeuP4N5Sjsof5zithnQWiVk2",
+            "name": "ANT / SOL",
+            "positions": 4,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Bnoev1Gp1o247d7zTwSbznRwqjkRmbrx3R6Qt4P16YbQ",
+            "name": "ANTHRP / SOL",
+            "positions": 4,
+            "limitOrders": 0
+          },
+          {
+            "pool": "4NDDFqtEfQXpBUU6vmB9fhTJ8Ne9LSCuato8HvKdCDsU",
+            "name": "OPENAI / USDC",
+            "positions": 3,
+            "limitOrders": 0
+          },
+          {
+            "pool": "7qZPiJ2Lvwh9DV9gUBH2EwConBE3RUrAvGRjpN8vTjtT",
+            "name": "TTWO / SOL",
+            "positions": 3,
+            "limitOrders": 0
+          },
+          {
+            "pool": "9AbygmHotU7Q929vqCcUrsoXwRDSxzJB2eEzCGzwyyBe",
+            "name": "ANT / SOL",
+            "positions": 3,
+            "limitOrders": 0
+          },
+          {
+            "pool": "BEv9D7kzD2aPKuZWHeDHHgkrR4GcUVPqgbGTDo2hssR8",
+            "name": "PLTRx / SOL",
+            "positions": 3,
+            "limitOrders": 0
+          },
+          {
+            "pool": "DUKmnaXkB6AoYBUkeeb25Arfq4oeK4XPf4gkYe7evwkh",
+            "name": "METAx / SOL",
+            "positions": 3,
+            "limitOrders": 0
+          },
+          {
+            "pool": "2ZFSKYNYsgxmLDiKd9bFPh17fV7c9bdGkGYF8AEMhmpq",
+            "name": "ANTHRP / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+            "name": "SPCX / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3p56hq3LRGtzREyEqfr7RxTt9v4UHiTezY6YLpw4kM3E",
+            "name": "ANT / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3tdZC5oKZFcTJDjpEgg8yjvqutyknnKXQSeQYjf5geWs",
+            "name": "FIGUREAI / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "4W5Fm2U9JHvXEExsa9C4smPkRp5coVe3RVBJVVAAvKVY",
+            "name": "RENDER / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5fLS1XqZshXkPPYyZcnzWK2RRDkcHuXf88wpFoXCJXKG",
+            "name": "FIGUREAI / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5hdpei8is86ECfJZR5quweX31wyfXzBiJ8CTww8Kyd7L",
+            "name": "ANDURL / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5QoihX1SDB6B9Cb8fbkgZLonx5PwUKpS5LNP13deaaxQ",
+            "name": "NEURALINK / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "6M4xW7cnaJJavypx9UQYfbhNK3mbuG7rvP3RLvGF8vWu",
+            "name": "HIGGSFIELD / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "6oFWm7KPLfxnwMb3z5xwBoXNSPP3JJyirAPqPSiVcnsp",
+            "name": "Bonk / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8Cn9qjjhyzA5GxtbD2HUkuDio6CmpXRV7vFUAYDtyP1X",
+            "name": "KMNO / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8Hx8oqmLJnJryZ5JWSvMhMGRVV5dDR3dBtT7PwwrHaBU",
+            "name": "DBR / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8RY5Gm5aV9hPpdVtnPVdtC37mZwmiCJsfQYzGNnCU8Vu",
+            "name": "QTC / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8Vk2L2wQh39G3fTv6LeqaFTEGesQUxrDUHTjqmW62Kpr",
+            "name": "ZIPLINE / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "A3BwxWwJ5m7p58eVRKZoLTSXu5FFSMmPJZoYMqkNn5Q2",
+            "name": "SNDK / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "A6u8tWDtSNuEyZSZufoP9TGQvuEREKnpGcNP7xUsYMKq",
+            "name": "WEN / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "CLM92hJx6CGNBqTifR6Lvcvs3BuFbGWw1U4zLHELzQFL",
+            "name": "SOL / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "DkfEft8s5vPoiEqfngvd4eSxRqAZ4fuLEc5VRo7ctivG",
+            "name": "QTC / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Dprwg5xHQ8jJryfh3okeTDCZK16Gz1wtX47JeZZv3HXZ",
+            "name": "AVGOx / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "EBNa91ozf31MG9yk2eky3qDtBP3ZLLDqXj1BeMcLob5X",
+            "name": "Bert / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "F1mbBZYKXGFx5nraY3cK4RgNR5EuShntQ8xDKDD5HY1z",
+            "name": "TTWO / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "F2xifowAiTF5347ayexuork88CuPKihazJdrBh3cauKd",
+            "name": "TRENCHER / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "FoSDw2L5DmTuQTFe55gWPDXf88euaxAEKFre74CnvQbX",
+            "name": "SOL / USDC",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "2DeF1QHAQMpNXCGjcsm2pWw1V4KknGtwd2wEh2fTriKC",
+            "name": "GP / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "2ETfux2vf6YVzYGXQx6ifWsuHEdXD4vRhFRKoygrQNXq",
+            "name": "SPY / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "2FAaQdbzVN5NJWhqSQsBZhJFivYDMycRTDJBzxmKKAig",
+            "name": "MET / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "2Wuna5E9po94QyBhDVLu1EEZsVb2mU4vcTdBfi9w2sg9",
+            "name": "FLWS / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3msVd34R5KxonDzyNSV5nT19UtUeJ2RF1NaQhvVPNLxL",
+            "name": "SOL / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "58RY3wN4RWCwuJFnN4qfbHjsVVzakjv2HEvTKvKeM3pD",
+            "name": "CYPH / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5GVgrQNCiNWpgJp8Htm89N883quUwTnUbsD7v4vXNKTZ",
+            "name": "ANDURL / ANTHRP",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "6hmXEwMhSFKw8cpVjPudk15vR2WKL2ppzunT2nJzN9V6",
+            "name": "MUon / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "7E2VdM6xYRYsUxMsTcofCcwT3JMMfCnBoHaRnZ8z3mZW",
+            "name": "KMNO / JupSOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "7qnkr7EQJjwKbQyemdMKiemXDjyri4C54Z9JMakMWey2",
+            "name": "PYTH / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+            "name": "HYPE / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8j5pX8SQnTLQ5zU28gbcRmKrUKEYvrqdvEm4GEPxmqki",
+            "name": "TAO / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "8WBdqT2pE3P6yDVCFTxknQL3wLRj8g8ZWoNZiXHBUHBL",
+            "name": "$WIF / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "A3N64gxHQL8b2cQ75JM3nVqoRFYWmntaEUFfDmhYe1Nv",
+            "name": "PENGU / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+            "name": "MET / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "B8t81GxsSeKLfFi8WHxNNKTU2Reiay4pmxUDpc8gK4vn",
+            "name": "OPENAI / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "B9BdGfo4QqTYgKJars15PxSay6pkb6hjY96tHL28PYY4",
+            "name": "PRCL / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Bm4LyVx8WCteMPzcVdPB9suqUwj1gm8U1srVSgChQ2Vz",
+            "name": "AMZN / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "BQ99wvAx4Vuo6JuFAJHfXQfWZ1DiCgKbxNJivKHtrBCY",
+            "name": "GRND / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "CHcTjbnaBMHQFwyA6KpAqgte9GqvnEvWP5jGzDE7e3At",
+            "name": "GLDx / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "DgVsrQKX5JpwjLyXXUyvw5GweT6sKvYgPzsN5JYt6Ny",
+            "name": "PYTH / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "DZwJYn5ZgC3ZzJPjdzLnpufr3YHJ8PveNyXomzoh1Md4",
+            "name": "ANDURL / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "EbLiu3GfBYh9cfxrdrfhQgbZJmXqch38NmzZKZSkFGGq",
+            "name": "POPCAT / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Eqv1tJGkLFeH4giGy8vqKxF4NJBHtGR5cGmKG6cpVy4Z",
+            "name": "JTO / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "FbkX1h2YTs171cEMa4GrV7XbAiQt5zSmV2CjfYWxXJDP",
+            "name": "SOL / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "GGt6BCqThdBTKjKqi3YEXqMaWYX6X74VS64koMwhf2gt",
+            "name": "MSFT / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "GhvL7TQKeDFTcTME1ZebgGeGNpPC8AwtFUYrYRCarGnm",
+            "name": "ZEUS / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "Gp2QRRhPJbCQGtWQrTfKMzgSF56SaWgUJJpu9HjGeb6p",
+            "name": "NKE / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "GsTT2Jqv5EXr3vAmLcDyeY4DYDKDS1SRyzjWdZVm3pYb",
+            "name": "PENGU / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "HDhWhQCBrSh9xNWmNtsTi86eWj3yCoEiaRodjgNydo1b",
+            "name": "cbBTC / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "HRYEjwdo3bZ1TpXKWKcezqiwSV2Ywuh4LxMa2PzoCnG6",
+            "name": "USDC / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "J2Ad1rdhhF2oCk7jGFCnoLq7sQNVtcWyFZCYckGU7HQ7",
+            "name": "OURA / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "JCLue4aDWfKDobbtM8nxeD7SYjSrQq9XVwh5n8TBeXNe",
+            "name": "SCHH / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": null
+    },
+    {
+      "id": "9BeD89jkNvUExYvr89q6v8MbMtPZJTWtHdVvtt9BnjUy",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:47:52.623Z",
+          "source": "baseline",
+          "slot": 477043419,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            19,
+            87
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:18.654Z",
+          "source": "recording",
+          "slot": 477460822,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:47:52.623Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:39.224Z",
+        "slot": 477560558,
+        "pools": [
+          {
+            "pool": "5fLS1XqZshXkPPYyZcnzWK2RRDkcHuXf88wpFoXCJXKG",
+            "name": "FIGUREAI / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "FTUpoJVUxqtjgiaaZCyvCMMJVEPLMWBf96ZuzxvBVAv1",
+            "name": "xBTC / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": null
+    },
+    {
+      "id": "B9U42uELGHcqvGvnqtJxYRGEsrJ7cBJV4MAXbNpSDJLU",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:47:52.623Z",
+          "source": "baseline",
+          "slot": 477043419,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            30,
+            91
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:18.654Z",
+          "source": "recording",
+          "slot": 477460822,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:47:52.623Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:36:49.803Z",
+        "slot": 477560608,
+        "pools": []
+      },
+      "nexus": null
+    },
+    {
+      "id": "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:47:52.623Z",
+          "source": "baseline",
+          "slot": 477043419,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -9,
+            77
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:18.654Z",
+          "source": "recording",
+          "slot": 477460822,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:47:52.623Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:37:10.899Z",
+        "slot": 477560708,
+        "pools": [
+          {
+            "pool": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+            "name": "MU / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3p56hq3LRGtzREyEqfr7RxTt9v4UHiTezY6YLpw4kM3E",
+            "name": "ANT / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": null
+    },
+    {
+      "id": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:47:52.623Z",
+          "source": "baseline",
+          "slot": 477043419,
+          "present": true,
+          "positions": 4,
+          "limitOrders": 0,
+          "bins": [
+            9,
+            160
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:18.654Z",
+          "source": "recording",
+          "slot": 477460822,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:47:52.623Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:37:21.338Z",
+        "slot": 477560753,
+        "pools": [
+          {
+            "pool": "2QDGj5BWMSNyEfmyDFx7eEvWWm4KujUPJ38Xdkntvxtd",
+            "name": "PUMP / SOL",
+            "positions": 9,
+            "limitOrders": 0
+          },
+          {
+            "pool": "JDb5PERNo3ybHyGumdNM4mvanvuBGKqXLP8Vvvvdk7fv",
+            "name": "WLD / SOL",
+            "positions": 9,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+            "name": "MET / SOL",
+            "positions": 8,
+            "limitOrders": 0
+          },
+          {
+            "pool": "XcATqTyxC2JCT8mUqC1buEEiBWEpaBUPXg81ErnBvWD",
+            "name": "ANT / SOL",
+            "positions": 8,
+            "limitOrders": 0
+          },
+          {
+            "pool": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+            "name": "ZEC / SOL",
+            "positions": 7,
+            "limitOrders": 0
+          },
+          {
+            "pool": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+            "name": "SPCX / SOL",
+            "positions": 6,
+            "limitOrders": 0
+          },
+          {
+            "pool": "CmcVVxuMMCdsevwThLwU4PdESB5NxiZJU4mGrxB6QDE4",
+            "name": "GOOGLx / SOL",
+            "positions": 4,
+            "limitOrders": 0
+          },
+          {
+            "pool": "5wA2qjsigK29arVDutgC3JScvpoBGiE2Xy3z4K3Mf3RJ",
+            "name": "NVDAx / SOL",
+            "positions": 3,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AnvNbE4FNgdBzf7faTzbxY1khhhjmSzNyAeHiMFEGfQc",
+            "name": "BOT / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "EWBCL4hKY6VdzZVcCY7pMPvRhG78koHY6nQnt8EW99Br",
+            "name": "LMAO! / SOL",
+            "positions": 2,
+            "limitOrders": 0
+          },
+          {
+            "pool": "46CgAPEz8V2e9UL5PDa3JNWFW6sk7uFCj7TjdB3XbKD3",
+            "name": "HYPE / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": null
+    }
+  ],
+  "nexusStudy": {
+    "at": "2026-12-03T19:09:05.422Z",
+    "pools": 189,
+    "listed": 25
+  },
+  "notes": [
+    "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",
+    "Other pools are listed from the wallet's Meteora DLMM positions and limit orders now; how much it holds in each is not read.",
+    "One address in several pools means one decision could move several exits at once. Whether one party controls it is not established: an address can be a program's vault acting for many depositors."
+  ]
+}

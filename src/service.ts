@@ -2,7 +2,7 @@
  * Application service: joins CoinGecko market data with Solana pool state
  * and the Exit Quorum engine.
  */
-import type { Connection } from "@solana/web3.js";
+import { PublicKey, type Connection } from "@solana/web3.js";
 import { createConnection, withRpcPriority, type RpcStats } from "./data/rpc.js";
 import { CoinGecko, type PoolSummary } from "./data/coingecko.js";
 import { Worker } from "node:worker_threads";
@@ -14,7 +14,8 @@ import { readReleaseManifest } from "./release-manifest.js";
 import { quoteRoute, SETTLEMENT } from "./route.js";
 import { liquidityPassport, PASSPORT_FORMAT, type PassportContext } from "./passport.js";
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
-import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
+import { loadPoolSnapshot, poolPrograms, walletDlmmAccounts, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
+import { WALLET_LINKS_FORMAT, LINK_NOTES, presence, otherPools, accountKind, loadNexus, firstSeen, type WalletLinks, type WalletLink } from "./wallet-links.js";
 import { analyzeSnapshot, thresholdFor, verifyAnalysis, type Analysis, type AnalyzeParams } from "./analysis.js";
 import { toWire } from "./fixture.js";
 import type { AnalyzeJob, RecordJob, DepthJob, ArchitectJob, ChangeJob, CertificateJob, AnatomyJob, AnatomyInputJob } from "./token-worker.js";
@@ -338,6 +339,59 @@ export class ExitQuorumService {
     const res = await this.offThread<ReturnType<typeof anatomyFor>>({ kind: "anatomy", snap: toWire(r.snap), params } satisfies AnatomyJob, () => anatomyFor(r.snap, params));
     console.log(`[anatomy] ${req.pool} ${res.ms}ms (${Date.now() - t0}ms with the queue)`);
     return { pool: req.pool, source: "live" as const, fetchedAt: r.snap.fetchedAt, tokens: { sold: r.sellMint, quote: r.quoteMint }, snapshot: this.stamp(r.snap, req.at, r.val), ...res };
+  }
+
+  /** each wallet's DLMM accounts across all pools, kept 10 minutes (one getProgramAccounts call per wallet) */
+  private walletAccounts = new Map<string, { at: number; v: Promise<Awaited<ReturnType<typeof walletDlmmAccounts>> & { readAt: string }> }>();
+  private walletAccountsOf(wallet: string) {
+    const hit = this.walletAccounts.get(wallet);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.v;
+    const v = walletDlmmAccounts(this.conn, wallet).then((r) => ({ ...r, readAt: new Date().toISOString() }));
+    this.walletAccounts.set(wallet, { at: Date.now(), v });
+    v.catch(() => this.walletAccounts.delete(wallet));
+    return v;
+  }
+
+  /**
+   * Wallet links (src/wallet-links.ts) for wallets of one pool, live: each wallet in this pool's kept
+   * reads and the current read, the other DLMM pools it holds liquidity in now, its account kind
+   * and its Nexus study entry. Reads at most the oldest and the five newest kept snapshots.
+   */
+  async walletLinks(req: { pool: string; wallets: string[] }): Promise<WalletLinks> {
+    const current = await this.snapshot(req.pool);
+    const kept = this.history.list(req.pool).filter((e) => Date.parse(e.at) < Date.parse(current.fetchedAt) - 60_000);
+    const pick = kept.length > 6 ? [kept[0], ...kept.slice(-5)] : kept;
+    const reads = [
+      ...pick.map((e) => { try { return { at: e.at, source: e.source, slot: e.slot ?? null, snap: this.history.load(e) }; } catch { return null; } }).filter((x): x is NonNullable<typeof x> => !!x),
+      { at: current.fetchedAt, source: "current" as const, slot: current.slots.pair, snap: current },
+    ];
+    const accounts = await Promise.all(req.wallets.map((w) => this.walletAccountsOf(w).catch((e) => { console.warn(`[wallet-links] ${w}: ${(e as Error).message}`); return null; })));
+    const otherIds = [...new Set(accounts.flatMap((a) => a?.accounts.map((x) => x.pool) ?? []))].filter((p) => p !== req.pool);
+    const names = new Map<string, string>();
+    for (let i = 0; i < otherIds.length; i += 50) {
+      const got = await this.cg.poolsMulti(otherIds.slice(i, i + 50)).catch(() => [] as PoolSummary[]);
+      for (const p of got) names.set(p.address, p.name);
+    }
+    let owners: Array<string | null | undefined> = req.wallets.map(() => undefined);
+    try {
+      const infos = await this.conn.getMultipleAccountsInfo(req.wallets.map((w) => new PublicKey(w)), { dataSlice: { offset: 0, length: 0 } });
+      owners = infos.map((i) => (i ? i.owner.toBase58() : null));
+    } catch { /* account kind unknown */ }
+    const nexus = loadNexus();
+    const wallets: WalletLink[] = req.wallets.map((id, i) => {
+      const here = presence(reads, id);
+      const a = accounts[i];
+      return {
+        id, account: accountKind(owners[i]), here, firstSeen: firstSeen(here),
+        elsewhere: a ? { at: a.readAt, slot: a.slot, pools: otherPools(a.accounts, req.pool, names) } : null,
+        nexus: nexus.byOwner.get(id) ?? null,
+      };
+    });
+    return {
+      format: WALLET_LINKS_FORMAT, pool: req.pool, source: "live", computedAt: new Date().toISOString(), wallets,
+      nexusStudy: nexus.byOwner.size ? { at: nexus.at, pools: nexus.pools, listed: nexus.byOwner.size } : null,
+      notes: LINK_NOTES,
+    };
   }
 
   /** Exit Anatomy of a recorded certificate's market and sale, off the event loop (no Solana or CoinGecko call). */
