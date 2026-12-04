@@ -9,9 +9,13 @@
  * An adversary with k withdrawals splits them between the legs (k1 + k2 = k). The route's
  * worst-case depth, in A, is bounded below by
  *   D_k = min over splits of  max over ε1 on a grid of  min( R1_k1(ε1), R2_k2(ε2) / ref1 )
- * where ref1 is the page's reference price (B per A: pool spot or CoinGecko's market price). The bound is conservative three ways: the seller's best
- * ε1 is chosen after the worst coalition at each ε1 (max-min ≤ min-max), only a grid of ε1 is
- * tried, and leg 2 must absorb the full proceeds at the reference price. Leg 2's reference is
+ * where ref1 is the page's reference price (B per A: pool spot or CoinGecko's market price).
+ * Order of moves (tests/routing-order.test.ts): the adversary fixes how many withdrawals hit each leg,
+ * the seller then picks ε1 knowing that count split but not which LPs leave, and the adversary picks
+ * the LPs. Against a seller who also sees which LPs left this is conservative three ways (max-min ≤
+ * min-max at each ε1, only a grid of ε1 is tried, leg 2 must absorb the full proceeds at the reference
+ * price). Against a seller who must fix ε1 before any withdrawal it is NOT a lower bound: min over the
+ * count split of max over ε1 can exceed max over ε1 of min over the count split. Leg 2's reference is
  * CoinGecko's price for B; constant-product approximations far from it are left out (src/token.ts). An address that is an LP
  * in both legs can hit both with one withdrawal; with s such addresses the adversary is allowed
  * k1 + k2 ≤ k + min(k, s) (each leg still ≤ k), which can only make D_k smaller.
@@ -189,7 +193,7 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
     },
     /** leg-2 depth alone at the whole tolerance (ε2 = ε), in quote-token units, both scenarios */
     leg2: { dlmm: c2dlmm.curves[0], allVenues: c2all.curves[0], controllers: c2all.controllers.length, reserveUsd: { dlmmExact: reserve("dlmm-exact"), cpmmApprox: reserve("cpmm-approx"), excluded: reserve("excluded") } },
-    note: "Conservative combination: the seller's best split of the tolerance is chosen after the worst withdrawals at each split, on a grid of splits, and leg 2 must absorb the full proceeds at the selected reference price. The DLMM-only scenario (leg 2 exact from chain) is a lower bound on route depth; the all-venue scenario approximates other AMMs as constant product and is approximate.",
+    note: "The seller picks the split of the tolerance knowing how many withdrawals hit each leg, but not which LPs, on a grid of splits, and leg 2 must absorb the full proceeds at the selected reference price. A seller who must fix the split before any withdrawal can get less. The DLMM-only scenario (leg 2 exact from chain) is a lower bound on route depth; the all-venue scenario approximates other AMMs as constant product and is approximate.",
   };
 }
 

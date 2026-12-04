@@ -215,10 +215,16 @@ The whole exit stays within ε when `(1 − ε1)(1 − ε2) = 1 − ε`, and the
 D_k = min over k1 + k2 = k of  max over ε1 in a grid on [0, ε] of  min( R1_k1(ε1), R2_k2(ε2) / ref1 )
 ```
 
-The bound is conservative in three ways:
+**Order of moves.** The adversary fixes how many withdrawals hit each leg. The seller then picks ε1, knowing that count split but not which LPs leave. Last, the adversary picks the LPs.
+
+Against a seller who also sees which LPs left, the bound is conservative in three ways:
 - The seller's best ε1 is chosen after the worst coalition at each ε1 (max-min ≤ min-max).
 - Only a grid of ε1 values is tried (21 points).
 - Leg 2 must absorb the full proceeds at the pool price.
+
+Against a seller who must fix ε1 before any withdrawal, it is **not** a lower bound. The minimum over the count split of the maximum over ε1 can exceed the maximum over ε1 of the minimum over the count split. `tests/routing-order.test.ts` has a two-point example: 90 with the count split known, 10 with ε1 fixed in advance.
+
+The token-level view (all venues merged) is fully adaptive: depth after k withdrawals is the merged market without them, so the seller routes after seeing which LPs left. A split fixed in advance can get less. For two venues of 100 and one LP who may empty either one, re-routing fills 100 while a fixed 50/50 split guarantees 50.
 
 An address that is an LP in both legs can hit both with one withdrawal. With s such addresses, the adversary may use `k1 + k2 ≤ k + min(k, s)`, each leg still at most k, which can only lower D_k. Leg 2 is B's own venues against SOL / USDC / USDT (this pool excluded), merged as in the token view. It is reported twice: once with the Meteora DLMM pools only (exact from chain), and once with every modeled venue, where other AMMs are approximated and each one is a controller that can leave. The reference for B is its CoinGecko price. `tests/route.test.ts` checks the bound on 40 random two-leg markets, with and without shared LPs, against brute force over every coalition and the same ε1 grid: it is never above the true worst case and is exact with no withdrawals. With an unlimited second leg it equals the pool alone at the whole tolerance.
 

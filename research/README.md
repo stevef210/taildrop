@@ -40,3 +40,28 @@ Results of the run on 2026-12-04 (seed 20261204):
 ```
 npx vitest run tests/nakamoto.test.ts
 ```
+
+## joint-repair/
+
+A prototype of fractional joint liquidity repair (`docs/research/FAILURE-ANATOMY.md` §8). It asks what protecting a fraction y_i ∈ [0, 1] of existing provider i, and/or adding new protected capacity in candidate bins, costs at the least so that a sale survives any k withdrawals. The program is a linear program with one row per (failure condition, k-coalition). It is solved by cutting planes over a small dense simplex in `repair.ts`; the product's `src/engine/lp.ts` solves covering programs only, and the y ≤ 1 bounds are not covering rows. There are no new dependencies.
+
+| File | What it is |
+|---|---|
+| `repair.ts` | Float failure conditions, the simplex (solved through its dual), the cutting-plane loop, and an internal duality-certificate check. It also builds the repaired market for an independent engine check. |
+| `check.ts` | Random markets against brute force and the engine, plus the four recordings. Writes `results.json`. |
+
+```
+npx tsx research/joint-repair/check.ts
+```
+
+Results of the run on 2026-12-04:
+
+- **Random markets.** 400 seeds give 3,846 repairs (protect, add and joint for every k from Q to n).
+  - Every one is feasible against brute force over every k-coalition.
+  - Every one survives k withdrawals in the product engine (`dualCurve`, evaluated at τ(1 − 10⁻⁹) because the LP meets conditions with equality).
+  - Every one has a valid duality certificate.
+  - No fractional optimum costs more than the cheapest whole-provider protection.
+- **KLED/SOL.**
+  - Protect-only: $131.76 at k = 8 (13.61% of one provider, 8ryc…), $300.87 at k = 9, $472.94 at k = 10, and $1,902.00 when every provider may leave (k = 60).
+  - Add-new: $100.34 at k = 8, in the certificate's own candidate bins. This equals the certificate's Strengthen answer (1.55793 SOL).
+- **The two kinds of cost are not comparable.** Protection needs the provider's consent and costs it the option to withdraw. Adding liquidity needs new capital. Whether a given Meteora position can be locked this way is not verified.

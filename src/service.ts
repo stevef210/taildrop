@@ -17,8 +17,9 @@ import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./to
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, thresholdFor, verifyAnalysis, type Analysis, type AnalyzeParams } from "./analysis.js";
 import { toWire } from "./fixture.js";
-import type { AnalyzeJob, RecordJob, DepthJob, ArchitectJob, ChangeJob, CertificateJob } from "./token-worker.js";
-import { architectFor, changeFor, certificateFor } from "./offthread.js";
+import type { AnalyzeJob, RecordJob, DepthJob, ArchitectJob, ChangeJob, CertificateJob, AnatomyJob, AnatomyInputJob } from "./token-worker.js";
+import { exitAnatomy, type AnatomyInput, type AnatomyOptions } from "./anatomy.js";
+import { anatomyFor, architectFor, changeFor, certificateFor } from "./offthread.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualDepth, quorumFromCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
@@ -319,6 +320,32 @@ export class ExitQuorumService {
   }
 
   /**
+   * Exit Anatomy (src/anatomy.ts): how many withdrawal coalitions stop the sale, which wallets every
+   * failing coalition shares, how far the largest-LP stress test's pick is from failing, and what
+   * protecting existing liquidity would do. Same model, threshold and sale as /api/pool.
+   */
+  async anatomy(req: AnalyzeRequest & { maxNodes?: number }) {
+    const r = await this.resolve(req);
+    if (r.size === undefined) throw new Error("the anatomy needs a sale size (size or sizeUsd with a CoinGecko price)");
+    const symOf = (mint: string) => (r.cgPool ? (r.cgPool.baseToken === mint ? r.cgPool.baseSymbol : r.cgPool.quoteToken === mint ? r.cgPool.quoteSymbol : undefined) : undefined) ?? mint.slice(0, 4);
+    const params = {
+      side: r.side, nowSec: evalSec(r.snap), eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis, size: r.size,
+      sizeUsd: req.sizeUsd ?? (r.soldUsd ? r.size * r.soldUsd : null), soldUsd: r.soldUsd, quoteUsd: r.quoteUsd,
+      soldSymbol: symOf(r.sellMint), quoteSymbol: symOf(r.quoteMint),
+      opts: { maxNodes: req.maxNodes, maxMs: 6000 },
+    };
+    const t0 = Date.now();
+    const res = await this.offThread<ReturnType<typeof anatomyFor>>({ kind: "anatomy", snap: toWire(r.snap), params } satisfies AnatomyJob, () => anatomyFor(r.snap, params));
+    console.log(`[anatomy] ${req.pool} ${res.ms}ms (${Date.now() - t0}ms with the queue)`);
+    return { pool: req.pool, source: "live" as const, fetchedAt: r.snap.fetchedAt, tokens: { sold: r.sellMint, quote: r.quoteMint }, snapshot: this.stamp(r.snap, req.at, r.val), ...res };
+  }
+
+  /** Exit Anatomy of a recorded certificate's market and sale, off the event loop (no Solana or CoinGecko call). */
+  anatomyOfInput(input: AnatomyInput, opts: AnatomyOptions) {
+    return this.offThread<ReturnType<typeof exitAnatomy>>({ kind: "anatomy-input", input, opts } satisfies AnatomyInputJob, () => exitAnatomy(input, opts));
+  }
+
+  /**
    * Why did worst-case depth and Exit Quorum change since an earlier snapshot of this pool? Splits
    * the change among market (trades), fees and LP actions, and measures each LP's own change.
    * `from` picks the earlier snapshot (the closest kept one at or before that time); by default the
@@ -537,7 +564,7 @@ export class ExitQuorumService {
   }
 
   /** A src/offthread.ts job on the worker thread; `inline` runs it here with ANALYZE_IN_WORKER=0 or if the worker fails. */
-  private async offThread<T>(job: ArchitectJob | ChangeJob | CertificateJob, inline: () => T): Promise<T> {
+  private async offThread<T>(job: ArchitectJob | ChangeJob | CertificateJob | AnatomyJob | AnatomyInputJob, inline: () => T): Promise<T> {
     if (process.env.ANALYZE_IN_WORKER === "0") return inline();
     try {
       return await this.solveInWorker(job) as T;
@@ -618,8 +645,8 @@ export class ExitQuorumService {
   private solveInWorker(args: AnalyzeJob): Promise<ReturnType<typeof analyzeSnapshot>>;
   private solveInWorker(args: RecordJob): Promise<boolean>;
   private solveInWorker(args: DepthJob): Promise<{ worstDepth: number[]; quorum: number | null; spot: number; tau: number; sideQuote: number; controllers: number }>;
-  private solveInWorker(args: ArchitectJob | ChangeJob | CertificateJob): Promise<unknown>;
-  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob | DepthJob | ArchitectJob | ChangeJob | CertificateJob): Promise<any> {
+  private solveInWorker(args: ArchitectJob | ChangeJob | CertificateJob | AnatomyJob | AnatomyInputJob): Promise<unknown>;
+  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob | DepthJob | ArchitectJob | ChangeJob | CertificateJob | AnatomyJob | AnatomyInputJob): Promise<any> {
     // hard cap: requests already running may add jobs past the admission limit, but not without bound
     if ((args as { kind?: string }).kind !== "record" && this.jobs.size >= 2 * maxWorkerQueue()) return Promise.reject(new BusyError(this.jobs.size, 2 * maxWorkerQueue()));
     if (!this.worker) {

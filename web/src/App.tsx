@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
-import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
+import { AnatomyTab, ChangesPanel, HoldersTab, OverviewEvidence, ProtectionPanel, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, readSpan, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
@@ -696,9 +696,9 @@ function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { lo
 
 /* ---------------- Pool view ---------------- */
 
-type PoolTab = "overview" | "sensitivity" | "holders" | "strengthen" | "changes" | "market" | "verification";
+type PoolTab = "overview" | "sensitivity" | "holders" | "anatomy" | "strengthen" | "changes" | "market" | "verification";
 const POOL_TABS: Array<[PoolTab, string]> = [
-  ["overview", "Overview"], ["sensitivity", "Sensitivity"], ["holders", "Who holds the exit"], ["strengthen", "Strengthen"],
+  ["overview", "Overview"], ["sensitivity", "Sensitivity"], ["holders", "Who holds the exit"], ["anatomy", "Exit anatomy"], ["strengthen", "Strengthen"],
   ["changes", "What changed"], ["market", "Market & venues"], ["verification", "Verification"],
 ];
 const asPoolTab = (t: string | null): PoolTab => (POOL_TABS.some(([id]) => id === t) ? (t as PoolTab) : "overview");
@@ -973,10 +973,13 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
               {tab === "holders" && <HoldersTab a={a} toUsd={toUsd} sym={sym} qsym={qsym} />}
 
+              {tab === "anatomy" && <AnatomyTab address={address} q={aReq} at={a.fetchedAt} recorded={recorded} />}
+
               {tab === "strengthen" && (
                 <>
                   <StrengthenPanel a={a} arch={a.quorum === null ? null : arch?.key === archKey ? arch : null} sym={sym} address={address} q={aReq}
                     sizeUsd={sizeUsd} eps={eps} onScenario={(x) => { setSizeUsd(x.sizeUsd); setEps(x.eps); }} recorded={recorded} />
+                  {a.quorum !== null && a.quorum >= 1 && <ProtectionPanel address={address} q={aReq} at={a.fetchedAt} qsym={qsym} />}
                   <LockSchedulePanel a={a} toUsd={toUsd} sym={sym} />
                 </>
               )}
@@ -1150,7 +1153,7 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at, reference, bas
   return (
     <section className="panel route">
       <h2>Route to settlement</h2>
-      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants to settle must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs; withdrawals can hit either one, and an LP in both legs hits both. Every other number on this page treats {qsym} as settled.</p>
+      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants to settle must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs, here knowing how many withdrawals hit each leg (not which LPs); a seller who must fix the split in advance can get less. Withdrawals can hit either leg, and an LP in both legs hits both. Every other number on this page treats {qsym} as settled.</p>
       {!r || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading {qsym} markets…</> : r ? "Recompute for current sale" : `Compute the route through ${qsym}`}</button>
@@ -1630,7 +1633,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
   return (
     <section className="panel">
       <h2>{t && loadedKey === key ? <>Quorum across modeled venues — {pct(t.coverage.reserveShare.dlmmExact + t.coverage.reserveShare.cpmmApprox, 0)} of indexed reserve represented</> : "Quorum across modeled venues"}</h2>
-      <p className="sub">A seller can split the sale across the pools {sym} trades in. This merges the modeled pools' price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once. Proceeds in a non-stable quote token are marked at its CoinGecko price, not liquidated, and pools outside the model (see the coverage line) are left out, so this is a set of scenarios, not an exhaustive bound.</p>
+      <p className="sub">A seller can split the sale across the pools {sym} trades in. This merges the modeled pools' price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once. Depth after exits assumes the seller re-routes after seeing which LPs left; a split fixed in advance can get less. Proceeds in a non-stable quote token are marked at its CoinGecko price, not liquidated, and pools outside the model (see the coverage line) are left out, so this is a set of scenarios, not an exhaustive bound.</p>
       {!t || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading pools…</> : t ? "Recompute for current sale" : "Compute token-level quorum"}</button>

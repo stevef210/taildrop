@@ -7,6 +7,11 @@
  * controllers across venues: the same address providing liquidity in several pools
  * is one controller. The dual reduction applies unchanged.
  *
+ * Routing is adaptive: the depth after the worst k withdrawals is the merged market's depth without
+ * them, so the seller is assumed to route after seeing which LPs left (min over withdrawals of max over
+ * routings). A split fixed in advance can get less (max-min ≤ min-max; tests/routing-order.test.ts):
+ * two venues of 100 and one LP who may empty either one give 100 adaptively, 50 for a fixed 50/50 split.
+ *
  * Venues:
  *  - Meteora DLMM pools (owner program checked on chain): exact, from chain state.
  *  - Other AMMs (Raydium, Orca, PumpSwap, Meteora DAMM, …): approximated as constant-product

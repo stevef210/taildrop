@@ -8,11 +8,12 @@
  * permanent link is content-addressed (pool, slot, scenario, kind, certificate: src/discovery-id.ts) and resolves
  * only to that evidence; its latest link follows whichever recording of the pool is committed.
  */
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { api, type Discovery, type DiscoveryMember } from "./api";
 import { parseDiscoveryPath, resolveDiscovery } from "../../src/discovery-id";
 import { pct, short, usd } from "./format";
 import "./discoveries.css";
+import { RecordedAnatomy } from "./pool-chunks";
 
 let listPromise: Promise<Discovery[]> | null = null;
 /** The list, loaded once per page view (computed once on the server from committed files). */
@@ -270,6 +271,8 @@ export function DiscoveryPage({ path }: { path: string }) {
           <Explanation d={d} />
         </section>
       )}
+
+      {d.kind === "opposite-answer" && <Suspense fallback={null}><RecordedAnatomy pool={d.pool} tabHref={d.links.snapshot.replace("?recorded=1", "?recorded=1&tab=anatomy")} /></Suspense>}
 
       {d.reinforcement && d.reinforcement.costUsd !== null && (
         <section className="panel dx-block" aria-labelledby="dx-fix">
