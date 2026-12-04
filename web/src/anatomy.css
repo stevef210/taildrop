@@ -1,0 +1,38 @@
+/* Exit Anatomy (web/src/Anatomy.tsx) */
+.ax-cards { margin: 4px 0 6px; }
+.ax-of { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-left: 4px; }
+.ax-wallets { list-style: none; padding: 0; margin: 6px 0 4px; display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.ax-wallets li { padding: 3px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); font-size: 12.5px; }
+.ax-partial { margin-top: 8px; max-width: 820px; }
+.ax-census td, .ax-census th { white-space: nowrap; }
+.ax-unresolved { color: var(--text-secondary); font-style: italic; }
+.ax-estimates { padding: 10px 14px 4px; border-top: 1px solid var(--border); }
+.ax-estimates ul { margin: 6px 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); }
+.ax-sub { margin-top: 8px; }
+.ax-big { font-size: 18px; margin: 2px 0 6px; }
+.ax-swap { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.ax-swap > div { min-width: 0; }
+.ax-arrow { font-size: 18px; color: var(--text-tertiary); padding-top: 22px; }
+.ax-explain { margin: 18px 0 6px; border: 1px solid var(--border); border-left: 3px solid var(--brand); border-radius: 10px; padding: 10px 14px; background: var(--surface-2); max-width: 860px; }
+.ax-explain summary { cursor: pointer; font-weight: 600; }
+.ax-explain ul { margin: 8px 0 2px; padding-left: 18px; font-size: 13px; }
+.ax-explain li { margin: 4px 0; }
+.ax-foot { margin-top: 10px; }
+.ax-budget { margin-top: 18px; font-size: 13px; }
+.ax-budget summary { cursor: pointer; color: var(--text-secondary); }
+.ax-budget .field { max-width: 260px; margin-top: 8px; }
+.ax-protect .tag { vertical-align: middle; margin-left: 6px; }
+.ax-min { padding-left: 18px; margin: 6px 0 8px; font-size: 13.5px; }
+.ax-min li { margin: 4px 0; }
+.ax-caveats { padding-left: 18px; margin-top: 8px; }
+@media (max-width: 480px) {
+  .ax-census th { white-space: normal; vertical-align: bottom; }
+  .ax-arrow { display: none; }
+  .ax-big { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .panel .ax-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ax-cards .stat-card { padding: 10px 12px; }
+  .ax-cards .stat-value { font-size: 19px; }
+  .ax-of { display: block; margin-left: 0; font-size: 11.5px; }
+}

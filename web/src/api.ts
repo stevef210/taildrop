@@ -280,6 +280,11 @@ export interface RecordedManifest {
   contrast?: { exactQ: number | null; largestLpQ: number | null; kMax: number; opposite: boolean };
 }
 export type { Discovery, DiscoveryMember, PeerContext } from "../../src/discovery.js";
+import type { ExitAnatomy, AnatomyLevel as AnatomyLevelT, AnatomyWallet as AnatomyWalletT } from "../../src/anatomy.js";
+/** Exit Anatomy (src/anatomy.ts), live or recorded */
+export type Anatomy = ExitAnatomy & { pool: string; source: "live" | "recorded"; fetchedAt: string; snapshot?: SnapshotStamp };
+export type AnatomyLevel = AnatomyLevelT;
+export type AnatomyWallet = AnatomyWalletT;
 import type { Discovery } from "../../src/discovery.js";
 
 /**
@@ -289,7 +294,7 @@ import type { Discovery } from "../../src/discovery.js";
 let recordedMode = false;
 export const setRecordedMode = (on: boolean) => { recordedMode = on; };
 export const isRecordedMode = () => recordedMode;
-const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate)\//;
+const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate|anatomy)\//;
 const src = (url: string) => (recordedMode && RECORDABLE.test(url) ? url.replace(/^\/api\//, "/api/recorded/") : url);
 
 /**
@@ -363,6 +368,13 @@ export const api = {
     const qs = new URLSearchParams(Object.entries({ ...q, download: "1" } as Record<string, string | number | undefined>).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return src(`/api/passport/${address}?${qs}`);
   },
+  /** Exit Anatomy for the page's scenario (recorded mode: from the committed certificate; `nodes` lowers the census budget) */
+  anatomy: (address: string, q: Record<string, string | number | undefined>) => {
+    const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+    return get<Anatomy>(`/api/anatomy/${address}?${qs}`);
+  },
+  /** Exit Anatomy of a recording, by pool (for discovery pages) */
+  recordedAnatomy: (pool: string) => get<Anatomy>(`/api/recorded/anatomy/${pool}`),
   architect: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ArchitectResult>(`/api/architect/${address}?${qs}`);

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
-import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
+import { AnatomyTab, ChangesPanel, HoldersTab, OverviewEvidence, ProtectionPanel, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, readSpan, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
@@ -696,9 +696,9 @@ function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { lo
 
 /* ---------------- Pool view ---------------- */
 
-type PoolTab = "overview" | "sensitivity" | "holders" | "strengthen" | "changes" | "market" | "verification";
+type PoolTab = "overview" | "sensitivity" | "holders" | "anatomy" | "strengthen" | "changes" | "market" | "verification";
 const POOL_TABS: Array<[PoolTab, string]> = [
-  ["overview", "Overview"], ["sensitivity", "Sensitivity"], ["holders", "Who holds the exit"], ["strengthen", "Strengthen"],
+  ["overview", "Overview"], ["sensitivity", "Sensitivity"], ["holders", "Who holds the exit"], ["anatomy", "Exit anatomy"], ["strengthen", "Strengthen"],
   ["changes", "What changed"], ["market", "Market & venues"], ["verification", "Verification"],
 ];
 const asPoolTab = (t: string | null): PoolTab => (POOL_TABS.some(([id]) => id === t) ? (t as PoolTab) : "overview");
@@ -973,10 +973,13 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
               {tab === "holders" && <HoldersTab a={a} toUsd={toUsd} sym={sym} qsym={qsym} />}
 
+              {tab === "anatomy" && <AnatomyTab address={address} q={aReq} at={a.fetchedAt} recorded={recorded} />}
+
               {tab === "strengthen" && (
                 <>
                   <StrengthenPanel a={a} arch={a.quorum === null ? null : arch?.key === archKey ? arch : null} sym={sym} address={address} q={aReq}
                     sizeUsd={sizeUsd} eps={eps} onScenario={(x) => { setSizeUsd(x.sizeUsd); setEps(x.eps); }} recorded={recorded} />
+                  {a.quorum !== null && a.quorum >= 1 && <ProtectionPanel address={address} q={aReq} at={a.fetchedAt} qsym={qsym} />}
                   <LockSchedulePanel a={a} toUsd={toUsd} sym={sym} />
                 </>
               )}
