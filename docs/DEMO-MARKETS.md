@@ -34,7 +34,7 @@ Judged against a 3-minute video, the Analytics track, CoinGecko visibility, firs
   - Measured: no pool scores on every criterion; the best get 11/13 or 10/13 (§3).
   - The hero's weak tab is always one of these:
     - What changed: quiet pools don't change in hours; OPENAI read 4 → 4 with $0 attributed over 4 min, on $3.8K of daily volume.
-    - Strengthen: pools with Q > 5 show only "Already holds" rows in the UI, which calls the architect with kMax 5. That is why ANT/USDC looked empty.
+    - Strengthen: pools with Q > 5 show only "Already holds" rows in the deployed UI, which calls the architect with kMax 5. That is why ANT/USDC looked empty. This is fixed on `claude/tab-strengthen-43118c` (`fdc790d`, not merged or deployed): the tab then leads with k = Q, so every pool with a finite Q shows a positive minimum. The scores below assume the deployed UI.
   - A Q = 1 "liquidity illusion" and a telling Q of 3–6 cannot be the same pool.
 - **Verdict: right spine, not enough on its own.** About 2 minutes of the video should stay on one pool.
 
@@ -244,7 +244,7 @@ Round 3 (about 17:50 UTC) is pending; until it lands, the only multi-hour stabil
   | Fees | −$674 |
 
   8 wallets changed; pattern: "more LPs, same resilience".
-- Why it is not the hero: Q read 7 (16:36), 8 (16:40) and 9 (16:45) on the same day. Strengthen first needs reinforcement at k = 8, which the UI's kMax 5 never shows.
+- Why it is not the hero: Q read 7 (16:36), 8 (16:40) and 9 (16:45) on the same day. Strengthen first needs reinforcement at k = 8, which the deployed UI's kMax 5 never shows (the tab-strengthen fix would show it).
 
 **ANT / USDC `FJs4` (high Q but concentrated).**
 - $625K reserve and $31.7M of 24 h volume: the most-traded pool here.
@@ -288,7 +288,7 @@ If time runs short, cut Sensitivity (15 s) first, then the token beat (10 s).
 
    If any fails, run the same check on TROLL / SOL, then HYPE / USDC `6F4r`. Update every number in the storyboard; none of them will be exactly the same.
 2. Who holds the exit: the k = 1 coalition's wallet is not the largest. If it now is, drop the 1:00 line and say "the worst 4 aren't the 4 largest" instead (check the coalition at k = Q).
-3. Strengthen: the first positive row is at k ≤ 5 (the UI requests kMax 5).
+3. Strengthen: the first positive row is at k ≤ 5 (the deployed UI requests kMax 5). If `fdc790d` from `claude/tab-strengthen-43118c` is deployed by then, the tab leads with k = Q, and this check passes for any finite Q.
 4. What changed:
    - **Open the hero and KLED on the live site at least 2 hours before recording.** Render's disk is ephemeral, and a pool's history is only what was read since the last restart or deploy.
    - Confirm KLED's tab shows a Q change. If not, pick whichever pool in the table shows a Q change in its window.
@@ -306,4 +306,8 @@ If time runs short, cut Sensitivity (15 s) first, then the token beat (10 s).
 
 - No first-time-judge test of this storyboard.
 - OPENAI's thin trading means its What changed is untested over hours; round 3 below is the only multi-hour read of it from today.
-- The tab-strengthen session was asked which pool it found needing positive reinforcement; no reply had arrived by the time this was written.
+- **Cross-check with the tab-strengthen session.** It demos Strengthen on **wNEAR / USDC** (`FhdW3Y…`): Q 4 at about 10:50 UTC Dec 4; protected quote $89–166 to survive any 4 exits, about $420–460 for any 5, about $920–980 for any 7 (2 bins), and about $1.9K for all 17 LPs. Its alternatives were ORE / USDC `C7hF6M…` (Q 2) and STONK / USDC `J53MM7…` (Q 2).
+  - Here wNEAR / USDC read Q 4 at 16:37, with $269 to survive any 4 and $511 for any 5. The difference is market movement over six hours, or that session's permitted-bins setting.
+  - wNEAR is a fine pool for the Strengthen tab on its own: $892K reserve, $1.0M volume, the best margin of the leaders (0.203).
+  - It is not the hero, because the largest-LP test gives the same Q (4 = 4, a decision gap at only 1 of 5 sizes) and its worst wallet is the largest one. It has nothing to show on Overview or "Who holds the exit".
+  - The storyboard's Strengthen beat stays on the hero; switching pools for one tab costs more than it adds.
