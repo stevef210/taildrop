@@ -24,19 +24,19 @@ TailDrop measures what the current market can withstand; it does not predict who
 
 ## Screenshots
 
-Captured from the app on Dec 3, 2026, 18:24–18:33 UTC (landing 18:24, BTC/SOL 18:32; live chain and CoinGecko data; the numbers move with the market). Sale: $2,000 within 5 %.
+Captured from the app on Dec 4, 2026, 00:53 UTC (live chain and CoinGecko data; the numbers move with the market) with `node scripts/capture-screens.mjs --readme`. Sale: $2,000 within 5 %.
 
-**Same pool, opposite answers.** BTC/SOL ("BTC" is the Solana token `C5xph2…pump`, not Bitcoin): Exit Quorum 4. The usual stress test, removing the 4 LPs with the most sell-side liquidity, leaves $4,002 of depth, so the sale looks safe; the exact worst 4 for this sale leave $1,482, and it fails.
+**Same pool, opposite answers.** KLED/SOL: Exit Quorum 5. The usual stress test, removing the 5 LPs with the most sell-side liquidity, leaves $5,779 of depth, so the sale looks safe; the exact worst 5 for this sale leave $1,591, and it fails. Below the depth curve, the sale's worst average price after k exits: −1.90 % with no exit, −4.09 % after 4, −5.87 % after 5, past the 5 % tolerance exactly where the quorum is. (On Dec 3 the same contrast was on BTC/SOL at this size; by Dec 4 that sale no longer fit within 5 % even with no exit.)
 
-![BTC/SOL pool page: Exit Quorum 4, the orange box "The usual stress test gives the opposite answer", and the depth curve of the exact worst case against the largest-LP test (Dec 3, 2026)](docs/screens/pool-btc-sol-opposite-answer.png)
+![KLED/SOL pool Overview: Exit Quorum 5, the box "The usual stress test gives the opposite answer", the depth curve of the exact worst case against the largest-LP test, the largest sale surviving k exits, and the sale's worst average price after k exits (Dec 4, 2026)](docs/screens/pool-overview-opposite-answer.png)
 
-**Same reserve, same depth, different exits.** Two real panel pools, BMT/USDC and FLOAT/SOL (14:30 UTC cycle): about $101K–$105K reserve and $7.9K–$8.8K depth each, Exit Quorum 1 vs 23. BMT/USDC has a single LP (HHI 10,000), so concentration explains this pair; the BTC/SOL case above is the one it doesn't.
+**Same reserve, same depth, different exits.** Two real panel pools, BMT/USDC and FLOAT/SOL (Dec 3, 14:30 UTC cycle): about $101K–$105K reserve and $7.9K–$8.8K depth each, Exit Quorum 1 vs 23. BMT/USDC has a single LP (HHI 10,000), so concentration explains this pair; the KLED/SOL case above is the one it doesn't.
 
-![Landing page: the headline and the matched pair BMT/USDC (Exit Quorum 1) vs FLOAT/SOL (Exit Quorum 23) with near-identical CoinGecko reserve and executable depth (Dec 3, 2026)](docs/screens/landing-matched-pair.png)
+![Landing page: the headline and the matched pair BMT/USDC (Exit Quorum 1) vs FLOAT/SOL (Exit Quorum 23) with near-identical CoinGecko reserve and executable depth (Dec 3 cycle, captured Dec 4, 2026)](docs/screens/landing-matched-pair.png)
 
-**Strengthen.** The least locked liquidity that makes the same BTC/SOL sale survive any k withdrawals: any 4 takes $284 in one bin 0.8 % below spot (Q 4 → 5); an even spread costs 23 % more. Each answer is re-checked on the reinforced pool.
+**Strengthen.** The least locked liquidity that makes the same KLED/SOL sale survive any k withdrawals: it already survives any 4; surviving any 5 takes $191 in one bin 0.5 % below spot (Q 5 → 6); an even spread over the in-band bins costs 27 % more. Each answer is re-checked on the reinforced pool.
 
-![Strengthen tab on BTC/SOL: table of the least locked liquidity to survive 1 to 5 exits, and the cost of placing it in one bin by distance below spot (Dec 3, 2026)](docs/screens/strengthen-btc-sol.png)
+![Strengthen tab on KLED/SOL: table of the least locked liquidity to survive 1 to 5 exits, and the cost of placing it in one bin by distance below spot (Dec 4, 2026)](docs/screens/strengthen.png)
 
 ## Quick start
 

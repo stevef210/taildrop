@@ -528,7 +528,7 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 | Brute force k = 1, 2: 559,601 pairs, max error 6e-11 | `scripts/audit-experiments.ts` (X7) | `reports/audit-2026-12-02T23-54-56-337Z.json` |
 | 0 traversal violations, 56,540 bins | `npx tsx scripts/traversal-check.ts` | `reports/traversal-check.json` |
 | Matched pairs (1 vs 23; 1 vs 43 at 04:00) | `npx tsx scripts/matched-markets.ts [--cycle]` | `reports/matched-markets*.md` |
-| BTC/SOL 81 % in-band capacity | `npx tsx scripts/explain-pair.ts <A> <B>` | console (**no committed output**: commit one) |
+| BTC/SOL 81 % in-band capacity | `npx tsx scripts/explain-pair.ts <A> <B>` | [reports/explain-pair-2026-12-04.txt](../reports/explain-pair-2026-12-04.txt) (Dec 4: KLED/SOL; BTC/SOL's 81 % was Dec 3) |
 | Largest-LP overstates Q in 32.5–37.5 % | `npx tsx scripts/panel-study.ts` | `reports/panel-study.md` (needs `/data/`, gitignored) |
 | Architect: median $1.2K, 94/94 single bin | `npx tsx scripts/reinforcement-study.ts --stamp 2026-12-03-panel` | `reports/reinforcement-study.md`, `reports/nexus.md` (needs `data/study/`) |
 | Change study: 125/21/12; 757 pairs | `npx tsx scripts/change-study.ts` | `reports/change-study.md` (needs `data/study/`) |
@@ -539,13 +539,13 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 | 393 tests | `npm test` | console |
 
 - [ ] **Decided Dec 4 (AUDIT §15 TD-09):** publish only the chain snapshots (`data/study/*/snapshots.jsonl`); the collector JSONL and `coingecko.json` stay private under CoinGecko's API Terms §6.2 / §4.1.6. Needs the owner's yes before any release. Original item: publish `/data/study/<stamp>/` and the collector JSONL as a GitHub release asset (TD-09), so the three studies that need them can be rerun from a clone. **First check CoinGecko's API terms** (redistribution restricted; hackathon terms forbid reselling data): publish chain-derived snapshots and TailDrop's own metrics, and strip or ask about raw CoinGecko fields.
-- [ ] Commit one `explain-pair` output and one verifier output under `reports/`.
+- [x] Commit one `explain-pair` output and one verifier output under `reports/`. *(Dec 4: `reports/explain-pair-2026-12-04.txt`, `reports/verify-certificate-example-btc-sol.txt`)*
 
 ### 4.6 Submission requirements and form fields (confirm against the actual listing)
 Requirements as quoted by the external audit from the rules:
 - [ ] Working live app and public GitHub repo.
 - [ ] Public video of **no more than 3 minutes**.
-- [ ] README with setup instructions (present), `.env.example` (present), an explanation of the CoinGecko API and Solana integrations (present), and **2–4 screenshots or GIFs** *(done: three in `README.md`, 896067b)*. `showcase/screens/` is gitignored, so commit 2–4 chosen PNGs under `docs/` and link them.
+- [ ] README with setup instructions (present), `.env.example` (present), an explanation of the CoinGecko API and Solana integrations (present), and **2–4 screenshots or GIFs** *(done: three in `README.md`, 896067b; recaptured Dec 4, 00:53 UTC on the tabbed layout with `node scripts/capture-screens.mjs --readme`, KLED/SOL as the same-pool example; recapture at the final refresh)*. `showcase/screens/` is gitignored, so commit 2–4 chosen PNGs under `docs/` and link them.
 - [ ] CoinGecko attribution wherever its data is displayed (footer and top strip do this; check the pool page's CoinGecko figures).
 
 Expected form fields; confirm each against the live form:

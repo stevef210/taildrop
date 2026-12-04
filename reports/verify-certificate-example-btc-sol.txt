@@ -1,0 +1,49 @@
+# npx tsx scripts/verify-certificate.ts examples/btc-sol/certificate.json
+# run 2026-12-04 ~01:00 UTC, commit 5960c06; offline, no network; anyone can rerun it on the committed certificate
+BTC / SOL 2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL
+Selling 1,307,430 BTC (~$2,000) at an average price no worse than 5.00% below the reference: 1 withdrawal can stop this sale.
+snapshot 2026-12-03T23:08:07.754Z, slot 477149790
+
+PASS  format
+      taildrop-exit-certificate/1
+PASS  digest matches content (sha256, no edits since generation)
+      640ed86e22aef3ae…
+PASS  snapshot read within a bounded slot window
+      slots {"positions":477149789,"binArrays":477149790,"pair":477149790,"limitOrders":477149789} (spread 1)
+PASS  every number is finite and in range (prices > 0, capacities ≥ 0, bin indices valid)
+      596 bins, 74 controllers
+PASS  bin market rebuilt from the snapshot matches the certificate
+      596 bins, 74 controllers, max rel diff 0.0e+0
+PASS  threshold τ = reference × (1 − ε)
+      τ = 0.000020733288589037486, reference pool 0.00002182451430424999
+PASS  net price never rises along the swap's traversal order (best-first fill = program's fill)
+      0 bins out of order
+PASS  R_0: primal fill equals independent dual
+      R_0 = 1355350.1382042042
+PASS  worst-case depth curve R_0..R_n matches the independent dual
+      75 values, 591 dual breakpoints, max diff 1.2e-15 of R_0
+PASS  Exit Quorum recomputed independently
+      certificate Q = 1, recomputed 1
+PASS  witness: removing these 1 distinct controllers leaves less than the sale
+      depth left 1197048.910203556 < sale 1307430.49215867
+PASS  bound: no 0 withdrawals can stop the sale (R_0 ≥ sale)
+      R_0 = 1355350.1382042044
+PASS  minimum withdrawn capital: these 1 controllers (1.02483 quote) stop the sale
+      depth left 1258959.6725825558 < sale 1307430.49215867; values match the rebuilt model; optimality from TailDrop's exact solver (not re-proved here)
+PASS  strengthen: candidate bins and their deposit cost match the rebuilt pool, all within the tolerance
+      6 bins, max rel diff 0.0e+0, 0 below τ
+PASS  strengthen: with the added locked liquidity, any 1 withdrawal leaves at least the sale (independent dual on the reinforced market)
+      R_1 after = 1307430.6229017193 ≥ sale 1307430.49215867; cost 1.238761046405666
+PASS  strengthen: least cost in the candidate bins (dual certificate: no placement there costs less)
+      1 dual weights, lower bound 1.238761046405666 vs cost 1.238761046405666
+PASS  brute force over every 1-coalition equals R_1
+      74 coalitions, least depth 1197048.910203556
+PASS  brute force over every 2-coalition equals R_2
+      2701 coalitions, least depth 1059353.339940472
+PASS  recorded Meteora SDK quotes agree with the market (live and with worst coalitions removed)
+      27 quotes, max rel error 5.01e-10
+PASS  Meteora SDK at the decisive coalitions: sale fits with the worst 0 removed and fails with the worst 1
+      k=0: SDK depth 1355350.1 vs 1355350.1, sale fits in the SDK; k=1: SDK depth 1197048.9 vs 1197048.9, sale fails in the SDK
+
+VERIFIED (20 passed, 0 failed, 0 skipped) in 0.1s
+Not checked here: on-chain execution (no transaction was sent), and whether the reference price is fair.

@@ -3,6 +3,10 @@
  * Drives a headless Chrome (throwaway profile) over the DevTools protocol, no extra packages.
  *
  *   node scripts/capture-screens.mjs [--base http://localhost:8788] [--out showcase/screens] [--only name,...]
+ *   node scripts/capture-screens.mjs --readme [--pool <address>] [--base ...]
+ *
+ * --readme writes the three README images to docs/screens, each cropped to its part of the page:
+ * the pool Overview, the landing's matched pair and the Strengthen tab (--pool, default KLED/SOL).
  *
  * Each shot writes <out>/<name>.png (whole page) and <out>/<name>/<NN>-<section>.png (each panel),
  * and appends to <out>/manifest.json.
@@ -16,6 +20,8 @@ const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ?
 const BASE = arg("base", "http://localhost:8788");
 const OUT = path.resolve(arg("out", "showcase/screens"));
 const ONLY = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
+const README = process.argv.includes("--readme");
+const README_POOL = arg("pool", "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv"); // KLED / SOL
 const CHROME = arg("chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe");
 const WIDTH = 1440, PORT = 9333;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -124,6 +130,35 @@ async function shot(name, description) {
   console.log(`${name}: full ${WIDTH}×${H}, ${files.length} sections`);
 }
 
+/** a full-width crop of the page between two vertical positions (page coordinates), as one PNG */
+async function crop(file, rangeExpr) {
+  await js("window.scrollTo(0, 0)");
+  await sleep(300);
+  const { y0, y1 } = await js(rangeExpr);
+  const clip = { x: 0, y: Math.max(0, y0 - 12), width: WIDTH, height: Math.ceil(y1 - y0 + 24), scale: 1 };
+  const img = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip });
+  const out = path.resolve("docs/screens", file);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, Buffer.from(img.data, "base64"));
+  console.log(`${file}: ${WIDTH}×${clip.height}, captured ${new Date().toISOString()}`);
+}
+const pageY = (sel, edge) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); const r = e.getBoundingClientRect(); return r.${edge} + scrollY; })()`;
+const README_SHOTS = [
+  ["pool-overview-opposite-answer.png", async () => {
+    await go(`#/pool/${README_POOL}?tab=overview&sizeUsd=2000&eps=0.05`);
+    await settle(240_000, "!!document.querySelector('.worst-exec') && !!document.querySelector('.ov-line')");
+    await sleep(2000); await settle(120_000);
+  }, `({ y0: ${pageY("main", "top")}, y1: ${pageY("section.panel.overview", "bottom")} })`],
+  ["landing-matched-pair.png", async () => {
+    await go("#/"); await settle(60_000, "!!document.querySelector('.featured')");
+  }, `({ y0: ${pageY("main", "top")}, y1: ${pageY("section.panel.featured", "bottom")} })`],
+  ["strengthen.png", async () => {
+    await go(`#/pool/${README_POOL}?tab=strengthen&sizeUsd=2000&eps=0.05`);
+    await settle(240_000, "!!document.querySelector('.architect table')");
+    await sleep(1000); await settle(120_000);
+  }, `({ y0: ${pageY(".coin-main .tabs", "top")}, y1: ${pageY("section.panel.architect", "bottom")} })`],
+];
+
 const SHOTS = [
   ["01-landing", "Landing page (dark): headline, the real matched-market pair from the latest collector cycle, cohort controls", async () => {
     await go("#/"); await settle(60_000, "!!document.querySelector('.featured')");
@@ -174,7 +209,8 @@ try {
   await send("Page.enable"); await send("Runtime.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: 1000, deviceScaleFactor: 1, mobile: false });
   await go("#/"); await setTheme("dark");
-  for (const [name, desc, prep] of SHOTS) {
+  if (README) for (const [file, prep, range] of README_SHOTS) { await prep(); await crop(file, range); }
+  for (const [name, desc, prep] of README ? [] : SHOTS) {
     if (ONLY && !ONLY.has(name)) continue;
     const t0 = Date.now();
     await prep();
