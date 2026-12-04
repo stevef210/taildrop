@@ -1018,8 +1018,7 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
   return (
     <>
       <section className="panel overview">
-        <PoolTailFacts a={a} arch={arch?.r ?? null} />
-        <OverviewEvidence a={a} toUsd={toUsd} sym={sym} />
+        <OverviewEvidence a={a} toUsd={toUsd} sym={sym} facts={<PoolTailFacts a={a} arch={arch?.r ?? null} />} />
         <RobustCapacity a={a} toUsd={toUsd} />
         <WorstExecution a={a} toUsd={toUsd} qsym={a.tokens.quote.symbol ?? undefined} />
       </section>

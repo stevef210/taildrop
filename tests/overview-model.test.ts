@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { analyzeSnapshot } from "../src/analysis.js";
-import { curveInvariants, depthTakeaway, methodBenchmark, methodQ, quorumOf, thresholdWindow, type CurveInput } from "../web/src/overview-model.js";
+import { curveInvariants, depthTakeaway, methodBenchmark, methodQ, quorumOf, stressTestDisagrees, thresholdWindow, type CurveInput } from "../web/src/overview-model.js";
 import { fixtures } from "./load-fixtures.js";
 
 describe("depth-curve invariants hold on every captured pool", () => {
@@ -98,5 +98,19 @@ describe("depthTakeaway (the Overview chart heading)", () => {
     expect(depthTakeaway(0, "$1.0M")).toBe("Your $1.0M sale does not fit even with every wallet present");
     expect(depthTakeaway(null, "$50")).toBe("Your $50 sale fits even after every withdrawable wallet leaves");
     expect(depthTakeaway(3, null)).toBe("Executable depth as wallets withdraw");
+  });
+});
+
+describe("stressTestDisagrees (orders the Overview: wrong answer, boundary, fix)", () => {
+  const mk = (quorum: number | null, size: number | null, naive: number[], worst: number[]) => ({ quorum, params: { size }, naiveDepth: naive, worstDepth: worst });
+  it("is true only when the largest-LP removal of Q still leaves the sale", () => {
+    expect(stressTestDisagrees(mk(2, 100, [300, 200, 150], [300, 120, 80]))).toBe(true);
+    expect(stressTestDisagrees(mk(2, 100, [300, 200, 90], [300, 120, 80]))).toBe(false);
+  });
+  it("is false for Q = 0, Q = ∞, no sale, or Q past the curve", () => {
+    expect(stressTestDisagrees(mk(0, 100, [50], [50]))).toBe(false);
+    expect(stressTestDisagrees(mk(null, 100, [300, 200], [300, 200]))).toBe(false);
+    expect(stressTestDisagrees(mk(1, null, [300, 200], [300, 50]))).toBe(false);
+    expect(stressTestDisagrees(mk(5, 100, [300, 200], [300, 150]))).toBe(false);
   });
 });
