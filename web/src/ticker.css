@@ -1,0 +1,55 @@
+/* Bottom ticker (Ticker.tsx): one dark bar in both themes, fixed to the foot of every page.
+   Wide: label with the recorded cycle, kicker, fact, live price chip, count and controls.
+   Below 900 px the label shortens and the price chip gives way to the fact; below 600 px the fact gets
+   two lines and the controls grow to 44 px. */
+.ticker {
+  --tk-bg: #0f1720; --tk-ink: #e9eef4; --tk-ink2: #a9b8c9; --tk-h: 38px;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: flex; align-items: center; gap: 12px;
+  height: calc(var(--tk-h) + env(safe-area-inset-bottom, 0px));
+  padding: 0 max(6px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) 0;
+  background: var(--tk-bg); color: var(--tk-ink); border-top: 2px solid var(--logo-bg, #168a46);
+  font-size: 13px; line-height: 1.3;
+}
+:root[data-theme="dark"] .ticker { --tk-bg: #0a0e13; border-top-color: #1f8f4c; }
+body.has-ticker { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
+
+.ticker-lab { align-self: stretch; display: flex; align-items: center; gap: 6px; flex: none; padding: 0 12px 0 max(12px, env(safe-area-inset-left, 0px)); background: #168a46; color: #fff; font-weight: 700; white-space: nowrap; }
+.ticker-lab .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--logo-drop, #c8f25a); }
+.ticker-stage { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; overflow: hidden; }
+.ticker-item { display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; white-space: nowrap; transition: opacity .25s ease; }
+.ticker-item.out { opacity: 0; }
+.ticker-fact { flex: 0 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; color: var(--tk-ink); text-decoration: none; }
+.ticker-fact:hover { text-decoration: underline; color: #fff; }
+.ticker-kick { color: #c8f25a; font-weight: 700; margin-right: 4px; }
+.ticker-rec { display: none; color: #fbb315; font-weight: 700; margin-right: 2px; }
+.ticker-mkt { flex: 0 1 auto; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to left, transparent, #000 18px); mask-image: linear-gradient(to left, transparent, #000 18px); padding-right: 18px; display: inline-flex; align-items: center; gap: 6px; color: var(--tk-ink2); font-variant-numeric: tabular-nums; }
+.ticker-mkt .up { color: #5fdc7a; }
+.ticker-mkt .down { color: #ff8a8a; }
+.ticker-live { font-size: 11px; line-height: 16px; padding: 0 6px; border: 1px solid #3a4756; border-radius: 999px; }
+.ticker-ctl { flex: none; display: flex; align-items: center; gap: 2px; }
+.ticker-count { min-width: 3.4em; text-align: center; font-size: 12px; color: var(--tk-ink2); font-variant-numeric: tabular-nums; }
+.ticker-ctl button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--tk-ink); font: 600 16px/1 inherit; cursor: pointer; }
+.ticker-ctl button svg { width: 13px; height: 13px; }
+.ticker-ctl button:hover { background: #243040; }
+.ticker-ctl button[aria-pressed="true"] { color: #c8f25a; }
+.ticker a:focus-visible, .ticker button:focus-visible { outline: 2px solid #3fbf6e; outline-offset: 2px; }
+.ticker-close { color: var(--tk-ink2) !important; }
+
+@media (max-width: 1099px) { .ticker-kick { display: none; } }
+@media (max-width: 899px) {
+  .ticker-when, .ticker-mkt, .ticker-count { display: none; }
+  .ticker-rec { display: inline; }
+}
+@media (max-width: 599px) {
+  .ticker { --tk-h: 58px; gap: 4px; padding-right: max(2px, env(safe-area-inset-right, 0px)); }
+  body.has-ticker { padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  .ticker-lab, .ticker-ctl .ticker-prev { display: none; }
+  .ticker-stage { padding-left: max(12px, env(safe-area-inset-left, 0px)); }
+  .ticker-item { white-space: normal; }
+  .ticker-fact { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ticker-ctl button { width: 44px; height: 44px; }
+  .ticker-close { width: 32px !important; }
+}
+@media (prefers-reduced-motion: reduce) { .ticker-item { transition: none; } }
+@media print { .ticker { display: none; } body.has-ticker { padding-bottom: 0; } }

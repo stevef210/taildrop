@@ -10,6 +10,7 @@ import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
 import { StrengthenLine, StrengthenPanel, type ArchState } from "./Strengthen";
 import { QuorumMapPanel } from "./SensitivityMap";
+import { Ticker } from "./Ticker";
 
 const CG_API = "https://www.coingecko.com/en/api";
 
@@ -166,6 +167,7 @@ export default function App() {
           <a className="attrib" href={CG_API} target="_blank" rel="noreferrer">Market data: CoinGecko API</a>
         </div>
       </footer>
+      <Ticker />
     </div>
   );
 }
