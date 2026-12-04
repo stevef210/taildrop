@@ -16,14 +16,14 @@ import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./to
 import { loadPoolSnapshot, poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { analyzeSnapshot, thresholdFor, verifyAnalysis, type Analysis, type AnalyzeParams } from "./analysis.js";
 import { toWire } from "./fixture.js";
-import type { AnalyzeJob, RecordJob, DepthJob } from "./token-worker.js";
-import { designReinforcement } from "./architect.js";
+import type { AnalyzeJob, RecordJob, DepthJob, ArchitectJob, ChangeJob, CertificateJob } from "./token-worker.js";
+import { architectFor, changeFor, certificateFor } from "./offthread.js";
 import { buildMarket, type Side } from "./model/build.js";
 import { dualDepth, quorumFromCurve } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
-import { exitCertificate, CERT_FORMAT } from "./certificate.js";
+import { CERT_FORMAT, type CertContext } from "./certificate.js";
 import { SnapshotHistory, type HistoryEntry, type RecordPlan, type ReportedAtCapture } from "./history.js";
-import { attributeChange, type AttributionParams } from "./attribution.js";
+import type { AttributionParams } from "./attribution.js";
 import { SnapshotPins, evalSec } from "./pins.js";
 
 /**
@@ -193,12 +193,17 @@ export class ExitQuorumService {
     const out: { snap?: PoolSnapshot; cgName?: string } = {};
     // time: the read's own, in whole seconds (evalSec), the same as the page that links to it
     const a = await this.analyzeInner({ ...req, verify: true }, undefined, out);
-    const cert = exitCertificate(out.snap!, a, {
+    const ctx: CertContext = {
       sizeUsd: req.sizeUsd ?? (a.params.size !== null && a.market.soldUsd ? a.params.size * a.market.soldUsd : null),
       soldUsd: a.market.soldUsd, quoteUsd: a.market.quoteUsd,
       referenceUsed: a.market.referenceUsed as "pool" | "market",
       soldSymbol: a.tokens.sold.symbol, quoteSymbol: a.tokens.quote.symbol, poolName: out.cgName,
-    });
+    };
+    const snap = out.snap!;
+    const cert = await this.offThread<ReturnType<typeof certificateFor>>(
+      { kind: "certificate", snap: toWire(snap), analysis: a, ctx } satisfies CertificateJob,
+      () => certificateFor(snap, a, ctx),
+    );
     return { cert, a };
   }
 
@@ -252,21 +257,23 @@ export class ExitQuorumService {
    */
   async architect(req: AnalyzeRequest & { kMax?: number; ks?: number[]; curve?: boolean }) {
     const r = await this.resolve(req);
-    const nowSec = evalSec(r.snap);
-    const built = buildMarket(r.snap, { side: r.side, partition: "address", unknown: "fixed", nowSec });
-    const tau = thresholdFor(built, { eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis });
     if (r.size === undefined) throw new Error("architect needs a sale size (size or sizeUsd with a CoinGecko price)");
+    const params = {
+      side: r.side, nowSec: evalSec(r.snap), eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis, size: r.size,
+      kMax: Math.max(1, Math.min(8, req.kMax ?? 5)),
+      opts: { ks: (req.ks ?? []).filter((k) => Number.isInteger(k) && k >= 0).slice(0, 12), curve: !!req.curve },
+    };
     const t0 = Date.now();
-    const res = designReinforcement(built, tau, r.size, Math.max(1, Math.min(8, req.kMax ?? 5)), 1, {
-      ks: (req.ks ?? []).filter((k) => Number.isInteger(k) && k >= 0).slice(0, 12),
-      curve: !!req.curve,
-    });
-    console.log(`[architect] ${req.pool} ${Date.now() - t0}ms`);
+    const { tau, spotPrice, sideQuoteTotal, ms, res } = await this.offThread<ReturnType<typeof architectFor>>(
+      { kind: "architect", snap: toWire(r.snap), params } satisfies ArchitectJob,
+      () => architectFor(r.snap, params),
+    );
+    console.log(`[architect] ${req.pool} ${ms}ms (${Date.now() - t0}ms with the queue)`);
     return {
-      pool: req.pool, side: r.side, eps: req.eps, size: r.size, tau, refPrice: r.refPrice ?? built.spotPrice,
+      pool: req.pool, side: r.side, eps: req.eps, size: r.size, tau, refPrice: r.refPrice ?? spotPrice,
       // the snapshot this answer was computed on (the page compares it with the analysis it shows)
       fetchedAt: r.snap.fetchedAt,
-      soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, sideQuoteTotal: built.coverage.quoteTotal,
+      soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, sideQuoteTotal,
       tokens: { sold: r.sellMint, quote: r.quoteMint },
       snapshot: this.stamp(r.snap, req.at, r.val),
       ...res,
@@ -305,13 +312,17 @@ export class ExitQuorumService {
       pick = day[0] ?? available.at(-1)!;
     }
     const A = this.history.load(pick);
-    const t0 = Date.now();
-    const attribution = attributeChange(A, r.snap, {
+    const params: AttributionParams = {
       side: r.side, eps: req.eps, size: r.size, kMaxAuto: 64, ownersMax: Math.max(0, Math.min(15, req.owners ?? 8)),
       reference: req.reference === "market" && r.refPrice ? r.refPrice : "pool",
       epsBasis: req.epsBasis,
-    });
-    console.log(`[changes] ${req.pool} vs ${pick.at} (${pick.source}) ${Date.now() - t0}ms`);
+    };
+    const t0 = Date.now();
+    const { attribution, ms } = await this.offThread<ReturnType<typeof changeFor>>(
+      { kind: "change", a: toWire(A), b: toWire(r.snap), params } satisfies ChangeJob,
+      () => changeFor(A, r.snap, params),
+    );
+    console.log(`[changes] ${req.pool} vs ${pick.at} (${pick.source}) ${ms}ms (${Date.now() - t0}ms with the queue)`);
     return { ...base, from: info(pick), attribution };
   }
 
@@ -486,12 +497,25 @@ export class ExitQuorumService {
     return tokenQuorum(this.cg, this.conn, (pool) => this.snapshot(pool), mint, { eps, sizeUsd, maxDlmm, include: include ? [include] : undefined, solve: (a) => this.solveInWorker(a) });
   }
 
+  /** A src/offthread.ts job on the worker thread; `inline` runs it here with ANALYZE_IN_WORKER=0 or if the worker fails. */
+  private async offThread<T>(job: ArchitectJob | ChangeJob | CertificateJob, inline: () => T): Promise<T> {
+    if (process.env.ANALYZE_IN_WORKER === "0") return inline();
+    try {
+      return await this.solveInWorker(job) as T;
+    } catch (e) {
+      if ((e as { fromJob?: boolean }).fromJob) throw e;
+      console.warn(`[${job.kind}] worker failed, running on the main thread: ${(e as Error).message}`);
+      return inline();
+    }
+  }
+
   /** Pool analysis on the worker thread; falls back to this thread if the worker is unavailable. */
   private async analyzeOffThread(snap: PoolSnapshot, params: AnalyzeParams): Promise<ReturnType<typeof analyzeSnapshot>> {
     if (process.env.ANALYZE_IN_WORKER === "0") return analyzeSnapshot(snap, params);
     try {
       return await this.solveInWorker({ kind: "analyze", snap: toWire(snap), params: { ...params, verify: false } });
     } catch (e) {
+      if ((e as { fromJob?: boolean }).fromJob) throw e;
       console.warn(`[analyze] worker failed, analyzing on the main thread: ${(e as Error).message}`);
       return analyzeSnapshot(snap, params);
     }
@@ -546,14 +570,16 @@ export class ExitQuorumService {
   private solveInWorker(args: AnalyzeJob): Promise<ReturnType<typeof analyzeSnapshot>>;
   private solveInWorker(args: RecordJob): Promise<boolean>;
   private solveInWorker(args: DepthJob): Promise<{ worstDepth: number[]; quorum: number | null; spot: number; tau: number; sideQuote: number; controllers: number }>;
-  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob | DepthJob): Promise<any> {
+  private solveInWorker(args: ArchitectJob | ChangeJob | CertificateJob): Promise<unknown>;
+  private solveInWorker(args: SolveArgs | CurvesArgs | AnalyzeJob | RecordJob | DepthJob | ArchitectJob | ChangeJob | CertificateJob): Promise<any> {
     if (!this.worker) {
       const w = new Worker(new URL("./token-worker.ts", import.meta.url));
       w.unref();
       w.on("message", ({ id, result, error }) => {
         const job = this.jobs.get(id);
         this.jobs.delete(id);
-        if (error) job?.reject(new Error(error)); else job?.resolve(result);
+        // an error the job itself threw (bad input, no solution): rethrown as is, never re-run on this thread
+        if (error) job?.reject(Object.assign(new Error(error), { fromJob: true })); else job?.resolve(result);
       });
       const fail = (e: Error) => { for (const j of this.jobs.values()) j.reject(e); this.jobs.clear(); this.worker = null; };
       w.on("error", fail);
