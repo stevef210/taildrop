@@ -1,5 +1,7 @@
 # Route study: pools quoted in a token that is not cash
 
+**Exploratory.** Leg 2 is modelled partly from approximations (other AMMs as constant-product curves from CoinGecko balances; concentrated-liquidity venues left out) and redemption or unwrapping of the quote token is not modelled, so a route quorum here is an indicative conservative bound, not a finding about any pool.
+
 25 of the collector panel's pools are quoted in something other than SOL, USDC or USDT. A seller there receives the quote token and still has to sell it. For a $2,000 sale of the base token within 5%, the route runs through this pool, then the quote token's own markets to SOL / USDC / USDT; the seller splits the tolerance between the legs, and k withdrawals can hit either leg (LPs in both legs hit both). The route's quorum is a conservative bound (`src/route.ts`). Leg 1 from snapshot set `2026-12-03-b`, leg 2 read live.
 
 - Analyzed: 25 (0 failed, 0 settled).

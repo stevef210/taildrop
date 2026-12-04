@@ -48,6 +48,10 @@ Largest disagreements, $2,000 within 5%:
 | 10% | $10,000 | 628 | 118 (18.8%) | 25 / 104 | 100.0% | 0 |
 | 10% | $50,000 | 255 | 50 (19.6%) | 10 / 39 | 100.0% | 0 |
 
+## What greedy shows (a negative finding for the exact method)
+
+On this panel a greedy heuristic (remove the LP whose exit lowers depth most, repeat) gives the same Exit Quorum as the exact worst case almost everywhere (99.6% of snapshots at $2,000 within 5%). The exact solver's contribution here is the guarantee (no coalition of that size is missed), not a different answer on typical pools. What a dashboard gets wrong is the largest-LP ranking, which ignores where each LP's liquidity sits relative to the price band; a price-aware heuristic mostly fixes that.
+
 ## k = 1 and 2 over every cycle (3544 snapshots)
 
 Conditional: of the snapshots where the exact worst k exits break the sale, the share where the largest-LP test says it survives. Unconditional: the same misses as a share of every snapshot. Snapshots of one pool are not independent (a pool appears once per cycle), so read the pool counts alongside the rates.

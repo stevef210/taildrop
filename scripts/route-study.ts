@@ -71,6 +71,7 @@ async function main() {
 
   const L: string[] = [];
   L.push(`# Route study: pools quoted in a token that is not cash`, "");
+  L.push(`**Exploratory.** Leg 2 is modelled partly from approximations (other AMMs as constant-product curves from CoinGecko balances; concentrated-liquidity venues left out) and redemption or unwrapping of the quote token is not modelled, so a route quorum here is an indicative conservative bound, not a finding about any pool.`, "");
   L.push(`${panel.length} of the collector panel's pools are quoted in something other than SOL, USDC or USDT. A seller there receives the quote token and still has to sell it. For a $${USD.toLocaleString()} sale of the base token within ${EPS * 100}%, the route runs through this pool, then the quote token's own markets to SOL / USDC / USDT; the seller splits the tolerance between the legs, and k withdrawals can hit either leg (LPs in both legs hit both). The route's quorum is a conservative bound (\`src/route.ts\`). Leg 1 from snapshot set \`${STAMP}\`, leg 2 read live.`, "");
   L.push(`- Analyzed: ${ok.length} (${rows.filter((r) => r.error).length} failed, ${rows.filter((r) => r.settled).length} settled).`);
   L.push(`- Route quorum lower than the pool's own: **${lower.length}** of ${ok.length} with every modeled venue for leg 2, ${lowerDlmm.length} with Meteora DLMM only.`);

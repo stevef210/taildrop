@@ -1,10 +1,10 @@
 # Nexus: owners whose liquidity holds up several pools
 
-Same 189 pools and snapshots as the reinforcement study. For each owner address with attributed liquidity, the share of a pool's 5% depth it removes by withdrawing alone: M = 1 − E({i}) / E(∅). An owner with a large M in many pools is a common point of failure: one decision moves many exits at once.
+Same 189 pools and snapshots as the reinforcement study. For each owner address with attributed liquidity, the share of a pool's 5% depth it removes by withdrawing alone: M = 1 − E({i}) / E(∅). An owner address with a large M in many pools is a potential common point of failure: if one party can withdraw that address's liquidity, one decision moves many exits at once. Whether it can is not established here: a shared address may be a program vault or strategy account acting for many depositors, and its withdrawal rules are not read.
 
 - 1001 owners remove at least 1 % of some pool's depth; 270 do so in two or more pools.
 - 24 owners each remove ≥ 25 % of the depth in two or more pools; 87 pools depend on such a shared owner for ≥ 25 % of their depth.
-- 3 owners hold essentially all of the in-tolerance depth (≥ 99 %) in two or more pools at once, e.g. `DJqf…TWee`: USDv / ORE, ORE / SOL, ORE / GLDx. For those pools one address is the whole exit, and it is the same address.
+- 3 owners hold essentially all of the in-tolerance depth (≥ 99 %) in two or more pools at once, e.g. `DJqf…TWee`: USDv / ORE, ORE / SOL, ORE / GLDx. For those pools one address holds the whole exit, and it is the same address (who can withdraw from it is not established).
 
 | owner | program-owned | pools touched | pools ≥ 25 % | pools ≥ 50 % | depth removed (sum) | largest shares |
 |---|---|---|---|---|---|---|
@@ -29,4 +29,4 @@ Same 189 pools and snapshots as the reinforcement study. For each owner address 
 | `8ryc…U8sQ` | no | 25 | 2 | 1 | $8.4K | MoonBoy / SOL 54%, ALLINU / SOL 36%, WOJAK / SOL 16% |
 | `C7gT…s6U4` | no | 2 | 2 | 0 | $7.7K | ANT / ANTx 35%, SPCX / SPCXx 26% |
 
-Full addresses are in reports/nexus.json. Program-owned addresses are vaults or strategies acting for many depositors: one withdrawal decision still moves all of their liquidity.
+Full addresses are in reports/nexus.json. Program-owned addresses are likely vaults or strategies acting for many depositors. Whether one decision can withdraw all of their liquidity depends on the program's rules, which this study does not read; withdrawal authority is not established for any address here, program-owned or not.
