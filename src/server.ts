@@ -14,6 +14,7 @@ import { allDiscoveries, DISCOVERY_FORMAT, type Discovery, type RecordingFiles }
 import { parseDiscoveryPath, resolveDiscovery } from "./discovery-id.js";
 import { QueryCheck, RateBudget, InflightDedupe, checked, dedupeKey, scenario, KMAX_RANGE, MAX_SIZE_USD } from "./api-guard.js";
 import { HttpError, PoolTooLargeError } from "./errors.js";
+import { anatomyInputFromCertificate, type ExitAnatomy } from "./anatomy.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -73,6 +74,33 @@ app.get("/api/recorded/changes/:id/series", (req, res) => {
   const body = r ? recordedFile(r, "series") : null;
   if (!r || !body) return res.status(404).json(notRecorded(r ? `The history series of ${r.m.name}` : "This pool"));
   res.type("application/json").send(body);
+});
+/**
+ * Exit Anatomy of a recording (src/anatomy.ts), computed from its committed certificate on the worker
+ * thread and cached per process. `nodes` lowers the census budget to one of a few fixed values, to show
+ * the unresolved state; anything else is the default budget.
+ */
+const ANATOMY_NODES = new Set([100, 300, 1000, 10_000]);
+const anatomyCache = new Map<string, Promise<ExitAnatomy>>();
+app.get("/api/recorded/anatomy/:id", async (req, res) => {
+  const r = recordings.find((x) => x.m.pool === String(req.params.id));
+  const cert = r ? recordedFile(r, "certificate") : null;
+  if (!r || !cert) return res.status(404).json(notRecorded(r ? `The anatomy of ${r.m.name}` : "This pool"));
+  const nodes = Number(req.query.nodes);
+  const maxNodes = ANATOMY_NODES.has(nodes) ? nodes : undefined;
+  const key = `${r.dir}|${maxNodes ?? "default"}`;
+  let p = anatomyCache.get(key);
+  if (!p) {
+    // a node budget only (no wall-clock limit), so a recording's anatomy is the same on every host
+    p = svc.anatomyOfInput(anatomyInputFromCertificate(JSON.parse(cert)), { maxNodes, maxMs: 120_000 });
+    anatomyCache.set(key, p);
+    p.catch(() => anatomyCache.delete(key));
+  }
+  try {
+    const a = await p;
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.json({ pool: r.m.pool, source: "recorded", fetchedAt: (JSON.parse(r.raw) as { read: { fetchedAt: string } }).read.fetchedAt, ...a });
+  } catch (e) { console.error(e); res.status(500).json({ error: (e as Error).message }); }
 });
 app.get("/api/recorded/:name/:id", (req, res) => {
   const name = String(req.params.name), id = String(req.params.id);
@@ -152,7 +180,7 @@ const limit = (budget: RateBudget, costOf: (req: express.Request) => number, mes
     res.status(429).json({ error: message, code: "rate_limited", retryAfterSec: r.retryAfterSec });
   };
 app.use("/api", limit(apiBudget,
-  (req) => (/^\/(compare|discover(?!-facts|ies)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1),
+  (req) => (/^\/(compare|discover(?!-facts|ies)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes|anatomy)/.test(req.path) ? 3 : 1),
   "Too many requests: this public demo allows a limited number of analyses per minute. Please retry shortly."));
 app.use(["/og", "/p", "/x/preview"], limit(shareBudget, (req) => (req.baseUrl === "/x/preview" ? 5 : 1), "Too many share-card requests from this address. Please retry shortly."));
 
@@ -225,6 +253,13 @@ app.get("/api/architect/:address", guarded("architect", (c, req) => ({
   // capacity buffer on the sale for the target budgets ("0.05" = +5%), re-optimised; at most +50%
   buffer: c.num("buffer", { gt: 0, max: 0.5 }),
 }), (p) => svc.architect(p)));
+
+// Exit Anatomy: how many coalitions stop the sale, the wallets every failure shares, D(H), protection (src/anatomy.ts)
+app.get("/api/anatomy/:address", guarded("anatomy", (c, req) => {
+  const nodes = c.num("nodes", { min: 1, max: 1e7, int: true });
+  if (nodes !== undefined && !ANATOMY_NODES.has(nodes)) c.fail("nodes", `nodes must be one of ${[...ANATOMY_NODES].join(", ")}.`);
+  return { pool: pool(req), ...scenario(c), maxNodes: nodes };
+}, (p) => svc.anatomy(p)));
 
 // State-change attribution: which part of the state moved depth and Q since an earlier kept snapshot
 app.get("/api/changes/:address", guarded("changes", (c, req) => ({

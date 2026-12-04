@@ -11,6 +11,7 @@ import { thresholdFor, type Analysis } from "./analysis.js";
 import { designReinforcement, type DesignOptions } from "./architect.js";
 import { attributeChange, type AttributionParams } from "./attribution.js";
 import { exitCertificate, type CertContext } from "./certificate.js";
+import { exitAnatomy, type AnatomyOptions } from "./anatomy.js";
 
 export interface ArchitectParams {
   side: Side;
@@ -40,4 +41,31 @@ export function changeFor(a: PoolSnapshot, b: PoolSnapshot, p: AttributionParams
 
 export function certificateFor(snap: PoolSnapshot, a: Analysis, ctx: CertContext) {
   return exitCertificate(snap, a, ctx);
+}
+
+export interface AnatomyParams {
+  side: Side;
+  nowSec: number;
+  eps: number;
+  refPrice?: number;
+  epsBasis?: "all-in" | "impact";
+  size: number;
+  sizeUsd: number | null;
+  soldUsd: number | null;
+  quoteUsd: number | null;
+  soldSymbol: string;
+  quoteSymbol: string;
+  opts: AnatomyOptions;
+}
+
+/** Exit Anatomy (src/anatomy.ts) on the same market and threshold as the certificate and the Architect. */
+export function anatomyFor(snap: PoolSnapshot, p: AnatomyParams) {
+  const built = buildMarket(snap, { side: p.side, partition: "address", unknown: "fixed", nowSec: p.nowSec });
+  const tau = thresholdFor(built, { eps: p.eps, refPrice: p.refPrice, epsBasis: p.epsBasis });
+  const m = built.market;
+  return exitAnatomy({
+    market: { prices: m.prices, fixed: m.fixed, controllers: m.controllers.map((c) => ({ id: c.id, bins: c.alloc.bins, caps: c.alloc.caps })) },
+    q: p.size, tau, refPrice: p.refPrice ?? built.spotPrice, soldUsd: p.soldUsd, quoteUsd: p.quoteUsd,
+    soldSymbol: p.soldSymbol, quoteSymbol: p.quoteSymbol, sizeUsd: p.sizeUsd, eps: p.eps,
+  }, p.opts);
 }
