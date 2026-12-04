@@ -255,8 +255,8 @@ export interface RecordedManifest {
   build?: { release: string; gitCommit: string; certificateVersion: string; passportFormat?: string };
   contrast?: { exactQ: number | null; largestLpQ: number | null; kMax: number; opposite: boolean };
 }
-export type { Discovery, DiscoveryMember, PeerContext } from "../../src/discovery";
-import type { Discovery } from "../../src/discovery";
+export type { Discovery, DiscoveryMember, PeerContext } from "../../src/discovery.js";
+import type { Discovery } from "../../src/discovery.js";
 
 /**
  * Recorded mode: the pool page's requests go to /api/recorded/… (committed files, no Solana RPC

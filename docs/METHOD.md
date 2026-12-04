@@ -324,6 +324,35 @@ Greedy removal (each step removes the controller whose exit lowers depth most) m
 
 A stronger intuitive baseline removes the LPs with the most capacity *inside the sale's price band*. It was run on the 40-pool audit cohort (`docs/AUDIT.md` §3.5, X8): same depth as the exact worst case at k = 1 in 55 of 59 cases, but a different Q in 45 of 236 and k = 2 depth overstated by up to 62 %. It has not been run on the collector panel.
 
+**What exactness adds over greedy**, since greedy usually finds the same Q:
+
+- **Proof, not a search.** Greedy has no guarantee (the three-bin example above).
+- **A witness anyone can re-check.** The certificate names Q wallets whose removal stops the sale and proves `R_{Q−1} ≥ q`. The offline verifier re-derives both.
+- **Every sale size and tolerance from one precomputation.** The exact curve comes from a dual that does not depend on τ (`src/engine/envelope.ts`). Greedy's removal order changes with τ, so it is rerun per tolerance.
+- **Worst-case proceeds** for the sale itself.
+- **The inverse.** Strengthen (§4c) is a linear program over the same dual. A heuristic gives nothing to build it on.
+
+Where greedy and exact differ in the recordings: all four have the same Q, but on wNEAR/USDC greedy's depth curve runs up to 8.7 % above the exact one at some k (`examples/wnear-usdc/pool.json`, `greedyCheck`).
+
+## 5b. Related work
+
+The closest prior work is Liu, Jiang, Huang, Fan, Ren and Cai, *Structure Over Scale: Diagnosing Liquidity Fragility in Concentrated-Liquidity AMMs*, Proceedings of the ACM Web Conference 2026 (WWW '26), doi:10.1145/3774904.3792867. On 4,454 pool-days of PancakeSwap V3 on BNB Chain, they find that the largest LP's share of active liquidity and the presence of buffer liquidity 5–30 % from the price predict lower returns and crashes, while TVL does not. TailDrop shares the premise that structure, not scale, decides. It moves from a pool-level statistic to a trade-specific **reverse stress test**: for a given sale and tolerance, the smallest set of withdrawals that makes it fail, solved over every set of wallets (not only the largest), with a certificate.
+
+The exact step uses the budgeted-uncertainty argument of Bertsimas and Sim, *The Price of Robustness*, Operations Research 52(1), 2004: for a fixed dual point, the worst budget-k adversary removes the k largest contributions. TailDrop does not claim it as new mathematics (§2).
+
+## 5c. Discoveries
+
+A discovery (`src/discovery.ts`, `/api/discoveries`, page `#/discoveries/<recording>/<kind>`) is a TailFact about a recorded pool (§4g), packaged so a reader can check it:
+
+- **Claim.** One sentence with the sale it is about.
+- **Counterfactual.** The largest-LP test, greedy removal and the exact worst case at k = Q.
+- **Explanation.** The minimum explanatory facts: the wallets only one method removes, their sell-side liquidity, the share of it in bins priced at or above τ, and the depth each removes alone. Computed with the independent verifier's code (`src/verify/independent.ts`) on the certificate's bin market. `tests/discovery.test.ts` checks that it reproduces the engine's `worstDepth[Q]` and `naiveDepth[Q]` to 1e-9.
+- **Peers.** Robust z-scores `(x − median) / (1.4826 · MAD)` against pools of the latest collector cycle: same sale and tolerance, reserve within a factor of 2, and the same quote token (reserve alone when that leaves fewer than 8). The metrics are Q, the depth left after the worst single exit, and sellable depth ÷ reserve. The peers come from a different read than the recording, and the page says so.
+- **Provenance and verification.** Snapshot time and slots, recording time, engine release and git commit, and the certificate digest with the command that re-derives it.
+- **Limitations.**
+
+Ranking: an opposite answer from the stress test first, then the verification level, then economic size (log USD) and the largest |z|. The link to a discovery keeps working for as long as its recording is in the repository.
+
 ## 6. Scope
 
 Model-exact for a static snapshot of one DLMM pool with independent fixed-price bins (Token-2022 transfer fees included), SDK-verified per analysis, not protocol-certified. Not modeled: liquidity re-entry and arbitrage during the sale; probability or intent of withdrawal. Routing across venues is only in the token-level view, where other DLMM pools are exact and other AMMs are constant-product approximations.

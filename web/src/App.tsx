@@ -9,6 +9,7 @@ import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
 import { MethodDiagram } from "./MethodDiagram";
+import { DiscoveriesIndex, DiscoveriesSection, DiscoveryPage, HeroDiscovery, discoveryHref, loadDiscoveries } from "./Discoveries";
 
 const CG_API = "https://www.coingecko.com/en/api";
 
@@ -82,7 +83,7 @@ export default function App() {
   const [addr, setAddr] = useState("");
   useEffect(() => { api.status().then(setStatus).catch(() => setStatus(null)); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [parts[0], parts[1]]);
-  const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : "scan";
+  const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : parts[0] === "discoveries" ? "discoveries" : "scan";
   const recordedView = page === "pool" && query.get("recorded") === "1";
   // before the pool page's effects run, so its first request already goes to the recorded files
   setRecordedMode(recordedView);
@@ -118,6 +119,7 @@ export default function App() {
           </a>
           <nav className="nav-links">
             <a href="#/" className={page === "scan" ? "active" : ""}>Market scan</a>
+            <a href="#/discoveries" className={page === "discoveries" ? "active" : ""}>Discoveries</a>
             <a href="#/method" className={page === "method" ? "active" : ""}>Method</a>
           </nav>
           <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); if (addr.trim()) { go(`#/pool/${addr.trim()}`); setAddr(""); } }}>
@@ -129,7 +131,7 @@ export default function App() {
       </header>
 
       <main className="wrap page">
-        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : <ScanView />}
+        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : page === "discoveries" ? (parts[1] && parts[2] ? <DiscoveryPage key={`${parts[1]}/${parts[2]}`} id={`${parts[1]}/${parts[2]}`} /> : <DiscoveriesIndex />) : <ScanView />}
       </main>
 
       <footer className="site-footer">
@@ -142,6 +144,7 @@ export default function App() {
             <h4>Explore</h4>
             <ul>
               <li><a href="#/">Market scan</a></li>
+              <li><a href="#/discoveries">Discoveries</a></li>
               <li><a href="#/method">Method</a></li>
             </ul>
           </div>
@@ -197,6 +200,9 @@ function DemoPools() {
             <li className="demo-card" key={m.pool}>
               <span className="demo-name"><b>{m.name}</b></span>
               <span className="demo-q" title={`Exit Quorum for selling ${usd(m.scenario.sizeUsd)} within ${pct(m.scenario.eps, 0)}, read ${utcTime(m.read.fetchedAt)}`}>Q <b>{quorumText(m.quorum)}</b></span>
+              <span className="demo-prov" title={`Read from Solana ${utcTime(m.read.fetchedAt)} at slot ${m.read.slot.toLocaleString()}${m.build ? `; engine ${m.build.release}, commit ${m.build.gitCommit}` : ""}; Exit Certificate sha256 ${m.certificateDigest}`}>
+                {utcTime(m.read.fetchedAt)} · {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)} · slot {m.read.slot.toLocaleString()}{m.build ? <> · v{m.build.release} <code>{m.build.gitCommit.slice(0, 7)}</code></> : null} · cert <code>{m.certificateDigest.slice(0, 8)}</code>
+              </span>
               <span className="demo-actions">
                 <a className="link-pill" href={`#/pool/${m.pool}?recorded=1`} title={`The committed read of ${utcTime(m.read.fetchedAt)}: instant, no Solana or CoinGecko call`}>Recorded</a>
                 <a className="link-pill" href={`#/pool/${m.pool}?${q}`} title="Read this pool from Solana now">Live</a>
@@ -248,17 +254,36 @@ function FeaturedPairs() {
   };
   return (
     <section className="hero-pair" aria-label="Same liquidity, different exits">
-      <div className="fp-title"><b>Same reserve, same depth today</b></div>
+      <div className="fp-title"><b>Same reserve, same depth</b> <span className="faint small">· collector cycle {utcTime(f.latestCycle)}</span></div>
       <div className="fp-sides">{side(p.fragile)}{side(p.resilient)}</div>
       <p className="fp-note faint small">
         Real pools, sell {usd(f.sizeUsd)} within {pct(f.eps, 0)}. One of {f.pairCount} pairs among {f.pools} pools with reserve and depth within {pct(f.tol, 0)} of each other
         and a 3× different Exit Quorum in all {p.cycles} collector cycles to {utcTime(f.latestCycle)}.
+        {p.fragile.controllers === 1 || p.fragile.hhi >= 9999
+          ? <> {p.fragile.name} has a single LP wallet (HHI {Math.round(p.fragile.hhi).toLocaleString()}), so concentration alone explains this pair; the featured discovery above is a case it does not.</>
+          : null}
       </p>
     </section>
   );
 }
 
-const BTC_SOL = "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL";
+/**
+ * The main call to action opens the featured discovery: a recorded read where the usual stress test gives the
+ * opposite answer. A live pool would not do: its state moves, and the contrast can disappear (BTC/SOL's did
+ * between Dec 3 and Dec 4). Until the list loads, the button points at the discoveries page.
+ */
+function FeaturedCta() {
+  const [d, setD] = useState<Awaited<ReturnType<typeof loadDiscoveries>>[number] | null>(null);
+  useEffect(() => { let on = true; loadDiscoveries().then((x) => on && setD(x[0] ?? null)); return () => { on = false; }; }, []);
+  const c = d?.counterfactual;
+  return (
+    <a className="btn-cta" href={d ? discoveryHref(d) : "#/discoveries"}>
+      {d && c?.disagrees
+        ? <>See why the usual stress test says {d.name} survives {c.k} withdrawals, and why it doesn't →</>
+        : <>See the verified discoveries →</>}
+    </a>
+  );
+}
 const utcTime = (iso: string) => `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC`;
 
 const SCAN_KEY = "taildrop-scan-v1";
@@ -436,7 +461,12 @@ function ScanView() {
   }
 
   const fragile = dist.counts["0"] + dist.counts["1"];
+  const nPools = (n: number) => `${n} pool${n === 1 ? "" : "s"}`;
+  // two different problems, named apart: the sale is already too big (Q 0), or one wallet's exit breaks it (Q 1)
   const headline = !dist.computed ? (live ? "Live scan" : "Every pool, by how few LP wallets can break the sale")
+    : dist.counts["0"] && dist.counts["1"] ? `${nPools(dist.counts["0"])} can't take a ${sale} even with every LP present; ${dist.counts["1"]} more lose it to one wallet's withdrawal`
+    : dist.counts["0"] ? `${nPools(dist.counts["0"])} can't take a ${sale} even with every LP present`
+    : dist.counts["1"] ? `${nPools(dist.counts["1"])} lose a ${sale} to one wallet's withdrawal`
     : fragile ? `${fragile} of ${dist.computed} pool${dist.computed === 1 ? "" : "s"} can't take a ${sale}, or lose it to one wallet's withdrawal`
     : dist.computed === 1 ? `The computed pool takes a ${sale} and survives any single withdrawal`
     : `All ${dist.computed} pools take a ${sale} and survive any single withdrawal`;
@@ -446,16 +476,20 @@ function ScanView() {
       <section className="home-hero">
         <div className="hero-copy">
           <h1>Same headline liquidity. Very different exits.</h1>
-          <p className="lead">
-            TailDrop reads every Meteora DLMM position on Solana and computes the <b>Exit Quorum</b>: the fewest liquidity-provider wallets whose withdrawal
+          <p className="lead lead-plain">TailDrop shows how much of a token you can sell, and how that changes when liquidity providers withdraw.</p>
+          <p className="lead lead-tech">
+            It reads every Meteora DLMM position on Solana and computes the <b>Exit Quorum</b>: the fewest liquidity-provider wallets whose withdrawal
             stops your sale within your price tolerance, solved exactly and checked against Meteora's own quote engine. <a href="#/method">How it's computed</a>
           </p>
           <div className="cta-row">
-            <a className="btn-cta" href={`#/pool/${BTC_SOL}?sizeUsd=2000&eps=0.05`}>Open BTC/SOL: the usual stress test gives the opposite answer →</a>
+            <FeaturedCta />
           </div>
           <DemoPools />
         </div>
-        <FeaturedPairs />
+        <div className="hero-side">
+          <HeroDiscovery />
+          <FeaturedPairs />
+        </div>
       </section>
 
       <section className="rank" aria-labelledby="rank-title">
@@ -464,8 +498,8 @@ function ScanView() {
             <h2 id="rank-title">{headline}</h2>
             <p className="rank-source">
               {live
-                ? <><span className="src-tag live">Live</span>{scanned ? <>Scan started {utcTime(scanned.at)} · {dist.computed} of {pools?.length ?? 0} pools computed from Solana{failedLive ? ` · ${failedLive} not computed` : ""}</> : <>CoinGecko discovers the cohort; each pool is then read from Solana</>}</>
-                : panel ? <><span className="src-tag">Recorded</span>Collector cycle {utcTime(panel.cycle)} · {usd(reserve)} combined CoinGecko reserve · read from Solana every 30 minutes</>
+                ? <><span className="src-tag live">Live</span>{scanned ? <>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}Scan started {utcTime(scanned.at)} · {dist.computed} of {pools?.length ?? 0} CoinGecko-discovered pools (reserve {usd(min)}–{usd(max)}) computed from Solana{failedLive ? ` · ${failedLive} not computed` : ""}</> : <>CoinGecko discovers the cohort; each pool is then read from Solana</>}</>
+                : panel ? <><span className="src-tag">Recorded</span>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}A selected cohort, not all of Solana: {dist.computed} Meteora DLMM pools CoinGecko listed by 24 h volume (reserve $10K–$2M, majors left out), fixed when the collector started · cycle {utcTime(panel.cycle)} · {usd(reserve)} combined CoinGecko reserve</>
                 : panel === null ? <>The latest collector cycle is not available; run a live scan instead.</>
                 : <>Loading the latest collector cycle…</>}
             </p>
@@ -581,6 +615,7 @@ function ScanView() {
         {live && liveRows.length > 0 && <RetainedChart rows={liveRows} sizeUsd={sp.sizeUsd} />}
       </section>
 
+      <DiscoveriesSection />
       <TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={sizeUsd} eps={eps} />
     </div>
   );
@@ -1566,9 +1601,9 @@ function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof ap
 /* ---------------- Method ---------------- */
 
 const METHOD_TOC: Array<[string, string]> = [
-  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-stress", "Why not TVL, HHI or the usual stress test"],
+  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-stress", "Why not TVL, HHI or the usual stress test"], ["m-greedy", "Greedy vs exact"], ["m-prior", "Related work"],
   ["m-reads", "Live and recorded reads"], ["m-pool", "The pool page"], ["m-verify", "Verification"], ["m-strengthen", "Strengthen"],
-  ["m-changes", "What changed"], ["m-home", "Homepage ranking"], ["m-facts", "TailFacts"], ["m-data", "CoinGecko and Solana"], ["m-limits", "What this does not claim"],
+  ["m-changes", "What changed"], ["m-home", "Homepage ranking"], ["m-facts", "TailFacts"], ["m-discoveries", "Discoveries"], ["m-data", "CoinGecko and Solana"], ["m-limits", "What this does not claim"],
 ];
 
 function Method() {
@@ -1614,6 +1649,21 @@ function Method() {
           <div className="callout"><p>Exit Quorum is a property of <b>who owns which price bins</b>, not of how much liquidity there is.</p></div>
           <p>The usual stress test removes the LPs with the most sell-side liquidity (each LP's capacity on the side the sale consumes, at bin prices), one at a time. That is one possible coalition, so it can never report less depth than the exact worst case. It reports more whenever the wallet that matters for <i>this</i> sale sits near the price without being the largest overall.</p>
           <p><b>Counted strictly.</b> The stress test "gets the decision wrong" only when it says the sale survives more withdrawals than the exact worst case allows, in a pool that some withdrawals can break (Q ≥ 1 and finite). When it found no break within the withdrawals it tried (up to 10 in the collector panel), that counts as wrong only if Q is within that range. On the collector cycle of 3 Dec 2026, 19:30 UTC ($2,000 within 5 %, 191 pools), that is 40 of 142 pools.</p>
+
+          <h2 id="m-greedy">Greedy removal against the exact worst case</h2>
+          <p>A third method sits between the two: <b>greedy removal</b>, which at each step removes the wallet whose exit lowers depth most. On the collector panel it is usually right. In the cycle of 3 Dec 2026, 18:30 UTC, it matched the exact Exit Quorum in 116 of 117 pools at $2,000 within 5 %. Over the 7 cycles with full curves, it matched in at least 99.5 % of snapshots in every size and tolerance tested. It differed in 9 snapshots, and every time it overstated Q. Its depth after k exits was up to 151 % above the exact worst case (<code>reports/panel-study.md</code>). On the four recorded pools it finds the same Q. On wNEAR/USDC its depth curve runs up to 8.7 % above the exact one.</p>
+          <p>So exactness rarely changes the quorum compared with greedy. What it adds:</p>
+          <ul>
+            <li><b>Proof, not a search.</b> Greedy has no guarantee. In a three-bin market its unambiguous first step leads to a pair whose removal leaves 6 where the worst pair leaves 5, so a sale of 5.5 gets greedy Q = 3 and exact Q = 2 (<code>tests/engine.test.ts</code>, "greedy has no guarantee").</li>
+            <li><b>A witness anyone can re-check.</b> The certificate names Q wallets whose removal stops the sale, and proves that no Q − 1 wallets can. The offline verifier re-derives both.</li>
+            <li><b>Every sale size and tolerance from one precomputation.</b> The exact curve comes from a dual that does not depend on the tolerance (<code>src/engine/envelope.ts</code>). Greedy's path changes with the tolerance, so it has to be rerun for each one.</li>
+            <li><b>Worst-case proceeds</b> for the sale itself, not only depth.</li>
+            <li><b>The inverse question.</b> Strengthen's least-cost reinforcement is a linear program over the same dual. A heuristic gives nothing to build it on.</li>
+          </ul>
+
+          <h2 id="m-prior">Related work</h2>
+          <p>The closest prior work is Liu, Jiang, Huang, Fan, Ren and Cai, <i>Structure Over Scale: Diagnosing Liquidity Fragility in Concentrated-Liquidity AMMs</i> (ACM Web Conference 2026). On 4,454 pool-days of PancakeSwap V3, they find that the largest LP's share of active liquidity and the presence of buffer liquidity 5–30 % from the price predict crashes, while TVL does not. TailDrop shares their premise: structure, not scale. It takes that premise from a pool statistic to a specific trade. For your sale and tolerance, which withdrawals break it? It answers exactly and with a certificate, over every set of wallets rather than the largest one. In risk-management terms, that is a <b>reverse stress test</b>: start from the failure (the sale no longer fits) and find the smallest scenario that causes it.</p>
+          <p>The exact step is not new mathematics. For a fixed dual point, the worst budget-k adversary removes the k largest contributions. That is the budgeted-uncertainty argument of Bertsimas and Sim, <i>The Price of Robustness</i> (Operations Research, 2004). TailDrop applies it to Meteora DLMM bins and wallets, adds the tolerance-free envelope and the inverse (Strengthen), and checks the result against Meteora's own SDK.</p>
 
           <h2 id="m-reads">Live and recorded reads</h2>
           <p>Every pool page carries a badge saying which kind of read it shows.</p>
@@ -1675,6 +1725,18 @@ function Method() {
 
           <h2 id="m-facts">TailFacts</h2>
           <p>A TailFact is one sentence about a pool's liquidity that stands out for the sale being looked at, for example a reserve far above what is sellable, a stress test that gives the opposite answer, or the same wallet holding the exit of several pools. Facts come from fixed rules over the numbers above: no language model and no randomness. A pool where no rule passes its threshold gets no fact. Each fact carries its numbers, a confidence (SDK-verified, model, or bound) and a link to the tab with the evidence. They appear on a pool's Overview and on the homepage.</p>
+
+          <h2 id="m-discoveries">Discoveries</h2>
+          <p>A <a href="#/discoveries">discovery</a> is a TailFact about a recorded pool, packaged so you can check it. It has six parts:</p>
+          <ul>
+            <li><b>Claim.</b> One sentence with the sale it is about.</li>
+            <li><b>Counterfactual.</b> The largest-LP test, greedy removal and the exact worst case for the same budget.</li>
+            <li><b>Explanation.</b> The wallets only one method removes, how much sell-side liquidity each holds, how much of it sits in bins where the sale fills within the tolerance, and what each removes on its own. It is computed with the offline verifier's code on the certificate's own bin market.</li>
+            <li><b>Peers.</b> Robust z-scores, (x − median) / (1.4826 × MAD), against pools of the latest collector cycle with a similar reserve and the same quote token.</li>
+            <li><b>Provenance and verification.</b> The snapshot's time and slots, the engine release and git commit, and the certificate digest with the command that re-derives it.</li>
+            <li><b>Limitations.</b> What the claim does not say.</li>
+          </ul>
+          <p>Each discovery has a permanent link (<code>#/discoveries/&lt;recording&gt;/&lt;kind&gt;</code>) that opens the exact recorded snapshot. The link works for as long as the recording is in the repository.</p>
 
           <h2 id="m-data">Where CoinGecko is used, and where Solana decides</h2>
           <p><b>Solana decides Q.</b> Positions, bins, liquidity shares, limit orders, fee parameters, volatility state and locks are read directly from the Meteora DLMM program at the reported slots. Every worst-case number comes from that state.</p>
