@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import { cohortFacts, panelInputs, FACT_TYPES, type FactType, type TailFact } from "../src/tailfacts.js";
-import { tickerLine, tickerItems, tickerPools, marketFromPools, TICKER_MAX, TICKER_ITEMS, TICKER_KICKER } from "../src/ticker.js";
+import { tickerLine, tickerItems, tickerPools, marketFromPools, priceFreshness, TICKER_MAX, TICKER_ITEMS, TICKER_KICKER } from "../src/ticker.js";
 
 const fact = (type: FactType, values: TailFact["values"], o: Partial<TailFact> = {}): TailFact => ({
   id: `${type}-x`, type, n: FACT_TYPES[type].n, kicker: FACT_TYPES[type].kicker, pool: "P".repeat(44), name: "tOpenAI / USDC",
@@ -111,5 +111,19 @@ describe("the committed panel (reports/panel-latest.json)", () => {
       expect(i.text).not.toMatch(/undefined|NaN|null|—/);
       expect(i.hash.startsWith(`#/pool/${i.pool}`)).toBe(true);
     }
+  });
+});
+
+describe("ticker price freshness", () => {
+  const at = "2026-12-04T12:00:00.000Z", t0 = Date.parse(at), min = 60_000;
+  it("says Live only while the CoinGecko fetch is under 15 minutes old", () => {
+    expect(priceFreshness(at, t0 + 14 * min)).toBe("live");
+    expect(priceFreshness(at, t0 + 15 * min)).toBe("aged");
+    expect(priceFreshness(at, t0 + 59 * min)).toBe("aged");
+    expect(priceFreshness(at, t0 + 60 * min)).toBe("stale");
+  });
+  it("is stale without a fetch time", () => {
+    expect(priceFreshness(null, t0)).toBe("stale");
+    expect(priceFreshness("not a date", t0)).toBe("stale");
   });
 });

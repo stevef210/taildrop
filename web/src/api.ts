@@ -184,6 +184,8 @@ export interface CompareRow {
   /** Exit Quorum by the largest-LP stress test on the same curve; null = no break within largestLpKMax removals; absent from older servers */
   largestLpQuorum?: number | null; largestLpKMax?: number;
   bounds?: { low: number | null; high: number | null } | null; attributedFraction?: number; lockedShare?: number; reconciled?: boolean; activeFee?: number; error?: string;
+  /** when this pool was read from Solana (each pool of a live scan is its own read) */
+  fetchedAt?: string;
 }
 
 /** /api/context/:address — CoinGecko market context. Every section may instead be { error }. */

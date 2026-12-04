@@ -19,8 +19,8 @@ When no rule's threshold holds, a pool has no TailFact. Nothing is made up to fi
 | Surface | Input | Extra server work |
 |---|---|---|
 | Pool page, Overview tab (top fact, then "N more") | The pool's analysis (`/api/pool`) plus the Strengthen result (`/api/architect`), both already loaded by the page. Surprise percentiles come from the collector panel when its sale size and tolerance match. | None. The panel file is fetched once per page view. |
-| Market scan, "Market intelligence · this scan" | Live-scan rows (`/api/compare`, `summarize()` in `src/service.ts`), refreshed as each row completes. | None: two fields were added to the existing row (`worst1Member`, `fetchedAt`). |
-| Market scan, "TailDrop Discover" | `reports/panel-latest.json`, already loaded by the scan page. | None. Computed in the browser in about 30 ms for 191 pools. |
+| Market scan, "Market insights · this live scan" | Live-scan rows (`/api/compare`, `summarize()` in `src/service.ts`), refreshed as each row completes. | None: two fields were added to the existing row (`worst1Member`, `fetchedAt`). |
+| Market scan, "Market insights" (latest collector cycle) | `reports/panel-latest.json`, already loaded by the scan page. | None. Computed in the browser in about 30 ms for 191 pools. |
 | `GET /api/discover-facts?limit=` | `reports/panel-latest.json` | Computed once per version of the file (cached by mtime). No Solana RPC, no CoinGecko call, API cost 1. |
 
 The pool page does not request anything new for TailFacts. A free Render instance takes 8–39 s per live pool analysis, so per-pool work stays where it already was.

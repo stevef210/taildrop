@@ -1,6 +1,7 @@
 /**
- * TailFacts in the web app: the pool page's facts, the live scan's "Market intelligence" grid and the
- * TailDrop Discover feed from the latest collector cycle. The rules live in src/tailfacts.ts (shared
+ * TailFacts in the web app: the pool page's facts, and the homepage's "Market insights" (the live
+ * scan's grid and the feed from the latest collector cycle). Not to be confused with Discoveries
+ * (Discoveries.tsx): certificate-backed claims, each tied to a recorded snapshot. The rules live in src/tailfacts.ts (shared
  * with the server's /api/discover-facts); this file only renders what they return.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -148,8 +149,8 @@ function Grid({ facts, inputs }: { facts: TailFact[]; inputs: Map<string, PoolFa
 }
 
 /**
- * The market scan's TailFacts: "Market intelligence" for the pools of a live scan (filled in as rows
- * complete), and TailDrop Discover for the latest collector cycle.
+ * The market scan's TailFacts as "Market insights": one grid for the pools of a live scan (filled in as
+ * rows complete), and one for the latest collector cycle.
  */
 export function TailFactsSection({ panel, rows, sizeUsd, eps }: { panel: PanelLatest | null; rows: CompareRow[] | null; sizeUsd: number; eps: number }) {
   const [all, setAll] = useState(false);
@@ -169,21 +170,21 @@ export function TailFactsSection({ panel, rows, sizeUsd, eps }: { panel: PanelLa
   return (
     <>
       {liveIn.length > 0 && (
-        <section className="tf-section" aria-label="Market intelligence">
+        <section className="tf-section" aria-label="Market insights for this scan">
           <div className="tf-section-head">
-            <h2>Market intelligence <span className="faint">· this scan</span></h2>
+            <h2>Market insights <span className="faint">· this live scan</span></h2>
             <span className="muted small">{live.length} of {liveIn.length} scanned pools have a TailFact · sell {usd(sizeUsd)} within {pct(eps, 0)}</span>
           </div>
           {live.length ? <Grid facts={live} inputs={byPool(liveIn)} /> : <p className="faint small">No scanned pool passes a TailFact rule yet. Pools with nothing unusual show none.</p>}
         </section>
       )}
       {panel && discover.length > 0 && (
-        <section className="tf-section" aria-label="TailDrop Discover">
+        <section className="tf-section" aria-label="Market insights">
           <div className="tf-section-head">
-            <h2>TailDrop Discover</h2>
+            <h2>Market insights</h2>
             <span className="muted small">{discover.length} of {panelIn.length} pools · collector cycle {fmtUtc(panel.cycle)} · sell {usd(panel.sizeUsd)} within {pct(panel.eps, 0)}</span>
           </div>
-          <p className="sub" title="Ranked by how unusual each fact is among these pools, its size, how well it is verified and whether it decides the sale. Kinds rotate so no single one fills the feed; pools with nothing unusual show none.">What stands out: one fact per pool, by fixed rules from the recorded table above (no model or AI), most unusual first.</p>
+          <p className="sub" title="Ranked by how unusual each fact is among these pools, its size, how well it is verified and whether it decides the sale. Kinds rotate so no single one fills the feed; pools with nothing unusual show none.">Quick context, not verified claims: one TailFact per pool by fixed rules from the recorded table above (no model or AI), most unusual first. For claims backed by an Exit Certificate, see <a href="#/discoveries">Discoveries</a>.</p>
           <Grid facts={all ? discover : discover.slice(0, SHOW)} inputs={byPool(panelIn)} />
           {discover.length > SHOW && <button type="button" className="ghost tf-all" onClick={() => setAll((x) => !x)}>{all ? `Show the first ${SHOW}` : `Show all ${discover.length} TailFacts`}</button>}
         </section>

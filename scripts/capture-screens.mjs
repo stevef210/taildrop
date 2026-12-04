@@ -197,7 +197,7 @@ const TAB_TEXT = {
 };
 
 const SHOTS = [
-  ["01-home", "Homepage (dark): plain lead with Q 0 and Q 1 named separately, the featured discovery (KLED/SOL) beside the real matched pair, demo pools with their read, sale, engine and certificate (Recorded / Live), the Exit Quorum distribution bar of the latest collector cycle, the ranked table (Most exposed / Stress test is wrong / Reserve vs sellable), and TailFacts (the bottom ticker is hidden in shots; see examples/api-ticker.json)", async () => {
+  ["01-home", "Homepage (dark): plain lead with Q 0 and Q 1 named separately, the featured discovery (KLED/SOL) beside the real matched pair, demo pools with their read, sale, engine and certificate (Recorded / Live), the Exit Quorum distribution bar of the latest collector cycle, the ranked table (Most withdrawal-dependent / Stress test is wrong / Reserve vs sellable), and Market insights (the bottom ticker is hidden in shots; see examples/api-ticker.json)", async () => {
     await go("#/"); await settle(90_000, HOME_READY); await sleep(1500);
   }],
   ["02-home-stress-test-wrong", "Homepage ranking switched to 'Stress test is wrong': pools where the largest-LP stress test's answer differs from the exact Exit Quorum", async () => {

@@ -326,7 +326,7 @@ app.get("/api/panel-latest", (_req, res) => {
     res.status(400).json({ error: (e as Error).message });
   }
 });
-// TailDrop Discover: one TailFact per pool of the latest collector cycle (src/tailfacts.ts). Computed from
+// Market insights (formerly TailDrop Discover): one TailFact per pool of the latest collector cycle (src/tailfacts.ts). Computed from
 // reports/panel-latest.json only (no Solana RPC, no CoinGecko call), once per version of that file.
 app.get("/api/discover-facts", wrap(async (req) => {
   const c = loadPanel();

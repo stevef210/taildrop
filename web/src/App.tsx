@@ -3,7 +3,7 @@ import { api, type Analysis, type CompareRow, type MarketContext, type PoolSumma
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
-import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
+import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, readSpan, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
@@ -295,10 +295,10 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type Progress = { i: number; n: number; name: string; t0: number; done: number; failed: number; waitUntil?: number };
 
 /** rows shown per Exit Quorum band before "Show more" in the grouped ranking, and in a flat list */
-const PER_BAND = 4, FLAT = 20;
+const PER_BAND = 3, FLAT = 20;
 const VIEWS: Array<{ key: RankView; label: string; title: string }> = [
-  { key: "exposed", label: "Most exposed", title: "Pools that can take the sale now, fewest withdrawals to break it first; within the same Exit Quorum, the deepest pool first" },
-  { key: "stress", label: "Stress test is wrong", title: "Pools where removing the largest LPs one by one says the sale survives withdrawals that, in the exact worst case, break it" },
+  { key: "exposed", label: "Most withdrawal-dependent", title: "Pools that can take the sale now, fewest withdrawals to break it first; within the same Exit Quorum, the deepest pool first. Pools with insufficient depth now (Exit Quorum 0) fail before any withdrawal: they are a separate group at the end, not ranked first" },
+  { key: "stress", label: "Stress test is wrong", title: "Confirmed disagreements only: removing the largest LPs one by one says the sale survives withdrawals that, in the exact worst case, break it. Pools where the stress test stops at its search limit before the exact Exit Quorum are unresolved and not listed" },
   { key: "gap", label: "Reserve vs sellable", title: "What can be sold within the discount now, as a share of the CoinGecko reserve; smallest share first" },
 ];
 const BAND_HEAD: Record<Band, string> = {
@@ -311,8 +311,30 @@ const BAND_HEAD: Record<Band, string> = {
 };
 const bandName = (b: Band) => b === "4-9" ? "4–9" : b;
 
+/** true below the phone breakpoint (the homepage's priority order and folds), following resizes */
+function usePhone(query = "(max-width: 640px)") {
+  const q = () => typeof window !== "undefined" && !!window.matchMedia?.(query).matches;
+  const [on, setOn] = useState(q);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const f = () => setOn(mq.matches);
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, [query]);
+  return on;
+}
+/** on a phone, a collapsed section with its title; elsewhere the content as is. Nothing is removed. */
+function Fold({ phone, title, children }: { phone: boolean; title: string; children: ReactNode }) {
+  return phone ? <details className="m-fold"><summary>{title}</summary><div className="m-fold-body">{children}</div></details> : <>{children}</>;
+}
+/** rows of the ranking a phone shows before "Show the full ranking" */
+const PHONE_TOP = 5;
+
 function ScanView() {
   const saved = useMemo(loadScan, []);
+  const phone = usePhone();
+  const [fullRank, setFullRank] = useState(false);
   const [panel, setPanel] = useState<PanelLatest | null | undefined>(undefined);
   const [min, setMin] = useState(20_000);
   const [max, setMax] = useState(1_000_000);
@@ -430,6 +452,7 @@ function ScanView() {
   const incomplete = !!scanned && !progress && !scanned.complete && !!pools?.length && (rows?.length ?? 0) > 0;
   const now = Date.now();
   const pickView = (v: RankView) => { setView(v); setSeg(null); setOpen(new Set()); };
+  const span = live ? readSpan(liveRows) : null;
   const pickSeg = (s: Segment | null) => { setSeg(s); setOpen(new Set()); };
   const toggleOpen = (k: string) => setOpen((o) => { const n = new Set(o); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const more = (k: string, n: number, what: string) => (
@@ -447,7 +470,17 @@ function ScanView() {
       return <ScanTable sections={[{ key: k, rows: shown.map((r, i) => ({ r, rank: i + 1 })), foot: xs.length > FLAT ? more(k, xs.length - FLAT, `pool${xs.length - FLAT === 1 ? "" : "s"}`) : undefined }]}
         href={href} live={live} note={note} sizeUsd={sp.sizeUsd} tags={tags} empty={progress ? "Computing the first pool…" : "No pool in this view."} />;
     };
-    if (seg) table = flat(segmentRows(base, seg));
+    if (phone && !fullRank) {
+      // phone: the top rows of the current view first; the full ranking (bands, Q = 0, errors) one tap away
+      const xs = seg ? segmentRows(base, seg) : view === "exposed" ? rankRows(base, "exposed") : rankRows(base, view);
+      const label = seg ? "in this band" : VIEWS.find((v) => v.key === view)!.label.toLowerCase();
+      const rest = base.length - Math.min(PHONE_TOP, xs.length);
+      table = <ScanTable sections={[{
+        key: "top", head: <><b>Top {Math.min(PHONE_TOP, xs.length)}</b> · {label}</>, rows: xs.slice(0, PHONE_TOP).map((r, i) => ({ r, rank: i + 1 })),
+        foot: rest > 0 ? <button type="button" className="link-btn" onClick={() => setFullRank(true)}>Show the full ranking ({base.length} pools{!seg && view === "exposed" ? ", by band, with insufficient depth now" : ""})</button> : undefined,
+      }]} href={href} live={live} note={!seg && view !== "exposed" ? view : undefined} sizeUsd={sp.sizeUsd} tags={tags} empty={progress ? "Computing the first pool…" : "No pool in this view."} />;
+    }
+    else if (seg) table = flat(segmentRows(base, seg));
     else if (view !== "exposed") table = flat(rankRows(base, view), view);
     else {
       const parts: TableSection[] = bandSections(rankRows(base, "exposed")).map(({ band, rows: rs }) => {
@@ -462,7 +495,7 @@ function ScanView() {
       const zero = dist.counts["0"];
       if (zero) parts.push({
         key: "band:0", rows: [],
-        head: <><span className="band-dot b-0" aria-hidden /><b>Exit Quorum 0</b> · {zero} pool{zero === 1 ? "" : "s"} {BAND_HEAD["0"]} <button type="button" className="link-btn" onClick={() => pickSeg("0")}>Show them</button></>,
+        head: <><span className="band-dot b-0" aria-hidden /><b>Insufficient depth now</b> · Exit Quorum 0 · {zero} pool{zero === 1 ? "" : "s"} {BAND_HEAD["0"]}. Not ranked: no withdrawal is needed to break the sale <button type="button" className="link-btn" onClick={() => pickSeg("0")}>Show them</button></>,
       });
       const errs = base.filter((r) => r.error);
       if (errs.length) parts.push({ key: "errors", head: <><b>Not computed</b> · {errs.length} pool{errs.length === 1 ? "" : "s"}</>, rows: errs.map((r, i) => ({ r, rank: i + 1 })) });
@@ -494,11 +527,12 @@ function ScanView() {
           <div className="cta-row">
             <FeaturedCta />
           </div>
-          <DemoPools />
+          {!phone && <DemoPools />}
         </div>
         <div className="hero-side">
           <HeroDiscovery />
-          <FeaturedPairs />
+          {/* on a phone the matched pair and the demo pools fold below the ranking */}
+          {!phone && <FeaturedPairs />}
         </div>
       </section>
 
@@ -508,7 +542,7 @@ function ScanView() {
             <h2 id="rank-title">{headline}</h2>
             <p className="rank-source">
               {live
-                ? <><span className="src-tag live">Live</span>{scanned ? <>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}Scan started {utcTime(scanned.at)} · {dist.computed} of {pools?.length ?? 0} CoinGecko-discovered pools (reserve {usd(min)}–{usd(max)}) computed from Solana{failedLive ? ` · ${failedLive} not computed` : ""}</> : <>CoinGecko discovers the cohort; each pool is then read from Solana</>}</>
+                ? <><span className="src-tag live">Live</span>{scanned ? <>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}Scan started {utcTime(scanned.at)}{span && span.n > 1 ? <> · a sequence of reads, one per pool, from {span.first.slice(11, 19)} to {span.last.slice(11, 19)} UTC</> : null} · {dist.computed} of {pools?.length ?? 0} CoinGecko-discovered pools (reserve {usd(min)}–{usd(max)}) computed from Solana{failedLive ? ` · ${failedLive} not computed` : ""}</> : <>CoinGecko discovers the cohort; each pool is then read from Solana</>}</>
                 : panel ? <><span className="src-tag">Recorded</span>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}A selected cohort, not all of Solana: {dist.computed} Meteora DLMM pools CoinGecko listed by 24 h volume (reserve $10K–$2M, majors left out), fixed when the collector started · cycle {utcTime(panel.cycle)} · {usd(reserve)} combined CoinGecko reserve</>
                 : panel === null ? <>The latest collector cycle is not available; run a live scan instead.</>
                 : <>Loading the latest collector cycle…</>}
@@ -523,9 +557,12 @@ function ScanView() {
         {dist.computed > 0 && (
           <>
             <QDistribution counts={dist.counts} active={seg} onPick={pickSeg} sale={sale} />
-            {dis.decisionOf > 0 && (
+            {dis.breakable > 0 && (
               <p className="rank-stress">
-                The usual largest-LP stress test gets this decision wrong in <b>{dis.decision} of {dis.decisionOf}</b> pools that some withdrawals can break.{" "}
+                The usual largest-LP stress test: <b>{dis.decision} confirmed disagreement{dis.decision === 1 ? "" : "s"}</b> across {dis.breakable} breakable pool{dis.breakable === 1 ? "" : "s"}
+                {dis.unresolved > 0 && <>; {dis.unresolved} unresolved beyond the stress test's search limit</>}
+                {dis.missing > 0 && <>; {dis.missing} without a stress test</>}
+                {dis.agree > 0 && <> ({dis.agree} agree)</>}.{" "}
                 {view !== "stress" && <button type="button" className="link-btn" onClick={() => pickView("stress")}>See them</button>}
               </p>
             )}
@@ -577,7 +614,7 @@ function ScanView() {
                 );
               })}
             </div>
-            {seg && <span className="rank-filter">Filtered to Exit Quorum {seg === "2-3" ? "2–3" : seg === "4-9" ? "4–9" : seg} <button type="button" className="link-btn" onClick={() => pickSeg(null)}>Clear</button></span>}
+            {seg && <span className="rank-filter">Filtered to {seg === "0" ? "insufficient depth now (Exit Quorum 0)" : `Exit Quorum ${seg === "2-3" ? "2–3" : seg === "4-9" ? "4–9" : seg}`} <button type="button" className="link-btn" onClick={() => pickSeg(null)}>Clear</button></span>}
             <span className="grow" />
             {!live && <button type="button" className="ghost" onClick={() => setSource("live")}>Run a live scan</button>}
           </div>
@@ -631,8 +668,10 @@ function ScanView() {
         {live && liveRows.length > 0 && <RetainedChart rows={liveRows} sizeUsd={sp.sizeUsd} />}
       </section>
 
-      <DiscoveriesSection />
-      <TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={sizeUsd} eps={eps} />
+      {phone && <Fold phone title="Matched pair: same reserve, same depth, different exits"><FeaturedPairs /></Fold>}
+      {phone && <Fold phone title="Demo pools: recorded and live"><DemoPools /></Fold>}
+      <Fold phone={phone} title="Discoveries: certificate-backed claims"><DiscoveriesSection /></Fold>
+      <Fold phone={phone} title="Market insights: one fact per pool"><TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={sizeUsd} eps={eps} /></Fold>
     </div>
   );
 }
@@ -1733,8 +1772,8 @@ function Method() {
           <h2 id="m-home">Homepage ranking</h2>
           <p>The homepage ranks pools for one sale, $2,000 within 5 % for the collector cycle. A bar splits them by Exit Quorum: 0 (the sale fails with every LP present), 1, 2–3, 4–9 and 10+ (∞ included). Click a segment to list its pools. Three views:</p>
           <ul>
-            <li><b>Most exposed.</b> Pools that can take the sale now, fewest withdrawals to break it first, then the deepest pool. Grouped by band; the Q = 0 pools are collapsed at the end.</li>
-            <li><b>Stress test is wrong.</b> Pools where the largest-LP test says the sale survives withdrawals that, in the exact worst case, break it, counted strictly as above. Largest gap first.</li>
+            <li><b>Most withdrawal-dependent.</b> Pools that can take the sale now, fewest withdrawals to break it first, then the deepest pool. Grouped by band. Pools with Q = 0 are a separate group, <i>Insufficient depth now</i>, collapsed at the end: they fail before any withdrawal, so they are not ranked.</li>
+            <li><b>Stress test is wrong.</b> Confirmed disagreements only: pools where the largest-LP test says the sale survives withdrawals that, in the exact worst case, break it, counted strictly as above. Largest gap first. When the test finds no break within its search limit and the exact Q lies beyond that limit, the pool is <i>unresolved</i>, counted apart and not listed.</li>
             <li><b>Reserve vs sellable.</b> What can be sold within ε now, as a share of CoinGecko's reported reserve. Smallest share first.</li>
           </ul>
           <p>Ties go to the deeper pool, then the pool address, so the order never depends on the order pools were read.</p>

@@ -727,6 +727,10 @@ th.xcol, td.xcol { width: 40px; padding-left: 4px; padding-right: 10px; text-ali
 .rc-track { position: absolute; inset: 0; background: var(--seq-150); border-radius: 0 4px 4px 0; }
 .rc-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--rc-after, var(--seq-450)); border-radius: 0 4px 4px 0; box-shadow: 2px 0 0 var(--surface-1); }
 .rc-row.hover .rc-fill, .rc-row:focus-visible .rc-fill { box-shadow: 2px 0 0 var(--surface-2); }
+.rc-scale { margin: 2px 0 8px; }
+.rc-read { margin-left: 6px; font-size: 11px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.rc-clip { position: absolute; right: -13px; top: 50%; transform: translateY(-55%); font-size: 14px; font-weight: 800; line-height: 1; color: var(--text-primary); }
+.rc-bar { margin-right: 12px; }
 .rc-sale { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); border-radius: 1px; }
 .rc-vals { display: flex; justify-content: flex-end; gap: 10px; font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rc-vals b { color: var(--text-primary); min-width: 34px; text-align: right; }
@@ -913,6 +917,12 @@ p, .site-footer li { text-wrap: pretty; }
   .demo-list { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .qdist button.qd-seg { transition: none; } }
+/* phone homepage: secondary sections collapsed below the ranking (ScanView's Fold) */
+.m-fold { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-1); }
+.m-fold > summary { cursor: pointer; padding: 12px 14px; min-height: 44px; box-sizing: border-box; font-weight: 650; font-size: 14.5px; list-style-position: inside; }
+.m-fold[open] > summary { border-bottom: 1px solid var(--border); }
+.m-fold-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.m-fold-body > section { margin: 0; }
 
 /* asset kind of the sold token (/api/asset-tags): context, not a verdict, so neutral colors */
 .asset-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600; line-height: 16px; white-space: nowrap; vertical-align: 1px; cursor: help;
