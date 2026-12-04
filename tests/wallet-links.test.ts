@@ -52,6 +52,9 @@ describe("accountKind", () => {
     expect(accountKind("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo")?.kind).toBe("program");
     expect(accountKind(null)?.kind).toBe("none");
     expect(accountKind(undefined)).toBeNull();
+    // an off-curve (program-derived) address is program-controlled even when the system program owns its account
+    expect(accountKind("11111111111111111111111111111111", false)?.kind).toBe("program");
+    expect(accountKind("11111111111111111111111111111111", true)?.kind).toBe("wallet");
   });
 });
 

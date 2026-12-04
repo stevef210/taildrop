@@ -2,7 +2,7 @@
   "format": "taildrop-wallet-links/1",
   "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
   "source": "recorded",
-  "computedAt": "2026-12-04T23:36:18.110Z",
+  "computedAt": "2026-12-04T23:58:53.910Z",
   "wallets": [
     {
       "id": "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
@@ -50,11 +50,23 @@
       ],
       "firstSeen": "2026-12-03T16:46:04.029Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:16.735Z",
-        "slot": 477560452,
+        "at": "2026-12-04T23:58:52.773Z",
+        "slot": 477566785,
         "pools": []
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+            "name": "KLED / SOL",
+            "share": 0.1862
+          }
+        ]
+      }
     },
     {
       "id": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
@@ -102,8 +114,8 @@
       ],
       "firstSeen": "2026-12-03T16:46:04.029Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:16.855Z",
-        "slot": 477560453,
+        "at": "2026-12-04T23:58:53.081Z",
+        "slot": 477566788,
         "pools": [
           {
             "pool": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
@@ -132,12 +144,6 @@
           {
             "pool": "D1rDVEp78cvBctREKZmpLdRnPNe3Ufmgq6ZjMYye9kmq",
             "name": "MASK / SOL",
-            "positions": 2,
-            "limitOrders": 0
-          },
-          {
-            "pool": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
-            "name": "Pois / SOL",
             "positions": 2,
             "limitOrders": 0
           },
@@ -298,6 +304,12 @@
             "limitOrders": 0
           },
           {
+            "pool": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+            "name": "Pois / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
             "pool": "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6",
             "name": "Jimothy / SOL",
             "positions": 1,
@@ -435,11 +447,23 @@
       ],
       "firstSeen": "2026-12-03T16:46:04.029Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:16.964Z",
-        "slot": 477560454,
+        "at": "2026-12-04T23:58:53.227Z",
+        "slot": 477566789,
         "pools": []
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+            "name": "KLED / SOL",
+            "share": 0.0963
+          }
+        ]
+      }
     },
     {
       "id": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
@@ -487,8 +511,8 @@
       ],
       "firstSeen": "2026-12-03T16:46:04.029Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:17.077Z",
-        "slot": 477560454,
+        "at": "2026-12-04T23:58:53.320Z",
+        "slot": 477566789,
         "pools": [
           {
             "pool": "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
@@ -552,7 +576,29 @@
           }
         ]
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 8,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+            "name": "FLOAT / SOL",
+            "share": 0.1787
+          },
+          {
+            "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+            "name": "KLED / SOL",
+            "share": 0.1773
+          },
+          {
+            "pool": "GvR6ZGhxFrh2MDdzX2wLtEhCwaFKZPCRE1e2Hn4gFhtr",
+            "name": "CLAUDIA / SOL",
+            "share": 0.1365
+          }
+        ]
+      }
     },
     {
       "id": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
@@ -600,17 +646,31 @@
       ],
       "firstSeen": "2026-12-03T16:46:04.029Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:17.181Z",
-        "slot": 477560455,
+        "at": "2026-12-04T23:58:53.397Z",
+        "slot": 477566790,
         "pools": []
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+            "name": "KLED / SOL",
+            "share": 0.1932
+          }
+        ]
+      }
     }
   ],
   "nexusStudy": {
-    "at": "2026-12-03T19:09:05.422Z",
+    "at": "2026-12-04T23:49:35.405Z",
     "pools": 189,
-    "listed": 25
+    "listed": 1001,
+    "minShare": 0.01,
+    "complete": true
   },
   "notes": [
     "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",

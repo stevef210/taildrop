@@ -50,12 +50,12 @@ for (const dir of fs.readdirSync("examples").sort()) {
     wallets: ids.map((id, i) => {
       const here = presence(reads, id);
       return {
-        id, account: accountKind(infos[i] ? infos[i]!.owner.toBase58() : null), here, firstSeen: firstSeen(here),
+        id, account: accountKind(infos[i] ? infos[i]!.owner.toBase58() : null, PublicKey.isOnCurve(new PublicKey(id).toBytes())), here, firstSeen: firstSeen(here),
         elsewhere: { at: accounts[i].readAt, slot: accounts[i].slot, pools: otherPools(accounts[i].accounts, m.pool, names) },
         nexus: nexus.byOwner.get(id) ?? null,
       };
     }),
-    nexusStudy: nexus.byOwner.size ? { at: nexus.at, pools: nexus.pools, listed: nexus.byOwner.size } : null,
+    nexusStudy: nexus.byOwner.size ? { at: nexus.at, pools: nexus.pools, listed: nexus.byOwner.size, minShare: nexus.minShare, complete: nexus.complete } : null,
     notes: LINK_NOTES,
   };
   fs.writeFileSync(path.join("examples", dir, "wallets.json"), JSON.stringify(out, null, 2) + "\n");

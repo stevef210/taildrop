@@ -2,12 +2,12 @@
   "format": "taildrop-wallet-links/1",
   "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
   "source": "recorded",
-  "computedAt": "2026-12-04T23:37:55.145Z",
+  "computedAt": "2026-12-04T23:59:05.274Z",
   "wallets": [
     {
       "id": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
       "account": {
-        "kind": "wallet",
+        "kind": "program",
         "owner": "11111111111111111111111111111111"
       },
       "here": [
@@ -37,11 +37,23 @@
       ],
       "firstSeen": "2026-12-03T16:41:19.557Z",
       "elsewhere": {
-        "at": "2026-12-04T23:37:23.246Z",
-        "slot": 477560762,
+        "at": "2026-12-04T23:59:04.758Z",
+        "slot": 477566842,
         "pools": []
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 1,
+        "poolsAbove50": 1,
+        "programOwned": true,
+        "largest": [
+          {
+            "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+            "name": "wNEAR / USDC",
+            "share": 0.8731
+          }
+        ]
+      }
     },
     {
       "id": "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
@@ -76,8 +88,8 @@
       ],
       "firstSeen": "2026-12-03T16:41:19.557Z",
       "elsewhere": {
-        "at": "2026-12-04T23:37:31.937Z",
-        "slot": 477560803,
+        "at": "2026-12-04T23:59:04.841Z",
+        "slot": 477566843,
         "pools": [
           {
             "pool": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
@@ -122,11 +134,23 @@
       ],
       "firstSeen": "2026-12-03T16:41:19.557Z",
       "elsewhere": {
-        "at": "2026-12-04T23:37:54.537Z",
-        "slot": 477560907,
+        "at": "2026-12-04T23:59:04.921Z",
+        "slot": 477566843,
         "pools": []
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+            "name": "wNEAR / USDC",
+            "share": 0.03654
+          }
+        ]
+      }
     },
     {
       "id": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
@@ -161,8 +185,8 @@
       ],
       "firstSeen": "2026-12-03T16:41:19.557Z",
       "elsewhere": {
-        "at": "2026-12-04T23:37:54.770Z",
-        "slot": 477560908,
+        "at": "2026-12-04T23:59:05.004Z",
+        "slot": 477566844,
         "pools": [
           {
             "pool": "6qz7THwQvcjF3HyDGLuKaLBUk6EyJKeZXZMWLAeiwfjd",
@@ -184,13 +208,32 @@
           }
         ]
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 2,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": true,
+        "largest": [
+          {
+            "pool": "7o3bfXjeDL6Wzuwk1VR8nvEwSJTA2hHJhBgUA95nFDDa",
+            "name": "BP / SOL",
+            "share": 0.02895
+          },
+          {
+            "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+            "name": "wNEAR / USDC",
+            "share": 0.02123
+          }
+        ]
+      }
     }
   ],
   "nexusStudy": {
-    "at": "2026-12-03T19:09:05.422Z",
+    "at": "2026-12-04T23:49:35.405Z",
     "pools": 189,
-    "listed": 25
+    "listed": 1001,
+    "minShare": 0.01,
+    "complete": true
   },
   "notes": [
     "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",

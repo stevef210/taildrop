@@ -237,7 +237,7 @@ function WalletLinksTable({ r }: { r: Anatomy }) {
               <th title="Plain wallet (system account) or an account owned by a program">Account</th>
               <th title="This pool's kept reads: the committed baselines, the server's own history and the current read">In this pool, by our reads</th>
               <th title="Every other Meteora DLMM pool the address holds a position or limit order in now (how much is not read)">Other Meteora pools now</th>
-              <th title={v.nexusStudy ? `Nexus study (${v.nexusStudy.pools ?? "?"} pools, ${v.nexusStudy.at ? when(v.nexusStudy.at) : "one read"}): the share of a pool's 5% depth this owner removes by withdrawing alone; lists ${v.nexusStudy.listed} owners` : "Nexus study"}>Nexus study</th>
+              <th title={v.nexusStudy ? `Nexus study (${v.nexusStudy.pools ?? "?"} pools, ${v.nexusStudy.at ? when(v.nexusStudy.at) : "one read"}): the pools where this owner, withdrawing alone, removes at least ${pct(v.nexusStudy.minShare ?? 0.01, 0)} of the 5% depth; ${v.nexusStudy.listed.toLocaleString("en-US")} owners listed` : "Nexus study"}>Nexus study</th>
             </tr></thead>
             <tbody>{v.wallets.map((w) => {
               const h = hereText(w);
@@ -245,14 +245,15 @@ function WalletLinksTable({ r }: { r: Anatomy }) {
               return (
                 <tr key={w.id}>
                   <td><Wallet w={{ id: w.id, index: -1 }} /></td>
-                  <td>{w.account ? (w.account.kind === "wallet" ? "Wallet" : w.account.kind === "program" ? <span title={`Owned by program ${w.account.owner}`}>Program-owned</span> : "No account") : "—"}</td>
+                  <td>{w.account ? (w.account.kind === "wallet" ? "Wallet" : w.account.kind === "program" ? <span title={w.account.owner && w.account.owner !== "11111111111111111111111111111111" ? `Its account is owned by program ${w.account.owner}` : "A program-derived address (off the ed25519 curve): it has no private key, so only a program can sign for it"}>Program-controlled</span> : "No account") : "—"}</td>
                   <td title={h.title}>{h.text}</td>
                   <td>{!w.elsewhere ? "not read" : pools.length === 0 ? <span className="faint">none</span> : (
                     <span title={pools.map((p) => `${p.name ?? p.pool}: ${p.positions} position${p.positions === 1 ? "" : "s"}${p.limitOrders ? `, ${p.limitOrders} limit order${p.limitOrders === 1 ? "" : "s"}` : ""}`).join("\n")}>
                       <b>{pools.length}</b>{": "}{pools.slice(0, 3).map((p, i) => <span key={p.pool}>{i ? ", " : ""}<a href={`#/pool/${p.pool}`}>{p.name ?? short(p.pool, 4)}</a></span>)}{pools.length > 3 ? `, +${pools.length - 3} more` : ""}
                     </span>
                   )}</td>
-                  <td>{w.nexus ? <>≥ 25% of the depth in <b>{w.nexus.poolsAbove25}</b> of {w.nexus.poolsTouched} pools{w.nexus.largest[0] ? <span className="faint"> (most: {w.nexus.largest[0].name} {pct(w.nexus.largest[0].share, 0)})</span> : null}</> : <span className="faint">not among the owners it lists</span>}</td>
+                  <td>{w.nexus ? <>Matters in <b>{w.nexus.poolsTouched}</b> pool{w.nexus.poolsTouched === 1 ? "" : "s"}{w.nexus.poolsAbove25 ? <>, ≥ 25% of the depth in <b>{w.nexus.poolsAbove25}</b></> : null}{w.nexus.largest[0] ? <span className="faint"> (most: {w.nexus.largest[0].name} {pct(w.nexus.largest[0].share, 0)})</span> : null}</>
+                    : <span className="faint">{v.nexusStudy?.complete ? `under ${pct(v.nexusStudy.minShare ?? 0.01, 0)} of the depth in every pool studied` : "not among the owners it lists"}</span>}</td>
                 </tr>
               );
             })}</tbody>

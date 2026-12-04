@@ -9,8 +9,8 @@
  * - **Elsewhere, now:** every other Meteora DLMM pool it holds a position or limit order in, read
  *   from Solana (one getProgramAccounts call per wallet, src/data/meteora.ts walletDlmmAccounts).
  *   This lists where it is, not how much: sizing each would mean reading each pool.
- * - **In the Nexus study:** if the wallet is one of the owners `reports/nexus.json` lists, the pools
- *   where withdrawing it alone removed the largest share of the 5% depth (189 pools, one read).
+ * - **In the Nexus study:** the pools where withdrawing the wallet alone removed the largest share of
+ *   the 5% depth (`reports/nexus-owners.json`: 189 pools, one read, every owner at ≥ 1% somewhere).
  * - **Account kind:** a plain system account (a wallet) or an account owned by a program (a vault or
  *   strategy that may act for many depositors).
  *
@@ -46,7 +46,7 @@ export interface OtherPool { pool: string; name: string | null; positions: numbe
 export interface NexusEntry { poolsTouched: number; poolsAbove25: number; poolsAbove50: number; programOwned: boolean; largest: Array<{ pool: string; name: string; share: number }> }
 export interface WalletLink {
   id: string;
-  /** "wallet": owned by the system program; "program": owned by another program (vault, strategy); null: unknown */
+  /** "wallet": an on-curve address owned by the system program; "program": off-curve (program-derived) or owned by another program (vault, strategy); null: unknown */
   account: { kind: "wallet" | "program" | "none"; owner: string | null } | null;
   here: WalletInRead[];
   /** first kept read the wallet is present in, or null */
@@ -61,7 +61,8 @@ export interface WalletLinks {
   source: "live" | "recorded";
   computedAt: string;
   wallets: WalletLink[];
-  nexusStudy: { at: string | null; pools: number | null; listed: number } | null;
+  /** complete: every owner at or above minShare is listed, so a missing wallet removes less than that everywhere */
+  nexusStudy: { at: string | null; pools: number | null; listed: number; minShare: number | null; complete: boolean } | null;
   notes: string[];
 }
 
@@ -113,25 +114,41 @@ export function otherPools(accounts: Array<{ pool: string; kind: "position" | "l
   return [...by.values()].sort((a, b) => b.positions + b.limitOrders - (a.positions + a.limitOrders) || a.pool.localeCompare(b.pool));
 }
 
-export const accountKind = (owner: string | null | undefined): WalletLink["account"] =>
-  owner === undefined ? null : owner === null ? { kind: "none", owner: null } : { kind: owner === SYSTEM_PROGRAM ? "wallet" : "program", owner };
+/**
+ * A plain wallet is an on-curve address (it has a private key) whose account the system program owns.
+ * An off-curve address is program-derived (a PDA): only a program can sign for it, even when the
+ * system program owns its account. `onCurve` undefined = not checked.
+ */
+export const accountKind = (owner: string | null | undefined, onCurve?: boolean): WalletLink["account"] =>
+  owner === undefined && onCurve === undefined ? null
+    : onCurve === false ? { kind: "program", owner: owner ?? null }
+    : owner === undefined ? null
+    : owner === null ? { kind: "none", owner: null }
+    : { kind: owner === SYSTEM_PROGRAM ? "wallet" : "program", owner };
 
-/** The Nexus study's owners (reports/nexus.json), keyed by address; empty when the report is absent. */
-export function loadNexus(file = "reports/nexus.json"): { at: string | null; pools: number | null; byOwner: Map<string, NexusEntry> } {
-  const byOwner = new Map<string, NexusEntry>();
-  if (!fs.existsSync(file)) return { at: null, pools: null, byOwner };
-  try {
-    const n = JSON.parse(fs.readFileSync(file, "utf8"));
-    for (const o of n.top ?? []) {
-      byOwner.set(o.owner, {
-        poolsTouched: o.poolsTouched, poolsAbove25: o.poolsAbove25, poolsAbove50: o.poolsAbove50, programOwned: !!o.programOwned,
-        largest: (o.pools ?? []).slice(0, 3).map((p: any) => ({ pool: p.address, name: p.name, share: p.share })),
-      });
-    }
-    return { at: n.generatedAt ?? null, pools: typeof n.pools === "number" ? n.pools : null, byOwner };
-  } catch {
-    return { at: null, pools: null, byOwner };
+/**
+ * The Nexus study's owners, keyed by address: the full index (reports/nexus-owners.json, every owner
+ * that removes ≥ minShare of some pool's depth) when present, else the top shared owners in
+ * reports/nexus.json. Empty when neither exists.
+ */
+export function loadNexus(files = ["reports/nexus-owners.json", "reports/nexus.json"]): { at: string | null; pools: number | null; minShare: number | null; complete: boolean; byOwner: Map<string, NexusEntry> } {
+  for (const file of files) {
+    if (!fs.existsSync(file)) continue;
+    try {
+      const n = JSON.parse(fs.readFileSync(file, "utf8"));
+      const list = Array.isArray(n.index) ? n.index : Array.isArray(n.top) ? n.top : null;
+      if (!list) continue;
+      const byOwner = new Map<string, NexusEntry>();
+      for (const o of list) {
+        byOwner.set(o.owner, {
+          poolsTouched: o.poolsTouched, poolsAbove25: o.poolsAbove25, poolsAbove50: o.poolsAbove50, programOwned: !!o.programOwned,
+          largest: (o.pools ?? []).slice(0, 3).map((p: any) => ({ pool: p.address, name: p.name, share: p.share })),
+        });
+      }
+      return { at: n.generatedAt ?? null, pools: typeof n.pools === "number" ? n.pools : null, minShare: typeof n.minShare === "number" ? n.minShare : null, complete: Array.isArray(n.index), byOwner };
+    } catch { /* try the next file */ }
   }
+  return { at: null, pools: null, minShare: null, complete: false, byOwner: new Map() };
 }
 
 export const firstSeen = (here: WalletInRead[]) => here.find((r) => r.present)?.at ?? null;

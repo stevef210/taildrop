@@ -2,7 +2,7 @@
   "format": "taildrop-wallet-links/1",
   "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
   "source": "recorded",
-  "computedAt": "2026-12-04T23:36:05.581Z",
+  "computedAt": "2026-12-04T23:58:31.962Z",
   "wallets": [
     {
       "id": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
@@ -37,8 +37,8 @@
       ],
       "firstSeen": "2026-12-03T16:43:43.432Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:04.383Z",
-        "slot": 477560395,
+        "at": "2026-12-04T23:58:31.443Z",
+        "slot": 477566685,
         "pools": [
           {
             "pool": "5zbcXagpc7XBnDMUVak4Qo2hYh8pRJo2exq43Lpf5Aj5",
@@ -90,7 +90,24 @@
           }
         ]
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 2,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "2RX1ZogEMsjv1YjMF3m5U1DN7gVCtSLaQHs27F17ECve",
+            "name": "WOJAK / SOL",
+            "share": 0.06045
+          },
+          {
+            "pool": "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a",
+            "name": "GTA6 / SOL",
+            "share": 0.01828
+          }
+        ]
+      }
     },
     {
       "id": "9q6x8LSpTAELdkxCLkijeGeuP179CPn417bLVigpUnEd",
@@ -122,8 +139,8 @@
       ],
       "firstSeen": "2026-12-03T23:08:07.754Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:04.484Z",
-        "slot": 477560397,
+        "at": "2026-12-04T23:58:31.536Z",
+        "slot": 477566685,
         "pools": []
       },
       "nexus": null
@@ -161,8 +178,8 @@
       ],
       "firstSeen": "2026-12-03T16:43:43.432Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:04.594Z",
-        "slot": 477560398,
+        "at": "2026-12-04T23:58:31.627Z",
+        "slot": 477566686,
         "pools": [
           {
             "pool": "38XwbJPewvxWkcaW78YtLyVg6ZUUWttkALTykmUmSiWk",
@@ -202,7 +219,29 @@
           }
         ]
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 6,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "5u7PMsDxbaALbV9viti9Y4pEBVJqWSSp69uEsXGtiANq",
+            "name": "JEANPHIL / SOL",
+            "share": 0.0843
+          },
+          {
+            "pool": "6e7V9eegCHw997T72MxgwwJipZ6GJyZF8NvjkzT1rvpN",
+            "name": "ANSEM / SOL",
+            "share": 0.06599
+          },
+          {
+            "pool": "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a",
+            "name": "GTA6 / SOL",
+            "share": 0.03274
+          }
+        ]
+      }
     },
     {
       "id": "FtjtJVQRTbH7fTf9eXSL8NHo4qfj4jcNxjM4JniTDUSi",
@@ -237,11 +276,23 @@
       ],
       "firstSeen": "2026-12-03T16:43:43.432Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:04.694Z",
-        "slot": 477560398,
+        "at": "2026-12-04T23:58:31.703Z",
+        "slot": 477566686,
         "pools": []
       },
-      "nexus": null
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+            "name": "BTC / SOL",
+            "share": 0.01103
+          }
+        ]
+      }
     },
     {
       "id": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
@@ -273,8 +324,8 @@
       ],
       "firstSeen": "2026-12-03T23:08:07.754Z",
       "elsewhere": {
-        "at": "2026-12-04T23:36:04.811Z",
-        "slot": 477560398,
+        "at": "2026-12-04T23:58:31.802Z",
+        "slot": 477566686,
         "pools": [
           {
             "pool": "4n9rkpKkPUGFquBh6UXqNYbaCNyBcFq9VwNbutwGX5d6",
@@ -309,12 +360,6 @@
           {
             "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
             "name": "KLED / SOL",
-            "positions": 2,
-            "limitOrders": 0
-          },
-          {
-            "pool": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
-            "name": "Pois / SOL",
             "positions": 2,
             "limitOrders": 0
           },
@@ -469,6 +514,12 @@
             "limitOrders": 0
           },
           {
+            "pool": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+            "name": "Pois / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
             "pool": "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6",
             "name": "Jimothy / SOL",
             "positions": 1,
@@ -562,9 +613,11 @@
     }
   ],
   "nexusStudy": {
-    "at": "2026-12-03T19:09:05.422Z",
+    "at": "2026-12-04T23:49:35.405Z",
     "pools": 189,
-    "listed": 25
+    "listed": 1001,
+    "minShare": 0.01,
+    "complete": true
   },
   "notes": [
     "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",

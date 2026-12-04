@@ -382,14 +382,14 @@ export class ExitQuorumService {
       const here = presence(reads, id);
       const a = accounts[i];
       return {
-        id, account: accountKind(owners[i]), here, firstSeen: firstSeen(here),
+        id, account: accountKind(owners[i], PublicKey.isOnCurve(new PublicKey(id).toBytes())), here, firstSeen: firstSeen(here),
         elsewhere: a ? { at: a.readAt, slot: a.slot, pools: otherPools(a.accounts, req.pool, names) } : null,
         nexus: nexus.byOwner.get(id) ?? null,
       };
     });
     return {
       format: WALLET_LINKS_FORMAT, pool: req.pool, source: "live", computedAt: new Date().toISOString(), wallets,
-      nexusStudy: nexus.byOwner.size ? { at: nexus.at, pools: nexus.pools, listed: nexus.byOwner.size } : null,
+      nexusStudy: nexus.byOwner.size ? { at: nexus.at, pools: nexus.pools, listed: nexus.byOwner.size, minShare: nexus.minShare, complete: nexus.complete } : null,
       notes: LINK_NOTES,
     };
   }
