@@ -8,9 +8,9 @@
  * number is and is not → the earlier k = 1…5 table and the per-bin costs as advanced evidence.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type ArchitectResult, type ArchitectStep, type ArchitectCurvePoint, type ArchitectScope } from "./api";
-import { pct, quorumText, usd } from "./format";
+import { api, type Analysis, type ArchitectResult, type ArchitectStep, type ArchitectCurvePoint, type ArchitectScope, type SnapshotStamp as Stamp } from "./api";
 import { SnapshotStamp } from "./SnapshotStamp";
+import { pct, quorumText, usd } from "./format";
 
 export type ArchState = { key: string; r: ArchitectResult | null; err: string | null; busy: boolean };
 type Req = Record<string, string | number | undefined>;
@@ -98,10 +98,11 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
   const sUsd = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
 
   // budgets solved on demand (target k not in the default set), and the cost curve, both per architect result
-  const [extra, setExtra] = useState<{ key: string; steps: ArchitectStep[]; fetchedAt: string[] }>({ key: "", steps: [], fetchedAt: [] });
+  // each on-demand budget keeps the read it was solved on, so a budget from another read can be labeled
+  const [extra, setExtra] = useState<{ key: string; steps: ArchitectStep[]; stamps: Array<Stamp | null> }>({ key: "", steps: [], stamps: [] });
   const [extraBusy, setExtraBusy] = useState<number | null>(null);
   const [extraErr, setExtraErr] = useState<string | null>(null);
-  const [curve, setCurve] = useState<{ key: string; pts: ArchitectCurvePoint[] | null; fetchedAt?: string; err?: string; busy: boolean } | null>(null);
+  const [curve, setCurve] = useState<{ key: string; pts: ArchitectCurvePoint[] | null; snapshot?: Stamp | null; err?: string; busy: boolean } | null>(null);
   const key = arch?.key ?? "";
   const extraSteps = extra.key === key ? extra.steps : [];
   const steps = useMemo(() => stepsByK(r, extraSteps), [r, extraSteps]);
@@ -121,7 +122,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
         if (cancel) return;
         const s = x.targets?.find((t) => t.k === target);
         if (!s) { setExtraErr("The server did not return this budget."); return; }
-        setExtra((prev) => ({ key, steps: [...(prev.key === key ? prev.steps : []), s], fetchedAt: [...(prev.key === key ? prev.fetchedAt : []), x.fetchedAt ?? ""] }));
+        setExtra((prev) => ({ key, steps: [...(prev.key === key ? prev.steps : []), s], stamps: [...(prev.key === key ? prev.stamps : []), x.snapshot ?? null] }));
       })
       .catch((e) => { if (!cancel) setExtraErr((e as Error).message); })
       .finally(() => { if (!cancel) setExtraBusy(null); });
@@ -137,13 +138,17 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
     let cancel = false;
     setCurve({ key, pts: null, busy: true });
     api.architect(address, { ...q, at: r.fetchedAt, kMax: 5, curve: 1 })
-      .then((x) => { if (!cancel) setCurve({ key, pts: x.curve ?? null, fetchedAt: x.fetchedAt, busy: false, err: x.curve ? undefined : "The server did not return a curve." }); })
+      .then((x) => { if (!cancel) setCurve({ key, pts: x.curve ?? null, snapshot: x.snapshot ?? null, busy: false, err: x.curve ? undefined : "The server did not return a curve." }); })
       .catch((e) => { if (!cancel) setCurve({ key, pts: null, busy: false, err: (e as Error).message }); });
     return () => { cancel = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [r, key, Q]);
 
   const scope = r?.scope ?? SCOPE_FALLBACK(r?.candidates ?? 0);
+  // the pool answer's read (the header); the architect asks for it with `at`, and the stamp says if it got another
+  const pageRead = { fetchedAt: a.fetchedAt, slot: a.snapshot?.slot ?? a.slots.pair };
+  const extraIdx = target === null ? -1 : extraSteps.findIndex((s) => s.k === target);
+  const targetStamp = extraIdx >= 0 && extra.key === key ? extra.stamps[extraIdx] : null;
   const targetKs = useMemo(() => {
     if (Q === null) return [];
     const base = r?.targets?.map((t) => t.k) ?? [Q - 1, Q, Q + 1, Q + 3, n].filter((k) => k >= 0 && k <= n && steps.has(k));
@@ -166,10 +171,13 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
       {Q === null && <p className="muted">No set of withdrawals can stop this sale: fixed liquidity covers it, so there is nothing to strengthen.</p>}
       {Q !== null && (busy || !arch) && !r && <div className="busy"><span className="spinner" /> Solving the reinforcement program…</div>}
       {err && <div className="error">{err}</div>}
-      {r?.snapshot && <SnapshotStamp s={r.snapshot} page={{ fetchedAt: a.fetchedAt, slot: a.snapshot?.slot ?? a.slots.pair ?? undefined }} label="Read" note="the same read as the header and every other tab" />}
 
       {r && Q !== null && target !== null && (
         <>
+          <SnapshotStamp s={r.snapshot} page={pageRead} label="Computed on" note="the same read as the header and every other tab" />
+          {targetStamp && r.snapshot && targetStamp.fetchedAt !== r.snapshot.fetchedAt && (
+            <SnapshotStamp s={targetStamp} page={{ fetchedAt: r.snapshot.fetchedAt, slot: r.snapshot.slot }} label={`Survive any ${target} computed on`} />
+          )}
           <Headline Q={Q} target={target} step={step} r={r} qsym={qsym} qUsd={qUsd} sUsd={sUsd} busy={extraBusy === target} err={extraErr} scope={scope} />
 
           <h3 className="subhead">The budgets around Exit Quorum</h3>
@@ -212,8 +220,8 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
           {curve?.pts && curve.pts.length > 1 && (
             <div className="chart-frame">
               <CostCurve pts={curve.pts} qUsd={qUsd} Q={Q} n={n} target={target} onPick={setTarget} />
-              {curve.fetchedAt && r.fetchedAt && curve.fetchedAt !== r.fetchedAt && (
-                <p className="faint arch-note">The curve was computed on a later read of the pool ({curve.fetchedAt.slice(11, 19)} UTC) than the table above ({r.fetchedAt.slice(11, 19)} UTC); values can differ slightly.</p>
+              {curve.snapshot && r.snapshot && curve.snapshot.fetchedAt !== r.snapshot.fetchedAt && (
+                <SnapshotStamp s={curve.snapshot} page={{ fetchedAt: r.snapshot.fetchedAt, slot: r.snapshot.slot }} label="Curve computed on" />
               )}
               <p className="faint arch-note">Each point re-checked on its reinforced pool with the coalition-free dual curve (the headline and table use the full dual with coalitions). {curve.pts.length} budgets, {Math.round(curve.pts.reduce((s, p) => s + p.ms, 0))} ms of solving on this server.</p>
             </div>
