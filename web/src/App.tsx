@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type ChangesResult, type ChangeFactor, type RouteResult, type PanelLatest, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
-import { ChangeBridge, DepthCurve, LiquidityMap } from "./charts";
+import { ChangeBridge, DepthCurve } from "./charts";
+import { HoldersTab } from "./HoldersTab";
 import { DEFS, FindingsStrip, RetainedChart, ScanTable, sharedNames, tip } from "./ScanParts";
 import { countDisagreements, findings, fromCompare, fromPanel, type ScanRow } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
@@ -759,57 +760,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 </>
               )}
 
-              {tab === "holders" && (
-                <>
-                  <section className="panel">
-                    <h2>Who holds the exit</h2>
-                    <p className="sub">{qsym} liquidity a {sym} seller can hit, by net price below the reference, split by the liquidity providers in the worst withdrawal coalitions.
-                      {a.liquidityMap.aboveReference > 0 && <> {usd(toUsd(a.liquidityMap.aboveReference))} sits above the reference price.</>}</p>
-                    <div className="chart-frame">
-                      <LiquidityMap buckets={a.liquidityMap.buckets} toUsd={toUsd} eps={a.params.eps} />
-                    </div>
-                  </section>
-                  <div className="grid2 panel-row">
-                    <section className="panel">
-                      <h2>Worst withdrawal coalitions</h2>
-                      <p className="sub">The exact minimizing set for each budget. Each member is a controller: an address that can withdraw, not a claim about identity or intent.</p>
-                      <div className="table-card">
-                        <table>
-                          <thead><tr><th>k</th><th>Members</th><th className="r">Depth left</th></tr></thead>
-                          <tbody>
-                            {a.coalitions.map((c) => (
-                              <tr key={c.k}>
-                                <td>{c.k}</td>
-                                <td><span className="members">{c.members.map((m) => <Addr key={m.id} id={m.id} programOwned={m.programOwned} kind={m.kind} />)}</span></td>
-                                <td className="r">{usd(toUsd(c.worstDepth))}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                    <section className="panel">
-                      <h2 title="Largest controllers">Largest liquidity providers (by wallet)</h2>
-                      <p className="sub">By the {qsym} they could withdraw from this side of the book. HHI {num(a.controllers.hhi)} across {a.controllers.count} controllers.</p>
-                      <div className="table-card">
-                        <table>
-                          <thead><tr><th>Controller</th><th className="r">Positions</th><th className="r">{qsym} value</th><th className="r">Share</th></tr></thead>
-                          <tbody>
-                            {a.controllers.top.slice(0, 8).map((c) => (
-                              <tr key={c.id}>
-                                <td><Addr id={c.id} programOwned={c.programOwned} kind={c.kind} /></td>
-                                <td className="r">{c.positions + c.limitOrders}</td>
-                                <td className="r">{num(c.quoteValue)}</td>
-                                <td className="r">{pct(c.share)}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-                  </div>
-                </>
-              )}
+              {tab === "holders" && <HoldersTab a={a} toUsd={toUsd} sym={sym} qsym={qsym} />}
 
               {tab === "strengthen" && (
                 <>

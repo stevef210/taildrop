@@ -1,0 +1,84 @@
+/* "Who holds the exit" tab: coalition explorer, exit liquidity chart, exit dependency profile. */
+.hx-explorer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); margin-bottom: 14px; }
+.hx-budget { display: flex; align-items: center; gap: 8px; min-width: 240px; flex: 1 1 280px; }
+.hx-budget label { font-weight: 700; font-size: 13px; white-space: nowrap; }
+.hx-budget input[type="range"] { flex: 1; min-width: 100px; }
+.hx-step { width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-weight: 700; cursor: pointer; }
+.hx-step:disabled { opacity: 0.4; cursor: default; }
+.hx-kval { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: center; }
+.hx-jump { display: flex; gap: 6px; flex-wrap: wrap; }
+.hx-jump button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.hx-jump button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-ink); border-color: transparent; }
+.hx-summary { flex: 1 1 100%; font-size: 13.5px; color: var(--text-secondary); margin: 0; }
+.hx-summary b { color: var(--text-primary); }
+
+.hx-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+.hx-legend .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.hx-mark { display: inline-block; width: 16px; height: 0; border-top-width: 2px; border-top-color: var(--text-primary); }
+.hx-mark.tau { border-top-style: dashed; border-top-color: var(--text-secondary); }
+.hx-mark.sale { border-top-style: solid; }
+.hx-mark.depth { border-top-style: dotted; border-top-width: 3px; }
+.hx-ylab { font-size: 11px; color: var(--text-secondary); margin: 0 0 4px; }
+.hx-chart .tau-line { stroke: var(--text-secondary); stroke-width: 1.25; stroke-dasharray: 5 4; }
+.hx-chart .sale-line { stroke: var(--text-primary); stroke-width: 2; }
+.hx-chart .depth-line { stroke: var(--text-primary); stroke-width: 2; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+.hx-chart .mark-hit { stroke: transparent; stroke-width: 14; cursor: help; }
+.hx-chart .mark-cap { font-size: 10.5px; fill: var(--text-secondary); }
+.hx-chart .bucket.dim { opacity: 0.55; }
+.hx-foot { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.hx-tt-owner { display: flex; align-items: center; gap: 6px; font-size: 11.5px; }
+.hx-tt-owner .mono { font-size: 11.5px; }
+.hx-tt-owner b { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
+.hx-tt-sep { border-top: 1px solid var(--border); margin: 6px 0 4px; }
+
+.hx-members { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 24px; }
+.hx-member { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.hx-member .hx-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--series-2); flex-shrink: 0; }
+.hx-member .muted { color: var(--text-secondary); font-size: 12.5px; }
+.hx-nest { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); font-size: 12.5px; color: var(--text-secondary); }
+.hx-nest b { color: var(--text-primary); }
+
+.hx-sort { display: inline-flex; gap: 4px; margin-bottom: 10px; }
+.hx-sort button { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.hx-sort button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-ink); border-color: transparent; }
+.hx-dep td { padding-top: 9px; padding-bottom: 9px; }
+.hx-dep .meter-track { width: 120px; }
+.hx-dep .meter-fill.loss { background: var(--series-2); }
+.hx-dep .meter-fill.inv { background: var(--series-1); }
+.hx-dep tr.in-coalition td:first-child { box-shadow: inset 3px 0 0 var(--series-2); }
+.hx-dep .rankcell { color: var(--text-secondary); font-size: 12px; }
+@media (max-width: 760px) {
+  .hx-dep .meter-track { width: 52px; }
+  .hx-dep .hide-sm { display: none; }
+}
+.linkish { border: 0; background: none; padding: 0; line-height: inherit; vertical-align: baseline; color: var(--link); font: inherit; font-weight: 600; cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
+.hx-dep td.nowrap { white-space: nowrap; }
+@media (max-width: 520px) {
+  .hx-dep .meter-track { display: none; }
+  .hx-dep .meter-val { min-width: 0; }
+  .hx-dep th, .hx-dep td { padding-left: 6px; padding-right: 6px; }
+  .hx-dep th { white-space: normal; }
+  .hx-dep .rankcell { display: none; }
+}
+.hx-view { display: inline-flex; gap: 4px; float: right; margin: -4px 0 6px 12px; }
+.hx-view button { height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); font-size: 12px; font-weight: 600; cursor: pointer; }
+.hx-view button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-soft-ink); border-color: transparent; }
+.hx-btable { clear: both; }
+.hx-btable .table-wrap { max-height: 440px; overflow-y: auto; }
+.hx-btable thead th { position: sticky; top: 0; z-index: 1; }
+.hx-btable th, .hx-btable td { padding: 7px 10px; font-size: 13px; }
+.hx-btable th .key-box { vertical-align: -1px; }
+.hx-btable th { white-space: normal; vertical-align: bottom; }
+.hx-btable .nowrap { white-space: nowrap; }
+.hx-btable td.pricecell { white-space: nowrap; }
+.hx-btable .lbl-short { display: none; }
+.hx-rowtag { margin-left: 6px; }
+@media (max-width: 760px) { .hx-btable .hide-sm { display: none; } }
+@media (max-width: 520px) {
+  .hx-btable th, .hx-btable td { padding: 6px; font-size: 12px; }
+  .hx-btable td.pricecell { white-space: normal; }
+  .hx-btable .hx-rowtag { margin-left: 0; display: inline-block; margin-top: 2px; }
+  .hx-btable .lbl-long { display: none; }
+  .hx-btable .lbl-short { display: inline; }
+}

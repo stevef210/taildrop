@@ -1,10 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import type { Bucket } from "./api";
 import { pct, usd } from "./format";
 
 /* ---------- shared bits ---------- */
 
-function niceTicks(max: number, count = 4): number[] {
+export function niceTicks(max: number, count = 4): number[] {
   if (!(max > 0)) return [0];
   const raw = max / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
@@ -20,7 +19,7 @@ function useHover<T>() {
   return { hover, setHover };
 }
 
-function Tooltip({ x, y, children, width }: { x: number; y: number; width: number; children: React.ReactNode }) {
+export function Tooltip({ x, y, children, width }: { x: number; y: number; width: number; children: React.ReactNode }) {
   const left = x > width * 0.6 ? undefined : x + 14;
   const right = x > width * 0.6 ? width - x + 14 : undefined;
   return (
@@ -114,92 +113,6 @@ export function DepthCurve({ exact, naive, saleSize, toUsd, quorum }: {
             <div className="tt-row"><span className="key-line" style={{ background: "var(--series-1)" }} />Exact worst <b>{usd(conv(exact[hover.d] ?? 0))}</b></div>
             {naive[hover.d] !== undefined && <div className="tt-row"><span className="key-line" style={{ background: "var(--series-2)" }} />Largest sell-side removed <b>{usd(conv(naive[hover.d]))}</b></div>}
             {naive[hover.d] !== undefined && exact[hover.d] > 0 && <div className="tt-row muted">Usual test overstates by {pct(naive[hover.d] / exact[hover.d] - 1)}</div>}
-          </Tooltip>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ---------- 3. Liquidity map: who holds the exit ---------- */
-
-export function LiquidityMap({ buckets, toUsd, eps }: { buckets: Bucket[]; toUsd: (x: number) => number | null; eps: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const { hover, setHover } = useHover<Bucket & { idx: number }>();
-  const W = 640, H = 240, m = { l: 64, r: 12, t: 12, b: 40 };
-  const conv = (x: number) => toUsd(x) ?? x;
-  const stacks = useMemo(() => buckets.map((b) => {
-    const fixed = b.locked + b.unattributed;
-    const w1 = b.worst1, w2 = b.worst2;
-    const other = Math.max(0, b.total - fixed - w1 - w2);
-    return { other: conv(other), w1: conv(w1), w2: conv(w2), fixed: conv(fixed), total: conv(b.total) };
-  }), [buckets]);
-  const yMax = Math.max(...stacks.map((s) => s.total)) || 1;
-  const ticks = niceTicks(yMax);
-  const top = ticks[ticks.length - 1];
-  const n = buckets.length;
-  const band = (W - m.l - m.r) / n;
-  const bw = Math.min(24, band - 2);
-  const y = (v: number) => m.t + (H - m.t - m.b) * (1 - v / top);
-  const hgt = (v: number) => ((H - m.t - m.b) * v) / top;
-  const series: Array<[keyof (typeof stacks)[number], string]> = [["other", "var(--series-1)"], ["w1", "var(--series-2)"], ["w2", "var(--series-3)"], ["fixed", "var(--series-4)"]];
-  const epsX = m.l + band * n * (eps / 0.5);
-  return (
-    <div className="chart" ref={ref}>
-      <Legend items={[
-        { color: "var(--series-1)", label: "Other controllers" },
-        { color: "var(--series-2)", label: "Worst single withdrawer (k=1)" },
-        { color: "var(--series-3)", label: "Joins at k=2" },
-        { color: "var(--series-4)", label: "Locked / unattributed (modeled fixed)" },
-      ]} />
-      <div className="plot">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Exit liquidity by price discount" onMouseLeave={() => setHover(null)}>
-          {ticks.map((t) => (
-            <g key={t}>
-              <line x1={m.l} x2={W - m.r} y1={y(t)} y2={y(t)} className="grid" />
-              <text x={m.l - 8} y={y(t)} className="axis" textAnchor="end" dominantBaseline="middle">{usd(t)}</text>
-            </g>
-          ))}
-          {stacks.map((s, i) => {
-            let acc = 0;
-            const x0 = m.l + i * band + (band - bw) / 2;
-            const segs = series.filter(([k]) => (s[k] as number) > 0);
-            return (
-              <g key={i} onMouseEnter={(e) => {
-                const rr = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
-                setHover({ x: ((x0 + bw) / W) * rr.width, y: (y(s.total) / H) * rr.height, d: { ...buckets[i], idx: i } });
-              }}>
-                <rect x={m.l + i * band} y={m.t} width={band} height={H - m.t - m.b} fill="transparent" />
-                {segs.map(([k, color], si) => {
-                  const v = s[k] as number;
-                  const h = hgt(v);
-                  const yTop = y(acc + v);
-                  acc += v;
-                  const last = si === segs.length - 1;
-                  const gap = si > 0 ? 1 : 0;
-                  return last && h > 4 ? (
-                    <path key={k} d={`M${x0},${yTop + h - gap} V${yTop + 4} Q${x0},${yTop} ${x0 + 4},${yTop} H${x0 + bw - 4} Q${x0 + bw},${yTop} ${x0 + bw},${yTop + 4} V${yTop + h - gap} Z`} style={{ fill: color }} />
-                  ) : (
-                    <rect key={k} x={x0} y={yTop} width={bw} height={Math.max(0, h - gap)} style={{ fill: color }} />
-                  );
-                })}
-              </g>
-            );
-          })}
-          <line x1={epsX} x2={epsX} y1={m.t} y2={H - m.b} className="refline" />
-          <text x={epsX + 4} y={m.t + 10} className="axis strong">{pct(eps, 1)} tolerance</text>
-          {[0, 0.1, 0.2, 0.3, 0.4, 0.5].map((d) => (
-            <text key={d} x={m.l + band * n * (d / 0.5)} y={H - m.b + 18} className="axis" textAnchor="middle">−{pct(d, 0)}</text>
-          ))}
-          <text x={(m.l + W - m.r) / 2} y={H - 4} className="axis" textAnchor="middle">Net execution price vs reference (fees included)</text>
-        </svg>
-        {hover && ref.current && (
-          <Tooltip x={hover.x} y={hover.y} width={ref.current.clientWidth}>
-            <div className="tt-title">−{pct(1 - hover.d.priceHigh / buckets[0].priceHigh)} to −{pct(1 - hover.d.priceLow / buckets[0].priceHigh)} · {hover.d.bins} bins</div>
-            <div className="tt-row">Exit liquidity <b>{usd(conv(hover.d.total))}</b></div>
-            <div className="tt-row"><span className="key-box" style={{ background: "var(--series-2)" }} />Worst single withdrawer <b>{usd(conv(hover.d.worst1))}</b></div>
-            <div className="tt-row"><span className="key-box" style={{ background: "var(--series-3)" }} />Joins at k=2 <b>{usd(conv(hover.d.worst2))}</b></div>
-            <div className="tt-row"><span className="key-box" style={{ background: "var(--series-4)" }} />Locked / unattributed <b>{usd(conv(hover.d.locked + hover.d.unattributed))}</b></div>
           </Tooltip>
         )}
       </div>
