@@ -75,7 +75,7 @@ type Picked = { sizeUsd: number; eps: number; q: number | null; from: Analysis; 
 
 export function QuorumMapPanel({ a, toUsd, sym, loading, onSelect }: {
   a: Analysis; toUsd: (x: number) => number | null; sym: string; loading: boolean;
-  /** sets the page's scenario (sale size in USD, ε); undefined where the scenario is fixed (the recorded example) */
+  /** sets the page's scenario (sale size in USD, ε); undefined where the scenario is fixed (a recorded pool) */
   onSelect?: (sizeUsd: number, eps: number) => void;
 }) {
   const qm = a.quorumMap;
@@ -218,7 +218,7 @@ export function QuorumMapPanel({ a, toUsd, sym, loading, onSelect }: {
           {selColIdx >= 0 && <div className="qmap-xlab sel" style={{ gridRow: rows.length + 2, gridColumn: selColIdx + 2 }}>{sizeLabel(sizes[selColIdx])}</div>}
         </div>
       </div>
-      <div className="qmap-axis">Sale size {toUsd(1) !== null ? "(USD)" : `(${sym})`} →{onSelect ? <span className="faint"> · click a cell to analyze that scenario</span> : <span className="faint"> · the recorded example's scenario is fixed</span>}</div>
+      <div className="qmap-axis">Sale size {toUsd(1) !== null ? "(USD)" : `(${sym})`} →{onSelect ? <span className="faint"> · click a cell to analyze that scenario</span> : <span className="faint"> · the recorded read's scenario is fixed</span>}</div>
 
       {shown && rows[shown[0]] && (
         <Readout r={rows[shown[0]]} c={rows[shown[0]].cells[shown[1]]} st={qState(rows[shown[0]].cells[shown[1]].q, exhaustive, kMax)}

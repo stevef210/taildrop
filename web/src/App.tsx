@@ -95,13 +95,14 @@ export default function App() {
             <svg viewBox="0 0 16 16" aria-hidden><path d="M9.2 1.5 3.5 9h4l-1 5.5L12.5 7h-4z" fill="currentColor" /></svg>
             Powered by <b>CoinGecko API</b>
           </a>
-          {status && <span className="stat">API tier<b>{status.coingeckoTier}</b></span>}
-          <span className="stat">Venue<b>Meteora DLMM</b></span>
-          <span className="stat">Solana RPC<b>{status?.rpc ?? "—"}</b></span>
-          <span className={`stat live${status?.slot ? "" : " off"}`} title="The latest Solana slot, read once when this page opened. A pool's results carry their own snapshot slot.">Network slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>
           {page === "pool" && (recordedView
             ? <span className="mode-badge recorded" title="This page reads one committed read of the pool: no Solana RPC or CoinGecko call, and its numbers do not move">Recorded</span>
             : <span className="mode-badge live" title="This page reads the pool from Solana now, with CoinGecko prices from the same minute">Live</span>)}
+          {status && <span className="stat">API tier<b>{status.coingeckoTier}</b></span>}
+          <span className="stat">Venue<b>Meteora DLMM</b></span>
+          {/* a recorded page makes no Solana call: the live RPC and network slot would only blur that */}
+          {!recordedView && <span className="stat">Solana RPC<b>{status?.rpc ?? "—"}</b></span>}
+          {!recordedView && <span className={`stat live${status?.slot ? "" : " off"}`} title="The latest Solana slot, read once when this page opened. A pool's results carry their own snapshot slot.">Network slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>}
           <span className="spacer" />
           <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
@@ -558,7 +559,7 @@ const POOL_TABS: Array<[PoolTab, string]> = [
 ];
 const asPoolTab = (t: string | null): PoolTab => (POOL_TABS.some(([id]) => id === t) ? (t as PoolTab) : "overview");
 
-/** The pool page's shareable URL: #/pool/<address>?tab=…&sizeUsd=…&eps=… (plus sell, ref, basis when not the default, and recorded=1 for the recorded example). */
+/** The pool page's shareable URL: #/pool/<address>?tab=…&sizeUsd=…&eps=… (plus sell, ref, basis when not the default, and recorded=1 for a recorded pool). */
 function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: number; sell?: string; ref: "pool" | "market"; basis: "all-in" | "impact"; recorded?: boolean }) {
   const qs = new URLSearchParams();
   if (p.recorded) qs.set("recorded", "1");
@@ -725,7 +726,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             </div>
           )}
 
-          <fieldset className="side-card" disabled={recorded} title={recorded ? "The recorded example has a fixed scenario. Use Analyze live to change it." : undefined}>
+          <fieldset className="side-card" disabled={recorded} title={recorded ? "This recorded read has a fixed scenario. Use Analyze live to change it." : undefined}>
             <h3>Scenario{recorded && <span className="faint"> · fixed in the recording</span>}</h3>
             {a && (
               <label className="field">Sell
@@ -779,7 +780,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           </div>
 
           {err && <div className="error">{err}</div>}
-          {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded example…" : "Reading every position in this pool from Solana…"}</div></div>}
+          {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded read…" : "Reading every position in this pool from Solana…"}</div></div>}
 
           {a && aReq && a.pool === address && (
             <div id="pool-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>

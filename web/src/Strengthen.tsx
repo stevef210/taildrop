@@ -134,7 +134,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
   useEffect(() => {
     // r.pool !== address: the page has moved to another pool and this result is about to be replaced
     if (!r || r.pool !== address || Q === null || !q || curve?.key === key) return;
-    if (recorded || !r.targets) { setCurve({ key, pts: null, busy: false, err: "The cost curve is not part of the recorded example: use Analyze live to compute it." }); return; }
+    if (recorded || !r.targets) { setCurve({ key, pts: null, busy: false, err: "The cost curve is not part of the recorded read: use Analyze live to compute it." }); return; }
     let cancel = false;
     setCurve({ key, pts: null, busy: true });
     api.architect(address, { ...q, at: r.fetchedAt, kMax: 5, curve: 1 })
@@ -268,7 +268,7 @@ function optText(f: ArchitectStep): string {
 function Objective({ sizeUsd, eps, onScenario, recorded, target, setTarget, Q, n, kLabel, solvable }: {
   sizeUsd: number; eps: number; onScenario: (s: { sizeUsd: number; eps: number }) => void; recorded: boolean;
   target: number | null; setTarget: (k: number) => void; Q: number | null; n: number; kLabel: (k: number) => string;
-  /** the only budgets that can be shown (the recorded example cannot solve new ones); null = any k */
+  /** the only budgets that can be shown (a recorded pool cannot solve new ones); null = any k */
   solvable: number[] | null;
 }) {
   const [size, setSize] = useState(String(sizeUsd));
@@ -294,7 +294,7 @@ function Objective({ sizeUsd, eps, onScenario, recorded, target, setTarget, Q, n
         </select>
       </label>
       <p className="faint arch-objective-note">
-        {recorded ? "The recorded example's scenario is fixed, and only the budgets it recorded can be shown." : <>Sale size and ε are shared with the whole page: <b>Recompute all tabs</b> re-reads the pool. Changing k only solves that budget, on demand.</>}
+        {recorded ? "This recorded read's scenario is fixed, and only the budgets it recorded can be shown." : <>Sale size and ε are shared with the whole page: <b>Recompute all tabs</b> re-reads the pool. Changing k only solves that budget, on demand.</>}
       </p>
     </form>
   );
