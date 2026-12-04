@@ -1,0 +1,7 @@
+/* Four top-nav links (Market scan, Discoveries, Method, Monitor) on phones: tighter padding keeps them on
+   one line at 375 px; below that they wrap instead of widening the page. */
+.site-nav .nav-links { flex-wrap: wrap; row-gap: 4px; }
+@media (max-width: 400px) {
+  .site-nav .nav-links { column-gap: 0; }
+  .site-nav .nav-links a { padding-left: 6px; padding-right: 6px; }
+}
