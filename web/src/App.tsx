@@ -10,6 +10,7 @@ import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
 import { StrengthenLine, StrengthenPanel, type ArchState } from "./Strengthen";
 import { QuorumMapPanel } from "./SensitivityMap";
+import { MethodDiagram } from "./MethodDiagram";
 
 const CG_API = "https://www.coingecko.com/en/api";
 
@@ -1186,7 +1187,7 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
                             <td><span className="addr"><a className="mono" href={`https://solscan.io/account/${h.address}`} target="_blank" rel="noreferrer">{short(h.address, 4)}</a>{h.label && <span className="tag">{h.label}</span>}</span></td>
                             <td className="r">{usd(h.valueUsd)}</td>
                             <td className="r">{h.pct != null ? `${h.pct.toFixed(2)}%` : "—"}</td>
-                            <td className="r"><span className={`qbadge ${over ? "critical" : "good"}`}><span className="ico" aria-hidden>{over ? "!" : "✓"}</span> {x === null ? "—" : `${num(x, 3)}×`}</span></td>
+                            <td className="r"><span className={`qbadge ${over ? "critical" : "neutral"}`} title={over ? "This holding alone exceeds the whole exit depth" : "Below the exit depth: holdings are not a forecast of selling, so this is not a safety signal"}>{over && <span className="ico" aria-hidden>!</span>}{over ? " " : ""}{x === null ? "—" : `${num(x, 3)}×`}</span></td>
                           </tr>
                         );
                       })}
@@ -1574,6 +1575,7 @@ function Method() {
           <p>For a sale of <i>q</i> tokens with a maximum average discount <i>ε</i> to a reference price, what is the smallest number of liquidity controllers, counted per address, whose withdrawal would make the sale infeasible? Addresses are not proven independent: one entity with several wallets counts as several.</p>
           <pre>Q(q, ε) = min {"{"} |S| : E_ε(S) &lt; q {"}"}</pre>
           <p>where <i>E_ε(S)</i> is the largest quantity sellable at average net price ≥ τ = P·(1−ε) after the controllers in <i>S</i> withdraw.</p>
+          <MethodDiagram />
           <h2 id="m-model">Market model</h2>
           <p>Each Meteora DLMM bin is a constant-price venue. For a seller, bin <i>j</i> pays net price <i>p_j</i> = price·(1 − fee_j), where fee_j replicates the protocol's base fee plus the variable fee the swap would charge in that bin (the volatility accumulator depends only on the bin's distance from the reference index). Bin capacity is split among controllers by their position liquidity shares — the same pro-rata rule the program uses on withdrawal — and resting limit orders. Locked positions are modeled as non-withdrawable.</p>
           <h2 id="m-exact">Exact computation without enumerating coalitions</h2>

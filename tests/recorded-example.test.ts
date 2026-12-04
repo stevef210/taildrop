@@ -44,6 +44,22 @@ describe.each(dirs)("recorded pool %s", (d) => {
     }
   });
 
+  it("a recorded cost curve and history series belong to this read (recordings since Dec 4)", () => {
+    const arch = read("architect");
+    if (Array.isArray(arch.curve) && arch.curve.length) {
+      const ks = arch.curve.map((p: { k: number }) => p.k);
+      expect(ks).toEqual(ks.map((_: number, i: number) => ks[0] + i)); // every k, in order
+      if (pool.quorum !== null) expect(ks[0]).toBeLessThanOrEqual(Math.max(0, pool.quorum - 1));
+      // A(k) never falls as k grows
+      const A = arch.curve.map((p: { status: string; quote: number | null }) => (p.status === "already-met" ? 0 : p.quote));
+      for (let i = 1; i < A.length; i++) if (A[i] !== null && A[i - 1] !== null) expect(A[i]).toBeGreaterThanOrEqual(A[i - 1] * (1 - 1e-9));
+    }
+    if (fs.existsSync(path.join(dir, "series.json"))) {
+      const series = read("series");
+      for (const p of series.points) expect(Date.parse(p.at)).toBeLessThan(Date.parse(m.read.fetchedAt));
+    }
+  });
+
   it("passport carries this certificate, and neither was edited", () => {
     expect(cert.digest).toBe(m.certificateDigest);
     expect(certificateDigest(cert)).toBe(cert.digest);

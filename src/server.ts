@@ -59,6 +59,13 @@ app.get("/api/recorded/manifest", (req, res) => {
   if (!r) return res.status(404).json(recordings.length ? notRecorded("This pool") : { error: "No recorded pool in this build." });
   res.type("application/json").send(r.raw);
 });
+// What changed's history series, recorded with the pool (recordings made before Dec 4 have none)
+app.get("/api/recorded/changes/:id/series", (req, res) => {
+  const r = recordings.find((x) => x.m.pool === String(req.params.id));
+  const body = r ? recordedFile(r, "series") : null;
+  if (!r || !body) return res.status(404).json(notRecorded(r ? `The history series of ${r.m.name}` : "This pool"));
+  res.type("application/json").send(body);
+});
 app.get("/api/recorded/:name/:id", (req, res) => {
   const name = String(req.params.name), id = String(req.params.id);
   // venues and token are keyed by the sold token's mint, the rest by the pool

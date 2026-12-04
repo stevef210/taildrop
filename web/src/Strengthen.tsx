@@ -146,7 +146,8 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
   useEffect(() => {
     // r.pool !== address: the page has moved to another pool and this result is about to be replaced
     if (!r || r.pool !== address || Q === null || !q || curve?.key === key) return;
-    if (recorded || !r.targets) { setCurve({ key, pts: null, busy: false, err: "The cost curve is not part of the recorded read: use Analyze live to compute it." }); return; }
+    // a recording made with the curve carries it; older recordings and servers do not
+    if (recorded || !r.targets) { setCurve({ key, pts: r.curve ?? null, busy: false, err: r.curve ? undefined : "The cost curve is not part of this recorded read: use Analyze live to compute it." }); return; }
     let cancel = false;
     setCurve({ key, pts: null, busy: true });
     api.architect(address, { ...q, at: r.fetchedAt, kMax: 5, curve: 1 })
@@ -521,6 +522,23 @@ function CostCurve({ pts, qUsd, Q, n, target, onPick }: {
           {xTicks.map((t) => <text key={t} x={x(t)} y={H2 - 6} className="axis" textAnchor="middle">{t === n ? `${t} (all)` : t}</text>)}
         </svg>
         <div className="arch-curve-caption faint">Bars: MC<sub>k</sub>, the cost of surviving one more withdrawal (k → k+1). x axis: withdrawals survived, k. Click a budget to make it the target.</div>
+        <details className="table-view">
+          <summary>Table view: every k</summary>
+          <div className="table-wrap"><table className="vtable">
+            <thead><tr><th>Survive any</th><th className="r">Minimum protected quote, A(k)</th><th className="r">One more withdrawal costs (MC)</th><th className="r">Q after</th><th className="r">Re-checked</th></tr></thead>
+            <tbody>
+              {pts.map((p, i) => (
+                <tr key={p.k} className={p.k === target ? "current" : undefined}>
+                  <td><button type="button" className="linklike" onClick={() => onPick(p.k)} title="Make this budget the target">{exits(p.k)}</button>{p.k === Q ? <span className="faint"> · Q</span> : p.k === n ? <span className="faint"> · all</span> : null}</td>
+                  <td className="r">{p.status === "infeasible" ? "not reachable" : usd(A[i])}</td>
+                  <td className="r">{i < mc.length && mc[i] !== null ? `+${usd(mc[i])}` : "—"}</td>
+                  <td className="r">{quorumText(p.status === "already-met" ? Q : p.quorumAfter)}</td>
+                  <td className="r">{p.verified ? "✓" : "✕"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </details>
         {hp && (
           <div className="tooltip" style={{ left: x(hp.k) > W * 0.6 ? undefined : x(hp.k) + 14, right: x(hp.k) > W * 0.6 ? W - x(hp.k) + 14 : undefined, top: 0 }}>
             <div className="tt-title">Survive any {exits(hp.k)}</div>

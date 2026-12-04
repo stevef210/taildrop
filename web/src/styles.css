@@ -324,6 +324,10 @@ td.bad { color: var(--critical-ink); width: 24px; font-weight: 700; }
 .range { margin-top: 2px; }
 .range-track { position: relative; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 .range-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--brand); }
+.range-bar { position: relative; }
+.range-sale { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--text-primary); }
+.range-sale-note { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 6px; color: var(--text-secondary); }
+.range-sale-key { flex: none; width: 2px; height: 12px; border-radius: 1px; background: var(--text-primary); }
 .range-labels { display: flex; justify-content: space-between; font-size: 12px; margin-top: 6px; color: var(--text-secondary); }
 .range-labels b { color: var(--text-primary); font-weight: 700; }
 .kvlist { margin: 0; }
@@ -442,6 +446,13 @@ fieldset.side-card:disabled .field { opacity: 0.6; }
   padding: 9px 11px; font-size: 12px; box-shadow: var(--shadow); z-index: 3; min-width: 190px;
 }
 .tt-title { font-weight: 700; margin-bottom: 4px; }
+/* "Table view" under a chart: the same values as rows (keyboard, screen readers, exact numbers) */
+.table-view { margin-top: 10px; font-size: 13px; }
+.table-view summary { cursor: pointer; color: var(--text-primary); font-weight: 600; font-size: 13px; }
+.table-view .table-wrap { max-height: 320px; overflow: auto; margin-top: 6px; }
+.table-view tr.current td { background: var(--surface-2); font-weight: 600; }
+.linklike { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 2px; }
+.linklike:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
 .tt-row { display: flex; align-items: center; gap: 6px; }
 .tt-row b { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
 

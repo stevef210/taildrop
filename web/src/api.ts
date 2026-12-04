@@ -310,7 +310,7 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ChangesResult>(`/api/changes/${address}?${qs}`);
   },
-  /** R_k and Q of each kept earlier snapshot (not in the recorded example) */
+  /** R_k and Q of each kept earlier snapshot (in a recording only when it was recorded with one) */
   changesSeries: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ChangesSeries>(`/api/changes/${address}/series?${qs}`);

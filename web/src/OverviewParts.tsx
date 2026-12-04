@@ -62,6 +62,8 @@ export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToU
       ? <>No set of modeled wallet withdrawals can breach this sale's price constraint: fixed liquidity completes {sale} within a {within}.</>
       : <>{q === 1 ? "A single wallet" : `A coalition of ${wallets(q)}`} can breach this sale's price constraint: after {q === 1 ? "its" : "their"} withdrawal, {sale} cannot complete within a {within}.</>;
   const basisNote = a.params.epsBasis === "impact" ? " (price impact only)" : "";
+  // the sale on the same scale as the bar (share of depth now), so the bar reads against the decision
+  const saleAt = a.params.size !== null && a.baselineDepth > 0 ? a.params.size / a.baselineDepth : null;
   const kept = a.baselineDepth > 0 && exact1 !== undefined ? Math.max(0, Math.min(1, exact1 / a.baselineDepth)) : null;
   return (
     <>
@@ -78,7 +80,13 @@ export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToU
       </div>
       {kept !== null && (
         <div className="range" title="Executable depth kept after the worst single-wallet withdrawal">
-          <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
+          <div className="range-bar">
+            <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
+            {saleAt !== null && <span className="range-sale" style={{ left: `${Math.min(1, saleAt) * 100}%` }} aria-hidden />}
+          </div>
+          {saleAt !== null && (
+            <div className="range-sale-note"><span className="range-sale-key" aria-hidden />Your {usd(sizeUsd)} sale{saleAt > 1 ? ", more than the depth now" : kept < saleAt ? ": more than is left after the worst single withdrawal" : ": fits after the worst single withdrawal"}</div>
+          )}
           <div className="range-labels">
             <span><b>{usd(toUsd(exact1 ?? 0))}</b> after worst single-wallet withdrawal</span>
             <span><b>{pct(kept, 1)}</b> retained</span>
@@ -322,6 +330,31 @@ export function DepthCharts({ a, toUsd, bench, invalid }: { a: Analysis; toUsd: 
   );
 }
 
+/** The depth curves as rows, for keyboard and screen-reader use and for exact values. */
+function DepthTable({ a, toUsd }: { a: Analysis; toUsd: ToUsd }) {
+  const conv = (x: number) => toUsd(x) ?? x;
+  const size = a.params.size, Q = a.quorum, g = a.greedyDepth;
+  return (
+    <details className="table-view">
+      <summary>Table view: every k</summary>
+      <div className="table-wrap"><table className="vtable">
+        <thead><tr><th>Withdrawals, k</th><th className="r">Exact worst case</th><th className="r">Largest-LP test</th>{g && <th className="r">Greedy</th>}{size !== null && <th>Your {usd(conv(size))} sale</th>}</tr></thead>
+        <tbody>
+          {a.worstDepth.map((e, k) => (
+            <tr key={k} className={k === Q ? "current" : undefined}>
+              <td>{k}{k === Q ? <span className="faint"> · Q</span> : null}</td>
+              <td className="r">{usd(conv(e))}</td>
+              <td className="r">{a.naiveDepth[k] === undefined ? "—" : usd(conv(a.naiveDepth[k]))}</td>
+              {g && <td className="r">{g[k] === undefined ? "—" : usd(conv(g[k]))}</td>}
+              {size !== null && <td>{fitsSale(e, size) ? "fits" : "does not fit"}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+    </details>
+  );
+}
+
 /** The two numbers behind the headline: R_{Q−1} (the sale still fits) and R_Q (it does not). */
 export function ThresholdEvidence({ a, toUsd }: { a: Analysis; toUsd: ToUsd }) {
   const Q = a.quorum, size = a.params.size;
@@ -447,6 +480,7 @@ export function OverviewEvidence({ a, toUsd, sym }: { a: Analysis; toUsd: ToUsd;
       <p className="sub">Executable depth as wallets withdraw: the largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) withdraw, next to the usual stress test that removes the ones with the largest sell-side liquidity. Hover a k to see its worst coalition.</p>
       <DataQualityWarning violations={violations} />
       <DepthCharts a={a} toUsd={toUsd} bench={bench} invalid={invalid} />
+      <DepthTable a={a} toUsd={toUsd} />
       <ThresholdEvidence a={a} toUsd={toUsd} />
       <MethodBenchmark a={a} toUsd={toUsd} bench={bench} />
     </>
