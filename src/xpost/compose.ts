@@ -183,10 +183,13 @@ export interface ComposedPost {
 /** X pay-per-use prices for POST /2/tweets (docs.x.com/x-api/getting-started/pricing, read 2026-12-04) */
 export const X_PRICE = { post: 0.015, postWithUrl: 0.2 };
 
+/** In "none" link mode the post points to the profile instead (a URL in the text would cost $0.20). */
+export const NO_LINK_LINE = "Pool page and method: link in bio";
+
 /**
  * Builds the post and fits it in 280 weighted characters. Dropped in this order until it fits: the
- * scenario line, the second stat line, the full coin address (shortened instead), the first stat line.
- * The hook alone always fits (hooks are short; a fallback cuts at a word).
+ * "link in bio" line (no-link mode), the scenario line, the second stat line, the full coin address
+ * (shortened instead), the first stat line. The hook alone always fits (a fallback cuts at a word).
  */
 export function composePost(f: TailFact, ctx: PostContext): ComposedPost {
   const p = parts(f);
@@ -194,9 +197,10 @@ export function composePost(f: TailFact, ctx: PostContext): ComposedPost {
   const addrFull = ctx.mint ? `CA: ${ctx.mint}` : `Pool: ${f.pool}`;
   const addrShort = ctx.mint ? `CA: ${shortAddr(ctx.mint)}` : `Pool: ${shortAddr(f.pool)}`;
   const scen = `Sell ${fmtUsd(f.scenario.sizeUsd)} within ${fmtPct(f.scenario.eps)} avg discount · Solana state ${fmtUtc(f.scenario.at)}`;
-  const build = (stats: string[], addr: string, withScen: boolean) =>
-    [p.hook, "", ...stats, ...(stats.length ? [""] : []), addr, ...(withScen ? [scen] : []), ...(url ? [url] : [])].join("\n");
+  const build = (stats: string[], addr: string, withScen: boolean, bio = false) =>
+    [p.hook, "", ...stats, ...(stats.length ? [""] : []), addr, ...(withScen ? [scen] : []), ...(url ? [url] : bio ? [NO_LINK_LINE] : [])].join("\n");
   const tries = [
+    ...(url ? [] : [build(p.stats, addrFull, true, true), build(p.stats, addrFull, false, true), build(p.stats.slice(0, 1), addrFull, false, true)]),
     build(p.stats, addrFull, true),
     build(p.stats, addrFull, false),
     build(p.stats.slice(0, 1), addrFull, false),

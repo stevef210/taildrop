@@ -1,9 +1,13 @@
 /**
- * The stat card: a 1200×675 PNG for one TailFact (the coin, its one best number, Exit Quorum, the brand).
+ * The stat card: a 1200×675 PNG for one TailFact (the coin, its one best number drawn as a chart, Exit
+ * Quorum, an ELI5 line, the brand).
  *
  * Rendered without a browser: satori lays out a small element tree and outputs SVG with text as paths
  * (fonts from @fontsource/inter, bundled), and resvg (WebAssembly, no native binary) rasterizes it. The
  * same fact always gives the same bytes, and it runs on the Render free instance (no Chromium).
+ *
+ * Sized for where it is seen: an X timeline shows it about 506 px wide on a phone (0.42×), so no text is
+ * set below 20 px here (about 8.5 px on the phone) and the parts that carry the story are 28 px and up.
  */
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -14,6 +18,9 @@ import { pairOf } from "./compose.js";
 
 export const CARD_W = 1200, CARD_H = 675;
 
+/** One bar of the card's chart: share of the longest bar (0–1), drawn with a visible minimum. */
+export interface CardBar { label: string; value: string; frac: number; accent?: boolean }
+
 export interface CardSpec {
   pair: { sold: string; quote: string };
   kicker: string;
@@ -21,8 +28,12 @@ export interface CardSpec {
   hero: string;
   /** what the big number is, one short line */
   heroLabel: string;
-  /** up to four supporting numbers */
+  /** supporting numbers (shown when there is no chart; also the data behind the chart) */
   tiles: Array<{ label: string; value: string }>;
+  /** the best stat drawn: two or three bars on one linear scale, and a marker for the sale */
+  bars?: { rows: CardBar[]; marker?: { frac: number; label: string } };
+  /** a count drawn as dots: e.g. the largest-LP test's withdrawals vs the exact worst case */
+  dots?: Array<{ label: string; filled: number; total: number; value: string; accent?: boolean }>;
   /** plain-language explanation for a reader new to DeFi liquidity (one or two short sentences) */
   eli5: string;
   /** Exit Quorum as shown ("1", "∞" is written "no limit") */
@@ -36,28 +47,30 @@ export interface CardSpec {
 const safe = (s: string) => s.replace(/→/g, "to").replace(/∞/g, "no limit").replace(/≤/g, "at most").replace(/≥/g, "at least");
 const v = (f: TailFact, k: string) => (typeof f.values[k] === "number" ? (f.values[k] as number) : null);
 const qShow = (q: unknown) => (q === null ? "no limit" : typeof q === "number" ? String(q) : null);
+const frac = (x: number | null, max: number | null) => (x === null || max === null || !(max > 0) ? 0 : Math.max(0, Math.min(1, x / max)));
 
 /**
  * "Explain like I'm five": what the fact means in everyday words, from the same values as the hook.
  * Same wording rules as the facts (docs/TAILFACTS.md): structural, no intent or safety language.
+ * Kept to about 150 characters so it sets in two lines on the card.
  */
 export function eli5(f: TailFact): string {
   const S = fmtUsd(f.scenario.sizeUsd), E = fmtPct(f.scenario.eps);
   const sold = pairOf(f.name).sold;
   switch (f.type) {
     case "single-withdrawal":
-      return `LPs are the wallets whose money lets you sell. If the one that matters most here pulls out, a ${S} sale of ${sold} would average more than ${E} below the current price, fees included.`;
+      return `LPs are the wallets whose money lets you sell. If the one that matters most leaves, a ${S} sale costs more than ${E} on average.`;
     case "reserve-gap":
-      return `The pool reports ${fmtUsd(v(f, "reserveUsd"))}, but a seller only reaches ${fmtUsd(v(f, "depthUsd"))} of it before the average price falls ${E}. The rest is ${sold} itself or sits at prices far from today's.`;
+      return `The pool reports ${fmtUsd(v(f, "reserveUsd"))}, but a seller reaches only ${fmtUsd(v(f, "depthUsd"))} of it before the average price falls ${E}. The rest is ${sold} or priced far away.`;
     case "benchmark-decision": {
       const lp = f.values.largestLpQ, Q = v(f, "quorum");
       return lp === null
-        ? `The usual check removes the biggest LPs one by one and finds no problem. Checking every combination finds ${Q} LP wallets whose exit stops a ${S} sale.`
-        : `The usual check removes the biggest LPs one by one and needs ${lp}. Checking every combination finds that ${Q} LP wallet${Q === 1 ? "" : "s"} can already stop a ${S} sale.`;
+        ? `The usual check pulls the biggest LPs one by one and finds no problem. Checking every combination finds ${Q} wallets that stop a ${S} sale.`
+        : `The usual check pulls the biggest LPs one by one and needs ${lp}. Checking every combination finds ${Q} wallet${Q === 1 ? "" : "s"} can stop a ${S} sale.`;
     }
     case "withdrawal-tolerance": {
       const Q = f.values.quorum;
-      if (Q === null) return `Part of this pool's liquidity is locked, and the locked part alone can take a ${S} sale within ${E}. Locks do expire.`;
+      if (Q === null) return `Locked liquidity alone can take a ${S} sale within ${E}, whoever withdraws. Locks do expire.`;
       if (typeof Q === "number" && Q >= 11) return `The liquidity is spread across many wallets: any ${Q - 1} could leave and a ${S} sale would still clear within ${E}.`;
       return `Even if the wallet whose exit hurts most leaves, most of the depth a seller can use stays in the pool.`;
     }
@@ -68,13 +81,13 @@ export function eli5(f: TailFact): string {
         : `Pools that report about the same size keep much less sellable depth after their worst LP exit. This one keeps far more.`;
     }
     case "concentration-paradox":
-      return `Percentages can mislead: this pool loses most of its depth to one exit, yet still has more dollars left for sellers than a pool that loses little.`;
+      return `Percentages can mislead: this pool loses most of its depth to one exit, yet has more dollars left for sellers than a pool that loses little.`;
     case "hidden-dependency":
-      return `The biggest LP is not the one sellers depend on most: a different wallet's exit removes more of the depth you can actually sell into.`;
+      return `The biggest LP is not the one sellers depend on most: a different wallet's exit removes more of the depth you can sell into.`;
     case "shared-lifeline":
-      return `The same address holds the liquidity that matters most in several pools. That is an address match, not a claim about who controls it.`;
+      return `The same address holds the liquidity that matters most in several pools. An address match, not a claim about who controls it.`;
     case "expiry-cliff":
-      return `Some liquidity is locked until a set time. If prices and amounts stay as they are, fewer LP exits would stop the sale after it unlocks. Not a forecast.`;
+      return `Some liquidity is locked until a set time. If nothing else changes, fewer LP exits would stop the sale after it unlocks. Not a forecast.`;
     default:
       return f.kicker;
   }
@@ -83,67 +96,88 @@ export function eli5(f: TailFact): string {
 /** What the card shows for a fact: one hero number per type, from the fact's own values. */
 export function cardSpec(f: TailFact, opts: { mint?: string | null; site: string; quorum?: number | null }): CardSpec {
   const pair = pairOf(f.name);
-  const S = fmtUsd(f.scenario.sizeUsd), E = fmtPct(f.scenario.eps);
+  const S = fmtUsd(f.scenario.sizeUsd), E = fmtPct(f.scenario.eps), size = f.scenario.sizeUsd;
   let hero = "", heroLabel = "", tiles: CardSpec["tiles"] = [];
+  let bars: CardSpec["bars"], dots: CardSpec["dots"];
   let quorum = opts.quorum !== undefined ? qShow(opts.quorum) : qShow(f.values.quorum);
   switch (f.type) {
-    case "single-withdrawal":
-      hero = "1 wallet"; heroLabel = `can stop a ${S} sale within ${E}`; quorum = "1";
-      tiles = [{ label: "Depth, every LP present", value: fmtUsd(v(f, "depthUsd")) }, { label: "After the worst single withdrawal", value: fmtUsd(v(f, "worst1Usd")) }];
+    case "single-withdrawal": {
+      const D = v(f, "depthUsd"), W1 = v(f, "worst1Usd");
+      hero = "1 wallet"; heroLabel = `can stop a ${S} sale`; quorum = "1";
+      tiles = [{ label: "Every LP present", value: fmtUsd(D) }, { label: "After the worst single withdrawal", value: fmtUsd(W1) }];
+      bars = { rows: [{ label: tiles[0].label, value: tiles[0].value, frac: 1 }, { label: tiles[1].label, value: tiles[1].value, frac: frac(W1, D), accent: true }], marker: { frac: frac(size, D), label: `${S} sale` } };
       break;
-    case "reserve-gap":
-      hero = fmtUsd(v(f, "depthUsd")); heroLabel = `sells within a ${E} average discount`;
-      tiles = [{ label: "Reported reserve", value: fmtUsd(v(f, "reserveUsd")) }, { label: "Depth / reserve", value: fmtPct(v(f, "depthShare")) }];
+    }
+    case "reserve-gap": {
+      const R = v(f, "reserveUsd"), D = v(f, "depthUsd");
+      hero = fmtUsd(D); heroLabel = `is all that sells within ${E}`;
+      tiles = [{ label: "Reported reserve", value: fmtUsd(R) }, { label: `Sellable within ${E}`, value: `${fmtUsd(D)} · ${fmtPct(v(f, "depthShare"))}` }];
+      bars = { rows: [{ label: tiles[0].label, value: tiles[0].value, frac: 1 }, { label: tiles[1].label, value: tiles[1].value, frac: frac(D, R), accent: true }] };
       break;
+    }
     case "benchmark-decision": {
-      const lp = f.values.largestLpQ;
-      hero = `${v(f, "quorum")} vs ${lp === null ? `>${v(f, "largestLpKMax")}` : lp}`;
-      heroLabel = `withdrawals to stop a ${S} sale: exact vs largest-LP test`;
-      tiles = [{ label: "Largest-LP stress test", value: lp === null ? `no break within ${v(f, "largestLpKMax")}` : String(lp) }];
+      const lp = f.values.largestLpQ, Q = v(f, "quorum") ?? 0, kMax = v(f, "largestLpKMax") ?? 0;
+      const total = Math.min(12, Math.max(kMax, typeof lp === "number" ? lp : 0, Q));
+      hero = `${Q} vs ${lp === null ? `${kMax}+` : lp}`;
+      heroLabel = `LP exits to stop a ${S} sale`;
+      tiles = [{ label: "Largest-LP stress test", value: lp === null ? `no break within ${kMax}` : `${lp} withdrawals` }, { label: "Exact worst case", value: `${Q} withdrawal${Q === 1 ? "" : "s"}` }];
+      dots = [
+        { label: "Usual largest-LP test: pull the biggest first", filled: lp === null ? 0 : Math.min(total, lp as number), total: lp === null ? Math.min(total, kMax) : Math.min(total, lp as number), value: lp === null ? "no break" : String(lp) },
+        { label: "Exact: every combination checked", filled: Math.min(total, Q), total: Math.min(total, Q), value: String(Q), accent: true },
+      ];
       break;
     }
     case "withdrawal-tolerance": {
-      const Q = f.values.quorum;
-      if (Q === null) { hero = "No limit"; heroLabel = `no set of withdrawals stops a ${S} sale within ${E}`; tiles = [{ label: "Depth now", value: fmtUsd(v(f, "depthUsd")) }]; }
-      else if (typeof Q === "number" && Q >= 11) { hero = String(Q); heroLabel = `LP withdrawals to stop a ${S} sale within ${E}`; tiles = [{ label: "Depth now", value: fmtUsd(v(f, "depthUsd")) }, { label: "After the worst single withdrawal", value: fmtUsd(v(f, "worst1Usd")) }]; }
-      else { hero = fmtPct(v(f, "keptShare")); heroLabel = "of executable depth kept after the worst single withdrawal"; tiles = [{ label: "Depth now", value: fmtUsd(v(f, "depthUsd")) }, { label: "After the worst single withdrawal", value: fmtUsd(v(f, "worst1Usd")) }]; }
+      const Q = f.values.quorum, D = v(f, "depthUsd"), W1 = v(f, "worst1Usd");
+      tiles = [{ label: "Depth now", value: fmtUsd(D) }, ...(W1 !== null ? [{ label: "After the worst single withdrawal", value: fmtUsd(W1) }] : [])];
+      if (Q === null) { hero = "No limit"; heroLabel = `no set of LP exits stops a ${S} sale`; }
+      else if (typeof Q === "number" && Q >= 11) { hero = String(Q); heroLabel = `LP exits needed to stop a ${S} sale`; }
+      else { hero = fmtPct(v(f, "keptShare")); heroLabel = "of the depth survives the worst exit"; }
+      bars = { rows: tiles.map((t, k) => ({ label: t.label, value: t.value, frac: k === 0 ? 1 : frac(W1, D), accent: k === 1 })), marker: { frac: frac(size, D), label: `${S} sale` } };
       break;
     }
     case "peer-outlier": {
-      const W1 = v(f, "worst1Usd")!, med = v(f, "peerMedianUsd")!;
-      const low = W1 < med;
+      const W1 = v(f, "worst1Usd")!, med = v(f, "peerMedianUsd")!, low = W1 < med, max = Math.max(W1, med);
       hero = fmtTimes(low ? med / Math.max(W1, 1e-9) : W1 / med); heroLabel = `${low ? "less" : "more"} depth after the worst exit than similar pools`;
-      tiles = [{ label: "After the worst single withdrawal", value: fmtUsd(W1) }, { label: `Median of ${v(f, "peers")} similar reserves`, value: fmtUsd(med) }];
+      tiles = [{ label: `${pair.sold}, after its worst exit`, value: fmtUsd(W1) }, { label: `Median of ${v(f, "peers")} similar pools`, value: fmtUsd(med) }];
+      bars = { rows: [{ ...tiles[1], frac: frac(med, max) }, { ...tiles[0], frac: frac(W1, max), accent: true }] };
       break;
     }
     case "concentration-paradox": {
-      const W1 = v(f, "worst1Usd")!, pW = v(f, "peerWorst1Usd")!;
-      hero = fmtTimes(W1 / pW); heroLabel = `more depth kept than ${f.peers?.[0]?.name ?? "its peer"}, after losing ${fmtPct(1 - (v(f, "keptShare") ?? 0))}`;
-      tiles = [{ label: "Kept here", value: `${fmtPct(v(f, "keptShare"))} · ${fmtUsd(W1)}` }, { label: `Kept, ${f.peers?.[0]?.name ?? "peer"}`, value: `${fmtPct(v(f, "peerKeptShare"))} · ${fmtUsd(pW)}` }];
+      const W1 = v(f, "worst1Usd")!, pW = v(f, "peerWorst1Usd")!, peer = f.peers?.[0]?.name ?? "peer";
+      hero = fmtTimes(W1 / pW); heroLabel = `more depth left than ${peer}`;
+      tiles = [{ label: `${pair.sold}: loses ${fmtPct(1 - (v(f, "keptShare") ?? 0))}, keeps`, value: fmtUsd(W1) }, { label: `${peer}: loses ${fmtPct(1 - (v(f, "peerKeptShare") ?? 0))}, keeps`, value: fmtUsd(pW) }];
+      bars = { rows: [{ ...tiles[0], frac: 1, accent: true }, { ...tiles[1], frac: frac(pW, W1) }] };
       break;
     }
-    case "hidden-dependency":
-      hero = fmtUsd(v(f, "worst1Usd")); heroLabel = "left after the worst single withdrawal (not the largest LP)";
-      tiles = [{ label: "Largest LP removed", value: fmtUsd(v(f, "naive1Usd")) }, { label: "Depth now", value: fmtUsd(v(f, "depthUsd")) }];
+    case "hidden-dependency": {
+      const N1 = v(f, "naive1Usd"), W1 = v(f, "worst1Usd"), D = v(f, "depthUsd");
+      hero = fmtUsd(W1); heroLabel = "left after the worst exit, not the largest LP's";
+      tiles = [{ label: "Depth now", value: fmtUsd(D) }, { label: "Largest LP removed", value: fmtUsd(N1) }, { label: "Worst single withdrawal", value: fmtUsd(W1) }];
+      bars = { rows: tiles.map((t, k) => ({ ...t, frac: frac(k === 0 ? D : k === 1 ? N1 : W1, D), accent: k === 2 })) };
       break;
+    }
     case "shared-lifeline":
-      hero = `${(v(f, "otherPools") ?? 0) + 1} pools`; heroLabel = "share one worst-exit LP wallet (an address, not a claim about control)";
-      tiles = [{ label: "Wallet", value: shortAddr(String(f.values.member ?? "")) }, { label: "Depth it removes here", value: fmtUsd(f.magnitudeUsd) }];
+      hero = `${(v(f, "otherPools") ?? 0) + 1} pools`; heroLabel = "share one worst-exit LP wallet";
+      tiles = [{ label: "Wallet (an address, not a claim about control)", value: shortAddr(String(f.values.member ?? "")) }, { label: "Depth its exit removes here", value: fmtUsd(f.magnitudeUsd) }];
       break;
     case "expiry-cliff":
-      hero = `${qShow(f.values.quorumNow)} to ${qShow(f.values.quorumAfter)}`; heroLabel = `Exit Quorum when locks release, ${fmtUtc(v(f, "atSec"))} (not a forecast)`;
-      tiles = [{ label: "Positions released", value: String(v(f, "positionsReleased")) }];
+      hero = `${qShow(f.values.quorumNow)} to ${qShow(f.values.quorumAfter)}`; heroLabel = `Exit Quorum after locks release (not a forecast)`;
+      tiles = [{ label: "Release", value: fmtUtc(v(f, "atSec")) }, { label: "Positions released", value: String(v(f, "positionsReleased")) }];
       break;
     default:
       hero = f.magnitudeUsd !== null ? fmtUsd(f.magnitudeUsd) : fmtPct(f.magnitudePct); heroLabel = f.kicker;
       tiles = f.numbers.slice(0, 3);
   }
+  const s = (t: { label: string; value: string }) => ({ label: safe(t.label), value: safe(t.value) });
   return {
     pair, kicker: f.kicker, hero: safe(hero), heroLabel: safe(heroLabel), eli5: safe(eli5(f)),
-    tiles: tiles.slice(0, 3).map((t) => ({ label: safe(t.label), value: safe(t.value) })),
+    tiles: tiles.slice(0, 3).map(s),
+    ...(bars ? { bars: { rows: bars.rows.map((b) => ({ ...b, ...s(b) })), marker: bars.marker && bars.marker.frac > 0 && bars.marker.frac <= 1 ? { ...bars.marker, label: safe(bars.marker.label) } : undefined } } : {}),
+    ...(dots ? { dots: dots.map((d) => ({ ...d, label: safe(d.label), value: safe(d.value) })) } : {}),
     quorum,
     address: opts.mint ? `CA ${shortAddr(opts.mint)}` : `Pool ${shortAddr(f.pool)}`,
-    scenario: safe(`Sell ${S} within ${E} average discount · Solana state ${fmtUtc(f.scenario.at)}`),
+    scenario: safe(`Sale ${S} at ${E} avg. discount · ${fmtUtc(f.scenario.at)}`),
     site: opts.site.replace(/^https?:\/\//, "").replace(/\/$/, ""),
   };
 }
@@ -169,56 +203,89 @@ type El = { type: string; props: Record<string, unknown> & { style?: Record<stri
 const h = (type: string, style: Record<string, unknown>, ...children: unknown[]): El =>
   ({ type, props: { style: { display: "flex", ...style }, children: children.length === 1 ? children[0] : children } });
 
-const C = { bg: "#0d1117", panel: "#161b22", line: "#2a313c", ink: "#e6edf3", muted: "#9aa7b4", green: "#35c46c", brand: "#168a46", lime: "#c8f25a" };
+const C = { bg: "#0d1117", panel: "#161b22", line: "#2a313c", track: "#222a35", ink: "#e6edf3", muted: "#a3afbc", green: "#35c46c", brand: "#168a46", lime: "#c8f25a" };
 
 /** the TailDrop mark (web/public/favicon.svg) as a data URI */
 const MARK = `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#168a46"/><path d="M6.5 9.5C13.5 6 21.5 9 21.8 15.6c.2 4.4-2.9 7.4-6.6 7.4-3 0-5-2-5-4.4 0-2.1 1.6-3.6 3.6-3.6 1.5 0 2.6 1 2.6 2.3" fill="none" stroke="#ffffff" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="7.2" cy="9.4" rx="3.4" ry="2.5" transform="rotate(-18 7.2 9.4)" fill="#ffffff"/><circle cx="6.2" cy="8.8" r="0.8" fill="#168a46"/><path d="M25.2 19.2c1.9 2.3 2.8 3.8 2.8 5.1a2.8 2.8 0 0 1-5.6 0c0-1.3.9-2.8 2.8-5.1z" fill="#c8f25a"/></svg>`).toString("base64")}`;
 
+const PAD = 56, INNER = CARD_W - 2 * PAD, RIGHT = 470, GAP = 44, LEFT = INNER - RIGHT - GAP;
+
+/** bars on one linear scale; the accent bar is lime, a white tick on each bar marks the sale */
+function barChart(b: NonNullable<CardSpec["bars"]>): El {
+  const W = RIGHT, mx = b.marker ? Math.min(W - 3, Math.round(b.marker.frac * W)) : 0;
+  return h("div", { flexDirection: "column", width: W, gap: 22 },
+    ...b.rows.map((r) => h("div", { flexDirection: "column", width: W },
+      h("div", { justifyContent: "space-between", alignItems: "baseline", width: W },
+        h("div", { fontSize: 22, color: C.muted }, r.label),
+        h("div", { fontSize: 34, fontWeight: 800, color: r.accent ? C.lime : C.ink }, r.value)),
+      h("div", { width: W, height: 30, background: C.track, borderRadius: 8, marginTop: 6, position: "relative" },
+        h("div", { width: r.frac > 0 ? Math.max(6, Math.round(r.frac * W)) : 0, height: 30, background: r.accent ? C.lime : C.brand, borderRadius: 8 }),
+        ...(b.marker ? [h("div", { position: "absolute", left: mx, top: -5, width: 4, height: 40, background: C.ink, borderRadius: 2 })] : [])),
+    )),
+    ...(b.marker ? [h("div", { marginLeft: Math.min(W - 170, Math.max(0, mx - 10)), marginTop: -12, fontSize: 20, fontWeight: 600, color: C.ink }, `| ${b.marker.label}`)] : []),
+  );
+}
+
+/** a count as dots, one per LP withdrawal: filled = the withdrawals that stop the sale; hollow = searched, no break */
+function dotChart(rows: NonNullable<CardSpec["dots"]>): El {
+  const most = Math.max(...rows.map((r) => r.total)), d = Math.min(30, Math.floor((RIGHT - 170) / most) - 8);
+  return h("div", { flexDirection: "column", width: RIGHT, gap: 26 },
+    ...rows.map((r) => h("div", { flexDirection: "column", width: RIGHT },
+      h("div", { fontSize: 22, color: C.muted }, r.label),
+      h("div", { alignItems: "center", gap: 8, marginTop: 10 },
+        ...Array.from({ length: r.total }, (_, k) => {
+          const on = k < r.filled, col = r.accent ? C.lime : C.ink;
+          return h("div", { width: d, height: d, borderRadius: d / 2, background: on ? col : "transparent", border: `3px solid ${on ? col : "#4a5563"}` });
+        }),
+        h("div", { fontSize: 30, fontWeight: 800, color: r.accent ? C.lime : C.ink, marginLeft: 10, whiteSpace: "nowrap" }, r.value)),
+    )));
+}
+
+function tileStack(tiles: CardSpec["tiles"]): El {
+  return h("div", { flexDirection: "column", width: RIGHT, gap: 14 },
+    ...tiles.map((t) => h("div", { flexDirection: "column", background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: "12px 20px" },
+      h("div", { fontSize: 22, color: C.muted }, t.label),
+      h("div", { fontSize: 36, fontWeight: 800 }, t.value))));
+}
+
 function tree(s: CardSpec): El {
-  const heroSize = s.hero.length <= 6 ? 140 : s.hero.length <= 9 ? 116 : 92;
-  const PAD_X = 56, INNER = CARD_W - 2 * PAD_X, RIGHT = 400, GAP = 40, LEFT = INNER - RIGHT - GAP;
-  return h("div", { width: CARD_W, height: CARD_H, flexDirection: "column", background: C.bg, color: C.ink, fontFamily: "Inter", padding: `40px ${PAD_X}px 30px` },
-    // top: brand and kicker
-    h("div", { width: INNER, height: 52, alignItems: "center", justifyContent: "space-between" },
-      h("div", { alignItems: "center", gap: 14 },
-        { type: "img", props: { src: MARK, width: 44, height: 44 } },
-        h("div", { fontSize: 30, fontWeight: 800 }, h("span", {}, "Tail"), h("span", { color: C.green }, "Drop")),
-        h("div", { fontSize: 20, color: C.muted, marginLeft: 6 }, "Exit Quorum analytics"),
-      ),
-      h("div", { fontSize: 18, fontWeight: 600, color: C.bg, background: C.lime, padding: "8px 16px", borderRadius: 999, maxWidth: 470 }, s.kicker),
+  const heroSize = s.hero.length <= 4 ? 168 : s.hero.length <= 6 ? 150 : s.hero.length <= 9 ? 118 : 92;
+  // satori boxes are content-box: padding adds to width/height, so the root's size is the inner area
+  return h("div", { width: INNER, height: CARD_H - 34 - 26, flexDirection: "column", background: C.bg, color: C.ink, fontFamily: "Inter", padding: `34px ${PAD}px 26px` },
+    // brand | what kind of fact (outlined: lime is kept for the numbers that matter)
+    h("div", { width: INNER, height: 46, alignItems: "center", justifyContent: "space-between" },
+      h("div", { alignItems: "center", gap: 12 },
+        { type: "img", props: { src: MARK, width: 42, height: 42 } },
+        h("div", { fontSize: 30, fontWeight: 800 }, h("span", {}, "Tail"), h("span", { color: C.green }, "Drop"))),
+      h("div", { fontSize: 22, fontWeight: 600, color: C.ink, border: `2px solid ${C.line}`, padding: "5px 16px", borderRadius: 999 }, s.kicker),
     ),
-    // middle: coin and hero number | Exit Quorum and tiles
-    h("div", { width: INNER, height: 372, marginTop: 18, gap: GAP, overflow: "hidden" },
+    // coin, Exit Quorum chip, address
+    h("div", { width: INNER, marginTop: 20, alignItems: "center", gap: 18 },
+      h("div", { alignItems: "baseline", gap: 10 },
+        h("div", { fontSize: 58, fontWeight: 800, letterSpacing: -1 }, s.pair.sold),
+        h("div", { fontSize: 32, color: C.muted }, s.pair.quote ? `/ ${s.pair.quote}` : "")),
+      ...(s.quorum !== null ? [h("div", { alignItems: "baseline", gap: 8, border: `2px solid ${C.green}`, borderRadius: 12, padding: "4px 14px" },
+        h("div", { fontSize: 22, color: C.muted }, "Exit Quorum"),
+        h("div", { fontSize: 30, fontWeight: 800, color: C.green }, s.quorum))] : []),
+    ),
+    h("div", { fontSize: 22, color: C.muted, marginTop: 2 }, s.address),
+    // hero | chart
+    h("div", { width: INNER, flexGrow: 1, alignItems: "center", gap: GAP },
       h("div", { flexDirection: "column", width: LEFT },
-        h("div", { alignItems: "baseline", gap: 12 },
-          h("div", { fontSize: 54, fontWeight: 800 }, s.pair.sold),
-          h("div", { fontSize: 30, color: C.muted }, s.pair.quote ? `/ ${s.pair.quote}` : ""),
-        ),
-        h("div", { fontSize: 20, color: C.muted, marginTop: 2 }, s.address),
-        h("div", { fontSize: heroSize, fontWeight: 800, color: C.green, lineHeight: 1, marginTop: 26, letterSpacing: -3 }, s.hero),
-        h("div", { fontSize: 30, fontWeight: 600, marginTop: 16, lineHeight: 1.25, width: LEFT }, s.heroLabel),
+        h("div", { fontSize: heroSize, fontWeight: 800, color: C.green, lineHeight: 1, letterSpacing: -4 }, s.hero),
+        h("div", { fontSize: 34, fontWeight: 600, marginTop: 10, lineHeight: 1.2, width: LEFT }, s.heroLabel),
       ),
-      h("div", { flexDirection: "column", width: RIGHT, gap: 14, justifyContent: "center" },
-        ...(s.quorum !== null ? [h("div", { flexDirection: "column", background: C.panel, border: `2px solid ${C.green}`, borderRadius: 18, padding: "14px 22px" },
-          h("div", { fontSize: 18, color: C.muted }, "Exit Quorum"),
-          h("div", { fontSize: 48, fontWeight: 800, color: C.green, lineHeight: 1.1 }, s.quorum),
-          h("div", { fontSize: 16, color: C.muted }, "fewest LP wallets whose exit stops the sale"),
-        )] : []),
-        ...s.tiles.map((t) => h("div", { flexDirection: "column", background: C.panel, border: `1px solid ${C.line}`, borderRadius: 18, padding: "12px 22px" },
-          h("div", { fontSize: 18, color: C.muted }, t.label),
-          h("div", { fontSize: 32, fontWeight: 800 }, t.value),
-        )),
-      ),
+      s.bars ? barChart(s.bars) : s.dots ? dotChart(s.dots) : tileStack(s.tiles),
     ),
-    // ELI5: the fact in everyday words
-    h("div", { width: INNER, marginTop: 14, alignItems: "center", gap: 16, background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: "12px 20px" },
-      h("div", { fontSize: 17, fontWeight: 800, color: C.bg, background: C.lime, padding: "4px 10px", borderRadius: 8 }, "ELI5"),
-      h("div", { fontSize: 21, lineHeight: 1.3, width: INNER - 120 }, s.eli5),
+    // ELI5
+    h("div", { width: INNER - 46, alignItems: "center", gap: 18, background: C.panel, border: `1px solid ${C.line}`, borderRadius: 16, padding: "14px 22px" },
+      h("div", { fontSize: 22, fontWeight: 800, color: C.bg, background: C.lime, padding: "4px 10px", borderRadius: 8, flexShrink: 0 }, "ELI5"),
+      h("div", { fontSize: 26, lineHeight: 1.3, width: INNER - 46 - 80 - 18 }, s.eli5),
     ),
-    // footer: scenario, site, data credit
-    h("div", { width: INNER, borderTop: `1px solid ${C.line}`, paddingTop: 12, marginTop: 14, justifyContent: "space-between", alignItems: "center", fontSize: 17, color: C.muted },
-      h("div", {}, s.scenario),
-      h("div", { gap: 16 }, h("span", { color: C.ink, fontWeight: 600 }, s.site), h("span", {}, "Data: CoinGecko API")),
+    // footer: the site is the call to action (posts carry no link), then scenario and data credit
+    h("div", { width: INNER, marginTop: 14, justifyContent: "space-between", alignItems: "center" },
+      h("div", { fontSize: 20, color: C.muted, flexShrink: 1 }, `${s.scenario} · Data: CoinGecko API`),
+      h("div", { fontSize: 24, fontWeight: 800, color: C.green, flexShrink: 0 }, s.site),
     ),
   );
 }

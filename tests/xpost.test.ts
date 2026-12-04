@@ -124,6 +124,15 @@ describe("post text", () => {
     expect(parts(shared).stats.join(" ")).toMatch(/not a claim about who controls it/);
     expect(parts(expiry).stats.join(" ")).toMatch(/Not a forecast/);
   });
+  it("posts no URL by default and points to the bio instead", () => {
+    for (const c of panelCands) {
+      const p = composePost(c.fact, { origin: ORIGIN, link: configFromEnv({}).link, mint: "So11111111111111111111111111111111111111112" });
+      expect(hasUrl(p.text), p.text).toBe(false);
+      expect(p.url).toBeNull();
+      expect(p.priceUsd).toBe(X_PRICE.post);
+    }
+    expect(composePost(panelCands[0].fact, { origin: ORIGIN, link: "none" }).text).toContain("link in bio");
+  });
   it("links to a share URL that reopens the fact's scenario", () => {
     const f = panelCands[0].fact;
     const u = postUrl(f, ORIGIN, "share")!;
@@ -183,7 +192,10 @@ describe("selection, dedupe and rate limits", () => {
     expect(configFromEnv({}).live).toBe(false);
     expect(configFromEnv({ X_AUTOPOST_LIVE: "true" }).live).toBe(false);
     expect(configFromEnv({ X_AUTOPOST_LIVE: "1" }).live).toBe(true);
-    expect(configFromEnv({ X_MAX_PER_DAY: "2", X_LINK_MODE: "none" })).toMatchObject({ maxPerDay: 2, link: "none" });
+    expect(configFromEnv({ X_MAX_PER_DAY: "2", X_LINK_MODE: "share" })).toMatchObject({ maxPerDay: 2, link: "share" });
+    // no link by default: the cheaper post
+    expect(configFromEnv({}).link).toBe("none");
+    expect(configFromEnv({ X_LINK_MODE: "bogus" }).link).toBe("none");
     expect(parseQuiet("")).toBeNull();
     expect(parseQuiet("22-4")).toEqual([22, 4]);
   });

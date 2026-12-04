@@ -76,18 +76,19 @@ Hook lines (`$T` is a cashtag when X would make one, 1–6 letters; otherwise th
 
 **Coin address:** the sold token's mint, as `CA: <mint>`, so people can search or copy it. The CLI looks it up once per pool from CoinGecko's onchain pool endpoint and caches it in `mints.json`. Without it, the pool address is shown.
 
-**Link:** `/p/<pool>?<the fact's evidence query>` on the site. That page serves an `og:image` and then opens `#/pool/<pool>?tab=…&sizeUsd=…&eps=…`. `X_LINK_MODE=hash` links to the hash directly, and `X_LINK_MODE=none` posts without a link (see the cost note below).
+**Link: none by default.** X charges $0.20 for a post that contains a URL and $0.015 for one that does not (see the cost note below), so posts end with "Pool page and method: link in bio" and the card footer shows the site in bold. Put the site in the account's bio. To link anyway, `X_LINK_MODE=share` adds `/p/<pool>?<the fact's evidence query>`, which serves an `og:image` and then opens `#/pool/<pool>?tab=…&sizeUsd=…&eps=…`; `X_LINK_MODE=hash` links to the hash directly.
 
 ## Stat card
 
 The card is 1200×675 PNG. It shows:
-- the brand and the fact's kicker;
-- the pair and a short address;
+- the brand and the fact's kicker (an outlined pill, so lime stays for the numbers that matter);
+- the pair, an Exit Quorum chip, and a short address;
 - the one hero number and what it is;
-- Exit Quorum, with "fewest LP wallets whose exit stops the sale";
-- up to two supporting numbers;
+- the best stat drawn: bars on one linear scale (every LP present vs after the worst withdrawal, with a tick for the sale; reserve vs the sellable sliver; the pool vs its peers), or dots for the largest-LP test vs the exact count. Other types show up to three number tiles;
 - an **ELI5** line in everyday words, from the same values;
-- the scenario and Solana state time, the site, and "Data: CoinGecko API".
+- the scenario and Solana state time, "Data: CoinGecko API", and the site in bold (the posts carry no link).
+
+It is sized for an X phone timeline, where it shows about 506 px wide (0.42×): no text is below 20 px, and the hero, pair and chart values are 30 px and up.
 
 **How it renders:** satori lays out an element tree and writes SVG with text as paths, using bundled Inter WOFF files. `@resvg/resvg-wasm` rasterizes it.
 - No browser and no native binary, so `npm ci` on Render needs nothing platform-specific.
@@ -123,7 +124,7 @@ The same key may come back after `X_REPOST_AFTER_DAYS`.
 |---|---|---|
 | `X_AUTOPOST_LIVE` | unset | `1` posts to X. Anything else is a dry run. `--dry-run` forces a dry run. |
 | `X_SITE_ORIGIN` | `https://taildrop-vlsp.onrender.com` | Links and card footer. |
-| `X_LINK_MODE` | `share` | `share` (`/p/…`), `hash` (`/#/pool/…`) or `none`. |
+| `X_LINK_MODE` | `none` | `none` (no URL, $0.015 a post), `share` (`/p/…`) or `hash` (`/#/pool/…`), both $0.20 a post. |
 | `X_MAX_PER_DAY` | 4 | Posts in any 24 h. |
 | `X_MIN_GAP_MINUTES` | 150 | Between posts. |
 | `X_QUIET_HOURS_UTC` | `5-12` | No posts from 05:00 to 11:59 UTC (US night). Empty = none. |
@@ -155,7 +156,7 @@ The site only serves `/p` and `/og`, which need no keys. New facts appear when `
   - Create post: **$0.015** per request.
   - Create post **with a URL: $0.20** per request.
   - Media upload: no price listed (the only media line is metadata, $0.005).
-  - At 4 posts a day: about **$24/month with links** or **$1.80/month without** (`X_LINK_MODE=none`; the card still shows the site).
+  - At 4 posts a day: about **$1.80/month** with the default `X_LINK_MODE=none`, or about **$24/month** with links.
 - **Media:** `POST https://api.x.com/2/media/upload`, multipart `media` + `media_category=tweet_image` (PNG up to 5 MB), returns `data.id`. Then `POST /2/tweets` with `{ text, media: { media_ids } }`.
 - **Auth:** OAuth 1.0a is disabled for newly created apps and retires on Jan 31, 2027. The client uses **OAuth 2.0 Authorization Code with PKCE (S256)** as a confidential client (Basic auth at the token endpoint).
   - Scopes: `tweet.read tweet.write users.read media.write offline.access`.

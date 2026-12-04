@@ -21,8 +21,9 @@ const fonts = [font(400), font(600), font(800)];
 const C = { bg: "#0d1117", panel: "#161b22", line: "#2a313c", ink: "#e6edf3", muted: "#9aa7b4", green: "#35c46c", brand: "#168a46", lime: "#c8f25a", white: "#ffffff" };
 
 /** The TailDrop mark (web/public/favicon.svg geometry) with chosen colors; bg null = transparent. */
-function mark(o: { bg: string | null; tail: string; drop: string; eye: string; rx?: number }) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${o.bg ? `<rect width="32" height="32" rx="${o.rx ?? 9}" fill="${o.bg}"/>` : ""}<path d="M6.5 9.5C13.5 6 21.5 9 21.8 15.6c.2 4.4-2.9 7.4-6.6 7.4-3 0-5-2-5-4.4 0-2.1 1.6-3.6 3.6-3.6 1.5 0 2.6 1 2.6 2.3" fill="none" stroke="${o.tail}" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="7.2" cy="9.4" rx="3.4" ry="2.5" transform="rotate(-18 7.2 9.4)" fill="${o.tail}"/><circle cx="6.2" cy="8.8" r="0.8" fill="${o.eye}"/><path d="M25.2 19.2c1.9 2.3 2.8 3.8 2.8 5.1a2.8 2.8 0 0 1-5.6 0c0-1.3.9-2.8 2.8-5.1z" fill="${o.drop}"/></svg>`;
+/** stroke 3.1 is the favicon; the profile picture uses a heavier 3.6 so the tail survives at 48 px. */
+function mark(o: { bg: string | null; tail: string; drop: string; eye: string; rx?: number; stroke?: number }) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${o.bg ? `<rect width="32" height="32" rx="${o.rx ?? 9}" fill="${o.bg}"/>` : ""}<path d="M6.5 9.5C13.5 6 21.5 9 21.8 15.6c.2 4.4-2.9 7.4-6.6 7.4-3 0-5-2-5-4.4 0-2.1 1.6-3.6 3.6-3.6 1.5 0 2.6 1 2.6 2.3" fill="none" stroke="${o.tail}" stroke-width="${o.stroke ?? 3.1}" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="7.2" cy="9.4" rx="3.4" ry="2.5" transform="rotate(-18 7.2 9.4)" fill="${o.tail}"/><circle cx="6.2" cy="8.8" r="${o.stroke ? 0.95 : 0.8}" fill="${o.eye}"/><path d="M25.2 19.2c1.9 2.3 2.8 3.8 2.8 5.1a2.8 2.8 0 0 1-5.6 0c0-1.3.9-2.8 2.8-5.1z" fill="${o.drop}"/></svg>`;
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
@@ -43,10 +44,10 @@ const out = path.resolve("docs", "x-brand");
 fs.mkdirSync(out, { recursive: true });
 
 /* ---------- profile pictures (400×400 at 2×). The mark sits inside the circle X crops to. ---------- */
-const pfp = (bg: string, m: string) => h("div", { width: 400, height: 400, background: bg, alignItems: "center", justifyContent: "center" }, img(m, 300));
-await render(path.join(out, "pfp-1-green.png"), pfp(C.brand, mark({ bg: null, tail: C.white, drop: C.lime, eye: C.brand })), 400, 400, 2);
-await render(path.join(out, "pfp-2-dark.png"), pfp(C.bg, mark({ bg: null, tail: C.green, drop: C.lime, eye: C.bg })), 400, 400, 2);
-await render(path.join(out, "pfp-3-lime.png"), pfp(C.lime, mark({ bg: null, tail: C.bg, drop: C.brand, eye: C.lime })), 400, 400, 2);
+const pfp = (bg: string, m: string) => h("div", { width: 400, height: 400, background: bg, alignItems: "center", justifyContent: "center" }, img(m, 336, { marginLeft: 8 }));
+await render(path.join(out, "pfp-1-green.png"), pfp(C.brand, mark({ bg: null, tail: C.white, drop: C.lime, eye: C.brand, stroke: 3.6 })), 400, 400, 2);
+await render(path.join(out, "pfp-2-dark.png"), pfp(C.bg, mark({ bg: null, tail: C.green, drop: C.lime, eye: C.bg, stroke: 3.6 })), 400, 400, 2);
+await render(path.join(out, "pfp-3-lime.png"), pfp(C.lime, mark({ bg: null, tail: C.bg, drop: C.brand, eye: C.lime, stroke: 3.6 })), 400, 400, 2);
 
 /* ---------- headers (1500×500 at 2×) ---------- */
 const wordmark = (size: number, tail = C.ink, drop = C.green) =>
@@ -58,10 +59,10 @@ function stepChart(o: { bar: string; hit: string; line: string; label: string })
   return h("div", { flexDirection: "column", width: 540, height: 340, position: "relative" },
     h("div", { alignItems: "flex-end", gap: 12, height: 300 },
       ...H.map((x, k) => h("div", { width: 38, height: x * 2.8, background: k === Q ? o.hit : o.bar, borderRadius: "8px 8px 2px 2px", opacity: k > Q ? 0.45 : 1 }))),
-    h("div", { position: "absolute", left: 0, top: 300 - sale * 2.8, width: 540, borderTop: `3px dashed ${o.line}` }),
+    h("div", { position: "absolute", left: 0, top: 300 - sale * 2.8, width: 540, borderTop: `2px dashed ${o.line}`, opacity: 0.7 }),
     h("div", { position: "absolute", left: 360, top: 300 - sale * 2.8 - 34, fontSize: 20, fontWeight: 600, color: o.line }, "your sale"),
     h("div", { position: "absolute", left: Q * 50 + 46, top: 300 - H[Q] * 2.8 - 6, fontSize: 20, fontWeight: 800, color: o.hit }, "Exit Quorum"),
-    h("div", { marginTop: 8, fontSize: 18, color: o.label }, "depth left after the worst 0, 1, 2 … LP withdrawals"),
+    h("div", { marginTop: 8, fontSize: 22, color: o.label }, "depth left after the worst 0, 1, 2 … LP withdrawals"),
   );
 }
 
@@ -96,7 +97,8 @@ await render(path.join(out, "header-2-green.png"),
 // 3 · dark, dictionary entry
 await render(path.join(out, "header-3-definition.png"),
   h("div", { width: 1500, height: 500, background: C.bg, fontFamily: "Inter", color: C.ink, alignItems: "center", justifyContent: "center" },
-    h("div", { flexDirection: "column", width: 940, background: C.panel, border: `1px solid ${C.line}`, borderRadius: 28, padding: "38px 48px", marginLeft: 120 },
+    h("div", { flexDirection: "column", width: 940, background: C.panel, border: `2px solid #3a4452`, borderRadius: 28, padding: "38px 48px", marginLeft: 120 },
+      h("div", { width: 72, height: 8, background: C.lime, borderRadius: 4, marginBottom: 18 }),
       h("div", { alignItems: "baseline", gap: 18 },
         h("div", { fontSize: 54, fontWeight: 800 }, "Exit Quorum"),
         h("div", { fontSize: 24, color: C.muted }, "noun · Solana DeFi")),
