@@ -10,7 +10,6 @@ import { analyzeSnapshot } from "../src/analysis.js";
 import { buildMarket } from "../src/model/build.js";
 import { fixtures } from "./load-fixtures.js";
 import { routeVerdicts } from "../web/src/route-model.js";
-import type { RouteResult } from "../web/src/api.js";
 
 const deps = { cg: { tokenPools: async () => [], poolsMulti: async () => [] } as any, conn: {} as any, loadSnapshot: async () => { throw new Error("unused"); }, curves: async () => ({ curves: [], controllers: [] }) };
 const kMax = 5;
@@ -69,7 +68,7 @@ describe("a two-leg route is labelled as its own scenario", () => {
 
 describe("route verdict labels", () => {
   const base = { pool: "p", name: null, side: "sellX", eps: 0.05, size: 1, kMax: 5, soldMint: "a", quoteMint: "b", quoteSymbol: null, ref1: 1, soldUsd: 1, quoteUsd: 1, settled: false,
-    direct: { worstDepth: [], quorum: 3, quorumResult: { kind: "finite", value: 3 } } } as unknown as RouteResult;
+    direct: { worstDepth: [], quorum: 3, quorumResult: { kind: "finite", value: 3 } } } as any;
   const sc = (q: any) => ({ depth: [], steps: [], quorum: q.kind === "finite" ? q.value : null, quorumResult: q });
 
   it("DLMM only is a bound (≤), all venues approximate (≈), never both called a bound", () => {

@@ -6,7 +6,19 @@
  * an approximate scenario, never a bound. A route with no supported venue is not evaluated, and a
  * curve that never fails within the withdrawals tried says only that. No React, so tests run it.
  */
-import type { QuorumResultLite, RouteResult } from "./api";
+
+/** api.ts QuorumResultLite / RouteResult, the fields read here (kept local so tests import this file directly) */
+type QuorumResultLite =
+  | { kind: "finite"; value: number }
+  | { kind: "infinite"; controllers: number }
+  | { kind: "beyond-budget"; evaluatedThrough: number }
+  | { kind: "not-evaluated"; reason: string };
+interface RouteScenarioLite { quorum: number | null; quorumResult?: QuorumResultLite }
+interface RouteResult {
+  kMax: number; noSettlementRoute?: boolean;
+  direct: { quorum: number | null; quorumResult?: QuorumResultLite };
+  scenarios?: { dlmm: RouteScenarioLite; allVenues: RouteScenarioLite };
+}
 
 export interface RouteVerdict { key: "direct" | "dlmm" | "all" | "none"; label: string; value: string; sub: string }
 
