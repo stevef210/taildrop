@@ -375,7 +375,24 @@ Reading of the table:
 ### Recorded (no-RPC) mode
 
 - **Use it as the fallback, not the primary.** Recording live, with the URL visible, is the stronger CoinGecko and Solana proof.
-- The recorded example is BTC/SOL only: `scripts/record-example.ts` hard-codes the pool, and the Dec 3 recording shows Q 1 with no contrast. **Re-record it on the hero on recording day** so that the fallback, and judges who open the site days later, see the same story as the video. Run `npx tsx scripts/record-example.ts --pool <hero> --note "<what the token is>"` (added in `3960b4e`). It prints whether the read still shows the contrast. A TROLL/SOL test recording at 17:55 UTC gave Q 5 against largest-LP Q 8, and its certificate verified 20/20. The landing page's "recorded example" link still points to BTC/SOL (`web/src/App.tsx`, `BTC_SOL`), so it needs to follow the manifest's pool.
+- The base branch now records several pools, each in `examples/<dir>/`, listed under "Demo pools" on the home page. They were read at 17:39 UTC:
+
+  | Recording | Q | Largest-LP Q | Contrast |
+  |---|---|---|---|
+  | BTC/SOL (Dec 3) | 1 | 1 | no |
+  | KLED/SOL | 8 | 19 | **yes** |
+  | OPENAI/USDC | 1 | 1 | no (recorded after its drop) |
+  | wNEAR/USDC | 4 | 4 | no |
+
+  None is TROLL/SOL.
+- **Record the hero on recording day** so the fallback, and judges who open the site days later, see the same story as the video:
+
+  ```
+  npx tsx scripts/record-example.ts --pool <hero> --dir <name> --note "<what the token is>"
+  ```
+
+  It prints whether the read still shows the contrast. A TROLL/SOL test recording at 17:55 UTC gave Q 5 against largest-LP Q 8, and its certificate verified 20/20.
+- The home page's hero button opens the first recorded pool whose manifest shows the contrast (today KLED/SOL), and says "Open BTC/SOL live" when none does.
 - Today's OPENAI event argues for recording even more strongly: a judge opening the live site a week later will almost certainly see different numbers than the video. A recorded, dated example is the only way they can check what the video claims.
 - A recorded "What changed" pair (the OPENAI 16:40 and 17:49 snapshots) would need the recorded mode to serve a changes response computed between two kept snapshots. That is a follow-up too; the snapshot files are kept for it.
 - If a live read stalls on camera, cut to the recorded hero, which is labelled "recorded"; never present it as live.
