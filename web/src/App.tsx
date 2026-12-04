@@ -960,7 +960,7 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
         <PoolTailFacts a={a} arch={arch?.r ?? null} />
         <OverviewEvidence a={a} toUsd={toUsd} sym={sym} />
         <RobustCapacity a={a} toUsd={toUsd} />
-        <WorstExecution a={a} toUsd={toUsd} />
+        <WorstExecution a={a} toUsd={toUsd} qsym={a.tokens.quote.symbol ?? undefined} />
       </section>
       <section className="panel overview-foot">
         <StrengthenLine a={a} arch={arch} onOpen={() => onTab("strengthen")} />
