@@ -220,21 +220,32 @@ function FeaturedPairs() {
   if (f === undefined) return <div className="hero-pair loading" aria-hidden />;
   if (!f?.top) return null;
   const p = f.top;
-  const side = (s: FeaturedPair["fragile"], tone: "bad" | "good") => (
-    <a className={`fp-side ${tone}`} href={`#/pool/${s.pool}?sizeUsd=${f.sizeUsd}&eps=${f.eps}`} title={`Open ${s.name}: recomputed live from Solana`}>
-      <span className="fp-name"><Avatar sym={s.name} /><b>{s.name}</b></span>
-      <span className="fp-q"><span className="fp-qn">{quorumText(s.q)}</span><span className="fp-ql">Exit Quorum</span></span>
+  /** the outcome in words, so the two sides differ by more than a colour */
+  const verdict = (q: number | null) => q === 0 ? "can't take the sale now" : q === null ? "no set of withdrawals breaks it" : q === 1 ? "1 withdrawal breaks the sale" : `${q} withdrawals needed to break it`;
+  const side = (s: FeaturedPair["fragile"]) => {
+    const after = s.depth > 0 ? Math.max(0, Math.min(1, s.worst1 / s.depth)) : 0;
+    const sale = s.depth > 0 ? f.sizeUsd / s.depth : null;
+    return (
+      <a className="fp-side" href={`#/pool/${s.pool}?sizeUsd=${f.sizeUsd}&eps=${f.eps}`} title={`Open ${s.name}: recomputed live from Solana`}>
+        <span className="fp-name"><Avatar sym={s.name} /><b>{s.name}</b></span>
+        <span className="fp-q"><span className="fp-qn">{quorumText(s.q)}</span><span className="fp-ql">Exit Quorum</span></span>
+        <span className="fp-verdict">{s.q === 0 || s.q === 1 ? <span className="qmark serious" aria-hidden>!</span> : null}{verdict(s.q)}</span>
+        <span className="fp-bar" aria-hidden title={`Sellable now (full bar) and after the worst exit (fill); the tick is the ${usd(f.sizeUsd)} sale`}>
+          <span className="fp-fill" style={{ width: `${after * 100}%` }} />
+          {sale !== null && sale <= 1 && <span className="fp-sale" style={{ left: `${sale * 100}%` }} />}
+        </span>
       <dl>
         <dt>CoinGecko reserve</dt><dd>{usd(s.reserve)}</dd>
         <dt>Sellable now</dt><dd>{usd(s.depth)}</dd>
         <dt>After the worst exit</dt><dd>{usd(s.worst1)}</dd>
       </dl>
     </a>
-  );
+    );
+  };
   return (
     <section className="hero-pair" aria-label="Same liquidity, different exits">
       <div className="fp-title"><b>Same reserve, same depth today</b></div>
-      <div className="fp-sides">{side(p.fragile, "bad")}{side(p.resilient, "good")}</div>
+      <div className="fp-sides">{side(p.fragile)}{side(p.resilient)}</div>
       <p className="fp-note faint small">
         Real pools, sell {usd(f.sizeUsd)} within {pct(f.eps, 0)}. One of {f.pairCount} pairs among {f.pools} pools with reserve and depth within {pct(f.tol, 0)} of each other
         and a 3× different Exit Quorum in all {p.cycles} collector cycles to {utcTime(f.latestCycle)}.
@@ -395,7 +406,7 @@ function ScanView() {
       const k = `flat:${seg ?? view}`;
       const shown = open.has(k) ? xs : xs.slice(0, FLAT);
       return <ScanTable sections={[{ key: k, rows: shown.map((r, i) => ({ r, rank: i + 1 })), foot: xs.length > FLAT ? more(k, xs.length - FLAT, `pool${xs.length - FLAT === 1 ? "" : "s"}`) : undefined }]}
-        href={href} live={live} note={note} empty={progress ? "Computing the first pool…" : "No pool in this view."} />;
+        href={href} live={live} note={note} sizeUsd={sp.sizeUsd} empty={progress ? "Computing the first pool…" : "No pool in this view."} />;
     };
     if (seg) table = flat(segmentRows(base, seg));
     else if (view !== "exposed") table = flat(rankRows(base, view), view);
@@ -416,7 +427,7 @@ function ScanView() {
       });
       const errs = base.filter((r) => r.error);
       if (errs.length) parts.push({ key: "errors", head: <><b>Not computed</b> · {errs.length} pool{errs.length === 1 ? "" : "s"}</>, rows: errs.map((r, i) => ({ r, rank: i + 1 })) });
-      table = <ScanTable sections={parts} href={href} live={live} plainQ empty={progress ? "Computing the first pool…" : "No pools computed."} />;
+      table = <ScanTable sections={parts} href={href} live={live} plainQ sizeUsd={sp.sizeUsd} empty={progress ? "Computing the first pool…" : "No pools computed."} />;
     }
   }
 
