@@ -1253,17 +1253,17 @@ function MarketRun({ a, sym }: { a: Analysis; sym: string }) {
   const covered = Math.min(1, Rk(k) / demand);
   return (
     <div className="market-run">
-      <h2>Market run</h2>
-      <p className="sub">Holders selling while LPs withdraw. Share of {cap ? "circulating" : "total (FDV)"} {sym} supply ({usd(basisUsd)} {cap ? "market cap" : "FDV"} on CoinGecko) that can be sold within {pct(a.params.eps, 1)} in this pool:</p>
+      <h2>Market run <span className="faint" style={{ fontSize: 14, fontWeight: 500 }}>hypothetical stress</span></h2>
+      <p className="sub">What if holders sold while LPs withdraw? Not a forecast. Share of {cap ? "circulating" : "total (FDV)"} {sym} supply ({usd(basisUsd)} {cap ? "market cap" : "FDV"} on CoinGecko) that can be sold within {pct(a.params.eps, 1)} in this pool:</p>
       <ol className="robust-cap-list">
         {ks.map((x) => <li key={x}><span>{x === 0 ? "no exit" : `after worst ${x}`}</span><b>{pct(Rk(x) / supply, 3)}</b></li>)}
       </ol>
       <div className="run-controls">
-        <label>Supply offered <input type="range" min={-3} max={-1} step={0.05} value={Math.log10(f)} onChange={(e) => setF(10 ** Number(e.target.value))} /> <b>{pct(f, 2)}</b> ({usd(demand * a.market.soldUsd)})</label>
+        <label title="A hypothetical stress, not expected selling">Hypothetical supply offered <input type="range" min={-3} max={-1} step={0.05} value={Math.log10(f)} onChange={(e) => setF(10 ** Number(e.target.value))} /> <b>{pct(f, 2)}</b> ({usd(demand * a.market.soldUsd)})</label>
         <label>LPs withdrawing <select value={k} onChange={(e) => setK(Number(e.target.value))}>{ks.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
         <span className={`qbadge ${covered >= 1 ? "good" : covered >= 0.5 ? "warning" : "critical"}`}><span className="ico" aria-hidden>{covered >= 1 ? "✓" : "!"}</span> {pct(covered, 0)} of that run fits within {pct(a.params.eps, 1)}</span>
       </div>
-      <p className="faint">This pool only; other venues are in the token view. Excess demand is not unsellable, it just clears more than {pct(a.params.eps, 1)} below the reference.</p>
+      <p className="faint">A hypothetical stress: {pct(f, 2)} of supply offered at once is a what-if, not expected or forecast selling. This pool only; other venues are in the token view. Excess demand is not unsellable, it just clears more than {pct(a.params.eps, 1)} below the reference.</p>
     </div>
   );
 }
@@ -1294,8 +1294,8 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
       {ctx && (
         <>
           <div className="stat-cards">
-            <div className="stat-card">
-              <div className="stat-label">Exit pressure</div>
+            <div className="stat-card" title="Holdings are not necessarily for sale; vaults and custodians may be misclassified as holders; holders may use other venues. This is not a forecast of selling.">
+              <div className="stat-label">Holder value / executable depth</div>
               <div className="stat-value">{pressure?.oversubscription != null ? `${num(pressure.oversubscription, 3)}×` : <Unavailable s={ctx.pressure} />}</div>
               <div className="stat-sub">{pressure ? <>top {pressure.top.length} non-LP holders hold {usd(pressure.topNonLpUsd)} vs {usd(pressure.depthUsd)} exit depth (5%)</> : "top holders vs executable depth"}</div>
             </div>
@@ -1340,7 +1340,7 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
                     </tbody>
                   </table>
                   <div className="table-foot"><p className="note">
-                    {pressure.holdersAboveDepth ?? "—"} of {pressure.top.length} each exceed the whole exit depth ({usd(pressure.depthUsd)} within 5%); {pressure.holdersAboveWorst1 ?? "—"} exceed it after the worst single LP exit ({usd(pressure.worst1Usd)}). LP vaults are excluded. Holdings are not a forecast of selling.
+                    {pressure.holdersAboveDepth ?? "—"} of {pressure.top.length} each exceed the whole exit depth ({usd(pressure.depthUsd)} within 5%); {pressure.holdersAboveWorst1 ?? "—"} exceed it after the worst single LP exit ({usd(pressure.worst1Usd)}). LP vaults are excluded. Holdings are not necessarily for sale; vaults and custodians may be misclassified as holders; holders may use other venues. This is not a forecast of selling.
                   </p></div>
                 </div>
               ) : <p className="muted">Top holders <Unavailable s={ctx.pressure} />.</p>}
@@ -1350,9 +1350,9 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
               <h3 style={{ marginTop: 0 }}>Cross-checks</h3>
               <div className="table-card">
                 <table className="kvtable"><tbody>
-                  <tr><td>Base reserve — CoinGecko vs chain</td><td className="r">{comp ? `${num(comp.coingecko.base)} vs ${num(comp.chain.base)} (${comp.relDiff.base === null ? "—" : `${comp.relDiff.base >= 0 ? "+" : ""}${pct(comp.relDiff.base, 2)}`})` : <Unavailable s={ctx.composition} />}</td>
+                  <tr><td>Base reserve — CoinGecko (indexed) vs chain</td><td className="r">{comp ? `${num(comp.coingecko.base)} vs ${num(comp.chain.base)} (${comp.relDiff.base === null ? "—" : `${comp.relDiff.base >= 0 ? "+" : ""}${pct(comp.relDiff.base, 2)}`})` : <Unavailable s={ctx.composition} />}</td>
                     <td className={comp && Math.abs(comp.relDiff.base ?? 0) < 0.05 ? "ok" : "bad"}>{comp ? (Math.abs(comp.relDiff.base ?? 0) < 0.05 ? "✓" : "⚠") : ""}</td></tr>
-                  <tr><td>Quote reserve — CoinGecko vs chain</td><td className="r">{comp ? `${num(comp.coingecko.quote)} vs ${num(comp.chain.quote)} (${comp.relDiff.quote === null ? "—" : `${comp.relDiff.quote >= 0 ? "+" : ""}${pct(comp.relDiff.quote, 2)}`})` : <Unavailable s={ctx.composition} />}</td>
+                  <tr><td>Quote reserve — CoinGecko (indexed) vs chain</td><td className="r">{comp ? `${num(comp.coingecko.quote)} vs ${num(comp.chain.quote)} (${comp.relDiff.quote === null ? "—" : `${comp.relDiff.quote >= 0 ? "+" : ""}${pct(comp.relDiff.quote, 2)}`})` : <Unavailable s={ctx.composition} />}</td>
                     <td className={comp && Math.abs(comp.relDiff.quote ?? 0) < 0.05 ? "ok" : "bad"}>{comp ? (Math.abs(comp.relDiff.quote ?? 0) < 0.05 ? "✓" : "⚠") : ""}</td></tr>
                   <tr><td>Recent sells (median / p90 / max)</td><td className="r">{flow ? `${usd(flow.sellUsd.p50)} / ${usd(flow.sellUsd.p90)} / ${usd(flow.sellUsd.max)}` : <Unavailable s={ctx.flow} />}</td><td /></tr>
                   <tr><td>Sells larger than worst-exit depth</td><td className="r">{flow ? `${flow.sellsAboveWorst1 ?? "—"} of ${flow.sells} in last ${flow.spanHours.toFixed(1)} h` : <Unavailable s={ctx.flow} />}</td><td /></tr>
@@ -1365,6 +1365,9 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
                   <tr><td>Holder distribution</td><td className="r">{risk?.holdersDistribution ? `top 10 ${risk.holdersDistribution.top_10?.toFixed(1) ?? "—"}% · 11–20 ${risk.holdersDistribution["11_20"]?.toFixed(1) ?? "—"}% · 21–40 ${risk.holdersDistribution["21_40"]?.toFixed(1) ?? "—"}%` : <Unavailable s={ctx.risk} />}</td><td /></tr>
                   {risk?.categories?.length ? <tr><td>Categories</td><td className="r">{risk.categories.join(", ")}</td><td /></tr> : null}
                 </tbody></table>
+                {comp && (Math.abs(comp.relDiff.base ?? 0) >= 0.05 || Math.abs(comp.relDiff.quote ?? 0) >= 0.05) && (
+                  <div className="table-foot"><p className="note">Indexed reserve differs from the on-chain reserve; execution uses on-chain state.</p></div>
+                )}
               </div>
             </div>
           </div>
@@ -1624,7 +1627,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
   ] : [];
   return (
     <section className="panel">
-      <h2>Across modeled venues</h2>
+      <h2>{t && loadedKey === key ? <>Quorum across modeled venues — {pct(t.coverage.reserveShare.dlmmExact + t.coverage.reserveShare.cpmmApprox, 0)} of indexed reserve represented</> : "Quorum across modeled venues"}</h2>
       <p className="sub">A seller can split the sale across the pools {sym} trades in. This merges the modeled pools' price levels in USD at CoinGecko prices and counts an LP present in several Meteora pools once. Proceeds in a non-stable quote token are marked at its CoinGecko price, not liquidated, and pools outside the model (see the coverage line) are left out, so this is a set of scenarios, not an exhaustive bound.</p>
       {!t || loadedKey !== key ? (
         <div className="tq-actions">
@@ -1647,7 +1650,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
             </div>
           </div>
           <RedundancyPremium own={own} dlmm={t.token.dlmm} all={t.token.allVenuesWithdrawable} />
-          <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read: the two all-venue rows are sensitivity scenarios (no one can leave, or each venue is one controller), not bounds. Constant-product approximations whose balance ratio is off the market price (concentrated-liquidity pools) are excluded; the others can still be materially off.</p>
+          <p className="faint">Reserves modeled: {pct(t.coverage.reserveShare.dlmmExact)} exact (Meteora DLMM), {pct(t.coverage.reserveShare.cpmmApprox)} approximated, {pct(t.coverage.reserveShare.excluded)} excluded (launchpad curves, proprietary AMMs, smaller DLMM pools). Reserve coverage is not depth coverage: a venue's share of the indexed reserve says nothing about how much of it can be sold within the tolerance. Reference: CoinGecko price {usd(t.refUsd)}. Other venues' LPs are not read: the two all-venue rows are sensitivity scenarios (no one can leave, or each venue is one controller), not bounds. Constant-product approximations whose balance ratio is off the market price (concentrated-liquidity pools) are excluded; the others can still be materially off.</p>
         </>
       )}
     </section>
