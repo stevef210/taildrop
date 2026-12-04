@@ -43,7 +43,8 @@ const pool = await step("pool", () => svc.analyze({ ...req, verify: true }));
 const soldMint = pool.tokens.sold.mint;
 const { passport, certificate } = await step("passport", () => svc.passportWithCertificate(req));
 // curve: the Strengthen tab's cost curve A(k) for every k from Q − 1 to n, on the same read
-const architect = await step("architect", () => svc.architect({ ...req, kMax: 5, curve: true }));
+// buffer: the same target budgets re-optimised for a sale 5% larger (the tab's capacity buffer)
+const architect = await step("architect", () => svc.architect({ ...req, kMax: 5, curve: true, buffer: 0.05 }));
 const changes = await step("changes", () => svc.changes({ ...req, sell: soldMint }));
 // What changed's history chart: R_k of each snapshot this machine kept for the pool, on the same scenario
 const series = await step("series", () => svc.changesSeries({ ...req, sell: soldMint }));

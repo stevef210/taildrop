@@ -681,6 +681,10 @@ button.link-btn:hover:not(:disabled) { background: transparent; border: 0; text-
 .arch-curve svg { width: auto; max-width: 100%; }
 .arch-curve-caption { font-size: 12px; margin: 2px 0 6px; }
 .arch-scope { margin-top: 18px; }
+.arch-buffer { margin: 10px 0 4px; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 12px; }
+.arch-buffer .field.check { margin: 0; font-weight: 600; font-size: 13.5px; }
+.arch-buffer-body { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+.arch-buffer-note { margin: 6px 0 0; font-size: 12px; line-height: 1.45; }
 .arch-scope ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
 .arch-scope li { margin-bottom: 4px; }
 .arch-scope li b { color: var(--text-primary); }

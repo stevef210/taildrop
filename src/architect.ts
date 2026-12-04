@@ -44,7 +44,16 @@ export interface DesignOptions {
   ks?: number[];
   /** also solve every k from max(0, Q − 1) to n: the resilience cost curve A(k) */
   curve?: boolean;
+  /**
+   * Capacity buffer: also solve the target budgets for a sale this much larger (0.05 = +5%), each
+   * re-optimised for the larger sale rather than the unbuffered cost scaled up. A planning margin on
+   * the sale, unrelated to the solver's own numerical margin (engine target = sale × (1 + 1e-7)).
+   */
+  buffer?: number;
 }
+
+/** The largest capacity buffer the Architect accepts: +50% on the sale. */
+export const MAX_BUFFER = 0.5;
 
 export function designReinforcement(built: BuiltMarket, tau: number, size: number, kMax = 5, floor = 1, opts: DesignOptions = {}) {
   const cands = candidateBins(built, tau, floor);
@@ -57,9 +66,9 @@ export function designReinforcement(built: BuiltMarket, tau: number, size: numbe
   const prepMs = Math.round(performance.now() - t00);
   const quorum = quorumFromCurve(prep.curve, size);
   const solved = new Map<number, ReturnType<typeof stepFor>>();
-  const stepFor = (k: number, light: boolean) => {
+  const stepFor = (k: number, light: boolean, sz = size) => {
     const t0 = performance.now();
-    const r = reinforce(built.market, binIds, cands, tau, size, k, { prep, verifyWith: light ? "dualDepth" : "dualCurve" });
+    const r = reinforce(built.market, binIds, cands, tau, sz, k, { prep, verifyWith: light ? "dualDepth" : "dualCurve" });
     const ids = r.allocation.map((a) => a.binId);
     const span = ids.length ? Math.max(...ids) - Math.min(...ids) + 1 : 0;
     return {
@@ -104,6 +113,12 @@ export function designReinforcement(built: BuiltMarket, tau: number, size: numbe
       curve.push({ k, status: s.status, quote: s.quote, verified: s.verified, quorumAfter: s.quorumAfter, bins: s.allocation.length, gap: s.optimality?.gap ?? null, ms: s.ms });
     }
   }
+  // the same budgets for a larger sale: prep (the dual curve and λ table) does not depend on the sale size
+  const rate = opts.buffer !== undefined && Number.isFinite(opts.buffer) && opts.buffer > 0 ? Math.min(MAX_BUFFER, opts.buffer) : null;
+  const buffered = rate === null ? null : (() => {
+    const bufSize = size * (1 + rate);
+    return { rate, size: bufSize, quorum: quorumFromCurve(prep.curve, bufSize), targets: targetKs.map((k) => stepFor(k, false, bufSize)) };
+  })();
   return {
     candidates: cands.length,
     floor,
@@ -117,6 +132,8 @@ export function designReinforcement(built: BuiltMarket, tau: number, size: numbe
     targets,
     /** A(k) for k = max(0, Q − 1)…n when asked for (`curve`), verified with the coalition-free curve */
     curve,
+    /** with `buffer`: the target budgets re-solved for a sale (1 + rate) × size, and Q at that size */
+    buffered,
     /** what the number is, and what it is not */
     scope: {
       objective: `Minimum protected quote inventory across the ${cands.length} permitted bins`,

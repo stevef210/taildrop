@@ -1,8 +1,9 @@
 /**
- * Adds the Strengthen tab's resilience cost curve (`curve`, A(k) for k = Q − 1…n) to the committed
- * recorded examples' architect.json, computed from each certificate's own snapshot with the recorded
- * sale, tolerance and reference: the same chain read, no RPC or CoinGecko call. The recordings were
- * made before scripts/record-example.ts asked for the curve.
+ * Adds the Strengthen tab's resilience cost curve (`curve`, A(k) for k = Q − 1…n) and the +5% capacity
+ * buffer (`buffered`: the target budgets re-optimised for a sale 5% larger) to the committed recorded
+ * examples' architect.json, computed from each certificate's own snapshot with the recorded sale,
+ * tolerance and reference: the same chain read, no RPC or CoinGecko call. The recordings were made
+ * before scripts/record-example.ts asked for either.
  *
  * Responses recorded before the Architect returned `targets` (examples/btc-sol) get the whole current
  * design (quorum, targets, curve, scope) in place of the old one, plus `fetchedAt` / `snapshot` from
@@ -33,7 +34,7 @@ for (const dir of dirs) {
   const nowSec = arch.snapshot?.evaluatedAtSec ?? pool.params.nowSec;
   const { tau, res } = architectFor(snap, {
     side: arch.side, nowSec, eps: arch.eps, refPrice: arch.refPrice, epsBasis: pool.params.epsBasis, size: arch.size,
-    kMax: arch.frontier.length || 5, opts: { ks: [], curve: true },
+    kMax: arch.frontier.length || 5, opts: { ks: [], curve: true, buffer: 0.05 },
   });
   const problems: string[] = [];
   if (rel(tau, arch.tau) > TOL) problems.push(`tau ${tau} vs ${arch.tau}`);
@@ -55,9 +56,10 @@ for (const dir of dirs) {
     continue;
   }
   const out = arch.targets
-    ? { ...arch, curve: res.curve }
+    // a curve already recorded is kept (re-solving changes only its timings)
+    ? { ...arch, curve: arch.curve ?? res.curve, buffered: res.buffered }
     : { ...arch, fetchedAt: pool.fetchedAt, ...(pool.snapshot ? { snapshot: pool.snapshot } : {}), ...res };
   fs.writeFileSync(file("architect"), JSON.stringify(out));
-  console.log(`${dir}: curve added, k = ${res.curve![0].k}…${res.curve![res.curve!.length - 1].k}${arch.targets ? "" : " (targets, scope and quorum added too)"}`);
+  console.log(`${dir}: curve added, k = ${res.curve![0].k}…${res.curve![res.curve!.length - 1].k}; +5% buffer: Q ${res.buffered?.quorum ?? "∞"}${arch.targets ? "" : " (targets, scope and quorum added too)"}`);
 }
 process.exit(failed ? 1 : 0);

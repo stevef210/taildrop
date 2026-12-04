@@ -222,6 +222,8 @@ app.get("/api/architect/:address", guarded("architect", (c, req) => ({
   // extra budgets on demand ("12,15"), and the full cost curve A(k) for k = Q−1…n ("curve=1")
   ks: c.intList("ks", { min: 0, max: 10_000, maxItems: 12 }),
   curve: c.flag("curve"),
+  // capacity buffer on the sale for the target budgets ("0.05" = +5%), re-optimised; at most +50%
+  buffer: c.num("buffer", { gt: 0, max: 0.5 }),
 }), (p) => svc.architect(p)));
 
 // State-change attribution: which part of the state moved depth and Q since an earlier kept snapshot

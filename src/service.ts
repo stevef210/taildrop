@@ -293,13 +293,13 @@ export class ExitQuorumService {
    * plus any in `ks`, and with `curve` for every k from Q − 1 to n, on the same model, threshold and
    * sale as /api/pool.
    */
-  async architect(req: AnalyzeRequest & { kMax?: number; ks?: number[]; curve?: boolean }) {
+  async architect(req: AnalyzeRequest & { kMax?: number; ks?: number[]; curve?: boolean; buffer?: number }) {
     const r = await this.resolve({ ...req, evidence: true });
     if (r.size === undefined) throw new Error("architect needs a sale size (size or sizeUsd with a CoinGecko price)");
     const params = {
       side: r.side, nowSec: evalSec(r.snap), eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis, size: r.size,
       kMax: Math.max(1, Math.min(8, req.kMax ?? 5)),
-      opts: { ks: (req.ks ?? []).filter((k) => Number.isInteger(k) && k >= 0).slice(0, 12), curve: !!req.curve },
+      opts: { ks: (req.ks ?? []).filter((k) => Number.isInteger(k) && k >= 0).slice(0, 12), curve: !!req.curve, ...(req.buffer ? { buffer: req.buffer } : {}) },
     };
     const t0 = Date.now();
     const { tau, spotPrice, sideQuoteTotal, ms, res } = await this.offThread<ReturnType<typeof architectFor>>(
