@@ -1,0 +1,29 @@
+/**
+ * Pool-page modules, loaded on demand: the homepage never downloads or parses the Overview parts,
+ * Who holds the exit, What changed, Strengthen or the Sensitivity map. PoolView calls
+ * preloadPoolChunks() when it mounts, so the chunks arrive while the pool is still being read from
+ * Solana, and each tab renders without a visible wait.
+ *
+ * Every component keeps its name and props; render them inside a <Suspense> boundary.
+ */
+import { lazy } from "react";
+
+const overview = () => import("./OverviewParts");
+const holders = () => import("./HoldersTab");
+const changes = () => import("./ChangesTab");
+const strengthen = () => import("./Strengthen");
+const sensitivity = () => import("./SensitivityMap");
+
+/** start loading every pool-page chunk; safe to call more than once (the browser caches each import) */
+export function preloadPoolChunks() {
+  for (const load of [overview, holders, changes, strengthen, sensitivity]) load().catch(() => { /* retried when the tab renders */ });
+}
+
+export const SideHero = lazy(() => overview().then((m) => ({ default: m.SideHero })));
+export const OverviewEvidence = lazy(() => overview().then((m) => ({ default: m.OverviewEvidence })));
+export const WorstExecution = lazy(() => overview().then((m) => ({ default: m.WorstExecution })));
+export const HoldersTab = lazy(() => holders().then((m) => ({ default: m.HoldersTab })));
+export const ChangesPanel = lazy(() => changes().then((m) => ({ default: m.ChangesPanel })));
+export const StrengthenPanel = lazy(() => strengthen().then((m) => ({ default: m.StrengthenPanel })));
+export const StrengthenLine = lazy(() => strengthen().then((m) => ({ default: m.StrengthenLine })));
+export const QuorumMapPanel = lazy(() => sensitivity().then((m) => ({ default: m.QuorumMapPanel })));
