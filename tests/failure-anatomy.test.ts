@@ -117,6 +117,7 @@ describe("failure compiler against brute force on random small markets", () => {
     for (const l of ["random", "tau at a bin price", "q at a coalition's capacity", "already fails (τ above every price)", "already fails (q above capacity)", "never fails (fixed depth)"]) expect(labels.get(l) ?? 0, l).toBeGreaterThan(10);
     expect(comparisons).toBeGreaterThan(1500);
     expect(coalitions).toBeGreaterThan(20_000);
+    console.log(`[census] ${comparisons} (market, k) levels and ${coalitions} coalitions checked against the primal`);
   });
 
   it("the witness of exact Q fails and has Q members", () => {
@@ -156,6 +157,7 @@ describe("failure compiler against brute force on random small markets", () => {
     }
     expect(compared).toBeGreaterThan(2000);
     expect(maxD).toBeGreaterThanOrEqual(2);
+    console.log(`[D(H)] ${compared} comparisons against brute force, largest D = ${maxD}`);
   });
 
   it("the protection sweep and the minimum protection set agree with brute force", () => {

@@ -139,6 +139,7 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
   const partial = lq?.participants?.filter((p) => p.share < 1) ?? [];
   return (
     <div className="ax">
+      <p className="faint small ax-sale">For selling {r.sale.sizeUsd != null ? <>{usd(r.sale.sizeUsd)} (</> : null}{Number(r.sale.q.toPrecision(4)).toLocaleString("en-US")} {r.sale.sold}{r.sale.sizeUsd != null ? ")" : ""} within {pct(r.sale.eps, 0)}. Another size or another read can give different counts and different common wallets.</p>
       <div className="stat-cards ax-cards">
         <div className="stat-card"><div className="stat-label">Exit Quorum</div><div className="stat-value">{quorumText(Q)}</div><div className="faint small">{r.quorum.agrees ? "exact; the engine agrees" : `exact; the floating-point engine says ${quorumText(r.quorum.engineQ)}`}</div></div>
         <div className="stat-card"><div className="stat-label">{Q}-wallet coalitions that stop it</div>
