@@ -8,6 +8,8 @@
  * --readme writes the three README images to docs/screens, each cropped to its part of the page:
  * the pool Overview, the landing's matched pair and the Strengthen tab (--pool, default KLED/SOL).
  *
+ * The bottom ticker is hidden in every shot (it is fixed to the viewport); --with-ticker keeps it.
+ *
  * Each shot writes <out>/<name>.png (whole page) and <out>/<name>/<NN>-<section>.png (each panel),
  * and appends to <out>/manifest.json.
  */
@@ -21,6 +23,7 @@ const BASE = arg("base", "http://localhost:8788");
 const OUT = path.resolve(arg("out", "showcase/screens"));
 const ONLY = arg("only", "") ? new Set(arg("only", "").split(",")) : null;
 const README = process.argv.includes("--readme");
+const WITH_TICKER = process.argv.includes("--with-ticker");
 const README_POOL = arg("pool", "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv"); // KLED / SOL
 const CHROME = arg("chrome", "C:/Program Files/Google/Chrome/Application/chrome.exe");
 const DESKTOP = 1440, PORT = 9333;
@@ -91,6 +94,8 @@ const manifest = fs.existsSync(path.join(OUT, "manifest.json")) ? JSON.parse(fs.
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "section";
 
 async function shot(name, description) {
+  // the ticker is fixed to the viewport, so a full-page capture paints it mid-page and over crops: hide it (--with-ticker keeps it)
+  if (!WITH_TICKER) await js(`(() => { if (!document.getElementById("shots-hide-ticker")) { const s = document.createElement("style"); s.id = "shots-hide-ticker"; s.textContent = ".ticker { display: none !important; }"; document.head.append(s); } })()`);
   await js("window.scrollTo(0, 0)");
   await sleep(300);
   const { cssContentSize } = await send("Page.getLayoutMetrics");
@@ -192,7 +197,7 @@ const TAB_TEXT = {
 };
 
 const SHOTS = [
-  ["01-home", "Homepage (dark): plain lead with Q 0 and Q 1 named separately, the featured discovery (KLED/SOL) beside the real matched pair, demo pools with their read, sale, engine and certificate (Recorded / Live), the Exit Quorum distribution bar of the latest collector cycle, the ranked table (Most exposed / Stress test is wrong / Reserve vs sellable), TailFacts and the bottom ticker", async () => {
+  ["01-home", "Homepage (dark): plain lead with Q 0 and Q 1 named separately, the featured discovery (KLED/SOL) beside the real matched pair, demo pools with their read, sale, engine and certificate (Recorded / Live), the Exit Quorum distribution bar of the latest collector cycle, the ranked table (Most exposed / Stress test is wrong / Reserve vs sellable), and TailFacts (the bottom ticker is hidden in shots; see examples/api-ticker.json)", async () => {
     await go("#/"); await settle(90_000, HOME_READY); await sleep(1500);
   }],
   ["02-home-stress-test-wrong", "Homepage ranking switched to 'Stress test is wrong': pools where the largest-LP stress test's answer differs from the exact Exit Quorum", async () => {
