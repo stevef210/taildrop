@@ -1,0 +1,1078 @@
+{
+ "generatedAt": "2026-12-04T23:36:09.006Z",
+ "positions": 726,
+ "widths": {
+  "1": 12,
+  "11–68": 131,
+  "2–10": 35,
+  "69–70": 222,
+  "71–200": 228,
+  "201+": 98
+ },
+ "sides": {
+  "empty": 83,
+  "ask": 228,
+  "bid": 107,
+  "straddle": 308
+ },
+ "shapes": {
+  "empty": 83,
+  "flat": 244,
+  "edges": 28,
+  "ramp-down": 267,
+  "peaked": 12,
+  "ramp-up": 81,
+  "single-bin": 11
+ },
+ "fields": {
+  "operatorSet": 0,
+  "feeOwnerSet": 0,
+  "locked": 0
+ },
+ "perPool": [
+  {
+   "name": "tOpenAI / USDC",
+   "positions": 23,
+   "owners": 5,
+   "widths": {
+    "11–68": 15,
+    "2–10": 6,
+    "69–70": 1,
+    "71–200": 1
+   },
+   "sides": {
+    "empty": 10,
+    "ask": 10,
+    "bid": 2,
+    "straddle": 1
+   },
+   "shapes": {
+    "empty": 10,
+    "flat": 8,
+    "edges": 2,
+    "ramp-down": 3
+   }
+  },
+  {
+   "name": "BTC / SOL",
+   "positions": 98,
+   "owners": 78,
+   "widths": {
+    "1": 5,
+    "11–68": 19,
+    "71–200": 40,
+    "201+": 14,
+    "69–70": 19,
+    "2–10": 1
+   },
+   "sides": {
+    "straddle": 56,
+    "ask": 16,
+    "empty": 5,
+    "bid": 21
+   },
+   "shapes": {
+    "ramp-down": 47,
+    "flat": 27,
+    "peaked": 6,
+    "empty": 5,
+    "ramp-up": 6,
+    "single-bin": 6,
+    "edges": 1
+   }
+  },
+  {
+   "name": "OPENAI / USDC",
+   "positions": 120,
+   "owners": 58,
+   "widths": {
+    "1": 3,
+    "11–68": 37,
+    "71–200": 16,
+    "2–10": 7,
+    "69–70": 54,
+    "201+": 3
+   },
+   "sides": {
+    "ask": 83,
+    "straddle": 28,
+    "bid": 5,
+    "empty": 4
+   },
+   "shapes": {
+    "flat": 68,
+    "ramp-down": 11,
+    "single-bin": 3,
+    "ramp-up": 32,
+    "empty": 4,
+    "peaked": 1,
+    "edges": 1
+   }
+  },
+  {
+   "name": "FLOAT / SOL",
+   "positions": 171,
+   "owners": 143,
+   "widths": {
+    "71–200": 95,
+    "69–70": 40,
+    "201+": 17,
+    "11–68": 16,
+    "2–10": 3
+   },
+   "sides": {
+    "straddle": 139,
+    "ask": 25,
+    "bid": 7
+   },
+   "shapes": {
+    "edges": 18,
+    "ramp-down": 125,
+    "peaked": 1,
+    "ramp-up": 7,
+    "flat": 20
+   }
+  },
+  {
+   "name": "BMT / USDC",
+   "positions": 3,
+   "owners": 2,
+   "widths": {
+    "201+": 1,
+    "69–70": 2
+   },
+   "sides": {
+    "straddle": 1,
+    "ask": 2
+   },
+   "shapes": {
+    "ramp-down": 1,
+    "flat": 1,
+    "ramp-up": 1
+   }
+  },
+  {
+   "name": "TROLL / SOL",
+   "positions": 91,
+   "owners": 65,
+   "widths": {
+    "1": 2,
+    "11–68": 7,
+    "69–70": 37,
+    "201+": 29,
+    "71–200": 10,
+    "2–10": 6
+   },
+   "sides": {
+    "empty": 16,
+    "straddle": 27,
+    "bid": 11,
+    "ask": 37
+   },
+   "shapes": {
+    "empty": 16,
+    "peaked": 3,
+    "flat": 27,
+    "ramp-up": 13,
+    "ramp-down": 28,
+    "single-bin": 2,
+    "edges": 2
+   }
+  },
+  {
+   "name": "KLED / SOL",
+   "positions": 79,
+   "owners": 50,
+   "widths": {
+    "201+": 6,
+    "69–70": 29,
+    "71–200": 31,
+    "11–68": 12,
+    "2–10": 1
+   },
+   "sides": {
+    "straddle": 24,
+    "bid": 37,
+    "ask": 12,
+    "empty": 6
+   },
+   "shapes": {
+    "ramp-down": 31,
+    "flat": 28,
+    "ramp-up": 14,
+    "empty": 6
+   }
+  },
+  {
+   "name": "ANT / USDC",
+   "positions": 37,
+   "owners": 30,
+   "widths": {
+    "11–68": 4,
+    "201+": 16,
+    "69–70": 12,
+    "71–200": 5
+   },
+   "sides": {
+    "bid": 19,
+    "ask": 4,
+    "straddle": 12,
+    "empty": 2
+   },
+   "shapes": {
+    "flat": 25,
+    "ramp-down": 5,
+    "peaked": 1,
+    "ramp-up": 2,
+    "empty": 2,
+    "edges": 2
+   }
+  },
+  {
+   "name": "wNEAR / USDC",
+   "positions": 104,
+   "owners": 39,
+   "widths": {
+    "1": 2,
+    "11–68": 21,
+    "2–10": 11,
+    "71–200": 30,
+    "201+": 12,
+    "69–70": 28
+   },
+   "sides": {
+    "ask": 39,
+    "empty": 40,
+    "straddle": 20,
+    "bid": 5
+   },
+   "shapes": {
+    "flat": 40,
+    "empty": 40,
+    "ramp-down": 16,
+    "edges": 2,
+    "ramp-up": 6
+   }
+  }
+ ],
+ "zeroWhy": {
+  "sale-side liquidity all priced below τ (bid)": 34,
+  "no sale-side liquidity (empty)": 20,
+  "no sale-side liquidity (ask)": 94,
+  "no sale-side liquidity (ask+empty)": 2,
+  "no sale-side liquidity (limit-order only)": 2,
+  "sale-side liquidity all priced below τ (limit-order only)": 1,
+  "sale-side liquidity all priced below τ (ask+straddle)": 1
+ },
+ "zeroCount": 154,
+ "zeroValueShare": 0.04244559677905596,
+ "ladders": [
+  {
+   "pool": "tOpenAI / USDC",
+   "owner": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "positions": 6,
+   "M": 1,
+   "sides": [
+    "ask",
+    "bid",
+    "straddle"
+   ],
+   "widths": [
+    34,
+    73,
+    28,
+    5,
+    47,
+    54
+   ]
+  },
+  {
+   "pool": "tOpenAI / USDC",
+   "owner": "6KbkUqHb3zha6s2KpXjLjWgx9F4m9ZJnWx9GuaAe5gzG",
+   "positions": 10,
+   "M": 0,
+   "sides": [
+    "empty"
+   ],
+   "widths": [
+    21,
+    6,
+    4,
+    13,
+    21,
+    6,
+    21,
+    6,
+    21,
+    4
+   ]
+  },
+  {
+   "pool": "tOpenAI / USDC",
+   "owner": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+   "positions": 5,
+   "M": 0,
+   "sides": [
+    "ask"
+   ],
+   "widths": [
+    33,
+    21,
+    15,
+    18,
+    31
+   ]
+  },
+  {
+   "pool": "BTC / SOL",
+   "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+   "positions": 8,
+   "M": 0.000742,
+   "sides": [
+    "ask",
+    "straddle"
+   ],
+   "widths": [
+    36,
+    26,
+    15,
+    12,
+    30,
+    33,
+    24,
+    35
+   ]
+  },
+  {
+   "pool": "OPENAI / USDC",
+   "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+   "positions": 16,
+   "M": 0.012774,
+   "sides": [
+    "ask",
+    "bid",
+    "straddle"
+   ],
+   "widths": [
+    12,
+    107,
+    87,
+    32,
+    290,
+    17,
+    44,
+    266,
+    12,
+    14,
+    151,
+    135,
+    191,
+    12,
+    12,
+    99
+   ]
+  },
+  {
+   "pool": "OPENAI / USDC",
+   "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+   "positions": 7,
+   "M": 0.000781,
+   "sides": [
+    "ask",
+    "empty",
+    "straddle"
+   ],
+   "widths": [
+    70,
+    70,
+    70,
+    70,
+    71,
+    70,
+    70
+   ]
+  },
+  {
+   "pool": "OPENAI / USDC",
+   "owner": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+   "positions": 5,
+   "M": 0.000327,
+   "sides": [
+    "ask",
+    "straddle"
+   ],
+   "widths": [
+    69,
+    69,
+    40,
+    91,
+    69
+   ]
+  },
+  {
+   "pool": "OPENAI / USDC",
+   "owner": "DibUMYANJyz2arXGK7nVy2u6FJGCdSjMqcVvSNmufXHo",
+   "positions": 5,
+   "M": 0,
+   "sides": [
+    "ask"
+   ],
+   "widths": [
+    29,
+    29,
+    29,
+    29,
+    29
+   ]
+  },
+  {
+   "pool": "TROLL / SOL",
+   "owner": "EJwwTyaEjVYmYUkaWGMJJWvPkVdEE1UPo2ozt4eJerBK",
+   "positions": 7,
+   "M": 0.532878,
+   "sides": [
+    "ask",
+    "straddle"
+   ],
+   "widths": [
+    70,
+    70,
+    70,
+    70,
+    70,
+    70,
+    70
+   ]
+  },
+  {
+   "pool": "TROLL / SOL",
+   "owner": "FWqwp55SiyoQR1z24FRhFDamjB5ZycmmCDjTZC3z4B19",
+   "positions": 6,
+   "M": 0,
+   "sides": [
+    "empty"
+   ],
+   "widths": [
+    3,
+    8,
+    6,
+    6,
+    2,
+    11
+   ]
+  },
+  {
+   "pool": "KLED / SOL",
+   "owner": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+   "positions": 6,
+   "M": 0.144877,
+   "sides": [
+    "bid",
+    "straddle"
+   ],
+   "widths": [
+    225,
+    70,
+    176,
+    112,
+    69,
+    103
+   ]
+  },
+  {
+   "pool": "KLED / SOL",
+   "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+   "positions": 8,
+   "M": 0.004401,
+   "sides": [
+    "ask",
+    "bid",
+    "straddle"
+   ],
+   "widths": [
+    69,
+    75,
+    70,
+    69,
+    70,
+    75,
+    71,
+    70
+   ]
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+   "positions": 19,
+   "M": 0.87309,
+   "sides": [
+    "ask",
+    "straddle"
+   ],
+   "widths": [
+    70,
+    70,
+    69,
+    70,
+    69,
+    69,
+    29,
+    217,
+    69,
+    69,
+    69,
+    69,
+    33,
+    69,
+    69,
+    69,
+    69,
+    838,
+    69
+   ]
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "7u2DAWLLQ5mip7esicuau4poi16Hs4YCb7JkuQ5Xfh85",
+   "positions": 24,
+   "M": 0,
+   "sides": [
+    "empty"
+   ],
+   "widths": [
+    8,
+    10,
+    8,
+    12,
+    7,
+    8,
+    5,
+    28,
+    17,
+    3,
+    11,
+    1,
+    13,
+    22,
+    4,
+    27,
+    19,
+    1,
+    29,
+    5,
+    13,
+    3,
+    5,
+    45
+   ]
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "positions": 14,
+   "M": 0,
+   "sides": [
+    "empty"
+   ],
+   "widths": [
+    156,
+    103,
+    56,
+    78,
+    162,
+    184,
+    164,
+    82,
+    83,
+    153,
+    88,
+    100,
+    73,
+    148
+   ]
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "DibUMYANJyz2arXGK7nVy2u6FJGCdSjMqcVvSNmufXHo",
+   "positions": 5,
+   "M": 0,
+   "sides": [
+    "ask"
+   ],
+   "widths": [
+    69,
+    69,
+    69,
+    69,
+    69
+   ]
+  }
+ ],
+ "pdas": [
+  {
+   "pool": "BTC / SOL",
+   "owner": "5AUTpdsMdZtzYry8eHPmWukqBhRU3BQqo2Vkpsp9vAfK",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.083653,
+   "inWitness": true
+  },
+  {
+   "pool": "BTC / SOL",
+   "owner": "GbuTv2y2hyckS3mdoa8mR1VDxSinppCn4MXGcnggGnzV",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.001225,
+   "inWitness": false
+  },
+  {
+   "pool": "BTC / SOL",
+   "owner": "9KZn6U5XsBCrnweH5EhBTDttPT9CweQjcspxMuxWHEHZ",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000467,
+   "inWitness": false
+  },
+  {
+   "pool": "BTC / SOL",
+   "owner": "CH9pApj8ofEeWnKr1H2Fpiasv3cpHHiYdy5XYp1tmaSz",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000039,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "9A5S4zforNcf7WvKb7fCk3vACNcSRoYV4dHQSVFT71zY",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.01188,
+   "inWitness": true
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "E1jnmFFt3t5Pa9iwTmfdCmwoaVxF9Sue1pVtJbZcsKyv",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000564,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "CQp9YA18Wr9UgNJdmCKgDh66PWCRPQzcx5X9ktxEp4kv",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000523,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "ALRBch7qz4iHHqdi2eRukXoin1yq9Yk4gbZvLzxqpAPD",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000239,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "D7BgNDGFWmo9BKLgpykuhDX8PPghWMNcS9TD1xHA3iHm",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000202,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "GYdvDaYraYYff2V3kLVaSJxUHKqXDY2H7vyDFiBt7tDf",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.00019,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "Bmr7NhZvj7qnGfWi5YykXsZHanGFNYy2cCsFoZH1gs6k",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000158,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "5iAmSMmHxSPQajzeGkdZKerj857iKE3y2UDjugvdGZKj",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000122,
+   "inWitness": false
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "HiLKY6bwLosQor1RpYgHfHcnXydYSMA1dwY8M3jhAsfm",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0,
+   "inWitness": false
+  },
+  {
+   "pool": "TROLL / SOL",
+   "owner": "E1jnmFFt3t5Pa9iwTmfdCmwoaVxF9Sue1pVtJbZcsKyv",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.003916,
+   "inWitness": false
+  },
+  {
+   "pool": "TROLL / SOL",
+   "owner": "ATWVb3FDt2chqNi4rC5L3zXNhcpcJUAtAy1z1Am6MKkC",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.002003,
+   "inWitness": false
+  },
+  {
+   "pool": "TROLL / SOL",
+   "owner": "7V2ToDwmGxbXZvB3CVBjHfWHHeG2y7gJv8sfNZghm6Js",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000592,
+   "inWitness": false
+  },
+  {
+   "pool": "TROLL / SOL",
+   "owner": "6Y3ggN9yAibX8jdcu3m58nuNXpUci6MhHjEUkYNB14FF",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0,
+   "inWitness": false
+  },
+  {
+   "pool": "TROLL / SOL",
+   "owner": "CMjsVuvmbnh3zmwDwSgq3tmYZ6Y3QUiADoHDUbaGVshQ",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0,
+   "inWitness": false
+  },
+  {
+   "pool": "KLED / SOL",
+   "owner": "3iQFhGeJ7u5c7WSgAnZjSQfxaPWPPF14Cxu4C93BDF3B",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.000347,
+   "inWitness": false
+  },
+  {
+   "pool": "ANT / USDC",
+   "owner": "k3RmHKoMB8nE9PJiKSuGaP1ksyAJ9ivHkT9xGDT24sB",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.0007,
+   "inWitness": false
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+   "positions": 19,
+   "limitOrders": 0,
+   "M": 0.87309,
+   "inWitness": true
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.021229,
+   "inWitness": true
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "6E9TEabxtefBtxSyefTEU7TW4urvsWd1Ccoiod35M5iB",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.005194,
+   "inWitness": false
+  },
+  {
+   "pool": "wNEAR / USDC",
+   "owner": "C7gZ7nyt3qdjPWbQ2eMvv8Dg9SVYiKNUU2ny5WsymwEQ",
+   "positions": 1,
+   "limitOrders": 0,
+   "M": 0.001091,
+   "inWitness": false
+  }
+ ],
+ "limitOrders": [
+  {
+   "pool": "BTC / SOL",
+   "owner": "kBDDVHnNF3rnm6GFKE3t6bRgXkuW7sBC4E74VFVVnwZ",
+   "limitOrders": 1,
+   "positions": 1,
+   "M": 0
+  },
+  {
+   "pool": "BTC / SOL",
+   "owner": "4m4pT96bcZxY2ekaYFSeTbyBT3vFfdRu8fjBY9Ufr18a",
+   "limitOrders": 1,
+   "positions": 0,
+   "M": 0
+  },
+  {
+   "pool": "OPENAI / USDC",
+   "owner": "A9CMV6VDGeqzpcCXuVR5DZbQuzxuamWF8M6jN7UvZFpW",
+   "limitOrders": 1,
+   "positions": 0,
+   "M": 0
+  },
+  {
+   "pool": "FLOAT / SOL",
+   "owner": "91BzyKvkc6GQzFHXcNm1XifeGvfjfQUwEnKCCSs99MEh",
+   "limitOrders": 1,
+   "positions": 1,
+   "M": 0.016645
+  },
+  {
+   "pool": "KLED / SOL",
+   "owner": "87bEQ9JEEPp3GZKKk9Y2h1uw9Lw4UUAyyrXV5wEHGNLR",
+   "limitOrders": 1,
+   "positions": 0,
+   "M": 0
+  }
+ ],
+ "kledChurn": {
+  "from": "2026-12-03T16:46:04.029Z",
+  "to": "2026-12-04T00:52:10.773Z",
+  "activeBefore": -1770,
+  "activeAfter": -1747,
+  "positionsBefore": 73,
+  "positionsAfter": 79,
+  "opened": 21,
+  "closed": 15,
+  "changedInPlace": 1,
+  "ownersActive": 20,
+  "ownersActiveIrrelevant": 14,
+  "owners": 52,
+  "activeOwners": [
+   {
+    "owner": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+    "before": 2,
+    "after": 2,
+    "opened": 2,
+    "closed": 2,
+    "changed": 0,
+    "Ma": 0.000584,
+    "Mb": 0.002009,
+    "active": true
+   },
+   {
+    "owner": "DxUZT7WckEefSZkNvkUhGqTJrAzqTnb3V2ckXFX93sKS",
+    "before": 1,
+    "after": 2,
+    "opened": 2,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.001479,
+    "Mb": 0.00591,
+    "active": true
+   },
+   {
+    "owner": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+    "before": 2,
+    "after": 3,
+    "opened": 2,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.000618,
+    "Mb": 0.000728,
+    "active": true
+   },
+   {
+    "owner": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.004956,
+    "Mb": 0.011442,
+    "active": true
+   },
+   {
+    "owner": "BNVGboCQhE5N35SsiVfCLLoTbjbpiCuwVqRuiopj9nyd",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.000092,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "J3gtyJRhs6c1zgjgFZSGFjPKv5F7hgs8Wamo5sgTEZJ1",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.000051,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.000263,
+    "Mb": 0.000223,
+    "active": true
+   },
+   {
+    "owner": "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.012859,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+    "before": 1,
+    "after": 2,
+    "opened": 1,
+    "closed": 0,
+    "changed": 1,
+    "Ma": 0.053626,
+    "Mb": 0.130019,
+    "active": true
+   },
+   {
+    "owner": "EbADc5kLVgZ1NdLruNNDUY3ZawsgxvwjdTn7fafbhCop",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.000007,
+    "Mb": 0.000075,
+    "active": true
+   },
+   {
+    "owner": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.177328,
+    "Mb": 0.153606,
+    "active": true
+   },
+   {
+    "owner": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+    "before": 1,
+    "after": 1,
+    "opened": 1,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.003154,
+    "Mb": 0.003687,
+    "active": true
+   },
+   {
+    "owner": "7aLLxLE7ortKxLav19bqpfecVV42XyzwoF7JnRvZczvy",
+    "before": 0,
+    "after": 2,
+    "opened": 2,
+    "closed": 0,
+    "changed": 0,
+    "Ma": 0,
+    "Mb": 0.000129,
+    "active": true
+   },
+   {
+    "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+    "before": 2,
+    "after": 3,
+    "opened": 1,
+    "closed": 0,
+    "changed": 0,
+    "Ma": 0.040206,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "7GcmGEn4CFzDpdcimMG4RWGGWWHtkktcuWxyJthSV68U",
+    "before": 1,
+    "after": 0,
+    "opened": 0,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.000114,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "Do91BMyjYHxDDQgxP1EbNFWt6Du2XnsbWQCLknLkegh4",
+    "before": 1,
+    "after": 0,
+    "opened": 0,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "GzdPey5YcQCt2kp3KNGgub778vDFeQB5yRAbn3f3hGUY",
+    "before": 1,
+    "after": 0,
+    "opened": 0,
+    "closed": 1,
+    "changed": 0,
+    "Ma": 0.00057,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "ArjAGjs4NWgnkqcvksj9Etm31pcU36EmpUBT4WqoYpfc",
+    "before": 0,
+    "after": 1,
+    "opened": 1,
+    "closed": 0,
+    "changed": 0,
+    "Ma": 0,
+    "Mb": 0.000007,
+    "active": true
+   },
+   {
+    "owner": "3V5qoJW6KbuxeCUVAZoydoTU1P1bK7deTJ88MbJWoAWs",
+    "before": 0,
+    "after": 1,
+    "opened": 1,
+    "closed": 0,
+    "changed": 0,
+    "Ma": 0,
+    "Mb": 0,
+    "active": true
+   },
+   {
+    "owner": "3iQFhGeJ7u5c7WSgAnZjSQfxaPWPPF14Cxu4C93BDF3B",
+    "before": 0,
+    "after": 1,
+    "opened": 1,
+    "closed": 0,
+    "changed": 0,
+    "Ma": 0,
+    "Mb": 0.000347,
+    "active": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,3180 @@
+{
+ "generatedAt": "2026-12-04T23:36:08.212Z",
+ "reproduce": [
+  {
+   "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "pool": "ANT / USDC",
+   "at": "2026-12-03T18:24:22.579Z",
+   "nexus": 0.01224,
+   "baseline": 0.009099,
+   "diff": 0.0031409999999999997
+  },
+  {
+   "owner": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "pool": "tOpenAI / USDC",
+   "at": "2026-12-03T16:44:16.782Z",
+   "nexus": 1,
+   "baseline": 1,
+   "diff": 0
+  },
+  {
+   "owner": "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+   "pool": "ANT / USDC",
+   "at": "2026-12-03T18:24:22.579Z",
+   "nexus": 0.3117,
+   "baseline": 0.189577,
+   "diff": 0.12212299999999998
+  },
+  {
+   "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+   "pool": "KLED / SOL",
+   "at": "2026-12-03T16:46:04.029Z",
+   "nexus": 0.05363,
+   "baseline": 0.053626,
+   "diff": 0.0000039999999999970615
+  },
+  {
+   "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+   "pool": "FLOAT / SOL",
+   "at": "2026-12-03T16:42:37.283Z",
+   "nexus": 0.05329,
+   "baseline": 0.053295,
+   "diff": 0.0000050000000000050004
+  }
+ ],
+ "baselineShared": [
+  {
+   "owner": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.015426,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.003687,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.001752,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.001663,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.001014,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000762,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000451,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.000223,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.068402,
+     "positions": 1,
+     "inWitness": true
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.039829,
+     "positions": 1,
+     "inWitness": true
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.057861,
+     "positions": 3,
+     "inWitness": true
+    },
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.047337,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 3,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "DSTXqFQLVGh8YDfLE4CeXEc4F1E6JWmK6bszaJHSSEVA",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.02126,
+     "positions": 1,
+     "inWitness": true
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.001361,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.000001,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "43s4BB5oazL8kkaJCXXHUXNT2oQ3Hae94rHdGqMz5boc",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.013325,
+     "positions": 1,
+     "inWitness": true
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.006514,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.000001,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "pools": [
+    {
+     "pool": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+     "name": "ANT / USDC",
+     "M": 0.009099,
+     "positions": 3,
+     "inWitness": true
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+     "name": "wNEAR / USDC",
+     "M": 0,
+     "positions": 14,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "3reBwRgdx7ZLSB1j3mGctWrHCJqAaZMytQms77xnn4iX",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.009031,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000389,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.000099,
+     "positions": 2,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "CFjZHs8hvMbHW6qHPrbqemVtoeJhyCxMBgq5B8Nh8w6L",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.00558,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.0033,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.003125,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.005296,
+     "positions": 3,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.002009,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000139,
+     "positions": 3,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "8KQBKV8nwuywP3CNuxfzgPwiYkdwvpkfQCcBrW4GaWwq",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.004135,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.002329,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.00197,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "BNVGboCQhE5N35SsiVfCLLoTbjbpiCuwVqRuiopj9nyd",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.002299,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.001441,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "GZvCb9EXqpPD1VyCVNNgA7Djr1x3xeDQvihZsJbaZQVU",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.002121,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.001232,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "J3gtyJRhs6c1zgjgFZSGFjPKv5F7hgs8Wamo5sgTEZJ1",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.001265,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000793,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "7Nh7BpHm4cH2Hi5dmQRjZPtAph4VzyjrF6uxFZpS7oRw",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.001005,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.00039,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "name": "OPENAI / USDC",
+     "M": 0.000387,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.178717,
+     "positions": 2,
+     "inWitness": true
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.153606,
+     "positions": 1,
+     "inWitness": true
+    }
+   ]
+  },
+  {
+   "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+   "pools": [
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.130019,
+     "positions": 2,
+     "inWitness": true
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.053295,
+     "positions": 2,
+     "inWitness": true
+    }
+   ]
+  },
+  {
+   "owner": "3sbL92FTvSUbUX7DxdVpNLiGE6LBkdZBSoog9nyewqEZ",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.018543,
+     "positions": 1,
+     "inWitness": true
+    },
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.008442,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "2No5257RfUnbh99m9xHV8Gv3QRWYC5TtNhdA1HDVZUd1",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.015855,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.010212,
+     "positions": 2,
+     "inWitness": true
+    }
+   ]
+  },
+  {
+   "owner": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+   "pools": [
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.011442,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000228,
+     "positions": 3,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.009191,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.005824,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "4QLdwPbhvwPCVZbKFxXCNXSgVejB91JUppza5HpCsNTy",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.008724,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.00697,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "ESxk5a84aky1Tx7cdNUpNqd8u5vzMwsoV8EZeiUxLvsR",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.008724,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.005329,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "4BRpb5hsYWRcwv7asWj3FffgEX3HzLKt5xidTkRueNnv",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.007699,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "6Xvck9ZBRiz2vmnW7f5oBktoDeAbXh4wsrgri9nfVaRA",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.00664,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "3EUaL2r92AJc4F9ukmaHpxTMoZLD5JETuifAGAmURxX6",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.006544,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "DxUZT7WckEefSZkNvkUhGqTJrAzqTnb3V2ckXFX93sKS",
+   "pools": [
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0.00591,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.002648,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "BPw4kc3zKmUxdLvo9aUYgxbdFfd7AYuRZiqmRYrydfTV",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.005497,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.001272,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "6WP7LMjEGJVhsT3i77ULREVBdMwvwn3KwYVFKMctjbN9",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.005475,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.001335,
+     "positions": 2,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "CjGBBmWTW5hQSo7ZURSyUmxcV8JS1NYibGea2iDWcJNC",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.004657,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.002351,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "6TwnFF8WVfZjcgQpzZufbGAVJvJgVV3SespcWLV5sAyk",
+   "pools": [
+    {
+     "pool": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+     "name": "ANT / USDC",
+     "M": 0.004015,
+     "positions": 1,
+     "inWitness": true
+    },
+    {
+     "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+     "name": "wNEAR / USDC",
+     "M": 0.002857,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "E1jnmFFt3t5Pa9iwTmfdCmwoaVxF9Sue1pVtJbZcsKyv",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.003916,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000564,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "DDcr4z4fSdHLMy82bGMteNowaLtndZkP1pVnqndaVYZ8",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.003833,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.002612,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "EsRXd5Q8LZMUd8gARRxhHJPEZ1v3rZhhP5P9ML2xKvqE",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.003027,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.002417,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "3ULyokrApPK6uHwzBzmcvFQAiBRgtWin2zU67FPRupHh",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.002814,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.002082,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "D96kmD2FjJUvihSPAzQzh75ieKKBszx3hVsv6sjq25Ua",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.002463,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.0003,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "AEBHahxTVz4GyLaiDKjuyS7TfcqhPDKwBGCRaCn1qASD",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.002463,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.0003,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "VNcL9oW3E9N476ryTR7kxTYYZR5QFbrd7TtH4JHSLzT",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.002238,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.001143,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "B1dmWzc4sGUWRj9r57sG1kwxKMJ2qU8ePwJocrFQgA5Y",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.001873,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000943,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+   "pools": [
+    {
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "name": "OPENAI / USDC",
+     "M": 0.001715,
+     "positions": 3,
+     "inWitness": false
+    },
+    {
+     "pool": "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY",
+     "name": "tOpenAI / USDC",
+     "M": 0,
+     "positions": 5,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "EeiLzL94aKf4fmw36cWWRvxpJVZEjbGJotbxw4ZZYBaX",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.001584,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000435,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "FWDtfatcVRPChY73tkpDr99wEwdDv5moR6gitqq6s6aL",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.001584,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000435,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "9rF8WzkToCvT5zii2dYndV6mdtq5ifbd5sbJfcQh2YfW",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.001584,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000435,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "HUaNXNJwkxp63DbCrxWUVGztWYaJcRWiMZRbUrAQd9H9",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000954,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000125,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "5ofsXSLWrMeSD9Vo9CGWZ9S3jJxSWqVmNkruo94t3C9F",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000524,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000144,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "ApJgFV8eBEM3V37amvWBykEvj5F7b3q5XbKLywfFwk3R",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.00048,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "9nmmMavj2cmJF3QTv8UdwNs9BDMZZ4RkrFf2h2AXVdp",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000466,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "GzdPey5YcQCt2kp3KNGgub778vDFeQB5yRAbn3f3hGUY",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000437,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000225,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "BKjo8PtkJysT87AMayKWwGKSfqPkEZ4hcJ6obMwCsXyy",
+   "pools": [
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0.000359,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+     "name": "KLED / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "DJePaQDMpqwGqE8ixKmDusvCWxpgQR9uByhnjKv7xqwb",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000098,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "7GcmGEn4CFzDpdcimMG4RWGGWWHtkktcuWxyJthSV68U",
+   "pools": [
+    {
+     "pool": "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
+     "name": "FLOAT / SOL",
+     "M": 0.000087,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0.000045,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "5qxyMxY328d3NuKg9C7hwCpRJRAKbarXSzCV2ib9VWhP",
+   "pools": [
+    {
+     "pool": "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY",
+     "name": "tOpenAI / USDC",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "Cgnuirsk5dQ9Ka1Grnru7J8YW1sYncYUjiXvYxT7G4iZ",
+     "name": "TROLL / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "GukuT1VvzcjvSRy5VX69vw51kpUEf69xSpJXBF34wGG6",
+   "pools": [
+    {
+     "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+     "name": "BTC / SOL",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "name": "OPENAI / USDC",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "BCsDF77xJv5e1EAg5MsyUXh8ZT1qWLHBUdowCUkwWve7",
+   "pools": [
+    {
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "name": "OPENAI / USDC",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    },
+    {
+     "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+     "name": "wNEAR / USDC",
+     "M": 0,
+     "positions": 1,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "DibUMYANJyz2arXGK7nVy2u6FJGCdSjMqcVvSNmufXHo",
+   "pools": [
+    {
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "name": "OPENAI / USDC",
+     "M": 0,
+     "positions": 5,
+     "inWitness": false
+    },
+    {
+     "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+     "name": "wNEAR / USDC",
+     "M": 0,
+     "positions": 5,
+     "inWitness": false
+    }
+   ]
+  },
+  {
+   "owner": "7u2DAWLLQ5mip7esicuau4poi16Hs4YCb7JkuQ5Xfh85",
+   "pools": [
+    {
+     "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+     "name": "OPENAI / USDC",
+     "M": 0,
+     "positions": 2,
+     "inWitness": false
+    },
+    {
+     "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+     "name": "wNEAR / USDC",
+     "M": 0,
+     "positions": 24,
+     "inWitness": false
+    }
+   ]
+  }
+ ],
+ "nexusInChanges": [
+  {
+   "owner": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "poolsTouched": 9,
+   "poolsAbove25": 7,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "poolsTouched": 6,
+   "poolsAbove25": 6,
+   "programOwned": true,
+   "topChangeIn": [
+    {
+     "name": "USDv / ORE",
+     "share": 1,
+     "change": "rebalanced",
+     "effect1Usd": 0
+    },
+    {
+     "name": "ORE / SOL",
+     "share": 0.9996,
+     "change": "rebalanced",
+     "effect1Usd": 0
+    }
+   ]
+  },
+  {
+   "owner": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "poolsTouched": 8,
+   "poolsAbove25": 6,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+   "poolsTouched": 5,
+   "poolsAbove25": 4,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "poolsTouched": 21,
+   "poolsAbove25": 4,
+   "programOwned": false,
+   "topChangeIn": [
+    {
+     "name": "BOT / SOL",
+     "share": 0.1724,
+     "change": "reduced",
+     "effect1Usd": -535
+    },
+    {
+     "name": "Pois / SOL",
+     "share": 0.04489,
+     "change": "added",
+     "effect1Usd": -17.8
+    }
+   ]
+  },
+  {
+   "owner": "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+   "poolsTouched": 3,
+   "poolsAbove25": 3,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "poolsTouched": 3,
+   "poolsAbove25": 3,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "ReNT8Cke7PygAogBEid1z44aFqhunaQPX7X5mfmj4aY",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+   "poolsTouched": 3,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": [
+    {
+     "name": "ANT / SOL",
+     "share": 0.02215,
+     "change": "reduced",
+     "effect1Usd": 1097
+    }
+   ]
+  },
+  {
+   "owner": "8cw9oajDbjKCB5wvAiiz4Q43N9TePFtUJjfECjKYdMRp",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "4BoPWjF1J6uSj4GCd7VGsWsGTuUDNpX7dsPFfUxmqzpA",
+   "poolsTouched": 3,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "8dZiHbSXQdnTvYak5L8w1QYen4tqhhU93BYuymewmgBP",
+   "poolsTouched": 4,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+   "poolsTouched": 4,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "BUd5MQT16PEaPuGHv2Z98CZTKwTA2sDA7A1MwbsBfc3q",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "Fk5jSAmbEGc3S8K5V19jpscKe6oQthSwyJueaoYQmoLJ",
+   "poolsTouched": 8,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+   "poolsTouched": 25,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": [
+    {
+     "name": "KLED / SOL",
+     "share": 0.05363,
+     "change": "reduced",
+     "effect1Usd": 554.2
+    }
+   ]
+  },
+  {
+   "owner": "C7gTgSzKLj5xGcJpfXdqtGXiekKi6rxfFrVFGwXAs6U4",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "HL81qSsskotftWTbvYZW44MoEcZy4UrhBSaH2squjPQG",
+   "poolsTouched": 6,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "3GKjn8BHB3T1d8EeHgQ4wsFeF7vUsTjapm7EW9pvAyxH",
+   "poolsTouched": 3,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "EgsunzZFhnNH8aDSnmaBzjRWHedqYNHgea6bNgaQs6FU",
+   "poolsTouched": 4,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "6VJEfsB1vuBMfrd6EwdKtopnxkSNKixhUPyZfQeGzLgp",
+   "poolsTouched": 2,
+   "poolsAbove25": 2,
+   "programOwned": false,
+   "topChangeIn": []
+  },
+  {
+   "owner": "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+   "poolsTouched": 2,
+   "poolsAbove25": 1,
+   "programOwned": false,
+   "topChangeIn": []
+  }
+ ],
+ "repeatTop": [
+  {
+   "owner": "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+   "pools": [
+    {
+     "name": "SPCX / SOL",
+     "address": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+     "change": "added",
+     "effect1Usd": 3879,
+     "minutes": 29.44
+    },
+    {
+     "name": "TTWO / SOL",
+     "address": "7qZPiJ2Lvwh9DV9gUBH2EwConBE3RUrAvGRjpN8vTjtT",
+     "change": "moved",
+     "effect1Usd": 144.5,
+     "minutes": 29.45
+    },
+    {
+     "name": "GOOGLx / SOL",
+     "address": "CmcVVxuMMCdsevwThLwU4PdESB5NxiZJU4mGrxB6QDE4",
+     "change": "moved",
+     "effect1Usd": 4.003,
+     "minutes": 29.64
+    }
+   ],
+   "kinds": [
+    "added",
+    "moved"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": false
+  },
+  {
+   "owner": "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ",
+   "pools": [
+    {
+     "name": "NVDAx / USDC",
+     "address": "8Xx3VeN92DsZksHs2nXMiJUcR5JBofqmbXqacoeUTj2g",
+     "change": "reduced",
+     "effect1Usd": -63.81,
+     "minutes": 29.44
+    },
+    {
+     "name": "PUMP / USDC",
+     "address": "9SMp4yLKGtW9TnLimfVPkDARsyNSfJw43WMke4r7KoZj",
+     "change": "moved",
+     "effect1Usd": 0,
+     "minutes": 29.23
+    },
+    {
+     "name": "SPCX / USDC",
+     "address": "HwUtFGRqg351BNJjtzkXnzG82bUeDcYMR2ZtXktqhpFo",
+     "change": "added",
+     "effect1Usd": 30.85,
+     "minutes": 29.47
+    }
+   ],
+   "kinds": [
+    "reduced",
+    "moved",
+    "added"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": false
+  },
+  {
+   "owner": "BzuKBFaPd7EjAiYFAYadSbZ3HaLzdph3z399GVhVRHZ1",
+   "pools": [
+    {
+     "name": "BRK.Bx / SOL",
+     "address": "9heAJ37E1MGBKUmSGXkXrj7N745RjFHB6ND2SeXnNVwC",
+     "change": "exited",
+     "effect1Usd": -77.78,
+     "minutes": 28.52
+    },
+    {
+     "name": "BRK.Bx / SOL",
+     "address": "Bxmqw98rbnVUBX4FdzqZVY1HiYwsomh2oek93dkHeers",
+     "change": "exited",
+     "effect1Usd": -79.5,
+     "minutes": 28.51
+    }
+   ],
+   "kinds": [
+    "exited"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": true
+  },
+  {
+   "owner": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+   "pools": [
+    {
+     "name": "STONK / SOL",
+     "address": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+     "change": "added",
+     "effect1Usd": 271,
+     "minutes": 29.06
+    },
+    {
+     "name": "PUMPCADE / SOL",
+     "address": "AY2GKBFGhFKJ7vzy5V7fYzRu7kbWByfFSG8zZQjPqVSe",
+     "change": "reduced",
+     "effect1Usd": 269.4,
+     "minutes": 29.46
+    }
+   ],
+   "kinds": [
+    "added",
+    "reduced"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": false
+  },
+  {
+   "owner": "HGhR8Z2iPjWbV71zcxZAgrFMKycXmiuyvu26veDyRLPL",
+   "pools": [
+    {
+     "name": "USELESS / SOL",
+     "address": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
+     "change": "added",
+     "effect1Usd": 252.1,
+     "minutes": 29.43
+    },
+    {
+     "name": "TTWO / SOL",
+     "address": "E8NTyKJzdaTHSftbkEZPHQ1a32s58z2bR5jZ7WxAFnWN",
+     "change": "moved",
+     "effect1Usd": 14.82,
+     "minutes": 29.61
+    }
+   ],
+   "kinds": [
+    "added",
+    "moved"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": false
+  },
+  {
+   "owner": "7nS8RaRuF7T6c5AFNKG9rBn6FRUmP84xzeXEmR6DfhdL",
+   "pools": [
+    {
+     "name": "wNEAR / USDC",
+     "address": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+     "change": "exited",
+     "effect1Usd": -8.089,
+     "minutes": 29.45
+    },
+    {
+     "name": "JIMMY / SOL",
+     "address": "E4hubXJx4vtJebyVqat4Q2WKTXGPHjCa16iqcBg8YEok",
+     "change": "added",
+     "effect1Usd": 2.296,
+     "minutes": 29.39
+    }
+   ],
+   "kinds": [
+    "exited",
+    "added"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": false
+  },
+  {
+   "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+   "pools": [
+    {
+     "name": "NVDAx / SOL",
+     "address": "FCn5zw4gAcfRpQgst5ThFuzBGXbbJ6RocVErgC4vJ9j1",
+     "change": "added",
+     "effect1Usd": 1059,
+     "minutes": 29.5
+    },
+    {
+     "name": "ZEC / SOL",
+     "address": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+     "change": "new",
+     "effect1Usd": 1434,
+     "minutes": 29.39
+    }
+   ],
+   "kinds": [
+    "added",
+    "new"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": true
+  },
+  {
+   "owner": "AQGHQteLaEgo9WNU5b3VV9R1aw3nAXDr2TinviG2mWkm",
+   "pools": [
+    {
+     "name": "ORE / SOL",
+     "address": "3Mt1bpU3fnSXyPEm66HKKXyQTpLWrwYziPLqwTqK4ZT7",
+     "change": "added",
+     "effect1Usd": 1086,
+     "minutes": 29.48
+    },
+    {
+     "name": "PUMP / SOL",
+     "address": "HbjYfcWZBjCBYTJpZkLGxqArVmZVu3mQcRudb6Wg1sVh",
+     "change": "added",
+     "effect1Usd": 1842,
+     "minutes": 29.64
+    }
+   ],
+   "kinds": [
+    "added"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": true
+  },
+  {
+   "owner": "BswdZXecf3CUXL2P7DyxUKmHwv1jG27nuxTVkJ1WcWDF",
+   "pools": [
+    {
+     "name": "SI / USDC",
+     "address": "AQeDM5qkQnr3Eq17k8ntLzSGLBjuooN45gufviUkWFmX",
+     "change": "added",
+     "effect1Usd": 5.514,
+     "minutes": 29.58
+    },
+    {
+     "name": "ZBCN / USDC",
+     "address": "5VXPSSnSxa2bP9HPdHXt9pCXVyfwXwRN8HRE2pyoN88M",
+     "change": "added",
+     "effect1Usd": 328.5,
+     "minutes": 29.24
+    }
+   ],
+   "kinds": [
+    "added"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": true
+  },
+  {
+   "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "pools": [
+    {
+     "name": "Pois / SOL",
+     "address": "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+     "change": "added",
+     "effect1Usd": -17.8,
+     "minutes": 29.39
+    },
+    {
+     "name": "BOT / SOL",
+     "address": "AnvNbE4FNgdBzf7faTzbxY1khhhjmSzNyAeHiMFEGfQc",
+     "change": "reduced",
+     "effect1Usd": -535,
+     "minutes": 29.47
+    }
+   ],
+   "kinds": [
+    "added",
+    "reduced"
+   ],
+   "inNexusTop25": true,
+   "sameDirection": false
+  },
+  {
+   "owner": "DXscJMcg245dLZApusY8ECq4gwXiuKMmnQvjtgWfrJKJ",
+   "pools": [
+    {
+     "name": "DCTY / SOL",
+     "address": "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8",
+     "change": "exited",
+     "effect1Usd": -3.272,
+     "minutes": 29.39
+    },
+    {
+     "name": "KNOTS / STONK",
+     "address": "7f6J8fGCUjBZGpj1T12hnPTWKf77JVkY3Ruq3KK6tV27",
+     "change": "rebalanced",
+     "effect1Usd": 0,
+     "minutes": 29.49
+    }
+   ],
+   "kinds": [
+    "exited",
+    "rebalanced"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": false
+  },
+  {
+   "owner": "7GgqRiZmvAbrukqUH8LsnZnVYYrUFGnutdQVdx7md12i",
+   "pools": [
+    {
+     "name": "SKR / SOL",
+     "address": "BCv5Ggg5563AYfkrErdXok2hKfjgUNtQ1A4yKuNbTjQ9",
+     "change": "added",
+     "effect1Usd": 0.3585,
+     "minutes": 29.46
+    },
+    {
+     "name": "ORE / USDC",
+     "address": "C7hF6MvQwErhsf1KrFvnKzdArb9PsofFiwZdipo9c7cz",
+     "change": "rebalanced",
+     "effect1Usd": 0,
+     "minutes": 29.49
+    }
+   ],
+   "kinds": [
+    "added",
+    "rebalanced"
+   ],
+   "inNexusTop25": false,
+   "sameDirection": false
+  },
+  {
+   "owner": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "pools": [
+    {
+     "name": "USDv / ORE",
+     "address": "3dAQGkEZLHv5H8TvUoLYU3aoXbiecaJhVqPoMmJ3hbh6",
+     "change": "rebalanced",
+     "effect1Usd": 0,
+     "minutes": 29.47
+    },
+    {
+     "name": "ORE / SOL",
+     "address": "HDXwfUjyKSgi9ndPv9koguBtjFoXRM12k656u17JNmhz",
+     "change": "rebalanced",
+     "effect1Usd": 0,
+     "minutes": 29.31
+    }
+   ],
+   "kinds": [
+    "rebalanced"
+   ],
+   "inNexusTop25": true,
+   "sameDirection": false
+  }
+ ],
+ "critRows": [
+  {
+   "pool": "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6",
+   "name": "Jimothy / SOL",
+   "critical": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "share": 0.7342,
+   "rowFound": true,
+   "ownersChanged": 3,
+   "top": "4nhxq7hFLBnzeEyCNNirTgzxrSUtuhKR75fP4UwaN8Bs",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "Eqv1tJGkLFeH4giGy8vqKxF4NJBHtGR5cGmKG6cpVy4Z",
+   "name": "JTO / USDC",
+   "critical": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "share": 0.6563,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 0,
+   "qAfter": 0
+  },
+  {
+   "pool": "3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe",
+   "name": "MET / JUP",
+   "critical": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "share": 0.5811,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "2QDGj5BWMSNyEfmyDFx7eEvWWm4KujUPJ38Xdkntvxtd",
+   "name": "PUMP / SOL",
+   "critical": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "share": 0.5373,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "BDeQbQS1QAhUFovhFPRZnxHiDo7e3HbR2o9UKSZm6WC5",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 5,
+   "qAfter": 5
+  },
+  {
+   "pool": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
+   "name": "USELESS / SOL",
+   "critical": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "share": 0.5268,
+   "rowFound": true,
+   "ownersChanged": 8,
+   "top": "HGhR8Z2iPjWbV71zcxZAgrFMKycXmiuyvu26veDyRLPL",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 14,
+   "qAfter": 12
+  },
+  {
+   "pool": "6e7V9eegCHw997T72MxgwwJipZ6GJyZF8NvjkzT1rvpN",
+   "name": "ANSEM / SOL",
+   "critical": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "share": 0.4657,
+   "rowFound": true,
+   "ownersChanged": 3,
+   "top": "8A2ndSfnRAB3JT95fiFaEwnKNzicDL7YBVuC4aR1eQPZ",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 3,
+   "qAfter": 5
+  },
+  {
+   "pool": "qhJ7kLjrE68sbDF11CpwMt3P9rqiwZtretM5ZzeAX6o",
+   "name": "CATE / SOL",
+   "critical": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "share": 0.3508,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 7,
+   "qAfter": 8
+  },
+  {
+   "pool": "3dAQGkEZLHv5H8TvUoLYU3aoXbiecaJhVqPoMmJ3hbh6",
+   "name": "USDv / ORE",
+   "critical": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "share": 1,
+   "rowFound": true,
+   "ownersChanged": 1,
+   "top": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "topIsCritical": true,
+   "change": "rebalanced",
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "HDXwfUjyKSgi9ndPv9koguBtjFoXRM12k656u17JNmhz",
+   "name": "ORE / SOL",
+   "critical": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "share": 0.9996,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "topIsCritical": true,
+   "change": "rebalanced",
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "6iMKsFAkkvXS6E1Q4hyHARQkLn3HFLrwTo1JStLw5q2p",
+   "name": "ORE / GLDx",
+   "critical": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "share": 0.9974,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "6WTbShSrtQfqNipe8xYUKbdNk31jVXwhaEeQWkMn8mtR",
+   "name": "ORE / JitoSOL",
+   "critical": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "share": 0.9838,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "FMhuUk4EDLBykp5S6gw14fMbvKsFoFVg5YuuSvMn3fWh",
+   "name": "ORE / SOL",
+   "critical": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "share": 0.8824,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "C7hF6MvQwErhsf1KrFvnKzdArb9PsofFiwZdipo9c7cz",
+   "name": "ORE / USDC",
+   "critical": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "share": 0.4515,
+   "rowFound": true,
+   "ownersChanged": 1,
+   "top": "7GgqRiZmvAbrukqUH8LsnZnVYYrUFGnutdQVdx7md12i",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "4maoSBQHBsKafpQ5onsSWE1oZWe6fhq53WDL3689Rani",
+   "name": "ORCA / USDC",
+   "critical": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "share": 0.9881,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "54T6XdHk2kjV7hfmRNCAfB84EPoy71duooNAZrtiEkRk",
+   "name": "WBNB / USDC",
+   "critical": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "share": 0.9612,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "AtcGozT6i1GR3wJAjVwRwmt7qbHqZrBUqKs2DcMAKoVe",
+   "name": "Bonk / SOL",
+   "critical": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "share": 0.4019,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "DXfnX2oCJAcfBC8A7MB1UamcrT9eeERxWP2RduHkrbN",
+   "name": "HYPE / USDC",
+   "critical": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "share": 0.3324,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 7,
+   "qAfter": 7
+  },
+  {
+   "pool": "9SMp4yLKGtW9TnLimfVPkDARsyNSfJw43WMke4r7KoZj",
+   "name": "PUMP / USDC",
+   "critical": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "share": 0.3219,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 2
+  },
+  {
+   "pool": "5hbf9JP8k5zdrZp9pokPypFQoBse5mGCmW6nqodurGcd",
+   "name": "MET / USDC",
+   "critical": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "share": 0.2639,
+   "rowFound": true,
+   "ownersChanged": 3,
+   "top": "AU2myQWVKTCfSthGGyLEUCHgoYr9g7LmxhftDRFBrtng",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 9,
+   "qAfter": 9
+  },
+  {
+   "pool": "9heAJ37E1MGBKUmSGXkXrj7N745RjFHB6ND2SeXnNVwC",
+   "name": "BRK.Bx / SOL",
+   "critical": "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+   "share": 0.8038,
+   "rowFound": true,
+   "ownersChanged": 5,
+   "top": "BzuKBFaPd7EjAiYFAYadSbZ3HaLzdph3z399GVhVRHZ1",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 3,
+   "qAfter": 4
+  },
+  {
+   "pool": "8AW7UaDsPZCshkAXVn2uGvLixZHZy9dHgKc43rVHnCPt",
+   "name": "DJT / SOL",
+   "critical": "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+   "share": 0.4748,
+   "rowFound": true,
+   "ownersChanged": 6,
+   "top": "2suijBDbofCtsZ14aK7d7PWNjPFMgRRD1SFUEwdwG7MP",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 4,
+   "qAfter": 4
+  },
+  {
+   "pool": "Bxmqw98rbnVUBX4FdzqZVY1HiYwsomh2oek93dkHeers",
+   "name": "BRK.Bx / SOL",
+   "critical": "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+   "share": 0.3859,
+   "rowFound": true,
+   "ownersChanged": 3,
+   "top": "BzuKBFaPd7EjAiYFAYadSbZ3HaLzdph3z399GVhVRHZ1",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 3,
+   "qAfter": 3
+  },
+  {
+   "pool": "9AbygmHotU7Q929vqCcUrsoXwRDSxzJB2eEzCGzwyyBe",
+   "name": "ANT / SOL",
+   "critical": "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+   "share": 0.3369,
+   "rowFound": true,
+   "ownersChanged": 4,
+   "top": "8RBHK6BUdWMZRCTNmByg41cgFhdCL9n9amgbdiEHc1NZ",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 5,
+   "qAfter": 5
+  },
+  {
+   "pool": "3gWCs8qSArPeiksbmFbJrjD5UXYEdq7us8u1j64VU6Xy",
+   "name": "DFDVx / SOL",
+   "critical": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "share": 0.5815,
+   "rowFound": true,
+   "ownersChanged": 1,
+   "top": "123415cxVgxkbgUef9kzy91RrNXfWVdkGnMc3pB2oQ5c",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 0,
+   "qAfter": 0
+  },
+  {
+   "pool": "Ad36eQiYRSJEKdTjCYR1UhFBKkWWr9MUf3iG4zM5pwHB",
+   "name": "SPYx / SOL",
+   "critical": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "share": 0.3812,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "HL81qSsskotftWTbvYZW44MoEcZy4UrhBSaH2squjPQG",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 4
+  },
+  {
+   "pool": "DZxLDnVwyUpwqjWJvvQR3kYM6FzwyZAnppyFdMPFPTgy",
+   "name": "VVV / SOL",
+   "critical": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "share": 0.2999,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "HDojZeCdUee8nczxsc9MeiMKVF961HqEFeKEvHw74xVR",
+   "name": "PEPE / SOL",
+   "critical": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "share": 0.2673,
+   "rowFound": true,
+   "ownersChanged": 11,
+   "top": "5bHiy7gEy9v7UtL2bV6L877wqa2ozguCAc1qH442eHVn",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 9,
+   "qAfter": 10
+  },
+  {
+   "pool": "AT2TVoJHLrT2N8c7bvEPp1km8tpjNdtSmeXZPPLBVSGQ",
+   "name": "NVDA / USDC",
+   "critical": "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+   "share": 0.9533,
+   "rowFound": true,
+   "ownersChanged": 1,
+   "top": "4BR6jAfrnE3vuCv6g41EHRfCqfQZZyyYXv9oJYq5Qefz",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "Cokh3k8e1yqXUkekLjeVrHhH6sQkJAJbpKuuYfQ1DYG5",
+   "name": "SKHY / MU",
+   "critical": "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+   "share": 0.7322,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "7nVQtYQipN564E9oBi6yZFGox4WL6CR4zsLyYipqgTWu",
+   "name": "SPCX / USDC",
+   "critical": "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+   "share": 0.5418,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 13,
+   "qAfter": 13
+  },
+  {
+   "pool": "CGYxcqLiJEoYapZrU7uVGBGfEE15pXDV4mB9AQ8Fsuff",
+   "name": "tKalshi / USDC",
+   "critical": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "share": 1,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY",
+   "name": "tOpenAI / USDC",
+   "critical": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "share": 1,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "8obGpjiUu7QTJHK58YHCoz5HxobmrVP2x5zpMZu3c4BT",
+   "name": "tSpaceX / USDC",
+   "critical": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "share": 0.9998,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "FnsdnWLAgEqdm1FmK9FzfoWhhVYKKTqKvTZe88JWhqM",
+   "name": "ANT / USDC",
+   "critical": "ReNT8Cke7PygAogBEid1z44aFqhunaQPX7X5mfmj4aY",
+   "share": 0.9934,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+   "name": "HYPE / USDC",
+   "critical": "ReNT8Cke7PygAogBEid1z44aFqhunaQPX7X5mfmj4aY",
+   "share": 0.3246,
+   "rowFound": true,
+   "ownersChanged": 9,
+   "top": "5i7KizuEqUwkqvooCseA2aprPCtePJZfZYy3py5eucpB",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 72,
+   "qAfter": 72
+  },
+  {
+   "pool": "9JP6Tavze8innkv5sQHaNFpEF4WQZyQQcZY97hYM8BgA",
+   "name": "MU / USDC",
+   "critical": "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+   "share": 0.832,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+   "name": "SPCX / SOL",
+   "critical": "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+   "share": 0.5721,
+   "rowFound": true,
+   "ownersChanged": 11,
+   "top": "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 28,
+   "qAfter": 29
+  },
+  {
+   "pool": "HwUtFGRqg351BNJjtzkXnzG82bUeDcYMR2ZtXktqhpFo",
+   "name": "SPCX / USDC",
+   "critical": "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+   "share": 0.4318,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "2vAuj4ZUbot8BXfbcHWoVK7RDecSbyWhxEjeCfePg4yZ",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 0,
+   "qAfter": 0
+  },
+  {
+   "pool": "79yHen1aana5ajmXTPPnFP8hwyZBhoLZnjYP649i7SYy",
+   "name": "GT / USDC",
+   "critical": "8cw9oajDbjKCB5wvAiiz4Q43N9TePFtUJjfECjKYdMRp",
+   "share": 1,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "EoguKwpgwBgtAXyMD5py5hneovx4RgWDvT7QbL92Jz8k",
+   "name": "GT / SOL",
+   "critical": "8cw9oajDbjKCB5wvAiiz4Q43N9TePFtUJjfECjKYdMRp",
+   "share": 1,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "J53MM7eg423d2TCnxFcD1ZQVg5V1WaBayt3sVLiac1xN",
+   "name": "STONK / USDC",
+   "critical": "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+   "share": 0.3905,
+   "rowFound": true,
+   "ownersChanged": 4,
+   "top": "9qjCKLCqmwccNVRgitycJSfogF3mS7raeN2MmWMgcgfA",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 3,
+   "qAfter": 3
+  },
+  {
+   "pool": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+   "name": "ANT / USDC",
+   "critical": "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+   "share": 0.3117,
+   "rowFound": true,
+   "ownersChanged": 8,
+   "top": "CrpBf1LgNdFkexCU7SvDsSJNtEwPwf3nVMFtQ3tYeUbv",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 9,
+   "qAfter": 9
+  },
+  {
+   "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+   "name": "MET / SOL",
+   "critical": "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+   "share": 0.3366,
+   "rowFound": true,
+   "ownersChanged": 8,
+   "top": "6GkqBeAkAen5UmwCGBXQ7sZyUuTymifaYDU4jpowQVi8",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 54,
+   "qAfter": 53
+  },
+  {
+   "pool": "DLZhgwhLVCQWucBVSmY7QwKgcDCQaVvNwQ3DnAoatYzy",
+   "name": "CARDS / SOL",
+   "critical": "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+   "share": 0.3069,
+   "rowFound": true,
+   "ownersChanged": 5,
+   "top": "87emYxzBvkTSeAjrGdqBzEciwnVYvp1kTuCR4UxE4kX8",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 31,
+   "qAfter": 32
+  },
+  {
+   "pool": "7A33cKZmiEiB1pXihXpqfRw3zeSmuu4qL9dLbTUUEP22",
+   "name": "QQQ / QQQx",
+   "critical": "4BoPWjF1J6uSj4GCd7VGsWsGTuUDNpX7dsPFfUxmqzpA",
+   "share": 0.995,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "9sRL56L93yiyCJbn3a8WCDQ4dYZxiyzUPoh7uYZbwhQN",
+   "name": "SPY / SPYx",
+   "critical": "4BoPWjF1J6uSj4GCd7VGsWsGTuUDNpX7dsPFfUxmqzpA",
+   "share": 0.6737,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "4vQaxcqAyJFcHXZg8o8XhmibJAwSW3CWDgfuRJUoE7wr",
+   "name": "HYPE / USDC",
+   "critical": "8dZiHbSXQdnTvYak5L8w1QYen4tqhhU93BYuymewmgBP",
+   "share": 0.7891,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "APMCZRS9hatjUyiuPCt2kfTf1ZW6pmVdxQtaTSfqYLQj",
+   "name": "BP / SOL",
+   "critical": "8dZiHbSXQdnTvYak5L8w1QYen4tqhhU93BYuymewmgBP",
+   "share": 0.3292,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 3,
+   "qAfter": 3
+  },
+  {
+   "pool": "BkocTzcvrhjwy38EYVyvhhVydeyqedasLVCJ8Z2HFyCN",
+   "name": "neet / SOL",
+   "critical": "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+   "share": 0.257,
+   "rowFound": true,
+   "ownersChanged": 4,
+   "top": "6TQwSYiT3jZQefsjjo5HgMYN5ww5VAZaxZsK7GaCnkg1",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 15,
+   "qAfter": 16
+  },
+  {
+   "pool": "3kMGXzS33hQNzbn6sXHbYNzxs95LHYv1UpK326f1phfW",
+   "name": "ANT / ANTx",
+   "critical": "C7gTgSzKLj5xGcJpfXdqtGXiekKi6rxfFrVFGwXAs6U4",
+   "share": 0.3511,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "92iqiEu5XADScMugFLSjaQUqS1uAKWeCsstNuJo35Cbs",
+   "name": "mihao / SOL",
+   "critical": "Fk5jSAmbEGc3S8K5V19jpscKe6oQthSwyJueaoYQmoLJ",
+   "share": 0.3723,
+   "rowFound": true,
+   "ownersChanged": 1,
+   "top": "Eji7SzHYTYPpYMpG1wC8Vjv22NmHGueffa6SL7oSRzdx",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 0,
+   "qAfter": 0
+  },
+  {
+   "pool": "7qqxVznunrtJKv4E9qvjJGnaLx4XbuNqKAY6WxwL9J8P",
+   "name": "NVDAx / SOL",
+   "critical": "Fk5jSAmbEGc3S8K5V19jpscKe6oQthSwyJueaoYQmoLJ",
+   "share": 0.2908,
+   "rowFound": true,
+   "ownersChanged": 5,
+   "top": "DErwPBbY85PuFYEemcPR9s2uUTFA13p6dfGRTQuT5V3C",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 7,
+   "qAfter": 6
+  },
+  {
+   "pool": "5zpKxLAdxPYnaSFLLnuBkYXYQaaZXcTovs8SWLC4PTPe",
+   "name": "MoonBoy / SOL",
+   "critical": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+   "share": 0.5396,
+   "rowFound": true,
+   "ownersChanged": 4,
+   "top": "856W7YxYvzj736wKPP2opoRNWNKsYrRUqFPkNd6N4tZ4",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 0,
+   "qAfter": 0
+  },
+  {
+   "pool": "4iVHkn5WhmGwrKb2fYFNPnTkqhwYTEEezvsju9YEBY76",
+   "name": "ALLINU / SOL",
+   "critical": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+   "share": 0.3594,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "2HXzjNGcWbxejA6P9pWKw6ymu33mPxLZtQcjqGHD4JvH",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 0,
+   "qAfter": 0
+  },
+  {
+   "pool": "5pw5tNUaZJpUCnYjZ1V3gd7XkLbrb4zA9pir4LFph2mj",
+   "name": "SPCX / SPCXx",
+   "critical": "C7gTgSzKLj5xGcJpfXdqtGXiekKi6rxfFrVFGwXAs6U4",
+   "share": 0.2596,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 2,
+   "qAfter": 2
+  },
+  {
+   "pool": "48M3tRdbVYmEbf5rCTFVAgqCCaZdChVmeg3VPBrmgT8m",
+   "name": "STONK / SOL",
+   "critical": "HL81qSsskotftWTbvYZW44MoEcZy4UrhBSaH2squjPQG",
+   "share": 0.4533,
+   "rowFound": true,
+   "ownersChanged": 6,
+   "top": "Gkb9H6dWPrarMaFPRmDyR7CvoeEYdEb2eosmVAuQjXap",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "CHGfdEfKFYDWGPASCsZnpkDzvpLKNEVoAb4UEorPPkGK",
+   "name": "TSLAx / SOL",
+   "critical": "HL81qSsskotftWTbvYZW44MoEcZy4UrhBSaH2squjPQG",
+   "share": 0.4198,
+   "rowFound": true,
+   "ownersChanged": 5,
+   "top": "864ebyP3LyGQgWCRiUTXTXRzHsKg2JCX2i2JehzWV4wx",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 3,
+   "qAfter": 4
+  },
+  {
+   "pool": "E8NTyKJzdaTHSftbkEZPHQ1a32s58z2bR5jZ7WxAFnWN",
+   "name": "TTWO / SOL",
+   "critical": "3GKjn8BHB3T1d8EeHgQ4wsFeF7vUsTjapm7EW9pvAyxH",
+   "share": 0.5215,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "HGhR8Z2iPjWbV71zcxZAgrFMKycXmiuyvu26veDyRLPL",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "CmcVVxuMMCdsevwThLwU4PdESB5NxiZJU4mGrxB6QDE4",
+   "name": "GOOGLx / SOL",
+   "critical": "3GKjn8BHB3T1d8EeHgQ4wsFeF7vUsTjapm7EW9pvAyxH",
+   "share": 0.4742,
+   "rowFound": true,
+   "ownersChanged": 1,
+   "top": "8G3UYrDxoZHwjVZGhMj2rfpfbUBYZ4chEBVDJ3dB7xCN",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 3,
+   "qAfter": 3
+  },
+  {
+   "pool": "AnvNbE4FNgdBzf7faTzbxY1khhhjmSzNyAeHiMFEGfQc",
+   "name": "BOT / SOL",
+   "critical": "EgsunzZFhnNH8aDSnmaBzjRWHedqYNHgea6bNgaQs6FU",
+   "share": 0.5746,
+   "rowFound": true,
+   "ownersChanged": 5,
+   "top": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "FTUpoJVUxqtjgiaaZCyvCMMJVEPLMWBf96ZuzxvBVAv1",
+   "name": "xBTC / USDC",
+   "critical": "6VJEfsB1vuBMfrd6EwdKtopnxkSNKixhUPyZfQeGzLgp",
+   "share": 0.8003,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "6t5fJwGxmTy2gWiq6CiLw2roZc93UanvANypMYQYHKGh",
+   "name": "xSOL / USDC",
+   "critical": "6VJEfsB1vuBMfrd6EwdKtopnxkSNKixhUPyZfQeGzLgp",
+   "share": 0.3209,
+   "rowFound": true,
+   "ownersChanged": 2,
+   "top": "8d8x13KQi7PxdDWH2pTXyKeQ9RFRbfrY25heoYGEgW8T",
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  },
+  {
+   "pool": "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+   "name": "SPCX / ANT",
+   "critical": "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+   "share": 1,
+   "rowFound": true,
+   "ownersChanged": 0,
+   "top": null,
+   "topIsCritical": false,
+   "change": null,
+   "qBefore": 1,
+   "qAfter": 1
+  }
+ ],
+ "sole": [
+  {
+   "name": "SLC / USDC",
+   "pool": "FtMJoFr6ShjnkSGGZYXxJg21q46ztQBgoPmuvoRW2rnN",
+   "reserveUsd": 678144.3029,
+   "depthUsd": 4826.6,
+   "q": 1
+  },
+  {
+   "name": "FO / USDT",
+   "pool": "EXXfbVutbuexDZtPw8pkSvWxLFoUMBHd544CAGkmtPZm",
+   "reserveUsd": 366641.2123,
+   "depthUsd": 4415.9,
+   "q": 1
+  },
+  {
+   "name": "GT / USDC",
+   "pool": "79yHen1aana5ajmXTPPnFP8hwyZBhoLZnjYP649i7SYy",
+   "reserveUsd": 207677.9555,
+   "depthUsd": 44283,
+   "q": 1
+  },
+  {
+   "name": "GT / SOL",
+   "pool": "EoguKwpgwBgtAXyMD5py5hneovx4RgWDvT7QbL92Jz8k",
+   "reserveUsd": 187334.8845,
+   "depthUsd": 37415,
+   "q": 1
+  },
+  {
+   "name": "XAUt0 / USDT",
+   "pool": "6QMHKtrN8f6aqDphoFFcbYWAm7m2KwXyfFFRDUiA9bum",
+   "reserveUsd": 157366.5487,
+   "depthUsd": 58910,
+   "q": 1
+  },
+  {
+   "name": "BMT / USDC",
+   "pool": "CcXK5ixHDZ4uxCYqrgKx6VBUR4wACu6fw7KfKUvaZdMY",
+   "reserveUsd": 100180.399,
+   "depthUsd": 8896,
+   "q": 1
+  },
+  {
+   "name": "ORCA / USDC",
+   "pool": "4maoSBQHBsKafpQ5onsSWE1oZWe6fhq53WDL3689Rani",
+   "reserveUsd": 96618.2707,
+   "depthUsd": 2868.6,
+   "q": 1
+  },
+  {
+   "name": "ORE / SOL",
+   "pool": "HDXwfUjyKSgi9ndPv9koguBtjFoXRM12k656u17JNmhz",
+   "reserveUsd": 37738.2444,
+   "depthUsd": 6500.6,
+   "q": 1
+  },
+  {
+   "name": "USDv / ORE",
+   "pool": "3dAQGkEZLHv5H8TvUoLYU3aoXbiecaJhVqPoMmJ3hbh6",
+   "reserveUsd": 27962.3195,
+   "depthUsd": 3522.7,
+   "q": 1
+  }
+ ],
+ "nearSole": [
+  {
+   "name": "ARX / USDC",
+   "pool": "FrrzSeT56FHgMruMaEWsC5qL1wFZecMFs2stUypAyJvw",
+   "controllers": 5,
+   "hhi": 9930.38,
+   "q": 0,
+   "reserveUsd": 346121.8171
+  },
+  {
+   "name": "ANTHRP / USDC",
+   "pool": "2ZFSKYNYsgxmLDiKd9bFPh17fV7c9bdGkGYF8AEMhmpq",
+   "controllers": 16,
+   "hhi": 9175.54,
+   "q": 0,
+   "reserveUsd": 59400.6241
+  },
+  {
+   "name": "LIT / USDC",
+   "pool": "E5SKdJuuDe28e6E4Hux4dqcTmQKKH2aNRWNKsakq4JBc",
+   "controllers": 4,
+   "hhi": 9719.02,
+   "q": 0,
+   "reserveUsd": 26121.2289
+  },
+  {
+   "name": "JTO / USDC",
+   "pool": "Eqv1tJGkLFeH4giGy8vqKxF4NJBHtGR5cGmKG6cpVy4Z",
+   "controllers": 2,
+   "hhi": 9936.31,
+   "q": 0,
+   "reserveUsd": 24816.9049
+  },
+  {
+   "name": "SKR / SOL",
+   "pool": "BCv5Ggg5563AYfkrErdXok2hKfjgUNtQ1A4yKuNbTjQ9",
+   "controllers": 4,
+   "hhi": 9860.23,
+   "q": 0,
+   "reserveUsd": 9557.0883
+  },
+  {
+   "name": "tKalshi / USDC",
+   "pool": "CGYxcqLiJEoYapZrU7uVGBGfEE15pXDV4mB9AQ8Fsuff",
+   "controllers": 2,
+   "hhi": 9999.84,
+   "q": 1,
+   "reserveUsd": 802948.2156
+  },
+  {
+   "name": "tSpaceX / USDC",
+   "pool": "8obGpjiUu7QTJHK58YHCoz5HxobmrVP2x5zpMZu3c4BT",
+   "controllers": 3,
+   "hhi": 9998.15,
+   "q": 1,
+   "reserveUsd": 593980.6979
+  },
+  {
+   "name": "tOpenAI / USDC",
+   "pool": "2ZWxT3niYjyudmDMDVar9ajNE42RkwYdzZBh6TiMuKQY",
+   "controllers": 2,
+   "hhi": 9996.34,
+   "q": 1,
+   "reserveUsd": 528489.3927
+  },
+  {
+   "name": "SPCX / ANT",
+   "pool": "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+   "controllers": 2,
+   "hhi": 9845.28,
+   "q": 1,
+   "reserveUsd": 460220.1161
+  },
+  {
+   "name": "CLOUD / USDC",
+   "pool": "F1KKNyUCsQcZLRjwQ4abX6Ri8gDAQ46nHwSHFKA5sFQv",
+   "controllers": 5,
+   "hhi": 9899.21,
+   "q": 1,
+   "reserveUsd": 408172.2891
+  },
+  {
+   "name": "ONYC / SOL",
+   "pool": "5khV9XKkMHD9Qzmg1Gz9Cy4qSkk9zhNnxUXGcSNQGars",
+   "controllers": 6,
+   "hhi": 9822.92,
+   "q": 1,
+   "reserveUsd": 300768.2179
+  },
+  {
+   "name": "1WIN / USDC",
+   "pool": "E8eQ1j7r1EaknRfkfkTrtUaeFBrw5rzcJGL7Kzj3WNf3",
+   "controllers": 7,
+   "hhi": 9679.42,
+   "q": 1,
+   "reserveUsd": 246787.9947
+  },
+  {
+   "name": "MSFT / USDC",
+   "pool": "GGt6BCqThdBTKjKqi3YEXqMaWYX6X74VS64koMwhf2gt",
+   "controllers": 2,
+   "hhi": 9994.43,
+   "q": 1,
+   "reserveUsd": 212652.273
+  },
+  {
+   "name": "GOOGL / USDC",
+   "pool": "JCTYQ5RdzEe9zFTbzhHDRaAMrLW5EY99wAiwpGYmnqNp",
+   "controllers": 5,
+   "hhi": 9671.76,
+   "q": 1,
+   "reserveUsd": 166562.534
+  },
+  {
+   "name": "MET / USDC",
+   "pool": "HuPRxaBcjQYrHj6scpQxUa6QqJsS2iA1TXMEEuVWPhog",
+   "controllers": 9,
+   "hhi": 9864.25,
+   "q": 1,
+   "reserveUsd": 144126.323
+  },
+  {
+   "name": "ORE / GLDx",
+   "pool": "6iMKsFAkkvXS6E1Q4hyHARQkLn3HFLrwTo1JStLw5q2p",
+   "controllers": 2,
+   "hhi": 9999.99,
+   "q": 1,
+   "reserveUsd": 116236.3341
+  },
+  {
+   "name": "FIGHT / USDC",
+   "pool": "6XAex22fAkvjenHg89jHzrcMKZdCU1nZJjdr25jsUaaa",
+   "controllers": 5,
+   "hhi": 9909.66,
+   "q": 1,
+   "reserveUsd": 114481.8648
+  },
+  {
+   "name": "MUSK / USDC",
+   "pool": "GeUkx21Vc6yg63YZ1BdXY95ZATm9LeBYCgSN1uJ3o18S",
+   "controllers": 5,
+   "hhi": 9851.45,
+   "q": 1,
+   "reserveUsd": 104519.5918
+  },
+  {
+   "name": "ORE / SOL",
+   "pool": "FMhuUk4EDLBykp5S6gw14fMbvKsFoFVg5YuuSvMn3fWh",
+   "controllers": 20,
+   "hhi": 9430.2,
+   "q": 1,
+   "reserveUsd": 95243.8076
+  },
+  {
+   "name": "ANT / USDC",
+   "pool": "FnsdnWLAgEqdm1FmK9FzfoWhhVYKKTqKvTZe88JWhqM",
+   "controllers": 2,
+   "hhi": 9838.94,
+   "q": 1,
+   "reserveUsd": 75031.8851
+  },
+  {
+   "name": "CRIME / USDC",
+   "pool": "2SLCeveRzbKNiN3Kwdf83j93mdhbQtpGz5mSeHJeMtKo",
+   "controllers": 3,
+   "hhi": 9993.22,
+   "q": 1,
+   "reserveUsd": 71604.7982
+  },
+  {
+   "name": "ORE / JitoSOL",
+   "pool": "6WTbShSrtQfqNipe8xYUKbdNk31jVXwhaEeQWkMn8mtR",
+   "controllers": 2,
+   "hhi": 9701.88,
+   "q": 1,
+   "reserveUsd": 53156.962
+  },
+  {
+   "name": "ONYC / jlUSDC",
+   "pool": "HjmV2knJMnBtwQ8BYyeJ9bGwkuv554Ja6j74mNR9rRr8",
+   "controllers": 3,
+   "hhi": 9921.67,
+   "q": 1,
+   "reserveUsd": 31913.9772
+  },
+  {
+   "name": "MET / JUP",
+   "pool": "EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b",
+   "controllers": 2,
+   "hhi": 9977.51,
+   "q": 1,
+   "reserveUsd": 25950.6847
+  },
+  {
+   "name": "KMNO / SOL",
+   "pool": "4UopaeYzxPyHtSYcvb1Cj9U3Z8uUf3yngsrTExqi2JAh",
+   "controllers": 16,
+   "hhi": 9157.38,
+   "q": 1,
+   "reserveUsd": 24138.2664
+  },
+  {
+   "name": "QQQ / QQQx",
+   "pool": "7A33cKZmiEiB1pXihXpqfRw3zeSmuu4qL9dLbTUUEP22",
+   "controllers": 2,
+   "hhi": 9899.15,
+   "q": 1,
+   "reserveUsd": 10766.8407
+  },
+  {
+   "name": "NVDA / USDC",
+   "pool": "AT2TVoJHLrT2N8c7bvEPp1km8tpjNdtSmeXZPPLBVSGQ",
+   "controllers": 10,
+   "hhi": 9171.05,
+   "q": 2,
+   "reserveUsd": 400645.8512
+  },
+  {
+   "name": "GOLD / XAUt0",
+   "pool": "C4LZ1YcqVbbCh3WqDuig7zQpG24o4UUDXwdJjhoy7PjR",
+   "controllers": 7,
+   "hhi": 9132.93,
+   "q": 2,
+   "reserveUsd": 100275.2464
+  }
+ ],
+ "qDist": {
+  "0": 49,
+  "1": 52,
+  "2": 21,
+  "3": 9,
+  "4": 6,
+  "5": 3,
+  "6+": 51
+ },
+ "nexusSole": [
+  {
+   "owner": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "programOwned": true,
+   "pools": [
+    "USDv / ORE",
+    "ORE / SOL",
+    "ORE / GLDx"
+   ]
+  },
+  {
+   "owner": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "programOwned": false,
+   "pools": [
+    "tKalshi / USDC",
+    "tOpenAI / USDC",
+    "tSpaceX / USDC"
+   ]
+  },
+  {
+   "owner": "8cw9oajDbjKCB5wvAiiz4Q43N9TePFtUJjfECjKYdMRp",
+   "programOwned": false,
+   "pools": [
+    "GT / USDC",
+    "GT / SOL"
+   ]
+  }
+ ],
+ "breadth": [
+  {
+   "owner": "45ADcnEoJHRWQxHJ7gWr4xqDtAemvrM6DszrsLkZaPa9",
+   "touched": 9,
+   "above25": 7,
+   "median": 0.5268,
+   "quoteMix": [
+    "SOL",
+    "USDC",
+    "JUP"
+   ]
+  },
+  {
+   "owner": "DJqfQWB8tZE6fzqWa8okncDh7ciTuD8QQKp1ssNETWee",
+   "touched": 6,
+   "above25": 6,
+   "median": 0.9974,
+   "quoteMix": [
+    "ORE",
+    "SOL",
+    "GLDx",
+    "JitoSOL",
+    "USDC"
+   ]
+  },
+  {
+   "owner": "BD43a3AzKFG1THPsZve2cgbXYJmoUPgSe42i8U8xGFY5",
+   "touched": 8,
+   "above25": 6,
+   "median": 0.3324,
+   "quoteMix": [
+    "USDC",
+    "SOL"
+   ]
+  },
+  {
+   "owner": "5cUFinMsaAyq4JPxQMg33qp235jTXrC38Nmx3sNdb8Cy",
+   "touched": 5,
+   "above25": 4,
+   "median": 0.3859,
+   "quoteMix": [
+    "SOL"
+   ]
+  },
+  {
+   "owner": "FtJH2tKZEj13CPogi7uNU2BPSkgAPMabBmb8CTr6c4X1",
+   "touched": 21,
+   "above25": 4,
+   "median": 0.06638,
+   "quoteMix": [
+    "SOL",
+    "USDC"
+   ]
+  },
+  {
+   "owner": "eG18CoFTtydMNfEzjDb6Yt8rc1WfSHeHJGdxgUfVscE",
+   "touched": 3,
+   "above25": 3,
+   "median": 0.7322,
+   "quoteMix": [
+    "USDC",
+    "MU"
+   ]
+  },
+  {
+   "owner": "79tbEeUc6d12ChSDnzBP9cbnqHUtFPw5oxEsCHzkiBh3",
+   "touched": 3,
+   "above25": 3,
+   "median": 1,
+   "quoteMix": [
+    "USDC"
+   ]
+  },
+  {
+   "owner": "ReNT8Cke7PygAogBEid1z44aFqhunaQPX7X5mfmj4aY",
+   "touched": 2,
+   "above25": 2,
+   "median": 0.9934,
+   "quoteMix": [
+    "USDC"
+   ]
+  },
+  {
+   "owner": "79ci3qbZZLwN2SSoSYYt8Fv1oUikYtJPJAo8hjQQEdKR",
+   "touched": 2,
+   "above25": 2,
+   "median": 0.832,
+   "quoteMix": [
+    "USDC"
+   ]
+  },
+  {
+   "owner": "DdGV4neesEuQUS5cX3x9A9An5i6BBJkPhHEN6PA3aRkf",
+   "touched": 3,
+   "above25": 2,
+   "median": 0.4318,
+   "quoteMix": [
+    "SOL",
+    "USDC"
+   ]
+  },
+  {
+   "owner": "8cw9oajDbjKCB5wvAiiz4Q43N9TePFtUJjfECjKYdMRp",
+   "touched": 2,
+   "above25": 2,
+   "median": 1,
+   "quoteMix": [
+    "USDC",
+    "SOL"
+   ]
+  },
+  {
+   "owner": "CSiZG5sBsNDgLmbEH54hfLNAn3f3JXVsTqU1LzZTD3KX",
+   "touched": 2,
+   "above25": 2,
+   "median": 0.3905,
+   "quoteMix": [
+    "USDC"
+   ]
+  },
+  {
+   "owner": "7qxEXo4Y3jWLwXo7zg7LHEcRjKmvaw7pFNkDzc6JNDGw",
+   "touched": 2,
+   "above25": 2,
+   "median": 0.3366,
+   "quoteMix": [
+    "SOL"
+   ]
+  },
+  {
+   "owner": "4BoPWjF1J6uSj4GCd7VGsWsGTuUDNpX7dsPFfUxmqzpA",
+   "touched": 3,
+   "above25": 2,
+   "median": 0.6737,
+   "quoteMix": [
+    "QQQx",
+    "SPYx",
+    "NVDAx"
+   ]
+  },
+  {
+   "owner": "8dZiHbSXQdnTvYak5L8w1QYen4tqhhU93BYuymewmgBP",
+   "touched": 4,
+   "above25": 2,
+   "median": 0.3292,
+   "quoteMix": [
+    "USDC",
+    "SOL"
+   ]
+  },
+  {
+   "owner": "CL1kvg2mAfRyEbeMFeBVwJimmj7BXB5ymRpiuMYBFPvb",
+   "touched": 4,
+   "above25": 2,
+   "median": 0.257,
+   "quoteMix": [
+    "SOL"
+   ]
+  },
+  {
+   "owner": "BUd5MQT16PEaPuGHv2Z98CZTKwTA2sDA7A1MwbsBfc3q",
+   "touched": 2,
+   "above25": 2,
+   "median": 0.3263,
+   "quoteMix": [
+    "SPYx",
+    "ANTx"
+   ]
+  },
+  {
+   "owner": "Fk5jSAmbEGc3S8K5V19jpscKe6oQthSwyJueaoYQmoLJ",
+   "touched": 8,
+   "above25": 2,
+   "median": 0.06546,
+   "quoteMix": [
+    "SOL"
+   ]
+  },
+  {
+   "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+   "touched": 25,
+   "above25": 2,
+   "median": 0.05329,
+   "quoteMix": [
+    "SOL"
+   ]
+  },
+  {
+   "owner": "C7gTgSzKLj5xGcJpfXdqtGXiekKi6rxfFrVFGwXAs6U4",
+   "touched": 2,
+   "above25": 2,
+   "median": 0.3511,
+   "quoteMix": [
+    "ANTx",
+    "SPCXx"
+   ]
+  },
+  {
+   "owner": "HL81qSsskotftWTbvYZW44MoEcZy4UrhBSaH2squjPQG",
+   "touched": 6,
+   "above25": 2,
+   "median": 0.1619,
+   "quoteMix": [
+    "SOL"
+   ]
+  },
+  {
+   "owner": "3GKjn8BHB3T1d8EeHgQ4wsFeF7vUsTjapm7EW9pvAyxH",
+   "touched": 3,
+   "above25": 2,
+   "median": 0.4742,
+   "quoteMix": [
+    "SOL"
+   ]
+  },
+  {
+   "owner": "EgsunzZFhnNH8aDSnmaBzjRWHedqYNHgea6bNgaQs6FU",
+   "touched": 4,
+   "above25": 2,
+   "median": 0.3932,
+   "quoteMix": [
+    "SOL",
+    "JUP"
+   ]
+  },
+  {
+   "owner": "6VJEfsB1vuBMfrd6EwdKtopnxkSNKixhUPyZfQeGzLgp",
+   "touched": 2,
+   "above25": 2,
+   "median": 0.8003,
+   "quoteMix": [
+    "USDC"
+   ]
+  },
+  {
+   "owner": "Box9BAX65nU2B3GE4n4FEnmurDQhmqraQzPjbMSDZMKz",
+   "touched": 2,
+   "above25": 1,
+   "median": 1,
+   "quoteMix": [
+    "ANT",
+    "SOL"
+   ]
+  }
+ ],
+ "panelCycle": "2026-12-03T19:30:00.000Z"
+}
