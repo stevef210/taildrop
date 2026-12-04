@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { ChangesPanel } from "./ChangesTab";
 import { HoldersTab } from "./HoldersTab";
 import { OverviewEvidence, SideHero, WorstExecution } from "./OverviewParts";
-import { DEFS, QDistribution, RetainedChart, ScanTable, tip, type TableSection } from "./ScanParts";
+import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { LogoMark, Wordmark } from "./Logo";
@@ -388,6 +388,16 @@ function ScanView() {
   const live = source === "live";
   const base: ScanRow[] = live ? liveRows : panelRows ?? [];
   const dist = useMemo(() => distribution(base), [base]);
+  /** asset kind per pool from CoinGecko (tokenized stock, from another chain…), loaded after the rows; tags only add context */
+  const [tags, setTags] = useState<Record<string, PoolAssetTags>>({});
+  const tagKey = base.filter((r) => !r.error).map((r) => r.pool).filter((p) => !(p in tags)).join(",");
+  useEffect(() => {
+    if (!tagKey) return;
+    let gone = false;
+    api.assetTags(tagKey.split(",")).then((t) => { if (!gone) setTags((x) => ({ ...x, ...t })); }).catch(() => { /* tags are optional */ });
+    return () => { gone = true; };
+  }, [tagKey]);
+  const taggedRows = base.filter((r) => taggedKind(soldTag(r, tags[r.pool]))).length;
   const dis = useMemo(() => countDisagreements(base), [base]);
   const reserve = base.reduce((s, r) => s + (!r.error && r.q !== undefined ? r.reserveUsd ?? 0 : 0), 0);
   const failedLive = liveRows.filter((r) => r.error).length;
@@ -413,7 +423,7 @@ function ScanView() {
       const k = `flat:${seg ?? view}`;
       const shown = open.has(k) ? xs : xs.slice(0, FLAT);
       return <ScanTable sections={[{ key: k, rows: shown.map((r, i) => ({ r, rank: i + 1 })), foot: xs.length > FLAT ? more(k, xs.length - FLAT, `pool${xs.length - FLAT === 1 ? "" : "s"}`) : undefined }]}
-        href={href} live={live} note={note} sizeUsd={sp.sizeUsd} empty={progress ? "Computing the first pool…" : "No pool in this view."} />;
+        href={href} live={live} note={note} sizeUsd={sp.sizeUsd} tags={tags} empty={progress ? "Computing the first pool…" : "No pool in this view."} />;
     };
     if (seg) table = flat(segmentRows(base, seg));
     else if (view !== "exposed") table = flat(rankRows(base, view), view);
@@ -434,7 +444,7 @@ function ScanView() {
       });
       const errs = base.filter((r) => r.error);
       if (errs.length) parts.push({ key: "errors", head: <><b>Not computed</b> · {errs.length} pool{errs.length === 1 ? "" : "s"}</>, rows: errs.map((r, i) => ({ r, rank: i + 1 })) });
-      table = <ScanTable sections={parts} href={href} live={live} plainQ sizeUsd={sp.sizeUsd} empty={progress ? "Computing the first pool…" : "No pools computed."} />;
+      table = <ScanTable sections={parts} href={href} live={live} plainQ sizeUsd={sp.sizeUsd} tags={tags} empty={progress ? "Computing the first pool…" : "No pools computed."} />;
     }
   }
 
@@ -546,6 +556,12 @@ function ScanView() {
           <div className="table-card">
             <div className="table-wrap">{table}</div>
             <div className="table-foot">
+              {taggedRows > 0 && (
+                <p className="note asset-note">
+                  <b>Tagged tokens</b> ({taggedRows}): <span className="asset-tag k-tokenized-stock">Tokenized stock</span> <span className="asset-tag k-bridged">From another chain</span> come from the coin's CoinGecko categories and home chain.
+                  Exit Quorum measures selling through this Solana pool. A tokenized stock may also be redeemed with its issuer or sold on an exchange, and a coin from another chain can be moved back and sold there; those exits are not modeled.
+                </p>
+              )}
               <p className="note">
                 {seg === "10+" ? "Most withdrawals to break the sale first. " : seg === "0" ? "Largest reserve first. " : seg ? "Fewest withdrawals first, then the deepest pool. " : `${VIEWS.find((v) => v.key === view)!.title}. `}
                 Click a row for LP wallets, HHI and the largest-LP stress test; open a pool to recompute it live. <b>Sellable now</b>: {DEFS.now} <b>After worst 1 withdrawal</b>: {DEFS.worst1} <b>Retained</b>: {DEFS.retained}

@@ -7,6 +7,7 @@ import { ExitQuorumService } from "./service.js";
 import { cohortFacts, panelInputs, TAILFACTS_VERSION, type TailFact } from "./tailfacts.js";
 import { marketFromPools, tickerItems, tickerPools, TICKER_VERSION, type TickerBody, type TickerMarket } from "./ticker.js";
 import { MAX_CACHE_AGE_MS } from "./data/coingecko.js";
+import { poolAssetTags, type PoolAssetTags } from "./asset-kind.js";
 import { mountXRoutes } from "./xpost/routes.js";
 
 const svc = new ExitQuorumService();
@@ -344,6 +345,26 @@ app.get("/api/ticker", async (_req, res) => {
     res.status(400).json({ error: (e as Error).message });
   }
 });
+/**
+ * What kind of asset each pool's tokens are (src/asset-kind.ts): tokenized stock, tokenized asset, from another
+ * chain, Solana token, or not on CoinGecko. Kept per pool for 24 h (CoinGecko API Terms 6.1.1); a pool already
+ * being looked up by another request is waited for, not looked up twice. No Solana RPC.
+ */
+const assetTagMemo = new Map<string, { at: number; tags: PoolAssetTags | null }>();
+const assetTagRuns = new Map<string, Promise<void>>();
+app.get("/api/asset-tags", wrap(async (req) => {
+  const pools = [...new Set(String(req.query.pools ?? "").split(",").filter((p) => BASE58_ADDRESS.test(p)))].slice(0, 200);
+  const fresh = (p: string) => { const m = assetTagMemo.get(p); return !!m && Date.now() - m.at < MAX_CACHE_AGE_MS; };
+  const todo = pools.filter((p) => !fresh(p) && !assetTagRuns.has(p));
+  if (todo.length) {
+    const run = poolAssetTags(svc.cg, todo).then((tags) => {
+      for (const p of todo) assetTagMemo.set(p, { at: Date.now(), tags: tags[p] ?? null });
+    }).finally(() => { for (const p of todo) assetTagRuns.delete(p); });
+    for (const p of todo) assetTagRuns.set(p, run);
+  }
+  await Promise.all([...new Set(pools.map((p) => assetTagRuns.get(p)).filter(Boolean))]);
+  return Object.fromEntries(pools.flatMap((p) => { const t = assetTagMemo.get(p)?.tags; return t ? [[p, t]] : []; }));
+}));
 app.get("/api/trending", wrap(async () => svc.cg.trendingPools("24h").then((p) => p.filter((x) => x.dex === "meteora"))));
 
 app.get("/api/compare", wrap(async (req) => {

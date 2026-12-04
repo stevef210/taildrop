@@ -52,7 +52,7 @@ Consumers:
 
 | Endpoint | Plan | Used | Where / why |
 |---|---|---|---|
-| `/coins/solana/contract/{mint}` | all | **yes** | Resolves a mint to a CoinGecko coin id. 404 means the token is not listed on CoinGecko; most long-tail panel tokens are not. |
+| `/coins/solana/contract/{mint}` | all | **yes** | Resolves a mint to a CoinGecko coin id. 404 means the token is not listed on CoinGecko; most long-tail panel tokens are not. The same answer's `categories` and `asset_platform_id` tag each pool's token on the homepage (`GET /api/asset-tags`, `src/asset-kind.ts`): *Tokenized stock*, *Tokenized asset* or *From another chain*, whose holders have exits outside Solana pools. |
 | `/coins/{id}/tickers?depth=true` | all | **yes** | **Other exits.** Every CEX and DEX ticker, with CoinGecko's **±2% depth** (`cost_to_move_down_usd`) and spread. The context compares CEX and DEX −2% depth with this pool's own −2% depth from chain. |
 | `/coins/{id}/contract/{mint}/market_chart` | all | no | Pool OHLCV covers price history. |
 | `/coins/markets`, `/global`, `/search/trending`, `/exchanges/*` | all | no | Not pool-level. |

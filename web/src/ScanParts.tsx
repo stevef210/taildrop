@@ -4,6 +4,7 @@
  */
 import { Fragment, useState, type ReactNode } from "react";
 import { pct, quorumText, short, usd } from "./format";
+import type { AssetTag, PoolAssetTags } from "./api";
 import { disagreement, lpSurvives, retained, SEGMENTS, type ScanRow, type Segment } from "./scan-model";
 
 /** Precise definitions behind the plain column labels (header tooltips and the table footnote). */
@@ -97,6 +98,24 @@ function Details({ r, href, live }: { r: ScanRow; href: string; live: boolean })
 /** A run of table rows under an optional header row; each row carries its rank in the whole order. */
 export interface TableSection { key: string; head?: ReactNode; rows: Array<{ r: ScanRow; rank: number }>; foot?: ReactNode }
 
+/** the tag of the token being sold (the row's base), matched by symbol; the pool's base token if neither matches */
+export function soldTag(r: ScanRow, t?: PoolAssetTags): AssetTag | null {
+  if (!t) return null;
+  return t.quote.symbol === r.base && t.base.symbol !== r.base ? t.quote.tag : t.base.tag;
+}
+/** kinds whose holders have an exit outside Solana pools: only these get a tag in the table */
+export const taggedKind = (t: AssetTag | null): t is AssetTag => !!t && (t.kind === "tokenized-stock" || t.kind === "tokenized-asset" || t.kind === "bridged");
+export const OTHER_EXITS: Record<"tokenized-stock" | "tokenized-asset" | "bridged", string> = {
+  "tokenized-stock": "A tokenized stock may also be redeemed with its issuer or sold on an exchange.",
+  "tokenized-asset": "A tokenized asset may also be redeemed with its issuer or sold on an exchange.",
+  bridged: "A coin from another chain can also be moved back to its home chain and sold there.",
+};
+export function AssetTagChip({ tag }: { tag: AssetTag | null }) {
+  if (!taggedKind(tag)) return null;
+  const title = `${tag.label}. ${tag.why}. ${OTHER_EXITS[tag.kind as keyof typeof OTHER_EXITS]} Exit Quorum measures selling through this Solana pool; other exits are not modeled.`;
+  return <span className={`asset-tag k-${tag.kind}`} title={title}>{tag.label}</span>;
+}
+
 /** what the stress test says about the sale, as a short line under Q */
 const stressLine = (r: ScanRow) => r.lpQ === undefined ? null : r.lpQ === null ? `stress test: no break within ${r.lpKMax ?? "?"}` : `stress test: breaks at ${r.lpQ}`;
 
@@ -108,8 +127,10 @@ const stressLine = (r: ScanRow) => r.lpQ === undefined ? null : r.lpQ === null ?
  * - plainQ: the section header already says what Q means, so the cell shows only the number;
  * - note: "stress" adds the stress test's answer under Q; "gap" the share of the reserve under depth.
  */
-export function ScanTable({ rows, sections, href, live, empty, plainQ, note, sizeUsd }: {
+export function ScanTable({ rows, sections, href, live, empty, plainQ, note, sizeUsd, tags }: {
   rows?: ScanRow[]; sections?: TableSection[]; href: (r: ScanRow) => string; live: boolean; empty?: string;
+  /** asset kind per pool (/api/asset-tags); a tag shows on tokenized and bridged tokens */
+  tags?: Record<string, PoolAssetTags>;
   /** the sale the rows were computed at: draws the sale tick on the Retained meter */
   sizeUsd?: number;
   plainQ?: boolean; note?: "stress" | "gap";
@@ -121,7 +142,7 @@ export function ScanTable({ rows, sections, href, live, empty, plainQ, note, siz
   const line = ({ r, rank }: { r: ScanRow; rank: number }) => {
     const isOpen = open.has(r.pool);
     const name = (
-      <span className="pair"><a href={href(r)} onClick={(e) => e.stopPropagation()}><b>{r.base}</b> <span className="q">/ {r.quote}</span></a><span className="pair-sub">{short(r.pool)}</span></span>
+      <span className="pair"><a href={href(r)} onClick={(e) => e.stopPropagation()}><b>{r.base}</b> <span className="q">/ {r.quote}</span></a><AssetTagChip tag={soldTag(r, tags?.[r.pool])} /><span className="pair-sub">{short(r.pool)}</span></span>
     );
     if (r.error) return (
       <tr key={r.pool}><td className="rank">{rank}</td><td><div className="token-cell">{name}</div></td><td colSpan={6} className="muted err-cell">Not computed: {r.error}</td></tr>

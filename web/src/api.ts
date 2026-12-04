@@ -234,6 +234,11 @@ export interface PanelPool {
   /** Q of the largest-LP stress test (remove the k LPs with the most sell-side liquidity); null = no break within kMax; absent on older rows */
   largestLpQ?: number | null; hhi?: number; controllers?: number; error?: string;
 }
+/** What kind of asset a pool token is (src/asset-kind.ts on the server), from CoinGecko's coin record */
+export type AssetKind = "tokenized-stock" | "tokenized-asset" | "bridged" | "solana" | "unlisted";
+export interface AssetTag { kind: AssetKind; label: string; why: string; coinId: string | null }
+export interface PoolAssetTags { base: { symbol: string | null; tag: AssetTag }; quote: { symbol: string | null; tag: AssetTag } }
+
 export interface PanelLatest { cycle: string; sizeUsd: number; eps: number; generatedAt: string; pools: PanelPool[] }
 
 export interface TokenScenario { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[]; curveUsd?: number[] }
@@ -326,6 +331,7 @@ export const api = {
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
   featured: () => get<Featured | null>("/api/featured"),
   panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),
+  assetTags: (pools: string[]) => get<Record<string, PoolAssetTags>>(`/api/asset-tags?pools=${pools.join(",")}`),
   recordedManifest: (pool: string) => get<RecordedManifest>(`/api/recorded/manifest?pool=${encodeURIComponent(pool)}`),
   recordedManifests: () => get<RecordedManifest[]>("/api/recorded/manifests"),
   token: (mint: string, q: { eps: number; sizeUsd: number; pool?: string }) =>

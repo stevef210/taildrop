@@ -28,6 +28,8 @@ export interface PoolSummary {
   quoteToken: string;
   baseSymbol?: string;
   quoteSymbol?: string;
+  baseName?: string;
+  quoteName?: string;
   reserveUsd: number | null;
   volume24hUsd: number | null;
   baseTokenPriceUsd: number | null;
@@ -75,6 +77,9 @@ export interface TokenRiskInfo {
   developerHoldingPct: number | null;
   categories: string[];
 }
+
+/** What CoinGecko says a listed coin is: its categories and the platform it is issued on (null: a chain's own coin). */
+export interface CoinFacts { id: string; assetPlatformId: string | null; categories: string[] }
 
 export interface TopHolder { rank: number; address: string; label: string | null; amount: number; pct: number | null; valueUsd: number | null }
 export interface Trade { ts: string; kind: "buy" | "sell"; volumeUsd: number; from: string; fromAmount: number; toAmount: number; tx: string; anomalous: boolean }
@@ -242,6 +247,8 @@ export class CoinGecko {
         quoteToken: strip(quoteId),
         baseSymbol: included.get(baseId)?.attributes?.symbol,
         quoteSymbol: included.get(quoteId)?.attributes?.symbol,
+        baseName: included.get(baseId)?.attributes?.name,
+        quoteName: included.get(quoteId)?.attributes?.name,
         reserveUsd: num(a.reserve_in_usd),
         volume24hUsd: num(a.volume_usd?.h24),
         baseTokenPriceUsd: num(a.base_token_price_usd),
@@ -361,14 +368,24 @@ export class CoinGecko {
   /** CoinGecko coin id for a Solana mint via the core API; null if the token is not listed. */
   async coinIdForMint(mint: string): Promise<string | null> {
     if (this.coinIdMemo.has(mint)) return this.coinIdMemo.get(mint)!;
-    let id: string | null = null;
-    try {
-      id = (await this.getCore(`/coins/solana/contract/${mint}`, { localization: false, tickers: false, community_data: false, developer_data: false }))?.id ?? null;
-    } catch (e) {
-      if (!/404|not found/i.test((e as Error).message)) throw e;
-    }
+    const id = (await this.coinForMint(mint))?.id ?? null;
     this.coinIdMemo.set(mint, id);
     return id;
+  }
+
+  /**
+   * The CoinGecko coin a Solana mint belongs to, with its categories and home platform (core
+   * /coins/solana/contract/{mint}, the same call as coinIdForMint); null if the token is not listed.
+   */
+  async coinForMint(mint: string): Promise<CoinFacts | null> {
+    try {
+      const c = await this.getCore(`/coins/solana/contract/${mint}`, { localization: false, tickers: false, community_data: false, developer_data: false });
+      if (!c?.id) return null;
+      return { id: String(c.id), assetPlatformId: str(c.asset_platform_id), categories: Array.isArray(c.categories) ? c.categories.filter((x: unknown) => typeof x === "string") : [] };
+    } catch (e) {
+      if (/404|not found/i.test((e as Error).message)) return null;
+      throw e;
+    }
   }
 
   /**
