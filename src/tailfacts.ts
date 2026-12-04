@@ -24,6 +24,7 @@ export const HISTORICAL_FACTS_ENABLED = false;
 export type FactType =
   | "reserve-gap" | "hidden-dependency" | "concentration-paradox" | "single-withdrawal" | "withdrawal-tolerance"
   | "shared-lifeline" | "cheap-fix" | "expensive-fix" | "expiry-cliff" | "benchmark-decision" | "fragile-threshold" | "peer-outlier"
+  | "value-depth-divergence"
   | "silent-collapse" | "invisible-improvement" | "fleeting-depth" | "persistent-quorum";
 
 export type PoolTab = "overview" | "sensitivity" | "holders" | "strengthen" | "changes" | "market" | "verification";
@@ -59,6 +60,7 @@ export const FACT_TYPES: Record<FactType, FactTypeInfo> = {
   "benchmark-decision": { n: 16, kicker: "Largest-LP test, different answer", proposal: "Misleading benchmark", prior: 0.5, tab: "overview" },
   "fragile-threshold": { n: 18, kicker: "Near a threshold", proposal: "Fragile threshold", prior: 0.5, tab: "sensitivity" },
   "peer-outlier": { n: 20, kicker: "Outlier among similar reserves", proposal: "Outlier vs comparable markets", prior: 0.6, tab: "overview", cohortNative: true },
+  "value-depth-divergence": { n: 21, kicker: "Value and depth diverge", proposal: "Reported value vs executable depth (What-changed tab)", prior: 0.6, tab: "changes" },
   "silent-collapse": { n: 7, kicker: "Depth fell, reserve flat", proposal: "Silent collapse", prior: 0.6, tab: "changes", historical: true },
   "invisible-improvement": { n: 8, kicker: "Depth rose, reserve flat", proposal: "Invisible improvement", prior: 0.6, tab: "changes", historical: true },
   "fleeting-depth": { n: 9, kicker: "Depth moves, reserve steady", proposal: "Fleeting market", prior: 0.6, tab: "changes", historical: true },
@@ -110,6 +112,16 @@ export interface PoolFactInput {
    * `candidates`: the number of permitted bins; `proven`: the LP's dual bound proves the minimum within them
    * (null when the response has no optimality certificate).
    */
+  /**
+   * Two snapshots of this pool from the server's own history (the What-changed tab's /api/changes), never the
+   * collector panel. dDepth = R_k after / before − 1 in sold-token units (price-free); dValue = CoinGecko's
+   * reported reserve (USD at each time's price) or, for older snapshots, the on-chain pool value in quote units.
+   */
+  change?: {
+    fromAt: string | null; minutes: number; k: number;
+    dDepth: number | null; dValue: number | null; valueBasis: "reported" | "onchain";
+    dPrice?: number | null; quorumBefore?: number | null; quorumAfter?: number | null;
+  } | null;
   strengthen?: {
     k: number; status: string; costUsd: number | null; quorumBefore: number | null; quorumAfter: number | null; bins: number;
     candidates?: number | null; proven?: boolean | null;
@@ -211,6 +223,27 @@ const permittedBins = (s: StrengthenIn) => (s.candidates ? `the ${plural(s.candi
 const targetText = (i: PoolFactInput, k: number) => (k === 0 ? `fit the ${saleText(i)} within ${fmtPct(i.eps)} at all` : `let the ${saleText(i)} survive any ${plural(k, "withdrawal")}`);
 const fixScope = (i: PoolFactInput, s: StrengthenIn) =>
   `${s.proven === true ? "Proven minimum within the permitted bins: the linear program's dual bound matches the cost." : s.proven === false ? "Placement from the Strengthen linear program; its optimality was not proven in this read." : "Placement from the Strengthen linear program; no optimality certificate in this read."} Permitted bins are those whose net price after fees keeps the sale within ${fmtPct(i.eps)}; bins outside them could lower it. Excludes rent, fees and any sold-token inventory. Assumes the inventory stays locked through the sale, with prices, fees and existing positions held at this read.`;
+/** "+24.8%", "−39.5%" */
+const signedPct = (x: number) => (x > 0 ? "+" : x < 0 ? "−" : "") + fmtPct(Math.abs(x));
+/** 45 → "45 min", 960 → "16 h", 1344 → "22.4 h", 4320 → "3 days" */
+export function fmtSpan(minutes: number): string {
+  if (minutes < 90) return `${Math.round(minutes)} min`;
+  const h = minutes / 60;
+  if (h < 48) return `${Number(h.toFixed(h < 10 ? 1 : h < 24 ? 1 : 0))} h`;
+  const d = h / 24;
+  return `${Number(d.toFixed(1))} days`;
+}
+type ChangeIn = NonNullable<PoolFactInput["change"]>;
+/** type 21: the gate. Depth and value differ by at least 10 points, and either move in opposite directions (both ≥ 2%) or one moves at least twice as much */
+function divergence(c: ChangeIn): "opposite" | "depth" | "value" | null {
+  const a = c.dDepth!, v = c.dValue!;
+  if (Math.abs(a - v) < 0.1) return null;
+  if (Math.sign(a) !== Math.sign(v) && Math.abs(a) >= 0.02 && Math.abs(v) >= 0.02) return "opposite";
+  const A = Math.abs(a), V = Math.abs(v);
+  if (A >= 2 * V) return "depth";
+  if (V >= 2 * A) return "value";
+  return null;
+}
 /** magnitude that is 0.25 at the rule's threshold and 1 at saturation */
 const ramp = (x: number) => 0.25 + 0.75 * clamp01(x);
 
@@ -630,6 +663,41 @@ const RULES: Rule[] = [
         values: { quorum: Q, holdsFromUsd: r.holdsFromUsd, holdsToUsd: r.holdsToUsd, margin, qEpsDown: r.qEpsDown, qEpsUp: r.qEpsUp },
         magnitudeUsd: Math.min(up, down), magnitudePct: margin,
         reduce: r.numericallyStable === false ? "the margin is within 10× of the largest measured quote error" : undefined,
+      };
+    },
+  },
+  /* 21 — between two snapshots of this pool, executable depth and pool value moved apart */
+  {
+    type: "value-depth-divergence",
+    metric(i) {
+      const c = i.change;
+      if (!c || !isNum(c.dDepth) || !isNum(c.dValue) || !(c.minutes > 0)) return null;
+      return divergence(c) ? Math.abs(c.dDepth - c.dValue) : -Infinity;
+    },
+    draft(i, _c, m): Draft | null {
+      const c = i.change!, a = c.dDepth!, v = c.dValue!, kind = divergence(c)!;
+      const depth = `executable depth ${c.k === 0 ? "with every LP present" : `after the worst ${c.k === 1 ? "single withdrawal" : plural(c.k, "withdrawal")}`}`;
+      const value = c.valueBasis === "reported" ? "the reported reserve" : "the pool's on-chain value";
+      const span = fmtSpan(c.minutes);
+      const qMoved = c.quorumBefore !== undefined && c.quorumAfter !== undefined && c.quorumBefore !== c.quorumAfter;
+      const headline = kind === "value"
+        ? `Over ${span}, ${value} moved ${signedPct(v)} while ${depth} moved ${signedPct(a)}.`
+        : `Over ${span}, ${depth} moved ${signedPct(a)} while ${value} moved ${signedPct(v)}.`;
+      const numbers: Array<[string, string]> = [
+        [c.k === 0 ? "Executable depth" : `Depth after ${plural(c.k, "withdrawal")}`, signedPct(a)],
+        [c.valueBasis === "reported" ? "Reported reserve (USD)" : "On-chain pool value", signedPct(v)],
+        ["Interval", span],
+      ];
+      if (qMoved) numbers.push(["Exit Quorum", `${qText(c.quorumBefore)} → ${qText(c.quorumAfter)}`]);
+      return {
+        metric: m,
+        magnitude: ramp((m - 0.1) / 0.9),
+        relevance: qMoved ? 1 : 0.8,
+        headline,
+        detail: `Depth is counted in ${soldOf(i)} for a ${saleText(i)} within ${fmtPct(i.eps)}, so price alone does not move it; ${c.valueBasis === "reported" ? "the reserve is CoinGecko's USD figure at each time" : "pool value is the on-chain total in quote tokens (no reported reserve was stored for the earlier snapshot)"}.${isNum(c.dPrice) ? ` The ${soldOf(i)} price moved ${signedPct(c.dPrice)} over the same interval.` : ""}${qMoved ? ` Exit Quorum went from ${qText(c.quorumBefore)} to ${qText(c.quorumAfter)}.` : ""} Two snapshots compared, from ${fmtUtc(c.fromAt)}; this states what moved, not why.`,
+        numbers,
+        values: { dDepth: a, dValue: v, valueBasis: c.valueBasis, k: c.k, minutes: c.minutes, kind, dPrice: isNum(c.dPrice) ? c.dPrice : null },
+        magnitudeUsd: null, magnitudePct: a - v,
       };
     },
   },

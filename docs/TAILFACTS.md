@@ -42,12 +42,13 @@ All amounts are USD, for one scenario: sale size `S` (`sizeUsd`) and maximum ave
 | `robustness` | `robustness` (`holdsFrom`, `holdsTo` × soldUsd, `margin`, `qEpsDown/Up`) + `status.numericallyStable` | none | none |
 | `locks` | `lockSchedule` (`now`, `events[].atSec/quorum/worstDepth[1]`) | none | none |
 | `strengthen` | `/api/architect` `targets[k = Q]`: the first budget that needs reinforcement (`status`, `quote × quoteUsd`, `quorumBefore/After`, `allocation.length`, `optimality.proven`), plus `candidates` (the number of permitted bins). Older responses without `targets` fall back to `frontier[k = max(1, min(5, Q))]`; for Q > 5 that step only says "already holds", so no fact. | none | none |
+| `change` (type 21) | `/api/changes/:address` (What-changed tab): `dDepth` = R_k after / before − 1 in sold-token units; `dValue` = `reportedNow.reserveUsd / from.reported.reserveUsd − 1`, or `observed.poolValueQuoteAfter / Before − 1` when the earlier snapshot has no stored reserve; `observed.minutes`, `spotAfter / spotBefore − 1`, Q before and after. Not wired yet (see type 21). | none | none |
 | `quality` | `analysisConfidence()` (below) | `model`, or `reduced` if `reconciled === false` or `attributedFraction < 0.95` | `model` |
 
 ## The 20 proposed types
 
 **Verdicts:**
-- Built: 12 types (1, 2, 3, 5, 6, 11, 13, 14, 15, 16, 18, 20).
+- Built: 12 types (1, 2, 3, 5, 6, 11, 13, 14, 15, 16, 18, 20), plus type 21 (added later; in the engine, not yet wired to a page).
 - Coded but off until T1 is done: 4 historical types (7, 8, 9, 10).
 - Deferred: 3 types (12, 17, 19).
 - Rejected at pool level: 1 type (4).
@@ -186,6 +187,22 @@ This needs a second full analysis of the other side, which costs another 8–39 
 - **Cost:** free.
 - **Magnitude:** USD = W₁ − median; % = W₁/median − 1.
 
+### 21 · Value and depth diverge (proposed by the What-changed tab) — **built in the engine, not wired yet**
+- **Data:** two snapshots of one pool from the server's own history, as the What-changed tab reads them (`/api/changes`). Never the collector panel, so T1 does not gate it.
+  - a = dDepth: R_k after / before − 1, counted in the sold token, so price alone does not move it.
+  - v = dValue: CoinGecko's reported reserve (USD at each time). Older snapshots store no reserve, so they fall back to the on-chain pool value in quote units, and the wording names which one.
+  - k: the page's selected budget; a feed would use k = 1 or Q − 1.
+- **Rule:** |a − v| ≥ 10 points, and either:
+  - **opposite:** opposite signs with |a| and |v| both ≥ 2%; or
+  - **one-sided:** one moves at least 2× the other.
+- **Why this threshold:** the What-changed tab flags 5 points, which suits a page that is already showing the change. A fact stands on its own, so it needs a gap twice that. The 2× condition keeps out pools where both move the same way by similar amounts; those are just the market moving.
+- **Wording:** "Over 16 h, executable depth after the worst 11 withdrawals moved +1,295% while the reported reserve moved +25%." The one that moved more is named first. The detail gives the price change and any change in Q, and ends "this states what moved, not why".
+- **Relation to the attribution patterns:** this subsumes the value-versus-depth patterns in `src/attribution.ts` (`tvl-flat-depth-falls`, `tvl-falls-depth-rises`) and the historical types 7 and 8 for the two-snapshot case. The price and LP-count patterns stay in the What-changed tab.
+- **Cost:** `/api/changes` is fetched only when the What-changed tab opens. Wiring the fact into the Overview would add that call to every pool page. So it waits until either:
+  - the tab-changes branch lands and the call is shown to be cheap, or
+  - it is shown only once the tab's data is already loaded.
+- **Magnitude:** *g* = ramp((|a − v| − 0.1)/0.9), so it reaches 1 at a 100-point gap; % = a − v; there is no USD figure.
+
 ## Ranking
 
 Every eligible fact gets a score from five parts. All are in [0, 1].
@@ -210,6 +227,7 @@ Every eligible fact gets a score from five parts. All are in [0, 1].
 | 16 | the largest-LP test's quorum ≥ 3·Q, or no break within 2·Q |
 | 18 | margin 0 |
 | 20 | a 95× ratio |
+| 21 | a 100-point gap between depth and value change |
 
 Each fact also reports its magnitude in USD and in %.
 

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import {
   poolFacts, cohortFacts, historicalFacts, shareText, evidenceHash, percentile, novelty, largestLpQuorum, cpmmDepthShare,
   factInputFromAnalysis, factInputFromCompareRow, factInputFromPanelPool, panelInputs, analysisConfidence,
-  fmtUsd, fmtPct, fmtUtc, FACT_TYPES, HISTORICAL_FACTS_ENABLED, MIN_REFERENCE,
+  fmtUsd, fmtPct, fmtUtc, fmtSpan, FACT_TYPES, HISTORICAL_FACTS_ENABLED, MIN_REFERENCE,
   type PoolFactInput, type TailFact, type AnalysisLike, type HistoryPoint,
 } from "../src/tailfacts.js";
 
@@ -203,6 +203,47 @@ describe("11 · same wallet, several pools (cohort)", () => {
     const c = pool({ worst1Member: W, worstUsd: [10_000, 8_100] }), d = pool({ worst1Member: W, worstUsd: [10_000, 3_000] });
     expect(one(c, "shared-lifeline", { cohort: [c, d] })).toBeUndefined();
     expect(one(d, "shared-lifeline", { cohort: [c, d] })).toBeDefined();
+  });
+});
+
+describe("21 · value and depth diverge (two snapshots of one pool)", () => {
+  const ch = (o: Partial<NonNullable<PoolFactInput["change"]>>) =>
+    ({ fromAt: "2026-12-03T18:00:00Z", minutes: 960, k: 4, dDepth: 0, dValue: 0, valueBasis: "onchain" as const, ...o });
+  const f21 = (o: Partial<NonNullable<PoolFactInput["change"]>>, extra: Partial<PoolFactInput> = {}) => one(pool({ change: ch(o), ...extra }), "value-depth-divergence");
+  it("opposite directions (both at least 2%, 10 points apart)", () => {
+    const f = f21({ k: 8, dDepth: -0.395, dValue: 0.402, minutes: 1344, valueBasis: "onchain" })!;
+    expect(f.headline).toBe("Over 22.4 h, executable depth after the worst 8 withdrawals moved −40% while the pool's on-chain value moved +40%.");
+    expect(f.evidence.tab).toBe("changes");
+    expect(f.detail).toContain("not why");
+    expect(f21({ dDepth: -0.05, dValue: 0.04 })).toBeUndefined(); // 9 points apart
+    expect(f21({ dDepth: -0.15, dValue: 0.015 })).toBeDefined(); // value under 2%: one-sided, 10× → still a divergence
+  });
+  it("depth moves at least twice as much (KLED-like)", () => {
+    const f = f21({ k: 11, dDepth: 12.95, dValue: 0.248, quorumBefore: 5, quorumAfter: 12, valueBasis: "reported" })!;
+    expect(f.headline).toBe("Over 16 h, executable depth after the worst 11 withdrawals moved +1,295% while the reported reserve moved +25%.");
+    expect(f.numbers).toContainEqual({ label: "Exit Quorum", value: "5 → 12" });
+    expect(f.score.relevance).toBe(1);
+    expect(f.score.magnitude).toBe(1);
+    expect(f21({ dDepth: -0.15, dValue: -0.1 })).toBeUndefined(); // 1.5×, 5 points
+    expect(f21({ dDepth: -0.3, dValue: -0.18 })).toBeUndefined(); // 12 points but under 2×
+  });
+  it("value moves while depth does not: value is named first", () => {
+    const f = f21({ k: 1, dDepth: 0.01, dValue: -0.35, dPrice: -0.02 })!;
+    expect(f.headline).toBe("Over 16 h, the pool's on-chain value moved −35% while executable depth after the worst single withdrawal moved +1%.");
+    expect(f.detail).toContain("price moved −2%");
+    expect(f.score.relevance).toBe(0.8);
+  });
+  it("k = 0 reads as depth with every LP present", () => {
+    expect(f21({ k: 0, dDepth: -0.5, dValue: 0 })!.headline).toContain("executable depth with every LP present moved −50%");
+  });
+  it("no fact without both changes or a positive interval", () => {
+    expect(f21({ dDepth: null, dValue: 0.5 })).toBeUndefined();
+    expect(f21({ dDepth: 0.5, dValue: null })).toBeUndefined();
+    expect(f21({ dDepth: 0.5, dValue: 0, minutes: 0 })).toBeUndefined();
+    expect(one(pool(), "value-depth-divergence")).toBeUndefined();
+  });
+  it("formats the interval", () => {
+    expect([45, 960, 1344, 4320].map(fmtSpan)).toEqual(["45 min", "16 h", "22.4 h", "3 days"]);
   });
 });
 
@@ -433,6 +474,8 @@ describe("wording, evidence and sharing", () => {
     pool({ robustness: { holdsFromUsd: 1_500, holdsToUsd: 2_040, margin: 0.02, qEpsDown: 3, qEpsUp: 5, epsDown: 0.04, epsUp: 0.06 } }),
     pool({ name: "LONGNAMETOKEN / ANOTHERLONGNAME", depthUsd: 20_000, worstUsd: [20_000, 4_600] }),
     pool({ depthUsd: 2_000, worstUsd: [2_000, 1_680] }),
+    pool({ change: { fromAt: null, minutes: 600, k: 2, dDepth: -0.4, dValue: 0.3, valueBasis: "reported", dPrice: 0.05, quorumBefore: 4, quorumAfter: 2 } }),
+    pool({ change: { fromAt: "2026-12-04T00:00:00Z", minutes: 90, k: 0, dDepth: 0, dValue: -0.5, valueBasis: "onchain" } }),
   ];
   const all = zoo.flatMap((i) => poolFacts(i, { cohort: zoo }));
   it("covers every non-historical type in this zoo", () => {
