@@ -14,7 +14,7 @@ Experiments run in this audit: **X1–X9 on a 40-pool live CoinGecko cohort** (M
 
 **Readiness:** a working, honest analytics demo. It is **not yet** a validated research result, and **not yet** a complete hackathon submission: it still needs deployment, a video, a public repo and a demo narrative.
 
-> **Update (2026-12-03, evening).** This verdict is as of Dec 2. Since then the repository is public (https://github.com/stevef210/taildrop) and the site is deployed (https://taildrop-vlsp.onrender.com). Predictive value is still not established (§10, §16). The remaining submission items (video, dedicated RPC, release identity, user tests) are tracked in [JUDGE_PREP.md](JUDGE_PREP.md) §4–§6.
+> **Update (2026-12-03, evening).** This verdict is as of Dec 2. Since then the repository is public (https://github.com/stevef210/taildrop) and the site is deployed (https://taildrop-vlsp.onrender.com). Predictive value is still not established (§10, §16). Since 23:26 UTC Dec 3 the site reads Solana through a dedicated RPC (Helius), and `/api/status` reports the deployed commit. The remaining submission items (video, user tests, the T1 run) are tracked in [JUDGE_PREP.md](JUDGE_PREP.md) §4–§6.
 
 ---
 
@@ -108,7 +108,7 @@ Priority = information gain × hackathon impact ÷ effort. "Done" items were exe
 | README / .env.example / attribution | ✓ |
 | Tests beyond engine | ◐ no tests for attribution, fee model or transfer fees (the Token-2022 bug would have been caught) |
 
-> **Update (2026-12-03, evening).** This table is as of Dec 2. Public repo: ✓ https://github.com/stevef210/taildrop. Deployed URL: ✓ https://taildrop-vlsp.onrender.com (free Render instance, public RPC until `RPC_URL` is set). Tests beyond the engine: ✓ model, fee, transfer-fee, attribution and route suites (308 tests on Dec 3). The demo narrative now leads with the BTC/SOL same-pool contradiction ([SUBMISSION.md](SUBMISSION.md) Demo script); SPCX/ANT vs SPCX/SOL is no longer used. Video and the other remaining items are tracked in [JUDGE_PREP.md](JUDGE_PREP.md) §4.
+> **Update (2026-12-03, evening).** This table is as of Dec 2. Public repo: ✓ https://github.com/stevef210/taildrop. Deployed URL: ✓ https://taildrop-vlsp.onrender.com (free Render instance; dedicated RPC since 23:26 UTC Dec 3). Tests beyond the engine: ✓ model, fee, transfer-fee, attribution and route suites (308 tests on Dec 3). The demo narrative now leads with the BTC/SOL same-pool contradiction ([SUBMISSION.md](SUBMISSION.md) Demo script); SPCX/ANT vs SPCX/SOL is no longer used. Video and the other remaining items are tracked in [JUDGE_PREP.md](JUDGE_PREP.md) §4.
 
 ## 9. Prioritized roadmap
 
@@ -327,7 +327,7 @@ An outside reviewer audited the source and filed seventeen issues. Each P0 issue
 | TD-05 (P0) | **Panel observation count 2,643 > 191 × 13 = 2,483.** Two early cycles (00:30 and 01:30 UTC) were collected twice during a collector restart: 162 duplicate pool × cycle rows | The study keeps one row per pool and cycle (newest schema, then latest timestamp), pads method curves with their last value, uses the latest *complete* cycle for the per-cycle table, and reports conditional and unconditional miss rates with pool counts. METHOD §5 restated: 3,544 snapshots (≤ 191 × 19); the largest-LP test misses 6.4 % of breakable snapshots (108 / 1,691), 3.0 % of all, in 41 of 191 pools | `reports/panel-study.md` |
 | TD-06/07 (P1) | **Route bound presentation; "Q = 0" when no settlement venue exists** | No modeled venue gives `noSettlementRoute` with a null quorum and the message "not a quorum of 0". A computed route quorum is labeled a conservative bound (shown "≤ Q"), in the page and the passport | `tests/route.test.ts` |
 | TD-08 (P1) | **Impact basis not passed to change attribution** | `attributeChange` takes `epsBasis` and uses the same τ rule as the pool page (`thresholdFor`) | `tests/attribution.test.ts` |
-| TD-09 (P1) | Research inputs | The reinforcement and change studies already rerun offline from cached snapshots (`data/study/<stamp>/`); the panel study reads the collector JSONL. Publishing the raw inputs with the submission is listed for the final refresh | — |
+| TD-09 (P1) | Research inputs | The reinforcement and change studies already rerun offline from cached snapshots (`data/study/<stamp>/`); the panel study reads the collector JSONL. **Publication decision (Dec 4), after reading CoinGecko's API Terms (version of 5 Sept 2025):** §6.2 does not allow duplicating, reproducing, storing or deriving from CoinGecko Data unless expressly permitted, §4.1.6 bars redistribution, and §6.1.1 asks for cached data to be refreshed at least every 24 h. So neither the collector JSONL (it carries CoinGecko prices, reserves, volumes, holders and tickers) nor `data/study/*/coingecko.json` will be published. The chain snapshots (`data/study/*/snapshots.jsonl`, decoded Solana program state, no CoinGecko fields) can be published as a release asset. With them, the study parts that work in token units can be rerun from a clone; USD conversions need the reader's own CoinGecko key. Not published yet | — |
 | TD-10 (P1) | **Architect capital scope** | Stated: capital is the quote liquidity placed in bins; rent, the lock mechanism, opportunity cost and impermanent loss are not priced (reinforcement study, METHOD, SUBMISSION) | — |
 | TD-11 (P1) | **Best single bin as a baseline** | Added. For $2,000 within 5 % and k = 1, the cheapest single bin that meets the target alone is within 1 % of the optimum in **94 of 94** cases. Against that rule Architect saves nothing on this panel; its value is the exact guarantee and its certificate. METHOD and SUBMISSION now say so | `reports/reinforcement-study.md` |
 | TD-12 (P1) | **Certificate verifier: witness uniqueness, finite checks** | Witness indices must be distinct, integral and in range (a repeated index used to count one withdrawal twice). A domain check runs first: sale, τ, ε, prices, capacities, bin indices and the depth curve must be finite and in range, or verification stops | `tests/certificate.test.ts` |
@@ -359,6 +359,26 @@ Locally, the longest remaining block during a verified STONK / SOL analysis is 4
 - `tests/main-thread-pauses.test.ts`: raw `getProgramAccounts` decoding and errors, pauses, and the stepped bin-array copy equal to the one-shot copy.
 - `tests/history.test.ts`: a record written from the worker's copy is byte-identical.
 - `tests/worker-analysis.test.ts`: the split path equals the one-shot analysis, with and without the worker's market.
+
+**Then: a live MET / JUP certificate failed one check (Dec 4 rehearsal).** On the live site at `f3de2af`, a downloaded MET / JUP certificate ($2,000, 5 %) gave 19 passed, 1 failed. The failing check was the recorded SDK quotes: 5 of 27 had no SDK quote. The BTC / SOL certificate from the same run passed 20 / 20.
+
+All five came from one state: the worst three coalitions removed. That coalition owns every share in the bins that remain:
+- **The SDK:** withdraws the coalition's positions one after another, as the program would. The last withdrawal in a bin takes the whole reserve, so the bins end exactly empty. Asked to quote, it fills nothing, and in partial-fill mode it reports that by throwing `SWAP_QUOTE_INSUFFICIENT_LIQUIDITY`.
+- **The engine:** gives each position `floor(shares × reserve / supply)` against the snapshot. The few raw units these floors leave per bin are counted as fixed liquidity: 171 raw units of MET (about 0.0002 MET) across 105 bins.
+
+The thrown error was recorded as "no SDK quote" and failed verification (TD-02).
+
+Now the SDK's no-fill error is recorded as what it is, a quote that fills 0 (`sdkQuote`, `src/validate/sdk.ts`). The existing fill/no-fill rule then judges it in both the live check and the offline verifier: a zero fill against at most the capacity-edge rounding allowance, (2·bins + 1) raw units, is a boundary quote; beyond that it is a disagreement. Any other SDK failure is still an error.
+
+What this leaves in the model: the engine overstates depth by at most the floor residue, about one raw unit per position per bin, in bins a coalition fully owns. That is below every quote tolerance and is now named here. Tests: `tests/sdk-tolerance.test.ts` (a no-fill quote is a boundary quote within the allowance, a disagreement beyond it, and other SDK errors stay errors; the verifier accepts a recorded zero fill at the capacity edge).
+
+**The same residue in the decisive check.** With the no-fill fix in place, a fresh local MET / JUP certificate then failed a different check: "Meteora SDK at the decisive coalitions". With the worst controller removed, only about 20 MET of depth was left. The SDK's bisected depth came out 146 raw units (0.000146 MET) below the model's, 7·10⁻⁶ relative. The verifier allowed 10⁻⁶ relative and nothing for rounding. This is the same floor residue as above, seen as depth instead of as a quote.
+
+Now the depth check passes within 10⁻⁶ relative, or within the bins' integer rounding: (2·bins + 1) raw units over the bins left in that state. That is the allowance the quote check already used at the capacity edge. The check's detail says which of the two was needed ("within 96-bin rounding"). With 96 bins the allowance is 193 raw units, so a 146-unit gap passes. Fresh certificates, Dec 4 00:05 UTC: MET / JUP verified 20 / 20, BTC / SOL verified 18 / 18. Test: `tests/certificate.test.ts` (a depth gap inside the rounding allowance passes and one beyond it fails, on a state where the allowance, not the relative tolerance, decides).
+
+**API: addresses are checked at the door.** `/api/*/:address` and `:mint` answer 400 with a plain message unless the value is a base58 Solana address (32 to 44 characters). Before, a mistyped value reached web3.js and logged a stack trace. **CoinGecko cache:** a cached response older than 24 h is never served, not even as a stale fallback, and is deleted from disk (API Terms §6.1.1; `MAX_CACHE_AGE_MS`, `tests/upstream.test.ts`).
+
+**Collector restarted on schema 4.** The schema-3 process stopped after completing the 2026-12-03 23:30 UTC cycle. The schema-4 collector starts with the 2026-12-04 00:00 UTC cycle (no cycle collected twice). Rows from that cycle on carry `solverCommit`, `modelVersion`, `collectorRunId`, `panelId` and `qualityFlags` (`docs/T1-AMENDMENT.md`).
 
 ## 16. T1 evaluator amendment, before any result is viewed (2026-12-03, night)
 

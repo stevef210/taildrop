@@ -80,6 +80,16 @@ app.use("/api", (req, res, next) => {
 });
 
 const n = (v: unknown, d?: number) => (v === undefined || v === "" ? d : Number(v));
+
+// A pool or mint in the path must be a base58 Solana address (32-44 characters); anything else is
+// answered with 400 here instead of failing deep in web3.js with a stack trace in the logs.
+const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const requireAddress = (_req: express.Request, res: express.Response, next: express.NextFunction, value: string) => {
+  if (BASE58_ADDRESS.test(value)) return next();
+  res.status(400).json({ error: `Not a Solana address: "${String(value).slice(0, 60)}". Paste a pool or token address (base58, 32-44 characters).` });
+};
+app.param("address", requireAddress);
+app.param("mint", requireAddress);
 const wrap = (fn: (req: express.Request) => Promise<unknown>) => async (req: express.Request, res: express.Response) => {
   try {
     res.json(await fn(req));

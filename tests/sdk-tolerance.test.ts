@@ -93,6 +93,12 @@ describe("certificate verifier: recorded SDK quotes", () => {
     expect(r.detail).toContain("outside tolerance");
   });
 
+  it("accepts an SDK zero fill against a few raw units of engine capacity, as a capacity-edge quote", () => {
+    const r = withQuotes([{ amountIn: total * 0.3, sdkOut: exact(total * 0.3) }, { amountIn: 2 * rawS, sdkOut: 0, sdkConsumedIn: 0 }]);
+    expect(r.pass).toBe(true);
+    expect(r.detail).toContain("1 at the capacity edge");
+  });
+
   it("accepts a dust quote off by whole-unit rounding, and says so", () => {
     const x = 3 * rawS; // a few raw units: the program's rounding dominates
     const r = withQuotes([{ amountIn: total * 0.3, sdkOut: exact(total * 0.3) }, { amountIn: x, sdkOut: exact(x) * 0.7 }]);
@@ -156,6 +162,38 @@ describe("explicit quote verdicts (TD-02)", () => {
     expect(all.every((c) => c.verdict !== undefined)).toBe(true);
     expect(a.status!.quotesChecked).toBe(all.length);
     expect(a.status!.sdkVerified).toBe(all.every(quotePasses));
+  });
+});
+
+// In partial-fill mode the SDK throws SWAP_QUOTE_INSUFFICIENT_LIQUIDITY only when no bin filled at all.
+// That is a zero fill (live MET/JUP, worst three removed: the engine kept 171 raw units of per-bin
+// rounding residue, the SDK's sequential withdrawal left none), judged by the fill/no-fill rules.
+describe("an SDK quote that fills nothing", () => {
+  const f = fixtures[0];
+  const b = buildMarket(f.snap, { side: "sellX", partition: "address", unknown: "fixed", nowSec: f.nowSec });
+  const rawS = 10 ** -b.soldToken.decimals;
+  const throwing = (err: any) => ({ ...f.snap, binArrayAccounts: [], dlmm: { ...(f.snap.dlmm as any), swapQuote: () => { throw err; } } }) as any;
+  const noFill = Object.assign(new Error(), { name: "SWAP_QUOTE_INSUFFICIENT_LIQUIDITY", message: "Insufficient liquidity" });
+
+  it("is recorded as a zero fill: within rounding of the capacity edge it is a boundary quote", () => {
+    const [c] = baselineChecks(throwing(noFill), b, [2 * rawS]); // 1 raw unit already counts as a full fill
+    expect(c).toMatchObject({ sdkOut: 0, sdkConsumedIn: 0, verdict: "boundary" });
+    expect(c.note).toContain("SDK fills nothing");
+    expect(quotePasses(c)).toBe(true);
+  });
+
+  it("beyond the rounding allowance it is a disagreement, not an excused error", () => {
+    const total = totalCapacity(b.market).reduce((s, x) => s + x, 0);
+    const [c] = baselineChecks(throwing(noFill), b, [total * 0.3]);
+    expect(c).toMatchObject({ sdkOut: 0, sdkConsumedIn: 0, verdict: "disagree" });
+    expect(quotePasses(c)).toBe(false);
+  });
+
+  it("any other SDK failure is still an error", () => {
+    const [c] = baselineChecks(throwing(new Error("account not found")), b, [rawS]);
+    expect(c.verdict).toBe("error");
+    expect(c.sdkOut).toBeNull();
+    expect(quotePasses(c)).toBe(false);
   });
 });
 

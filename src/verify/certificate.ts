@@ -195,11 +195,19 @@ export function verifyCertificate(cert: any, opts: { bruteForceLimit?: number } 
         for (const d of dec) {
           const idx = d.removed.map((id) => ids.get(id));
           if (idx.some((i) => i === undefined)) { ok = false; continue; }
-          const dep = fillDepth(capacityWithout(m, idx as number[]), m.prices, tau, order);
+          const capD = capacityWithout(m, idx as number[]);
+          const dep = fillDepth(capD, m.prices, tau, order);
           const modelFits = dep >= q - tol;
-          const depthOk = d.sdkDepth !== null && rel(d.sdkDepth, dep, Math.max(dep, 1e-30)) < 1e-6;
+          // within 1e-6 relative, or within the integer rounding of the bins the depth spans (2 raw units
+          // per bin plus the input floor, as for a fill at the capacity edge): with most of the pool
+          // withdrawn the depth can be a few tokens, and the SDK's sequential withdrawal empties bins
+          // the engine keeps a few raw units of floor residue in
+          const nBins = Array.from(capD).filter((c) => c > 0).length;
+          const depthAllow = Math.max(1e-6 * dep, (2 * nBins + 1) * rawS);
+          const depthOk = d.sdkDepth !== null && Math.abs(d.sdkDepth - dep) <= depthAllow;
           if (!depthOk || d.sdkFeasible !== modelFits || (d.k === Q && modelFits) || (d.k === Q - 1 && !modelFits)) ok = false;
-          lines.push(`k=${d.k}: SDK depth ${d.sdkDepth === null ? "—" : d.sdkDepth.toPrecision(8)} vs ${dep.toPrecision(8)}, sale ${d.sdkFeasible ? "fits" : "fails"} in the SDK`);
+          const within = d.sdkDepth !== null && Math.abs(d.sdkDepth - dep) > 1e-6 * dep ? ` (within ${nBins}-bin rounding)` : "";
+          lines.push(`k=${d.k}: SDK depth ${d.sdkDepth === null ? "—" : d.sdkDepth.toPrecision(8)} vs ${dep.toPrecision(8)}${depthOk ? within : ""}, sale ${d.sdkFeasible ? "fits" : "fails"} in the SDK`);
         }
         add(`Meteora SDK at the decisive coalitions: sale fits with the worst ${Q - 1} removed and fails with the worst ${Q}`, ok, lines.join("; "));
       }

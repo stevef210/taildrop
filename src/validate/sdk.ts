@@ -160,24 +160,43 @@ function atTime<T>(nowSec: number, fn: () => T): T {
   try { return fn(); } finally { Date.now = real; }
 }
 
+/**
+ * In partial-fill mode the SDK throws SWAP_QUOTE_INSUFFICIENT_LIQUIDITY only when no bin filled any of
+ * the input: that is a quote of zero, and is recorded as one (out 0, consumed 0), so the fill/no-fill
+ * rules judge it like any partial fill. Seen on MET/JUP with the worst three coalitions removed: the
+ * coalition owns every share of the remaining bins, so the SDK's sequential withdrawal empties them,
+ * while the engine (each position's floor against the snapshot) keeps a few raw units of rounding
+ * residue per bin as fixed liquidity.
+ */
+export function isSdkNoFill(e: unknown): boolean {
+  return (e as { name?: string } | null)?.name === "SWAP_QUOTE_INSUFFICIENT_LIQUIDITY";
+}
+
 function sdkQuote(snap: PoolSnapshot, built: BuiltMarket, amountIn: number, binArrays: any[]) {
   const swapForY = built.side === "sellX";
-  const q = atTime(built.nowSec, () => snap.dlmm.swapQuote(toRaw(amountIn, built.soldToken.decimals), swapForY, new BN(10_000), binArrays as any, true));
-  return { out: fromRaw(q.outAmount, built.quoteToken.decimals), consumed: fromRaw(q.consumedInAmount, built.soldToken.decimals) };
+  let q: any;
+  try {
+    q = atTime(built.nowSec, () => snap.dlmm.swapQuote(toRaw(amountIn, built.soldToken.decimals), swapForY, new BN(10_000), binArrays as any, true));
+  } catch (e) {
+    if (isSdkNoFill(e)) return { out: 0, consumed: 0, noFill: true };
+    throw e;
+  }
+  return { out: fromRaw(q.outAmount, built.quoteToken.decimals), consumed: fromRaw(q.consumedInAmount, built.soldToken.decimals), noFill: false };
 }
 
 function check(snap: PoolSnapshot, built: BuiltMarket, cap: Float64Array, amountIn: number, binArrays: any[]): QuoteCheck {
   const engineOut = proceeds(cap, built.market.prices, amountIn);
   try {
-    const { out, consumed } = sdkQuote(snap, built, amountIn, binArrays);
+    const { out, consumed, noFill } = sdkQuote(snap, built, amountIn, binArrays);
     const fullFill = consumed >= amountIn * (1 - 1e-9) - 10 ** -built.soldToken.decimals;
     // one side fills and the other does not: only a capacity-edge rounding difference is excused
     const engineCapacity = Array.from(cap).reduce((s, c) => s + (c > 0 ? c : 0), 0);
     const soldAllow = soldRoundingAllowance(cap, amountIn, built.soldToken.decimals);
     if (!fullFill) {
-      if (engineOut === null) return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: 0, verdict: "agree", note: "both report insufficient liquidity" };
+      const sdkFill = noFill ? "SDK fills nothing" : "SDK partial fill";
+      if (engineOut === null) return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: 0, verdict: "agree", note: noFill ? "both report insufficient liquidity (SDK fills nothing)" : "both report insufficient liquidity" };
       const edge = amountIn - consumed <= soldAllow;
-      return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: null, verdict: edge ? "boundary" : "disagree", note: edge ? "SDK partial fill, engine full fill, within rounding of the capacity edge" : "SDK partial fill, engine full fill" };
+      return { amountIn, sdkOut: out, sdkConsumedIn: consumed, engineOut, relError: null, verdict: edge ? "boundary" : "disagree", note: edge ? `${sdkFill}, engine full fill, within rounding of the capacity edge` : `${sdkFill}, engine full fill` };
     }
     if (engineOut === null) {
       const edge = amountIn - engineCapacity <= soldAllow;

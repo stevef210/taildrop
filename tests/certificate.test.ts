@@ -206,6 +206,32 @@ describe("SDK at the decisive coalitions (Q−1 and Q)", () => {
     expect(verifyCertificate(withSdk(bad)).checks.find((c) => c.name.startsWith("Meteora SDK at the decisive"))?.pass).toBe(false);
   });
 
+  // MET/JUP, Dec 4: with the worst controller removed the depth was 20.44 tokens and the SDK's was
+  // 146 raw units short (its sequential withdrawal empties bins the engine keeps floor residue in),
+  // 7e-6 relative but well inside 2 raw units per bin over the 96 bins the depth spans
+  it("a depth gap within the bins' integer rounding passes; one beyond it fails", () => {
+    // a recorded state with every controller removed: only fixed liquidity is left, so the depth is
+    // small and the rounding allowance, not the 1e-6 relative tolerance, is what decides
+    const rawS = 10 ** -b.soldToken.decimals;
+    const idx = m.controllers.map((_c, i) => i);
+    const capD = capacityWithout(m, idx);
+    const dep = fillDepth(capD, m.prices, tau, order);
+    const allow = (2 * Array.from(capD).filter((c) => c > 0).length + 1) * rawS;
+    expect(allow).toBeGreaterThan(1e-6 * dep * 2);
+    expect(dep).toBeLessThan(size);
+    const decisive = (sdkDepth: number) => {
+      const c = JSON.parse(JSON.stringify(cert));
+      // the sale itself does not fit there; recorded as the SDK reports it (fills nothing)
+      const sale = { amountIn: size, sdkOut: 0, sdkConsumedIn: 0, engineOut: null, relError: 0, verdict: "agree" };
+      c.evidence.sdkQuotes.decisive.push({ k: m.controllers.length, removed: m.controllers.map((x) => x.id), sdkDepth, sdkFeasible: false, sale });
+      return verifyCertificate(withSdk(c)).checks.find((x) => x.name.startsWith("Meteora SDK at the decisive"))!;
+    };
+    const near = decisive(dep - allow * 0.75);
+    expect(near.pass).toBe(true);
+    expect(near.detail).toContain("-bin rounding");
+    expect(decisive(dep - allow * 1.5).pass).toBe(false);
+  });
+
   it("reference sensitivity: the used row is Q, and a higher reference price never raises Q", () => {
     const rows = a.referenceSensitivity!;
     expect(rows.find((r) => r.label === "used")!.quorum).toBe(a.quorum);

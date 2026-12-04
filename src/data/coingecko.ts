@@ -116,6 +116,9 @@ const str = (x: unknown) => (x === null || x === undefined || x === "null" ? nul
 /** mint/freeze authority: null when none; CoinGecko writes "no" for none and "yes" (or an address) when present */
 const authority = (x: unknown) => { const v = str(x); return v === null || /^(no|none|false|)$/i.test(v.trim()) ? null : v; };
 
+/** Oldest cached CoinGecko response ever served (API Terms 6.1.1: refresh at least every 24 h). */
+export const MAX_CACHE_AGE_MS = 24 * 3600_000;
+
 export class CoinGecko {
   private tier: Tier | null = null;
   private cache = new Map<string, { at: number; data: any }>();
@@ -191,8 +194,9 @@ export class CoinGecko {
       this.diskPut(url, entry);
       return data;
     }
-    // Serve stale data rather than failing outright, and say so in logs.
-    if (hit) {
+    // Serve stale data rather than failing outright, and say so in logs; never data older than
+    // 24 h (CoinGecko API Terms 6.1.1: cached Data is refreshed at least every 24 hours).
+    if (hit && Date.now() - hit.at < MAX_CACHE_AGE_MS) {
       console.warn(`[coingecko] ${lastTransient ? `unavailable (${lastTransient})` : "rate limited"}, serving cached response from ${new Date(hit.at).toISOString()} for ${path}`);
       return hit.data;
     }
@@ -205,8 +209,10 @@ export class CoinGecko {
     return path.join(this.cacheDir, crypto.createHash("sha1").update(url).digest("hex") + ".json");
   }
   private diskGet(url: string): { at: number; data: any } | undefined {
+    const file = this.diskKey(url);
     try {
-      const e = JSON.parse(fs.readFileSync(this.diskKey(url), "utf8"));
+      const e = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (!(Date.now() - e.at < MAX_CACHE_AGE_MS)) { fs.rmSync(file, { force: true }); return undefined; }
       this.cache.set(url, e);
       return e;
     } catch {
