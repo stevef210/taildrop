@@ -222,8 +222,25 @@ describe("13/14 · reinforcement cost", () => {
     const f = one(pool({ strengthen: st({ costUsd: 25_000 }) }), "expensive-fix")!;
     expect(f.headline).toContain("13×");
     const g = one(pool({ strengthen: st({ status: "infeasible", costUsd: null }) }), "expensive-fix")!;
-    expect(g.headline).toContain("No amount of locked liquidity");
+    expect(g.headline).toContain("No amount of protected quote inventory across the permitted bins");
     expect(g.score.magnitude).toBe(1);
+  });
+  it("says \"minimum\" only when the dual bound proves it, and names the permitted bins", () => {
+    const p = one(pool({ strengthen: st({ candidates: 12, proven: true }) }), "cheap-fix")!;
+    expect(p.headline).toMatch(/^A minimum of \$900 of protected quote inventory across the 12 permitted bins would let the \$2,000 sale survive any 4 withdrawals/);
+    expect(p.detail).toContain("Proven minimum within the permitted bins");
+    const u = one(pool({ strengthen: st({ candidates: 12, proven: false }) }), "cheap-fix")!;
+    expect(u.headline).not.toMatch(/minimum/i);
+    expect(u.detail).toContain("not proven");
+    const old = one(pool({ strengthen: st({}) }), "cheap-fix")!;
+    expect(old.headline).not.toMatch(/minimum/i);
+    expect(old.headline).toContain("across the permitted bins");
+    for (const f of [p, u, old]) expect(f.headline).not.toMatch(/capital/i);
+  });
+  it("k = 0 (the sale does not fit with every LP present) reads as fitting the sale", () => {
+    const f = one(pool({ quorum: 0, strengthen: st({ k: 0, quorumBefore: 0, quorumAfter: 1, costUsd: 108, proven: true }) }), "cheap-fix")!;
+    expect(f.headline).toContain("would fit the $2,000 sale within 5% at all");
+    expect(f.headline).not.toContain("any 0 withdrawals");
   });
   it("nothing without a Strengthen result, or when already met", () => {
     expect(one(pool(), "cheap-fix")).toBeUndefined();
@@ -531,11 +548,27 @@ describe("adapters", () => {
     expect(analysisConfidence(analysis({ status: { modelExact: true, sdkVerified: false } })).quality).toBe("reduced");
     expect(analysisConfidence(analysis({ status: { modelExact: true, sdkVerified: null } })).quality).toBe("model");
   });
-  it("reads the Strengthen step the Overview line uses (k = Q, capped at 5)", () => {
+  const step = (k: number, o: Record<string, unknown> = {}) => ({ k, status: k < 7 ? "already-met" : "optimal", quote: k < 7 ? 0 : k, quorumBefore: 7, quorumAfter: k < 7 ? 7 : k + 1, allocation: [{}, {}], ...o });
+  it("reads targets[k = Q] when the architect sends targets (the frontier stops at 5 and says \"already holds\" for Q > 5)", () => {
+    const i = factInputFromAnalysis(analysis({ quorum: 7 }), {
+      architect: {
+        quoteUsd: 200, quorum: 7, candidates: 14,
+        frontier: [1, 2, 3, 4, 5].map((k) => step(k)),
+        targets: [6, 7, 8, 10, 22].map((k) => step(k, { optimality: { proven: k === 7 } })),
+      },
+    })!;
+    expect(i.strengthen).toEqual({ k: 7, status: "optimal", costUsd: 1400, quorumBefore: 7, quorumAfter: 8, bins: 2, candidates: 14, proven: true });
+  });
+  it("no Strengthen input when targets lack k = Q, or Q is null", () => {
+    const arch = { quoteUsd: 200, quorum: 7, frontier: [], targets: [step(8)] };
+    expect(factInputFromAnalysis(analysis({ quorum: 7 }), { architect: arch })!.strengthen).toBeNull();
+    expect(factInputFromAnalysis(analysis({ quorum: null }), { architect: { ...arch, quorum: null } })!.strengthen).toBeNull();
+  });
+  it("older responses without targets fall back to the frontier step k = min(5, Q)", () => {
     const i = factInputFromAnalysis(analysis({ quorum: 7 }), {
       architect: { quoteUsd: 200, frontier: [1, 2, 3, 4, 5].map((k) => ({ k, status: "optimal", quote: k, quorumBefore: 7, quorumAfter: 8, allocation: [{}, {}] })) },
     })!;
-    expect(i.strengthen).toEqual({ k: 5, status: "optimal", costUsd: 1000, quorumBefore: 7, quorumAfter: 8, bins: 2 });
+    expect(i.strengthen).toEqual({ k: 5, status: "optimal", costUsd: 1000, quorumBefore: 7, quorumAfter: 8, bins: 2, candidates: null, proven: null });
   });
   it("needs a USD price", () => {
     expect(factInputFromAnalysis(analysis({ market: { coingecko: null, soldUsd: null, quoteUsd: null } }))).toBeNull();

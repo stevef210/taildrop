@@ -41,7 +41,7 @@ All amounts are USD, for one scenario: sale size `S` (`sizeUsd`) and maximum ave
 | `worst1Member` | `coalitions[0].members[0].id` | `worst1Member` (new) | none |
 | `robustness` | `robustness` (`holdsFrom`, `holdsTo` × soldUsd, `margin`, `qEpsDown/Up`) + `status.numericallyStable` | none | none |
 | `locks` | `lockSchedule` (`now`, `events[].atSec/quorum/worstDepth[1]`) | none | none |
-| `strengthen` | `/api/architect` `frontier[k = max(1, min(5, Q))]` (`status`, `quote × quoteUsd`, `quorumBefore/After`, `allocation.length`), the same step the Overview's Strengthen line shows | none | none |
+| `strengthen` | `/api/architect` `targets[k = Q]`: the first budget that needs reinforcement (`status`, `quote × quoteUsd`, `quorumBefore/After`, `allocation.length`, `optimality.proven`), plus `candidates` (the number of permitted bins). Older responses without `targets` fall back to `frontier[k = max(1, min(5, Q))]`; for Q > 5 that step only says "already holds", so no fact. | none | none |
 | `quality` | `analysisConfidence()` (below) | `model`, or `reduced` if `reconciled === false` or `attributedFraction < 0.95` | `model` |
 
 ## The 20 proposed types
@@ -129,14 +129,16 @@ Market cap is a token-wide number, while depth here is one pool. A token can hav
 This needs per-controller positions across pools over time. The only such series is the collector panel, which is blocked by T1, and it does not record per-controller holdings. It would also need a collector schema change.
 
 ### 13 · Small reinforcement (proposal: "Cheap fix") — **built, pool page**
-- **Rule:** the Strengthen step for k = max(1, min(5, Q)) is `optimal`, Q_after > Q_before, and cost ≤ 0.5·S.
+- **Rule:** the Strengthen step for k = Q is `optimal`, Q_after > Q_before, and cost ≤ 0.5·S. At k = Q the sale goes from breaking at Q withdrawals to surviving any Q. When Q = 0 (the sale does not fit even with every LP present), k = 0 reads as "fit the sale at all".
+- **Wording:** "protected quote inventory across the N permitted bins", never "capital". Say "a minimum of" only when `optimality.proven` is true (the LP's weak-duality bound matches the cost), and then only within the permitted bins. Without a proof, or with an older response that has no certificate, the detail says so. The detail also lists the scope: bins outside the band could lower the figure; rent, fees and sold-token inventory are excluded; the inventory is assumed to stay locked through the sale.
 - **Why this threshold:** locking less than half the sale's notional buys one more withdrawal of tolerance for that sale.
 - **Inputs:** Architect (`/api/architect`), already fetched by the pool page for its Overview line.
 - **Cost:** free on the pool page. Not offered on scan or panel rows, because Architect is an LP solve per pool.
 - **Magnitude:** USD = cost; % = cost/S.
 
 ### 14 · Costly reinforcement (proposal: "Expensive fix") — **built, pool page**
-- **Rule:** the same step with cost ≥ 10·S, or `infeasible`: no locked liquidity inside the band reaches the target.
+- **Rule:** the same step with cost ≥ 10·S, or `infeasible`: no protected quote inventory across the permitted bins reaches the target.
+- **Wording:** as type 13.
 - **Why this threshold:** an order of magnitude above the sale.
 - **Inputs and cost:** as type 13.
 

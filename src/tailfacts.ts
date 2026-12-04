@@ -104,8 +104,16 @@ export interface PoolFactInput {
     nowSec: number; nowQuorum: number | null; nowWorst1Usd: number | null;
     events: Array<{ atSec: number; approximate: boolean; positionsReleased: number; quorum: number | null; worst1Usd: number | null }>;
   } | null;
-  /** the Strengthen step for k = max(1, min(5, Q)), as the Overview line uses it */
-  strengthen?: { k: number; status: string; costUsd: number | null; quorumBefore: number | null; quorumAfter: number | null; bins: number } | null;
+  /**
+   * The Strengthen step for k = Q (the first budget that needs reinforcement), from /api/architect `targets`;
+   * older responses without `targets` fall back to the frontier step k = max(1, min(5, Q)).
+   * `candidates`: the number of permitted bins; `proven`: the LP's dual bound proves the minimum within them
+   * (null when the response has no optimality certificate).
+   */
+  strengthen?: {
+    k: number; status: string; costUsd: number | null; quorumBefore: number | null; quorumAfter: number | null; bins: number;
+    candidates?: number | null; proven?: boolean | null;
+  } | null;
   quality: Confidence;
   qualityNote?: string;
   /** extra pool-page link parameters, so the evidence link reopens the same scenario */
@@ -197,6 +205,12 @@ const qv = (q: number | null) => (q === null ? Infinity : q);
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const soldOf = (i: PoolFactInput) => i.sold ?? (i.name.split("/")[0]?.trim() || "token");
 const saleText = (i: PoolFactInput) => `${fmtUsd(i.sizeUsd)} sale`;
+type StrengthenIn = NonNullable<PoolFactInput["strengthen"]>;
+const permittedBins = (s: StrengthenIn) => (s.candidates ? `the ${plural(s.candidates, "permitted bin")}` : "the permitted bins");
+/** what the target k buys: k = 0 makes the sale fit at all; k ≥ 1 survives any k withdrawals */
+const targetText = (i: PoolFactInput, k: number) => (k === 0 ? `fit the ${saleText(i)} within ${fmtPct(i.eps)} at all` : `let the ${saleText(i)} survive any ${plural(k, "withdrawal")}`);
+const fixScope = (i: PoolFactInput, s: StrengthenIn) =>
+  `${s.proven === true ? "Proven minimum within the permitted bins: the linear program's dual bound matches the cost." : s.proven === false ? "Placement from the Strengthen linear program; its optimality was not proven in this read." : "Placement from the Strengthen linear program; no optimality certificate in this read."} Permitted bins are those whose net price after fees keeps the sale within ${fmtPct(i.eps)}; bins outside them could lower it. Excludes rent, fees and any sold-token inventory. Assumes the inventory stays locked through the sale, with prices, fees and existing positions held at this read.`;
 /** magnitude that is 0.25 at the rule's threshold and 1 at saturation */
 const ramp = (x: number) => 0.25 + 0.75 * clamp01(x);
 
@@ -477,10 +491,10 @@ const RULES: Rule[] = [
         metric: i.sizeUsd / Math.max(cost, 1e-9),
         magnitude: ramp(1 - cost / (0.5 * i.sizeUsd)),
         relevance: 1,
-        headline: `Adding ${fmtUsd(cost)} of locked liquidity within the ${fmtPct(i.eps)} band would let the ${saleText(i)} survive any ${plural(s.k, "withdrawal")} (Exit Quorum ${qText(s.quorumBefore)} → ${qText(s.quorumAfter)}).`,
-        detail: `Least-cost placement from the Strengthen linear program, across ${plural(s.bins, "bin")}. Assumes the added liquidity stays locked through the sale, with prices, fees and existing positions held at this read.`,
-        numbers: [["Reinforcement", fmtUsd(cost)], ["Sale", fmtUsd(i.sizeUsd)], ["Exit Quorum", `${qText(s.quorumBefore)} → ${qText(s.quorumAfter)}`]],
-        values: { costUsd: cost, k: s.k, quorumBefore: s.quorumBefore, quorumAfter: s.quorumAfter, bins: s.bins },
+        headline: `${s.proven ? `A minimum of ${fmtUsd(cost)}` : fmtUsd(cost)} of protected quote inventory across ${permittedBins(s)} would ${targetText(i, s.k)} (Exit Quorum ${qText(s.quorumBefore)} → ${qText(s.quorumAfter)}).`,
+        detail: `${fixScope(i, s)} The placement uses ${plural(s.bins, "bin")}.`,
+        numbers: [["Protected quote inventory", fmtUsd(cost)], ["Sale", fmtUsd(i.sizeUsd)], ["Exit Quorum", `${qText(s.quorumBefore)} → ${qText(s.quorumAfter)}`]],
+        values: { costUsd: cost, k: s.k, quorumBefore: s.quorumBefore, quorumAfter: s.quorumAfter, bins: s.bins, candidates: s.candidates ?? null, proven: s.proven == null ? null : s.proven ? 1 : 0 },
         magnitudeUsd: cost, magnitudePct: cost / i.sizeUsd,
       };
     },
@@ -500,20 +514,20 @@ const RULES: Rule[] = [
       if (s.status === "infeasible") {
         return {
           metric: m, magnitude: 1, relevance: 0.8,
-          headline: `No amount of locked liquidity inside the ${fmtPct(i.eps)} band lets the ${saleText(i)} survive any ${plural(s.k, "withdrawal")} in this model.`,
-          detail: `The Strengthen linear program is infeasible for this target: added liquidity is placed only where its net price is within the tolerance, with prices, fees and existing positions held at this read.`,
-          numbers: [["Target", `survive any ${plural(s.k, "withdrawal")}`], ["Exit Quorum now", qText(s.quorumBefore)]],
-          values: { k: s.k, status: "infeasible", quorumBefore: s.quorumBefore },
+          headline: `No amount of protected quote inventory across ${permittedBins(s)} would ${targetText(i, s.k)} in this model.`,
+          detail: `The Strengthen linear program is infeasible for this target. Permitted bins are those whose net price after fees keeps the sale within ${fmtPct(i.eps)}; bins outside them are not considered. Prices, fees and existing positions held at this read.`,
+          numbers: [["Target", s.k === 0 ? "fit the sale" : `survive any ${plural(s.k, "withdrawal")}`], ["Exit Quorum now", qText(s.quorumBefore)]],
+          values: { k: s.k, status: "infeasible", quorumBefore: s.quorumBefore, candidates: s.candidates ?? null },
           magnitudeUsd: null, magnitudePct: null,
         };
       }
       const cost = s.costUsd!;
       return {
         metric: m, magnitude: ramp(Math.log10(cost / (10 * i.sizeUsd)) / 2), relevance: 0.8,
-        headline: `Letting the ${saleText(i)} survive any ${plural(s.k, "withdrawal")} would take ${fmtUsd(cost)} of locked liquidity within ${fmtPct(i.eps)}: ${fmtTimes(cost / i.sizeUsd)} the sale.`,
-        detail: `Least-cost placement from the Strengthen linear program, across ${plural(s.bins, "bin")} (Exit Quorum ${qText(s.quorumBefore)} → ${qText(s.quorumAfter)}). Assumes the added liquidity stays locked through the sale.`,
-        numbers: [["Reinforcement", fmtUsd(cost)], ["Sale", fmtUsd(i.sizeUsd)], ["Ratio", fmtTimes(cost / i.sizeUsd)]],
-        values: { costUsd: cost, k: s.k, quorumBefore: s.quorumBefore, quorumAfter: s.quorumAfter, bins: s.bins },
+        headline: `To ${targetText(i, s.k)} would take ${s.proven ? "a minimum of " : ""}${fmtUsd(cost)} of protected quote inventory across ${permittedBins(s)}: ${fmtTimes(cost / i.sizeUsd)} the sale.`,
+        detail: `${fixScope(i, s)} The placement uses ${plural(s.bins, "bin")} (Exit Quorum ${qText(s.quorumBefore)} → ${qText(s.quorumAfter)}).`,
+        numbers: [["Protected quote inventory", fmtUsd(cost)], ["Sale", fmtUsd(i.sizeUsd)], ["Ratio", fmtTimes(cost / i.sizeUsd)]],
+        values: { costUsd: cost, k: s.k, quorumBefore: s.quorumBefore, quorumAfter: s.quorumAfter, bins: s.bins, candidates: s.candidates ?? null, proven: s.proven == null ? null : s.proven ? 1 : 0 },
         magnitudeUsd: cost, magnitudePct: cost / i.sizeUsd,
       };
     },
@@ -949,9 +963,19 @@ export interface AnalysisLike {
 }
 
 /** The Strengthen result's fields the rules read (src/architect.ts via /api/architect). */
+export interface ArchitectStepLike {
+  k: number; status: string; quote: number | null; quorumBefore: number | null; quorumAfter: number | null; allocation: unknown[];
+  optimality?: { proven: boolean } | null;
+}
 export interface ArchitectLike {
   quoteUsd: number | null;
-  frontier: Array<{ k: number; status: string; quote: number | null; quorumBefore: number | null; quorumAfter: number | null; allocation: unknown[] }>;
+  /** Exit Quorum on the architect's own read (newer responses) */
+  quorum?: number | null;
+  /** number of permitted bins (newer responses) */
+  candidates?: number;
+  frontier: ArchitectStepLike[];
+  /** steps for k = Q−1, Q, Q+1, Q+3, n (newer responses) */
+  targets?: ArchitectStepLike[];
 }
 
 const fin = (x: number | null | undefined) => (x === null || x === undefined || !Number.isFinite(x) ? null : x);
@@ -984,13 +1008,22 @@ export function factInputFromAnalysis(
   const conf = analysisConfidence(a);
   const Q = a.quorum;
   let strengthen: PoolFactInput["strengthen"] = null;
-  if (extras.architect && Q !== null) {
-    const want = Math.max(1, Math.min(5, Q));
-    const st = extras.architect.frontier.find((f) => f.k === want) ?? extras.architect.frontier[0];
-    const qUsd = extras.architect.quoteUsd;
+  if (extras.architect) {
+    const ar = extras.architect;
+    let st: ArchitectStepLike | undefined;
+    if (ar.targets?.length) {
+      // k = Q: the first budget that needs reinforcement (the frontier stops at k = 5, so for Q > 5 it only says "already holds")
+      const q = ar.quorum !== undefined ? ar.quorum : Q;
+      st = q === null ? undefined : ar.targets.find((t) => t.k === q);
+    } else if (Q !== null) {
+      const want = Math.max(1, Math.min(5, Q));
+      st = ar.frontier.find((f) => f.k === want) ?? ar.frontier[0];
+    }
+    const qUsd = ar.quoteUsd;
     if (st) strengthen = {
       k: st.k, status: st.status, costUsd: st.quote === null || !qUsd ? null : st.quote * qUsd,
       quorumBefore: st.quorumBefore, quorumAfter: st.quorumAfter, bins: st.allocation.length,
+      candidates: ar.candidates ?? null, proven: st.optimality ? st.optimality.proven : null,
     };
   }
   const ls = a.lockSchedule;
