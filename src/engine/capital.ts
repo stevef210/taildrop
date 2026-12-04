@@ -43,11 +43,20 @@ export function minWithdrawnCapital(m: Market, tau: number, q: number, values: A
 
   type Lam = { need: number; idx: Int32Array; w: Float64Array; W: Float64Array; suffixW: Float64Array; root: number };
   const lams: Lam[] = [];
+  // as in dualCurve: weights are zero past the last live bin, so an allocation listed in ascending
+  // bin order can stop there (the skipped terms add exactly +0; results are bit-identical)
+  const ascending = m.controllers.map((c) => { const b = c.alloc.bins; for (let t = 1; t < b.length; t++) if (b[t] <= b[t - 1]) return false; return true; });
   for (const lam of lambdas) {
-    let T = 0;
-    for (let j = 0; j < nb; j++) { g[j] = dualWeight(m.prices[j], tau, lam); T += m.fixed[j] * g[j]; }
+    let T = 0, live = 0;
+    for (let j = 0; j < nb; j++) { g[j] = dualWeight(m.prices[j], tau, lam); T += m.fixed[j] * g[j]; if (g[j] !== 0) live = j + 1; }
     const wAll = new Float64Array(n);
-    for (let i = 0; i < n; i++) { const a = m.controllers[i].alloc; let s = 0; for (let t = 0; t < a.bins.length; t++) s += a.caps[t] * g[a.bins[t]]; wAll[i] = s; T += s; }
+    for (let i = 0; i < n; i++) {
+      const a = m.controllers[i].alloc, bins = a.bins, caps = a.caps;
+      let s = 0;
+      if (ascending[i]) { for (let t = 0; t < bins.length && bins[t] < live; t++) s += caps[t] * g[bins[t]]; }
+      else { for (let t = 0; t < bins.length; t++) s += caps[t] * g[bins[t]]; }
+      wAll[i] = s; T += s;
+    }
     // coalition must satisfy Σ w > need, with a little slack so float noise cannot flip it
     const need = T - (q - tol) + 1e-12 * T;
     const items = Array.from({ length: n }, (_, i) => i).filter((i) => wAll[i] > 0);

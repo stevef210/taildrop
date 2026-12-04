@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  Market, sparse, dualCurve, enumerateWorst, depth, totalCapacity, quorumFromCurve, hhi, largestByValueCurve, proceeds, greedyCurve, capacityWithout,
+  Market, sparse, dualCurve, dualDepth, enumerateWorst, depth, totalCapacity, quorumFromCurve, hhi, largestByValueCurve, proceeds, greedyCurve, capacityWithout,
 } from "../src/engine/quorum.js";
 
 function fromDense(prices: number[], rows: number[][], fixed?: number[]): Market {
@@ -156,5 +156,60 @@ describe("greedy has no guarantee", () => {
     expect(greedy[2]).toBeCloseTo(6, 9);
     expect(quorumFromCurve(dual, 5.5)).toBe(2);
     expect(quorumFromCurve(greedy, 5.5)).toBe(3);
+  });
+});
+
+describe("dualDepth (coalition-free dual curve)", () => {
+  const randomCase = (r: () => number, nMax: number, bMax: number) => {
+    const n = 1 + Math.floor(r() * nMax);
+    const b = 1 + Math.floor(r() * bMax);
+    const prices = Array.from({ length: b }, () => 0.65 + r() * 0.45).sort((x, y) => y - x);
+    const rows = Array.from({ length: n }, () => Array.from({ length: b }, () => (r() > 0.3 ? r() * 100 : 0)));
+    const fixed = Array.from({ length: b }, () => (r() > 0.5 ? r() * 20 : 0));
+    return { m: fromDense(prices, rows, fixed), tau: 1 - [0.01, 0.02, 0.05, 0.1, 0.2][Math.floor(r() * 5)] };
+  };
+
+  it("matches exhaustive enumeration on 1,000 randomized markets", () => {
+    const r = rng(20261204);
+    for (let c = 0; c < 1000; c++) {
+      const { m, tau } = randomCase(r, 8, 10);
+      const fast = dualDepth(m, tau), exact = enumerateWorst(m, tau);
+      for (let k = 0; k < exact.length; k++) expect(Math.abs(fast[k] - exact[k])).toBeLessThan(1e-7 + 1e-9 * Math.abs(exact[k]));
+    }
+  });
+
+  it("agrees with dualCurve to float rounding, and gives the same quorum, on larger markets", () => {
+    const r = rng(4242);
+    for (let c = 0; c < 200; c++) {
+      const { m, tau } = randomCase(r, 60, 120);
+      const fast = dualDepth(m, tau), ref = dualCurve(m, tau).worstDepth;
+      const scale = Math.max(ref[0], 1e-300);
+      for (let k = 0; k < ref.length; k++) expect(Math.abs(fast[k] - ref[k]) / scale).toBeLessThan(1e-12);
+      for (const f of [0.05, 0.2, 0.5, 0.9]) expect(quorumFromCurve(fast, ref[0] * f)).toBe(quorumFromCurve(ref, ref[0] * f));
+    }
+  });
+
+  it("handles a market with nothing below τ, and controllers with no capacity", () => {
+    const m = fromDense([1.0, 0.99], [[5, 5], [0, 0]]);
+    expect(Array.from(dualDepth(m, 0.9))).toEqual(Array.from(dualCurve(m, 0.9).worstDepth));
+  });
+});
+
+describe("dualCurve with allocations listed out of bin order", () => {
+  it("gives the same curve as the same market listed in bin order", () => {
+    const r = rng(99);
+    for (let c = 0; c < 200; c++) {
+      const b = 2 + Math.floor(r() * 12), n = 1 + Math.floor(r() * 6);
+      const prices = Array.from({ length: b }, () => 0.65 + r() * 0.45).sort((x, y) => y - x);
+      const rows = Array.from({ length: n }, () => Array.from({ length: b }, () => (r() > 0.3 ? r() * 100 : 0)));
+      const sorted = fromDense(prices, rows);
+      const shuffled: Market = { ...sorted, controllers: sorted.controllers.map((ctl) => {
+        const order = Array.from(ctl.alloc.bins.keys()).reverse();
+        return { ...ctl, alloc: { bins: Int32Array.from(order, (t) => ctl.alloc.bins[t]), caps: Float64Array.from(order, (t) => ctl.alloc.caps[t]) } };
+      }) };
+      const tau = 0.9;
+      const a = dualCurve(sorted, tau).worstDepth, z = dualCurve(shuffled, tau).worstDepth;
+      for (let k = 0; k < a.length; k++) expect(Math.abs(a[k] - z[k])).toBeLessThan(1e-9 * Math.max(1, a[0]));
+    }
   });
 });

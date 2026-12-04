@@ -4,7 +4,7 @@
  */
 import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type BuiltMarket, type Side } from "./model/build.js";
-import { dualCurve, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
+import { dualCurve, dualDepth, type DualResult, quorumFromCurve, largestByValueCurve, greedyCurve, totalCapacity, depth, executionCurve, hhi } from "./engine/quorum.js";
 import { minWithdrawnCapital } from "./engine/capital.js";
 import { buildEnvelope, worstProceeds } from "./engine/envelope.js";
 import { lockSchedule } from "./locks.js";
@@ -44,15 +44,17 @@ const SCENARIOS = [
   { key: "linked/withdrawable", partition: "linked", unknown: "withdrawable", label: "Linked owners, unattributed liquidity can leave" },
 ] as const;
 
-function curveSummary(built: BuiltMarket, tau: number, size: number | undefined, maxK: number) {
-  const dual = dualCurve(built.market, tau);
-  const n = built.market.controllers.length;
+function curveSummary(built: BuiltMarket, tau: number, size: number | undefined, maxK: number, known?: DualResult) {
+  const dual = known ?? dualCurve(built.market, tau);
+  return { dual, ...depthSummary(dual.worstDepth, built.market.controllers.length, size, maxK) };
+}
+
+function depthSummary(R: Float64Array, n: number, size: number | undefined, maxK: number) {
   const kMax = Math.min(n, maxK);
   return {
-    dual,
-    worstDepth: Array.from(dual.worstDepth.slice(0, kMax + 1)),
-    floorDepth: dual.worstDepth[n],
-    quorum: size === undefined ? undefined : quorumFromCurve(dual.worstDepth, size),
+    worstDepth: Array.from(R.slice(0, kMax + 1)),
+    floorDepth: R[n],
+    quorum: size === undefined ? undefined : quorumFromCurve(R, size),
   };
 }
 
@@ -90,13 +92,30 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   const epsBasis = p.epsBasis ?? "all-in";
   const tauFor = (e: number) => ref * (epsBasis === "impact" ? feeFactor : 1) * (1 - e);
   const tau = tauFor(p.eps);
+  // One dual curve per distinct τ on the primary market: the scenario row, the headline, the "used"
+  // reference row and the ε grid's matching row all ask for τ itself (same float, same result).
+  const dualMemo = new Map<number, DualResult>();
+  const dualAt = (t: number) => {
+    let d = dualMemo.get(t);
+    if (!d) { d = dualCurve(primary.market, t); dualMemo.set(t, d); }
+    return d;
+  };
+  // Every other threshold only needs R_k (and Q from it): the faster coalition-free solver, which
+  // agrees with dualCurve to float rounding (engine/quorum.ts dualDepth). τ itself stays exact.
+  const depthMemo = new Map<number, Float64Array>();
+  const depthAt = (t: number) => {
+    if (t === tau) return dualAt(tau).worstDepth;
+    let d = depthMemo.get(t);
+    if (!d) { d = dualDepth(primary.market, t); depthMemo.set(t, d); }
+    return d;
+  };
 
   const scen = SCENARIOS.map((s) => {
     const b = builds[s.key];
-    const c = curveSummary(b, tau, p.size, maxK);
+    const c = b === primary ? curveSummary(b, tau, p.size, maxK, dualAt(tau)) : depthSummary(dualDepth(b.market, tau), b.market.controllers.length, p.size, maxK);
     return { key: s.key, label: s.label, controllers: b.market.controllers.length, worstDepth: c.worstDepth, floorDepth: c.floorDepth, quorum: c.quorum };
   });
-  const prim = curveSummary(primary, tau, p.size, maxK);
+  const prim = curveSummary(primary, tau, p.size, maxK, dualAt(tau));
   const naive = Array.from(largestByValueCurve(primary.market, tau, maxK));
   const cap = totalCapacity(primary.market);
   const baselineDepth = depth(cap, primary.market.prices, tau);
@@ -127,8 +146,8 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     const epsDown = Math.max(0.001, p.eps - 0.01), epsUp = p.eps + 0.01;
     robustness = {
       holdsFrom, holdsTo, margin: Number.isFinite(margin) ? margin : null, epsDown, epsUp,
-      qEpsDown: quorumFromCurve(dualCurve(primary.market, tauFor(epsDown)).worstDepth, q),
-      qEpsUp: quorumFromCurve(dualCurve(primary.market, tauFor(epsUp)).worstDepth, q),
+      qEpsDown: quorumFromCurve(depthAt(tauFor(epsDown)), q),
+      qEpsUp: quorumFromCurve(depthAt(tauFor(epsUp)), q),
     };
   }
 
@@ -168,7 +187,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     ];
     referenceSensitivity = rows.map(({ label, price }) => {
       const t = price * (epsBasis === "impact" ? feeFactor : 1) * (1 - p.eps);
-      const d = dualCurve(primary.market, t).worstDepth;
+      const d = depthAt(t);
       const qq = quorumFromCurve(d, q);
       return { label, refPrice: price, relToRef: price / ref - 1, quorum: qq, worstAtQ: Q === null || Q === undefined || Q >= d.length ? null : d[Q], depth: d[0] };
     });
@@ -221,7 +240,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
   const totalCap = cap.reduce((a, b) => a + b, 0);
   const sizeGrid = totalCap > 0 ? Array.from({ length: 16 }, (_, i) => totalCap * Math.exp(Math.log(0.0005) + (Math.log(0.6 / 0.0005) * i) / 15)) : [];
   const quorumMap = epsGrid.map((e) => {
-    const d = dualCurve(primary.market, tauFor(e)).worstDepth;
+    const d = depthAt(tauFor(e));
     return { eps: e, baseline: d[0], row: sizeGrid.map((s) => quorumFromCurve(d, s)) };
   });
 

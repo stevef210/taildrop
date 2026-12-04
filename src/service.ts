@@ -19,7 +19,7 @@ import { toWire } from "./fixture.js";
 import type { AnalyzeJob, RecordJob } from "./token-worker.js";
 import { designReinforcement } from "./architect.js";
 import { buildMarket, type Side } from "./model/build.js";
-import { dualCurve } from "./engine/quorum.js";
+import { dualDepth } from "./engine/quorum.js";
 import { marketContext } from "./context.js";
 import { exitCertificate, CERT_FORMAT } from "./certificate.js";
 import { SnapshotHistory } from "./history.js";
@@ -333,7 +333,7 @@ export class ExitQuorumService {
     const sellMint = sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
     const side: Side = sellMint === snap.tokenX.mint ? "sellX" : "sellY";
     const built = buildMarket(snap, { side, partition: "address", unknown: "fixed" });
-    const R = dualCurve(built.market, built.spotPrice * 0.95).worstDepth;
+    const R = dualDepth(built.market, built.spotPrice * 0.95);
     let soldUsd: number | null = null;
     if (cgPool) {
       const quoteUsd = built.quoteToken.mint === cgPool.quoteToken ? cgPool.quoteTokenPriceUsd : cgPool.baseTokenPriceUsd;
@@ -384,7 +384,29 @@ export class ExitQuorumService {
     const plan = this.history.planRecord(snap);
     if (!plan) return;
     if (process.env.ANALYZE_IN_WORKER === "0") { this.history.record(snap); return; }
-    this.solveInWorker({ kind: "record", snap: toWire(snap), plan }).catch((e) => console.warn(`[history] not recorded: ${(e as Error).message}`));
+    // The record is posted from the snapshot's own .then, i.e. before the analysis that asked for the
+    // snapshot. The worker runs jobs in order, so posting it at once made every first page load wait
+    // for an encode + gzip (seconds on the 0.1-CPU host). Records wait until the worker is idle.
+    this.idleRecords.push({ kind: "record", snap: toWire(snap), plan });
+    if (this.idleRecords.length > 8) this.idleRecords.shift(); // a burst of scans: keep the latest
+    this.scheduleIdleRecord();
+  }
+
+  private idleRecords: RecordJob[] = [];
+  private idleTimer: NodeJS.Timeout | null = null;
+  /** Post one queued history record once no request job has been pending for a moment. */
+  private scheduleIdleRecord() {
+    if (this.idleTimer || !this.idleRecords.length) return;
+    this.idleTimer = setTimeout(() => {
+      this.idleTimer = null;
+      if (this.jobs.size > 0) { this.scheduleIdleRecord(); return; }
+      const job = this.idleRecords.shift();
+      if (!job) return;
+      this.solveInWorker(job)
+        .catch((e) => console.warn(`[history] not recorded: ${(e as Error).message}`))
+        .finally(() => this.scheduleIdleRecord());
+    }, 1500);
+    this.idleTimer.unref();
   }
 
   private worker: Worker | null = null;

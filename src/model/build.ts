@@ -127,12 +127,21 @@ class UnionFind {
   }
 }
 
+// The on-curve test is an ed25519 point decompression (~0.1 ms each; four scenario builds per
+// analysis repeat it for the same owners), and its answer depends only on the address.
+const programOwnedCache = new Map<string, boolean>();
 export function isProgramOwned(addr: string): boolean {
+  const hit = programOwnedCache.get(addr);
+  if (hit !== undefined) return hit;
+  let owned: boolean;
   try {
-    return !PublicKey.isOnCurve(new PublicKey(addr).toBytes());
+    owned = !PublicKey.isOnCurve(new PublicKey(addr).toBytes());
   } catch {
-    return false;
+    owned = false;
   }
+  if (programOwnedCache.size >= 50_000) programOwnedCache.clear();
+  programOwnedCache.set(addr, owned);
+  return owned;
 }
 
 export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket {

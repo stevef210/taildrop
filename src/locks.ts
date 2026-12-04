@@ -6,7 +6,7 @@
  */
 import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type Side } from "./model/build.js";
-import { dualCurve, quorumFromCurve } from "./engine/quorum.js";
+import { dualDepth, quorumFromCurve } from "./engine/quorum.js";
 
 /** Solana slot time used to turn slot-based release points into an approximate date. */
 const SLOT_SECONDS = 0.4;
@@ -31,7 +31,7 @@ export function lockSchedule(snap: PoolSnapshot, p: { side: Side; tau: number; s
   const toSec = (pt: bigint) => (bySlot ? p.nowSec + Number(pt - snap.currentPoint) * SLOT_SECONDS : Number(pt));
   const row = (s: PoolSnapshot) => {
     const b = buildMarket(s, { side: p.side, partition: "address", unknown: "fixed", nowSec: p.nowSec });
-    const curve = dualCurve(b.market, p.tau).worstDepth;
+    const curve = dualDepth(b.market, p.tau);
     return {
       lockedCapacityAfter: b.bins.reduce((a, x) => a + x.lockedCapacity, 0),
       worstDepth: Array.from(curve.slice(0, kMax + 1)),

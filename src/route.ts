@@ -20,7 +20,7 @@ import type { Connection } from "@solana/web3.js";
 import type { CoinGecko } from "./data/coingecko.js";
 import type { PoolSnapshot } from "./data/meteora.js";
 import { buildMarket, type Side } from "./model/build.js";
-import { dualCurve, quorumFromCurve, classifyQuorum, type QuorumResult } from "./engine/quorum.js";
+import { dualDepth, quorumFromCurve, classifyQuorum, type QuorumResult } from "./engine/quorum.js";
 import { collectVenues, type CurvesArgs } from "./token.js";
 
 export const SETTLEMENT: Record<string, string> = {
@@ -101,7 +101,7 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
   const pad = (w: Float64Array) => Array.from({ length: kMax + 1 }, (_, k) => w[Math.min(k, w.length - 1)]);
   // the pool alone: the full dual curve (k = 0..n) gives the exact quorum, finite or infinite; only the
   // displayed curve is cut at kMax (a quorum read off the cut curve said null, shown as ∞, for Q > kMax)
-  const fullDirect = dualCurve(b.market, ref1 * (1 - a.eps)).worstDepth;
+  const fullDirect = dualDepth(b.market, ref1 * (1 - a.eps));
   const direct = pad(fullDirect);
   const directResult = classifyQuorum(fullDirect, a.size, b.market.controllers.length);
   const base = {
@@ -112,7 +112,7 @@ export async function quoteRoute(d: RouteDeps, a: RouteArgs) {
   if (SETTLEMENT[quoteMint]) return { ...base, settled: true as const };
 
   const grid = Array.from({ length: N + 1 }, (_, i) => (a.eps * i) / N);
-  const leg1 = grid.map((e1) => pad(dualCurve(b.market, ref1 * (1 - e1)).worstDepth));
+  const leg1 = grid.map((e1) => pad(dualDepth(b.market, ref1 * (1 - e1))));
   const v = await collectVenues(d.cg, d.conn, d.loadSnapshot, quoteMint, { maxDlmm: a.maxDlmm ?? 4, exclude: [a.pool], counterpart: (m) => m in SETTLEMENT });
   // leg-2 reference: CoinGecko's price of the quote token (approximated venues far from it are excluded)
   const ref2 = v.refUsd ?? a.quoteUsd;

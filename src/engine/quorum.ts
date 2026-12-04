@@ -167,27 +167,41 @@ export function dualCurve(m: Market, tau: number): DualResult {
   const bestLambda = new Float64Array(n + 1).fill(0);
   const w = new Float64Array(nb);
   const v = new Float64Array(n);
-  const order = new Int32Array(n);
   const suffix = new Float64Array(n + 1);
+  // Speed, with bit-identical results: w_j is zero past the last bin with p_j > τ − 1/λ, so a
+  // controller whose bins are listed in ascending order can stop there (the skipped terms add
+  // exactly +0). Allocations in any other order are summed in full, as before.
+  const ascending = m.controllers.map((c) => {
+    const b = c.alloc.bins;
+    for (let t = 1; t < b.length; t++) if (b[t] <= b[t - 1]) return false;
+    return true;
+  });
 
   for (const lam of lambdas) {
+    let live = 0; // bins >= live have weight exactly 0
     for (let j = 0; j < nb; j++) {
       w[j] = dualWeight(m.prices[j], tau, lam);
+      if (w[j] !== 0) live = j + 1;
     }
     let fixedW = 0;
     for (let j = 0; j < nb; j++) fixedW += m.fixed[j] * w[j];
     for (let i = 0; i < n; i++) {
       const a = m.controllers[i].alloc;
+      const bins = a.bins, caps = a.caps;
       let s = 0;
-      for (let t = 0; t < a.bins.length; t++) s += a.caps[t] * w[a.bins[t]];
+      if (ascending[i]) {
+        for (let t = 0; t < bins.length && bins[t] < live; t++) s += caps[t] * w[bins[t]];
+      } else {
+        for (let t = 0; t < bins.length; t++) s += caps[t] * w[bins[t]];
+      }
       v[i] = s;
-      order[i] = i;
     }
-    // sort descending by v
-    const sorted = Array.from(order).sort((x, y) => v[y] - v[x]);
-    // suffix[k] = sum of v over sorted positions k..n-1 (summed from the small end for accuracy)
+    // suffix[k] = sum of the n−k smallest v (summed from the small end for accuracy). Only the
+    // sorted values matter here, not which controller holds them, so a native numeric sort of the
+    // values gives the same sums as sorting controller indices by value.
+    v.sort();
     suffix[n] = 0;
-    for (let k = n - 1; k >= 0; k--) suffix[k] = suffix[k + 1] + v[sorted[k]];
+    for (let k = n - 1; k >= 0; k--) suffix[k] = suffix[k + 1] + v[n - 1 - k];
     for (let k = 0; k <= n; k++) {
       const val = fixedW + suffix[k];
       if (val < best[k]) {
@@ -225,6 +239,78 @@ export function dualCurve(m: Market, tau: number): DualResult {
     if (k > 0 && best[k] > best[k - 1]) best[k] = best[k - 1];
   }
   return { tau, worstDepth: best, coalitions, breakpoints: lambdas.length };
+}
+
+/** Bin-major copy of a market's allocations (owner and capacity per bin), built once per market. */
+const binMajorCache = new WeakMap<Market, { start: Int32Array; owner: Int32Array; cap: Float64Array }>();
+function binMajor(m: Market) {
+  let bm = binMajorCache.get(m);
+  if (bm) return bm;
+  const nb = m.prices.length;
+  const start = new Int32Array(nb + 1);
+  for (const c of m.controllers) for (let t = 0; t < c.alloc.bins.length; t++) start[c.alloc.bins[t] + 1]++;
+  for (let j = 0; j < nb; j++) start[j + 1] += start[j];
+  const fill = start.slice(0, nb);
+  const owner = new Int32Array(start[nb]);
+  const cap = new Float64Array(start[nb]);
+  m.controllers.forEach((c, i) => {
+    for (let t = 0; t < c.alloc.bins.length; t++) { const e = fill[c.alloc.bins[t]]++; owner[e] = i; cap[e] = c.alloc.caps[t]; }
+  });
+  bm = { start, owner, cap };
+  binMajorCache.set(m, bm);
+  return bm;
+}
+
+/**
+ * The worst-case depth curve of dualCurve, R_k for k = 0..n, without the coalitions, in
+ * O(nnz + L·n log n) instead of O(L·nnz). Prices descend, so at each breakpoint λ the bins with
+ * non-zero weight are a prefix 0..live−1, and an owner's weighted capacity is
+ * v_i(λ) = A_i + λ·B_i with A_i = Σ a_ij and B_i = Σ a_ij (p_j − τ) over that prefix. Visiting the
+ * breakpoints by growing prefix adds each allocation entry once.
+ *
+ * Same minimization as dualCurve, but summed in a different order, so values agree to float
+ * rounding (relative ~1e-15), not bit for bit. Use dualCurve where the coalitions or the exact
+ * published curve are needed (the headline Q, certificates); this one where only R_k and Q matter
+ * across many thresholds (ε grids, reference sensitivity, scenario curves).
+ */
+export function dualDepth(m: Market, tau: number): Float64Array {
+  const n = m.controllers.length;
+  const nb = m.prices.length;
+  const P = m.prices;
+  const lambdas = breakpoints(P, tau);
+  const liveOf = (lam: number) => {
+    let lo = 0, hi = nb; // first bin with weight 0 (weights do not increase along descending prices)
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (dualWeight(P[mid], tau, lam) !== 0) lo = mid + 1; else hi = mid; }
+    return lo;
+  };
+  const live = lambdas.map(liveOf);
+  const visit = lambdas.map((_, i) => i).sort((x, y) => live[x] - live[y]);
+  const { start, owner, cap } = binMajor(m);
+  const A = new Float64Array(n), B = new Float64Array(n);
+  let fA = 0, fB = 0, at = 0;
+  const best = new Float64Array(n + 1).fill(Infinity);
+  const v = new Float64Array(n);
+  const suffix = new Float64Array(n + 1);
+  for (const li of visit) {
+    const lam = lambdas[li];
+    for (; at < live[li]; at++) {
+      const d = P[at] - tau;
+      fA += m.fixed[at]; fB += m.fixed[at] * d;
+      for (let e = start[at]; e < start[at + 1]; e++) { A[owner[e]] += cap[e]; B[owner[e]] += cap[e] * d; }
+    }
+    const fx = fA + lam * fB;
+    const fixedW = fx > 0 ? fx : 0;
+    for (let i = 0; i < n; i++) { const x = A[i] + lam * B[i]; v[i] = x > 0 ? x : 0; }
+    v.sort();
+    suffix[n] = 0;
+    for (let k = n - 1; k >= 0; k--) suffix[k] = suffix[k + 1] + v[n - 1 - k];
+    for (let k = 0; k <= n; k++) { const val = fixedW + suffix[k]; if (val < best[k]) best[k] = val; }
+  }
+  for (let k = 0; k <= n; k++) {
+    if (best[k] < 0) best[k] = 0;
+    if (k > 0 && best[k] > best[k - 1]) best[k] = best[k - 1];
+  }
+  return best;
 }
 
 /** Exit Quorum from a worst-depth curve. Returns null for "no admissible withdrawal set causes failure". */

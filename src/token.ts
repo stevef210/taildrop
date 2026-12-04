@@ -22,7 +22,7 @@
 import type { CoinGecko, PoolSummary } from "./data/coingecko.js";
 import { poolPrograms, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
 import { buildMarket } from "./model/build.js";
-import { dualCurve, quorumFromCurve, type Market, type Controller } from "./engine/quorum.js";
+import { dualCurve, dualDepth, quorumFromCurve, type Market, type Controller } from "./engine/quorum.js";
 import type { Connection } from "@solana/web3.js";
 
 const LAUNCHPAD = /pump-fun|launchlab|dbc|letsbonk|stonkfun|moonshot|boop|bags/i;
@@ -162,7 +162,7 @@ export function curvesAt({ levels, mode, taus, kMax }: Omit<CurvesArgs, "kind">)
   if (!levels.length) return { curves: taus.map(() => new Array(kMax + 1).fill(0)), controllers: [] };
   const { market, ids } = marketFrom(levels, mode, { tau: Math.min(...taus) });
   const curves = taus.map((t) => {
-    const w = dualCurve(market, t).worstDepth;
+    const w = dualDepth(market, t);
     return Array.from({ length: kMax + 1 }, (_, k) => w[Math.min(k, w.length - 1)]);
   });
   return { curves, controllers: ids };
