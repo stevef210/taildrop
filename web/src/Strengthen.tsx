@@ -147,7 +147,8 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
     // r.pool !== address: the page has moved to another pool and this result is about to be replaced
     if (!r || r.pool !== address || Q === null || !q || curve?.key === key) return;
     // a recording made with the curve carries it; older recordings and servers do not
-    if (recorded || !r.targets) { setCurve({ key, pts: r.curve ?? null, busy: false, err: r.curve ? undefined : "The cost curve is not part of this recorded read: use Analyze live to compute it." }); return; }
+    // (a recording without it hides the section rather than showing an apology)
+    if (recorded || !r.targets) { setCurve({ key, pts: r.curve ?? null, busy: false, err: r.curve || recorded ? undefined : "This server did not return a cost curve." }); return; }
     let cancel = false;
     setCurve({ key, pts: null, busy: true });
     api.architect(address, { ...q, at: r.fetchedAt, kMax: 5, curve: 1 })
@@ -226,6 +227,7 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
             </div>
           </div>
 
+          {!(recorded && !curve?.pts?.length) && <>
           <h3 className="subhead">{curveTakeaway(curve?.pts ?? null, Q, n, qUsd) ?? "Resilience cost curve"}</h3>
           <p className="sub">Resilience cost curve: the minimum protected quote to add, A(k), so the sale survives any k withdrawals, for this sale, tolerance and set of permitted bins. It never falls as k grows (each extra withdrawal can only remove depth); the bars show what one more withdrawal costs (marginal cost, MC<sub>k</sub> = A(k+1) − A(k)).</p>
           {curve?.busy && <div className="busy"><span className="spinner" /> Solving every budget from {exits(Math.max(0, Q - 1))} to all {n} LPs…</div>}
@@ -236,9 +238,10 @@ export function StrengthenPanel({ a, arch, sym, address, q, sizeUsd, eps, onScen
               {curve.snapshot && r.snapshot && curve.snapshot.fetchedAt !== r.snapshot.fetchedAt && (
                 <SnapshotStamp s={curve.snapshot} page={{ fetchedAt: r.snapshot.fetchedAt, slot: r.snapshot.slot }} label="Curve computed on" />
               )}
-              <p className="faint arch-note">Each point re-checked on its reinforced pool with the coalition-free dual curve (the headline and table use the full dual with coalitions). {curve.pts.length} budgets, {Math.round(curve.pts.reduce((s, p) => s + p.ms, 0))} ms of solving on this server.</p>
+              <p className="faint arch-note">Each point re-checked on its reinforced pool with the coalition-free dual curve (the headline and table use the full dual with coalitions). {curve.pts.length} budgets, {Math.round(curve.pts.reduce((s, p) => s + p.ms, 0))} ms of solving{recorded ? ", computed from this recording's own snapshot" : " on this server"}.</p>
             </div>
           )}
+          </>}
 
           <ScopeNote scope={scope} candidates={r.candidates} bandBelowSpot={r.bandBelowSpot} />
 

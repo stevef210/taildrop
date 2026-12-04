@@ -46,6 +46,9 @@ describe.each(dirs)("recorded pool %s", (d) => {
 
   it("a recorded cost curve and history series belong to this read (recordings since Dec 4)", () => {
     const arch = read("architect");
+    // the Strengthen tab hides the curve section when a recording lacks it: every recording with a
+    // finite Q carries one (scripts/recorded-add-curve.ts, from the certificate's own snapshot)
+    if (pool.quorum !== null) expect(Array.isArray(arch.curve) && arch.curve.length > 0).toBe(true);
     if (Array.isArray(arch.curve) && arch.curve.length) {
       const ks = arch.curve.map((p: { k: number }) => p.k);
       expect(ks).toEqual(ks.map((_: number, i: number) => ks[0] + i)); // every k, in order
