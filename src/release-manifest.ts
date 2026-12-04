@@ -31,7 +31,7 @@ export function summarizeVitest(j: any, durationMs: number): TestSummary {
   const failed = n(j?.numFailedTests), total = n(j?.numTotalTests);
   return {
     ok: j?.success === true && failed === 0 && total > 0,
-    files: n(j?.numTotalTestSuites) || (Array.isArray(j?.testResults) ? j.testResults.length : 0),
+    files: Array.isArray(j?.testResults) ? j.testResults.length : 0,
     total, passed: n(j?.numPassedTests), failed, skipped: n(j?.numPendingTests) + n(j?.numTodoTests), durationMs,
   };
 }

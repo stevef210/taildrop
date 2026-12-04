@@ -18,7 +18,7 @@ const good = {
 
 describe("release manifest", () => {
   it("summarizes vitest's JSON report", () => {
-    expect(summarizeVitest({ success: true, numTotalTestSuites: 3, numTotalTests: 10, numPassedTests: 9, numFailedTests: 0, numPendingTests: 1, numTodoTests: 0 }, 5)).toEqual({ ok: true, files: 3, total: 10, passed: 9, failed: 0, skipped: 1, durationMs: 5 });
+    expect(summarizeVitest({ success: true, testResults: [{}, {}, {}], numTotalTestSuites: 9, numTotalTests: 10, numPassedTests: 9, numFailedTests: 0, numPendingTests: 1, numTodoTests: 0 }, 5)).toEqual({ ok: true, files: 3, total: 10, passed: 9, failed: 0, skipped: 1, durationMs: 5 });
     expect(summarizeVitest({ success: false, numTotalTests: 10, numPassedTests: 9, numFailedTests: 1 }, 5).ok).toBe(false);
     expect(summarizeVitest({ success: true, numTotalTests: 0 }, 5).ok).toBe(false); // no tests is not a pass
     expect(summarizeVitest(null, 5).ok).toBe(false);
