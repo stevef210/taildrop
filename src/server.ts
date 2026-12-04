@@ -9,6 +9,7 @@ import { marketFromPools, tickerItems, tickerPools, TICKER_VERSION, type TickerB
 import { MAX_CACHE_AGE_MS } from "./data/coingecko.js";
 import { poolAssetTags, type PoolAssetTags } from "./asset-kind.js";
 import { mountXRoutes } from "./xpost/routes.js";
+import { allDiscoveries, DISCOVERY_FORMAT, type Discovery, type RecordingFiles } from "./discovery.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -88,6 +89,36 @@ app.get("/api/recorded/:name/:id", (req, res) => {
 });
 
 /**
+ * Discoveries (src/discovery.ts): certificate-backed claims about the recorded pools, computed once from the
+ * committed files (no Solana RPC, no CoinGecko call). Peers come from reports/panel-latest.json.
+ */
+let discoveriesCache: Discovery[] | null = null;
+const discoveries = (): Discovery[] => {
+  if (discoveriesCache) return discoveriesCache;
+  const parse = (r: Recording, name: string) => { const s = recordedFile(r, name); return s ? JSON.parse(s) : null; };
+  const recs: RecordingFiles[] = recordings.map((r) => ({ dir: r.dir, manifest: JSON.parse(r.raw), pool: parse(r, "pool"), architect: parse(r, "architect"), certificate: parse(r, "certificate") }))
+    .filter((r) => r.pool);
+  const panelPath = path.resolve(here, "../reports/panel-latest.json");
+  const panel = fs.existsSync(panelPath) ? JSON.parse(fs.readFileSync(panelPath, "utf8")) : null;
+  // about 20 ms for four recordings, once per process
+  return (discoveriesCache = allDiscoveries(recs, panel));
+};
+app.get("/api/discoveries", (_req, res) => {
+  try {
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.json({ format: DISCOVERY_FORMAT, items: discoveries() });
+  } catch (e) { console.error(e); res.status(500).json({ error: (e as Error).message }); }
+});
+app.get("/api/discoveries/:dir/:kind", (req, res) => {
+  try {
+    const d = discoveries().find((x) => x.id === `${req.params.dir}/${req.params.kind}`);
+    if (!d) return res.status(404).json({ error: "No such discovery. It may belong to a recording that was replaced." });
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.json(d);
+  } catch (e) { console.error(e); res.status(500).json({ error: (e as Error).message }); }
+});
+
+/**
  * Per-IP API budget for a public deployment: every /api call costs Solana RPC and
  * CoinGecko quota. Default 60 units per minute; cohort scans and discovery cost 10.
  */
@@ -96,7 +127,7 @@ const usage = new Map<string, { start: number; used: number }>();
 setInterval(() => { const now = Date.now(); for (const [k, v] of usage) if (now - v.start > 60_000) usage.delete(k); }, 60_000).unref();
 app.use("/api", (req, res, next) => {
   if (!(API_PER_MIN > 0)) return next();
-  const cost = /^\/(compare|discover(?!-facts)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
+  const cost = /^\/(compare|discover(?!-facts|ies)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes)/.test(req.path) ? 3 : 1;
   const key = req.ip ?? "?";
   const now = Date.now();
   let u = usage.get(key);
