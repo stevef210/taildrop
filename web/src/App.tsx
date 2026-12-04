@@ -1617,7 +1617,7 @@ function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof ap
 /* ---------------- Method ---------------- */
 
 const METHOD_TOC: Array<[string, string]> = [
-  ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-stress", "Why not TVL, HHI or the usual stress test"], ["m-greedy", "Greedy vs exact"], ["m-prior", "Related work"],
+  ["m-summary", "Summary"], ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-stress", "Why not TVL, HHI or the usual stress test"], ["m-greedy", "Greedy vs exact"], ["m-prior", "Related work"],
   ["m-reads", "Live and recorded reads"], ["m-pool", "The pool page"], ["m-verify", "Verification"], ["m-strengthen", "Strengthen"],
   ["m-changes", "What changed"], ["m-home", "Homepage ranking"], ["m-facts", "TailFacts"], ["m-discoveries", "Discoveries"], ["m-data", "CoinGecko and Solana"], ["m-limits", "What this does not claim"],
 ];
@@ -1634,6 +1634,17 @@ function Method() {
         <article className="prose">
           <h1>How TailDrop computes the Exit Quorum</h1>
           <p className="lead">The fewest liquidity-provider wallets whose withdrawal stops your sale. Computed exactly from every Meteora DLMM position on Solana, then checked against Meteora's own quote engine.</p>
+
+          <section className="method-summary" aria-labelledby="m-summary">
+            <h2 id="m-summary">Summary</h2>
+            <dl>
+              <div><dt>Question</dt><dd>Selling <i>q</i> tokens into one pool within an average discount ε: what is the fewest LP wallets whose withdrawal makes the sale impossible? That is the Exit Quorum Q. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-question"); }}>More</a></dd></div>
+              <div><dt>Market model</dt><dd>Each Meteora DLMM bin is a fixed-price venue, fees included, its capacity split among the wallets that can withdraw it. Read from every position on Solana; one static snapshot. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-model"); }}>More</a></dd></div>
+              <div><dt>Result</dt><dd>The exact worst-case depth after k withdrawals, for every k, by LP duality, and Q from it. The same dual gives worst-case proceeds, every sale size and tolerance from one precomputation, and the inverse: the least locked liquidity that makes the sale survive. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-exact"); }}>More</a></dd></div>
+              <div><dt>Evidence</dt><dd>Meteora's SDK re-quotes the sale, also with the worst wallets removed. An Exit Certificate names a witness set and proves no smaller set suffices; it re-derives offline. Heuristics are shown on the same snapshots: the largest-LP test often overstates depth; price-aware rankings and greedy often find the exact Q, without a guarantee. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-verify"); }}>Verification</a> · <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-greedy"); }}>Heuristics</a></dd></div>
+              <div><dt>Limitations</dt><dd>Addresses, not identities. No probability of withdrawal. One snapshot, one pool exact; other venues approximate. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-limits"); }}>More</a></dd></div>
+            </dl>
+          </section>
 
           <h2 id="m-question">The question</h2>
           <p>You want to sell <i>q</i> tokens into one pool and accept at most an average discount <i>ε</i> to a reference price <i>P</i>. The Exit Quorum is the smallest number of liquidity controllers, counted per address, whose withdrawal makes that sale impossible:</p>
@@ -1666,11 +1677,12 @@ function Method() {
           <p>The usual stress test removes the LPs with the most sell-side liquidity (each LP's capacity on the side the sale consumes, at bin prices), one at a time. That is one possible coalition, so it can never report less depth than the exact worst case. It reports more whenever the wallet that matters for <i>this</i> sale sits near the price without being the largest overall.</p>
           <p><b>Counted strictly.</b> The stress test "gets the decision wrong" only when it says the sale survives more withdrawals than the exact worst case allows, in a pool that some withdrawals can break (Q ≥ 1 and finite). When it found no break within the withdrawals it tried (up to 10 in the collector panel), that counts as wrong only if Q is within that range. On the collector cycle of 3 Dec 2026, 19:30 UTC ($2,000 within 5 %, 191 pools), that is 40 of 142 pools.</p>
 
-          <h2 id="m-greedy">Greedy removal against the exact worst case</h2>
+          <h2 id="m-greedy">Greedy and price-aware rankings against the exact worst case</h2>
           <p>A third method sits between the two: <b>greedy removal</b>, which at each step removes the wallet whose exit lowers depth most. On the collector panel it is usually right. In the cycle of 3 Dec 2026, 18:30 UTC, it matched the exact Exit Quorum in 116 of 117 pools at $2,000 within 5 %. Over the 7 cycles with full curves, it matched in at least 99.5 % of snapshots in every size and tolerance tested. It differed in 9 snapshots, and every time it overstated Q. Its depth after k exits was up to 151 % above the exact worst case (<code>reports/panel-study.md</code>). On the four recorded pools it finds the same Q. On wNEAR/USDC its depth curve runs up to 8.7 % above the exact one.</p>
-          <p>So exactness rarely changes the quorum compared with greedy. What it adds:</p>
+          <p><b>Price-aware rankings.</b> The largest-LP test ranks wallets by aggregate inventory, wherever it sits in price. Two simple rankings look at price instead, ranking once: by tokens held in bins within the tolerance (<b>in-band capacity</b>), and by the depth each wallet's exit alone removes (<b>solo impact</b>). On the KLED/SOL recording ($2,000 within 5 %), after 8 withdrawals the largest-LP test leaves $4,059.53 (its Q is 19); both price-aware rankings leave $1,821.93, the same as the exact worst case (Q 8). On all four recordings they find the exact Q, and every discovery's counterfactual shows them. On the 40-pool audit cohort of Dec 2 the in-band ranking gave a different Q in 45 of 236 cases.</p>
+          <p>So the claim is narrow. Ranking by aggregate inventory misses execution-critical positions. Price-aware heuristics can recover the answer in some markets, and miss it in others. TailDrop does not claim that only the exact computation finds the worst set. What exactness adds:</p>
           <ul>
-            <li><b>Proof, not a search.</b> Greedy has no guarantee. In a three-bin market its unambiguous first step leads to a pair whose removal leaves 6 where the worst pair leaves 5, so a sale of 5.5 gets greedy Q = 3 and exact Q = 2 (<code>tests/engine.test.ts</code>, "greedy has no guarantee").</li>
+            <li><b>Proof, not a search.</b> No heuristic says whether a worse set exists. Greedy has no guarantee. In a three-bin market its unambiguous first step leads to a pair whose removal leaves 6 where the worst pair leaves 5, so a sale of 5.5 gets greedy Q = 3 and exact Q = 2 (<code>tests/engine.test.ts</code>, "greedy has no guarantee").</li>
             <li><b>A witness anyone can re-check.</b> The certificate names Q wallets whose removal stops the sale, and proves that no Q − 1 wallets can. The offline verifier re-derives both.</li>
             <li><b>Every sale size and tolerance from one precomputation.</b> The exact curve comes from a dual that does not depend on the tolerance (<code>src/engine/envelope.ts</code>). Greedy's path changes with the tolerance, so it has to be rerun for each one.</li>
             <li><b>Worst-case proceeds</b> for the sale itself, not only depth.</li>
@@ -1678,7 +1690,7 @@ function Method() {
           </ul>
 
           <h2 id="m-prior">Related work</h2>
-          <p>The closest prior work is Liu, Jiang, Huang, Fan, Ren and Cai, <i>Structure Over Scale: Diagnosing Liquidity Fragility in Concentrated-Liquidity AMMs</i> (ACM Web Conference 2026). On 4,454 pool-days of PancakeSwap V3, they find that the largest LP's share of active liquidity and the presence of buffer liquidity 5–30 % from the price predict crashes, while TVL does not. TailDrop shares their premise: structure, not scale. It takes that premise from a pool statistic to a specific trade. For your sale and tolerance, which withdrawals break it? It answers exactly and with a certificate, over every set of wallets rather than the largest one. In risk-management terms, that is a <b>reverse stress test</b>: start from the failure (the sale no longer fits) and find the smallest scenario that causes it.</p>
+          <p>The closest prior work is Liu, Jiang, Huang, Fan, Ren and Cai, <i>Structure Over Scale: Diagnosing Liquidity Fragility in Concentrated-Liquidity AMMs</i> (ACM Web Conference 2026). On 4,454 pool-days of PancakeSwap V3, they find that the largest LP's share of active liquidity and the presence of buffer liquidity 5–30 % from the price predict crashes, while TVL does not. TailDrop shares their premise: structure, not scale. It takes that premise from a pool statistic to a specific trade. For your sale and tolerance, which withdrawals break it? It answers exactly and with a certificate, over every set of wallets rather than the largest one. Simple trade-aware heuristics (in-band capacity, solo impact, greedy) often reach the same answer; what TailDrop adds is the guarantee, a witness anyone can re-check, an envelope reusable across sale sizes and tolerances, worst-case proceeds and the inverse design. In risk-management terms, that is a <b>reverse stress test</b>: start from the failure (the sale no longer fits) and find the smallest scenario that causes it.</p>
           <p>The exact step is not new mathematics. For a fixed dual point, the worst budget-k adversary removes the k largest contributions. That is the budgeted-uncertainty argument of Bertsimas and Sim, <i>The Price of Robustness</i> (Operations Research, 2004). TailDrop applies it to Meteora DLMM bins and wallets, adds the tolerance-free envelope and the inverse (Strengthen), and checks the result against Meteora's own SDK.</p>
 
           <h2 id="m-reads">Live and recorded reads</h2>
@@ -1746,13 +1758,13 @@ function Method() {
           <p>A <a href="#/discoveries">discovery</a> is a TailFact about a recorded pool, packaged so you can check it. It has six parts:</p>
           <ul>
             <li><b>Claim.</b> One sentence with the sale it is about.</li>
-            <li><b>Counterfactual.</b> The largest-LP test, greedy removal and the exact worst case for the same budget.</li>
-            <li><b>Explanation.</b> The wallets only one method removes, how much sell-side liquidity each holds, how much of it sits in bins where the sale fills within the tolerance, and what each removes on its own. It is computed with the offline verifier's code on the certificate's own bin market.</li>
-            <li><b>Peers.</b> Robust z-scores, (x − median) / (1.4826 × MAD), against pools of the latest collector cycle with a similar reserve and the same quote token.</li>
-            <li><b>Provenance and verification.</b> The snapshot's time and slots, the engine release and git commit, and the certificate digest with the command that re-derives it.</li>
+            <li><b>Counterfactual.</b> The largest-LP test, the in-band capacity and solo-impact rankings, greedy removal and the exact worst case for the same budget.</li>
+            <li><b>Why the methods disagree.</b> The wallets only the largest-LP test or only the exact answer removes, how much sell-side liquidity each holds, how much of it sits in bins where the sale fills within the tolerance, and what each removes on its own. It is computed with the offline verifier's code on the certificate's own bin market.</li>
+            <li><b>Peers.</b> Robust z-scores, (x − median) / (1.4826 × MAD), against pools of the latest collector cycle with a similar reserve and the same quote token. A measure without a z-score is no comparison.</li>
+            <li><b>Provenance and verification.</b> The snapshot's time and slots, the engine release and git commit, and the certificate digest with the command that re-derives it. The badge covers the underlying execution model only; separate statuses cover the optimization, data coverage, history, reinforcement and deployment (not claimed).</li>
             <li><b>Limitations.</b> What the claim does not say.</li>
           </ul>
-          <p>Each discovery has a permanent link (<code>#/discoveries/&lt;recording&gt;/&lt;kind&gt;</code>) that opens the exact recorded snapshot. The link works for as long as the recording is in the repository.</p>
+          <p>Each discovery has two links. The <b>permanent</b> link is content-addressed: pool, snapshot slot, scenario hash, claim and certificate digest (<code>#/discoveries/kled-Diy8bJcV/477460877/…/opposite-answer/c39a0510</code>). It opens only that exact evidence; if the recording is replaced, the page says it is gone and shows nothing in its place. The <b>latest</b> link (<code>#/discoveries/latest/&lt;recording&gt;/&lt;kind&gt;</code>) follows whichever recording is committed, so its numbers can change.</p>
 
           <h2 id="m-data">Where CoinGecko is used, and where Solana decides</h2>
           <p><b>Solana decides Q.</b> Positions, bins, liquidity shares, limit orders, fee parameters, volatility state and locks are read directly from the Meteora DLMM program at the reported slots. Every worst-case number comes from that state.</p>
