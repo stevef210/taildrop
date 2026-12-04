@@ -6,7 +6,8 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { allDiscoveries, explainDisagreement, mad, median, peerContext, recordingDiscoveries, robustZ, DISCOVERY_FORMAT, type RecordingFiles } from "../src/discovery.js";
+import { allDiscoveries, explainDisagreement, mad, median, peerContext, peerSummary, recordingDiscoveries, robustZ, DISCOVERY_FORMAT, type RecordingFiles } from "../src/discovery.js";
+import { parseDiscoveryPath, resolveDiscovery } from "../src/discovery-id.js";
 
 const root = path.resolve("examples");
 const read = (d: string, n: string) => JSON.parse(fs.readFileSync(path.join(root, d, `${n}.json`), "utf8"));
@@ -41,6 +42,24 @@ describe("peer context", () => {
     expect(p).not.toBeNull();
     expect(p!.n).toBeGreaterThanOrEqual(8);
     expect(p!.metrics.map((m) => m.key)).toContain("retained");
+    expect(p!.compared).toBe(p!.metrics.filter((m) => m.z !== null).length);
+  });
+  it("a missing z-score is no comparison, never 'close to the median'", () => {
+    expect(peerSummary([{ label: "A", z: null }, { label: "B", z: null }])).toEqual({ compared: 0, close: false, noComparison: ["A", "B"] });
+    expect(peerSummary([{ label: "A", z: 0.2 }, { label: "B", z: null }])).toEqual({ compared: 1, close: true, noComparison: ["B"] });
+    expect(peerSummary([{ label: "A", z: 0.2 }, { label: "B", z: -1.5 }]).close).toBe(false);
+    expect(peerSummary([]).close).toBe(false);
+  });
+});
+
+describe("discovery links", () => {
+  it("parse permanent, latest and the older two-part form", () => {
+    const p = parseDiscoveryPath("kled-Diy8bJcV/477460877/c007c8bc/opposite-answer/c39a0510");
+    expect(p).toEqual({ type: "permanent", id: "kled-Diy8bJcV/477460877/c007c8bc/opposite-answer/c39a0510", parts: { slug: "kled", poolPrefix: "Diy8bJcV", slot: 477460877, scenario: "c007c8bc", kind: "opposite-answer", digest: "c39a0510" } });
+    expect(parseDiscoveryPath("latest/kled-sol/opposite-answer")).toMatchObject({ type: "latest", latestId: "kled-sol/opposite-answer" });
+    expect(parseDiscoveryPath("kled-sol/opposite-answer")).toMatchObject({ type: "latest", latestId: "kled-sol/opposite-answer" });
+    expect(parseDiscoveryPath("kled/1/x").type).toBe("invalid");
+    expect(parseDiscoveryPath("kled-Diy8bJcV/notaslot/c007c8bc/opposite-answer/c39a0510").type).toBe("invalid");
   });
 });
 
@@ -54,7 +73,48 @@ describe("recorded discoveries", () => {
     expect(all[0].featured).toBe(true);
     for (const d of all) {
       expect(d.format).toBe(DISCOVERY_FORMAT);
-      expect(d.id).toBe(`${d.recording}/${d.kind}`);
+      expect(d.latestId).toBe(`${d.recording}/${d.kind}`);
+    }
+  });
+
+  it("permanent ids carry pool, slot, scenario hash, kind and certificate digest, and resolve only to that evidence", () => {
+    for (const d of all) {
+      const ref = parseDiscoveryPath(d.id);
+      expect(ref.type).toBe("permanent");
+      if (ref.type !== "permanent") continue;
+      expect(d.pool.startsWith(ref.parts.poolPrefix)).toBe(true);
+      expect(ref.parts.slot).toBe(d.provenance.slot);
+      expect(ref.parts.scenario).toBe(d.scenarioHash.slice(0, 8));
+      expect(ref.parts.kind).toBe(d.kind);
+      expect(d.verification.certificateDigest.startsWith(ref.parts.digest)).toBe(true);
+      expect(resolveDiscovery(all, ref).found).toBe(d);
+      expect(resolveDiscovery(all, parseDiscoveryPath(d.links.latest.replace("#/discoveries/", ""))).found).toBe(d);
+      expect(d.links.permanent).toBe(`#/discoveries/${d.id}`);
+    }
+    // the same pool and kind, but another certificate (a replaced recording): gone, with the current one offered
+    const f = all[0], parts = f.id.split("/");
+    const stale = parseDiscoveryPath([...parts.slice(0, 4), "00000000"].join("/"));
+    const r = resolveDiscovery(all, stale);
+    expect(r.found).toBeNull();
+    expect(r.current).toBe(f);
+    // another slot or another scenario is not the same evidence either
+    expect(resolveDiscovery(all, parseDiscoveryPath([parts[0], "1", ...parts.slice(2)].join("/"))).found).toBeNull();
+    expect(resolveDiscovery(all, parseDiscoveryPath([parts[0], parts[1], "ffffffff", ...parts.slice(3)].join("/"))).found).toBeNull();
+  });
+
+  it("the scenario hash changes with the sale", () => {
+    const r = recs.find((x) => x.dir === all[0].recording)!;
+    const other = recordingDiscoveries({ ...r, manifest: { ...r.manifest, scenario: { ...r.manifest.scenario, sizeUsd: 2001 } } }, null);
+    expect(other[0].scenarioHash).not.toBe(all[0].scenarioHash);
+    expect(other[0].id).not.toBe(all[0].id);
+  });
+
+  it("the badge covers the execution model only; every discovery lists the other statuses separately", () => {
+    for (const d of all) {
+      expect(d.verification.badge).toMatch(/^Underlying execution model: /);
+      const keys = d.statuses.map((s) => s.key);
+      for (const k of ["model", "optimization", "coverage", "history", "reinforcement", "deployment"]) expect(keys, d.id).toContain(k);
+      expect(d.statuses.find((s) => s.key === "deployment")!.state).toBe("not-claimed");
     }
   });
 
@@ -87,6 +147,35 @@ describe("recorded discoveries", () => {
     expect(rel(c.conventional.depthUsd!, r.pool.naiveDepth[c.k] * px)).toBeLessThan(1e-12);
     expect(c.overstatement!).toBeGreaterThan(1);
     expect(f.explanation!.facts.length).toBeGreaterThan(1);
+  });
+
+  it("KLED/SOL: the audit's figures, the price-aware baselines next to the largest-LP test, and an honest claim", () => {
+    const f = all.find((d) => d.recording === "kled-sol" && d.kind === "opposite-answer")!;
+    const c = f.counterfactual!;
+    expect(c.k).toBe(8);
+    expect(c.conventional.quorum).toBe(19);
+    expect(c.conventional.depthUsd!).toBeCloseTo(4059.53, 2);
+    expect(c.exact.depthUsd!).toBeCloseTo(1821.93, 2);
+    expect(c.baselines.map((b) => b.key)).toEqual(["in-band-capacity", "solo-impact"]);
+    for (const b of c.baselines) {
+      expect(b.depthUsd!).toBeCloseTo(1821.93, 2);
+      expect(b.quorum).toBe(8);
+      expect(b.recoversExact).toBe(true);
+    }
+    expect(f.reinforcement!.costUsd!).toBeCloseTo(100.34, 2);
+    expect(f.kicker).toContain("largest-LP");
+    const text = [f.claim, f.plain, f.detail, ...f.limitations].join(" ");
+    expect(text).toMatch(/in-band capacity ranking and solo-impact ranking/);
+    expect(text).not.toMatch(/only the exact/i);
+    expect(text).not.toMatch(/every (ordinary )?measure/i);
+  });
+
+  it("price-aware baselines recover the exact Q on every recording", () => {
+    for (const r of recs) {
+      const d = recordingDiscoveries(r, null).find((x) => x.counterfactual);
+      if (!d) continue;
+      for (const b of d.counterfactual!.baselines) expect(b.quorum, `${r.dir} ${b.key}`).toBe(r.pool.quorum);
+    }
   });
 
   it("the explanation reproduces the engine's curves with the independent checker", () => {

@@ -82,7 +82,7 @@ export default function App() {
   const [theme, toggleTheme] = useTheme();
   const [addr, setAddr] = useState("");
   useEffect(() => { api.status().then(setStatus).catch(() => setStatus(null)); }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [parts[0], parts[1]]);
+  useEffect(() => { window.scrollTo(0, 0); }, [parts.join("/")]);
   const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : parts[0] === "discoveries" ? "discoveries" : "scan";
   const recordedView = page === "pool" && query.get("recorded") === "1";
   // before the pool page's effects run, so its first request already goes to the recorded files
@@ -131,7 +131,7 @@ export default function App() {
       </header>
 
       <main className="wrap page">
-        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : page === "discoveries" ? (parts[1] && parts[2] ? <DiscoveryPage key={`${parts[1]}/${parts[2]}`} id={`${parts[1]}/${parts[2]}`} /> : <DiscoveriesIndex />) : <ScanView />}
+        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : page === "discoveries" ? (parts[1] && parts[2] ? <DiscoveryPage key={parts.slice(1).join("/")} path={parts.slice(1).join("/")} /> : <DiscoveriesIndex />) : <ScanView />}
       </main>
 
       <footer className="site-footer">

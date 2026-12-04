@@ -5,20 +5,27 @@
  * check it without trusting the site:
  *   - claim: one sentence, with the sale it is about;
  *   - evidence: the numbers behind it;
- *   - counterfactual: what the usual largest-LP stress test says for the same sale and budget, next to the
- *     exact answer (and greedy removal, a third method);
- *   - explanation: the smallest set of facts that says WHY the two differ: which wallets each method
- *     removes, how much sell-side value each set holds and how much of it sits inside the price band;
+ *   - counterfactual: what the largest-LP stress test says for the same sale and budget, next to two
+ *     price-aware one-shot rankings, greedy removal and the exact answer;
+ *   - explanation: facts that say why the largest-LP test and the exact answer disagree: which wallets each
+ *     method removes, how much sell-side value each set holds and how much of it sits inside the price band
+ *     (an explanation, not a proof that no shorter one exists);
  *   - provenance: pool, snapshot (time and slots), recording time, engine release and git commit;
- *   - verification: the Exit Certificate's digest and the offline command that re-derives it;
+ *   - verification: the Exit Certificate's digest and the offline command that re-derives it, and separate
+ *     statuses for what is and is not established (execution model, optimization, data coverage, history,
+ *     reinforcement, deployment);
  *   - peers: the pool against similar pools of the latest collector cycle (robust z-scores);
  *   - limitations: what the claim does not say.
  *
- * Every discovery reads one committed recording, so its id (`<dir>/<kind>`) opens the same numbers for
- * as long as the recording is in the repository. Pure: no I/O; the server passes the parsed files.
+ * Every discovery reads one committed recording. Its id is content-addressed (src/discovery-id.ts): pool,
+ * slot, scenario hash, kind and certificate digest, so it resolves only to that exact evidence. `latestId`
+ * (`<dir>/<kind>`) follows whichever recording is committed. No I/O; the server passes the parsed files.
  */
+import { createHash } from "node:crypto";
 import { FACT_TYPES, TAILFACTS_VERSION, factInputFromAnalysis, fmtPct, fmtUsd, poolFacts, type AnalysisLike, type ArchitectLike, type FactType, type PoolTab } from "./tailfacts.js";
 import { capacityWithout, fillDepth, priceOrder, type PlainMarket } from "./verify/independent.js";
+import { inBandCapacityCurve, quorumFromCurve, soloImpactCurve, type Market } from "./engine/quorum.js";
+import { latestId as makeLatestId, permanentId } from "./discovery-id.js";
 
 export const DISCOVERY_FORMAT = "taildrop-discovery/1";
 
@@ -36,8 +43,12 @@ export interface DiscoveryMember {
 
 export interface Discovery {
   format: typeof DISCOVERY_FORMAT;
-  /** `<recording dir>/<kind>`: stable for as long as the recording is committed */
+  /** content-addressed permanent id: `<symbol>-<pool8>/<slot>/<scenario8>/<kind>/<digest8>` (src/discovery-id.ts) */
   id: string;
+  /** `<recording dir>/<kind>`: follows whichever recording of the pool is committed */
+  latestId: string;
+  /** sha256 (hex) of the scenario: pool, sold and quote mints, sale, tolerance, basis, reference, side */
+  scenarioHash: string;
   recording: string;
   kind: DiscoveryKind;
   kicker: string;
@@ -56,6 +67,8 @@ export interface Discovery {
     exact: { quorum: number | null; depthUsd: number | null; fails: boolean };
     conventional: { method: string; quorum: number | null; kMax: number; depthUsd: number | null; fails: boolean };
     greedy: { quorum: number | null; agrees: boolean | null; maxDepthGap: number | null };
+    /** one-shot rankings that look at price, computed on the certificate's bin market (empty without one) */
+    baselines: CounterfactualBaseline[];
     /** conventional depth ÷ exact depth after k exits */
     overstatement: number | null;
     disagrees: boolean;
@@ -77,15 +90,38 @@ export interface Discovery {
   };
   verification: {
     level: "SDK-verified" | "Model exact" | "Bound";
+    /** what the level is about: the underlying execution model, not the claim as a whole */
+    badge: string;
     certificateDigest: string; certificateUrl: string; command: string;
     modelExact: boolean | null; sdkVerified: boolean | null; quotesChecked: number | null; quoteDisagreements: number | null; decisiveConfirmed: boolean | null;
     attributedFraction: number | null;
   };
+  /** what is established, one line each: the badge alone covers only the execution model */
+  statuses: DiscoveryStatus[];
   limitations: string[];
-  links: { snapshot: string; evidence: string; evidenceLabel: string; live: string };
+  links: { snapshot: string; evidence: string; evidenceLabel: string; live: string; permanent: string; latest: string };
   /** ranking: disagreement first, then verification, then magnitude and peer surprise (higher first) */
   rank: number;
   featured: boolean;
+}
+
+export interface CounterfactualBaseline {
+  key: "in-band-capacity" | "solo-impact";
+  name: string;
+  how: string;
+  depthUsd: number | null;
+  quorum: number | null;
+  fails: boolean;
+  /** same depth after k exits (to 1e-9) and the same Exit Quorum as the exact answer */
+  recoversExact: boolean;
+}
+
+export interface DiscoveryStatus {
+  key: "model" | "optimization" | "coverage" | "history" | "peers" | "reinforcement" | "deployment";
+  label: string;
+  value: string;
+  /** ok: established; partial: established with a caveat; none: not established; not-claimed: deliberately not claimed */
+  state: "ok" | "partial" | "none" | "not-claimed";
 }
 
 export interface PeerContext {
@@ -94,13 +130,19 @@ export interface PeerContext {
   group: string;
   n: number;
   metrics: Array<{ key: string; label: string; value: number; median: number; z: number | null; text: string }>;
+  /** measures with a robust z (a missing z is no comparison, never "ordinary") */
+  compared: number;
+  /** every compared measure within |z| < 1 of the peer median (false when none could be compared) */
+  close: boolean;
+  /** labels of the measures that could not be compared */
+  noComparison: string[];
 }
 
 /** Files of one recording (examples/<dir>/), parsed. */
 export interface RecordingFiles {
   dir: string;
   manifest: {
-    pool: string; name: string; scenario: { sizeUsd: number; eps: number; ref?: string; basis?: string };
+    pool: string; name: string; soldMint?: string; quoteMint?: string; scenario: { sizeUsd: number; eps: number; ref?: string; basis?: string };
     read: { fetchedAt: string; slot: number }; recordedAt: string;
     build: { release: string; gitCommit: string; certificateVersion: string };
     certificateDigest: string; quorum: number | null;
@@ -114,7 +156,7 @@ export interface RecordingFiles {
     status?: AnalysisLike["status"] & { quotesChecked?: number; quoteDisagreements?: number };
   };
   architect?: ArchitectLike | null;
-  certificate?: { digest?: string; claim: { tau: number; witness?: Array<{ index: number; id: string }> }; market: PlainMarket; tokens: { sold: { usd: number }; quote: { usd: number } } } | null;
+  certificate?: { digest?: string; claim: { tau: number; saleSize?: number; quorum?: number | null; witness?: Array<{ index: number; id: string }> }; market: PlainMarket; tokens: { sold: { usd: number }; quote: { usd: number } } } | null;
 }
 
 /** A row of reports/panel-latest.json, as far as peers need it. */
@@ -172,7 +214,7 @@ export function peerContext(
   const add = (key: string, label: string, x: number | null, vals: number[], fmt: (v: number) => string) => {
     if (x === null || !Number.isFinite(x)) return;
     const m = median(vals), z = robustZ(x, vals);
-    metrics.push({ key, label, value: x, median: m, z, text: `${fmt(x)} vs peer median ${fmt(m)}${z === null ? "" : ` (robust z ${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)})`}` });
+    metrics.push({ key, label, value: x, median: m, z, text: `${fmt(x)} vs peer median ${fmt(m)}${z === null ? " (no comparison: the peers do not vary enough for a robust z)" : ` (robust z ${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)})`}` });
   };
   const ret = (p: { depthUsd?: number | null; worst1Usd?: number | null }) => (p.depthUsd && p.depthUsd > 0 && p.worst1Usd !== null && p.worst1Usd !== undefined ? p.worst1Usd / p.depthUsd : null);
   const fin = (xs: Array<number | null>) => xs.filter((x): x is number => x !== null && Number.isFinite(x));
@@ -180,7 +222,44 @@ export function peerContext(
   add("q", "Exit Quorum", self.q, fin(peers.map((p) => (typeof p.q === "number" ? p.q : null))), (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1)));
   add("retained", "Depth left after the worst single exit", ret(self), fin(peers.map(ret)), (v) => fmtPct(v));
   add("depthShare", "Sellable now ÷ reserve", self.depthUsd !== null ? self.depthUsd / R : null, fin(peers.map((p) => (p.depthUsd! / p.reserveUsd!))), (v) => fmtPct(v));
-  return { cycle: panel.cycle, group, n: peers.length, metrics };
+  return { cycle: panel.cycle, group, n: peers.length, metrics, ...peerSummary(metrics) };
+}
+
+/** Which measures could be compared, and whether all of those sit near the peer median. Missing z = no comparison. */
+export function peerSummary(metrics: Array<{ label: string; z: number | null }>): { compared: number; close: boolean; noComparison: string[] } {
+  const withZ = metrics.filter((m) => m.z !== null && Number.isFinite(m.z));
+  return { compared: withZ.length, close: withZ.length > 0 && withZ.every((m) => Math.abs(m.z!) < 1), noComparison: metrics.filter((m) => !withZ.includes(m)).map((m) => m.label) };
+}
+
+/* ---------------- price-aware baselines ---------------- */
+
+/** The certificate's plain bin market in the engine's form (prices descending, as the certificate stores them). */
+export function engineMarket(p: PlainMarket): Market {
+  return {
+    prices: Float64Array.from(p.prices), fixed: Float64Array.from(p.fixed),
+    controllers: p.controllers.map((c) => ({ id: c.id, alloc: { bins: Int32Array.from(c.bins), caps: Float64Array.from(c.caps) } })),
+  };
+}
+
+/**
+ * Two one-shot rankings that, unlike the largest-LP test, look at where liquidity sits in price
+ * (src/engine/quorum.ts): by token capacity in bins at or above τ, and by the depth each wallet's solo exit
+ * removes. Heuristics: they can match the exact answer, but nothing guarantees it.
+ */
+export function priceAwareBaselines(cert: NonNullable<RecordingFiles["certificate"]>, k: number, exact: { depth: number; quorum: number | null }, saleSize: number): CounterfactualBaseline[] {
+  const m = engineMarket(cert.market), tau = cert.claim.tau, px = cert.tokens.sold.usd;
+  const defs = [
+    { key: "in-band-capacity" as const, name: "In-band capacity ranking", how: "remove the wallets with the most tokens in bins priced within the tolerance", curve: inBandCapacityCurve(m, tau) },
+    { key: "solo-impact" as const, name: "Solo-impact ranking", how: "remove the wallets whose exit alone removes the most sellable depth, ranked once", curve: soloImpactCurve(m, tau) },
+  ];
+  return defs.map(({ curve, ...d }) => {
+    const depth = k < curve.length ? curve[k] : null;
+    const quorum = quorumFromCurve(curve, saleSize);
+    return {
+      ...d, depthUsd: depth === null ? null : depth * px, quorum, fails: depth !== null && depth < saleSize * (1 - 1e-9),
+      recoversExact: depth !== null && Math.abs(depth - exact.depth) <= 1e-9 * Math.max(1, exact.depth) && quorum === exact.quorum,
+    };
+  });
 }
 
 /* ---------------- explanation: which wallets, and why ---------------- */
@@ -188,7 +267,8 @@ export function peerContext(
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 /**
- * The minimum explanatory facts for "the largest-LP test and the exact worst case disagree after k exits":
+ * Facts that explain "the largest-LP test and the exact worst case disagree after k exits" (nothing proves
+ * them a minimal explanation):
  * the wallets only one of the two removes, their sell-side value and how much of it sits in bins priced at
  * or above τ. Computed on the certificate's own bin market with the independent checker's code.
  */
@@ -268,8 +348,9 @@ export function recordingDiscoveries(rec: RecordingFiles, panel?: PeerPanel | nu
     counterfactual = {
       k: Q,
       exact: { quorum: Q, depthUsd: usd(a.worstDepth[Q]), fails: a.worstDepth[Q] < size },
-      conventional: { method: "remove the largest LPs by sell-side liquidity", quorum: convQ, kMax, depthUsd: usd(conv), fails: conv !== null && conv < size },
+      conventional: { method: "remove the LPs with the most sell-side liquidity, wherever it sits in price", quorum: convQ, kMax, depthUsd: usd(conv), fails: conv !== null && conv < size },
       greedy: { quorum: g?.quorum ?? null, agrees: g?.agrees ?? null, maxDepthGap: g ? g.worstGapAtK : null },
+      baselines: [],
       overstatement: conv !== null && a.worstDepth[Q] > 0 ? conv / a.worstDepth[Q] : null,
       disagrees: conv !== null && conv >= size,
     };
@@ -277,6 +358,9 @@ export function recordingDiscoveries(rec: RecordingFiles, panel?: PeerPanel | nu
 
   let explanation: Discovery["explanation"] = null;
   const cert = rec.certificate;
+  if (cert && counterfactual) {
+    counterfactual.baselines = priceAwareBaselines(cert, counterfactual.k, { depth: a.worstDepth[counterfactual.k], quorum: Q }, cert.claim.saleSize ?? size);
+  }
   if (cert && counterfactual && cert.claim.witness?.length === counterfactual.k) {
     const e = explainDisagreement(cert, counterfactual.k, cert.claim.witness.map((w) => w.index), { sold, eps });
     explanation = { k: e.k, shared: e.shared, exactOnly: e.exactOnly, conventionalOnly: e.conventionalOnly, facts: e.facts };
@@ -306,8 +390,9 @@ export function recordingDiscoveries(rec: RecordingFiles, panel?: PeerPanel | nu
     source: "recorded", fetchedAt: man.read.fetchedAt, slot: man.read.slot, slots: a.slots ?? null, recordedAt: man.recordedAt,
     release: man.build.release, gitCommit: man.build.gitCommit, certificateFormat: man.build.certificateVersion, tailfacts: TAILFACTS_VERSION, discovery: DISCOVERY_FORMAT,
   };
+  const badge = level === "SDK-verified" ? "Underlying execution model: SDK verified" : level === "Model exact" ? "Underlying execution model: exact, not SDK-checked" : "Underlying execution model: bound only";
   const verification: Discovery["verification"] = {
-    level, certificateDigest: man.certificateDigest, certificateUrl: `/api/recorded/certificate/${man.pool}`,
+    level, badge, certificateDigest: man.certificateDigest, certificateUrl: `/api/recorded/certificate/${man.pool}`,
     command: `npx tsx scripts/verify-certificate.ts examples/${rec.dir}/certificate.json`,
     modelExact: st.modelExact ?? null, sdkVerified: st.sdkVerified ?? null,
     quotesChecked: (st as { quotesChecked?: number }).quotesChecked ?? null, quoteDisagreements: (st as { quoteDisagreements?: number }).quoteDisagreements ?? null,
@@ -316,25 +401,59 @@ export function recordingDiscoveries(rec: RecordingFiles, panel?: PeerPanel | nu
   const scenario: Discovery["scenario"] = { sizeUsd, eps, basis: man.scenario.basis ?? "all-in", reference: man.scenario.ref ?? "pool", sold, quote, side: a.side ?? "" };
   const verifRank = level === "SDK-verified" ? 2 : level === "Model exact" ? 1 : 0;
   const zMax = peers ? Math.max(0, ...peers.metrics.map((m) => Math.abs(m.z ?? 0))) : 0;
-  const make = (kind: DiscoveryKind, kicker: string, claim: string, plain: string, detail: string, tab: PoolTab, evidence: Discovery["evidence"], magnitudeUsd: number | null, extra: string[] = []): Discovery => ({
-    format: DISCOVERY_FORMAT, id: `${rec.dir}/${kind}`, recording: rec.dir, kind, kicker, claim, plain, detail,
+  const scenarioHash = createHash("sha256").update(JSON.stringify([man.pool, man.soldMint ?? sold, man.quoteMint ?? quote, sizeUsd, eps, scenario.basis, scenario.reference, scenario.side])).digest("hex");
+  const statusesFor = (kind: DiscoveryKind): DiscoveryStatus[] => {
+    const out: DiscoveryStatus[] = [];
+    out.push(level === "SDK-verified"
+      ? { key: "model", label: "Execution model", value: `SDK verified: Meteora's SDK re-quoted the sale ${verification.quotesChecked ?? "?"} times, ${verification.quoteDisagreements ?? 0} disagreements`, state: "ok" }
+      : level === "Model exact" ? { key: "model", label: "Execution model", value: "Exact for the bin model; not re-quoted with Meteora's SDK", state: "partial" }
+        : { key: "model", label: "Execution model", value: "A bound only: the model is not exact for this pool, or too little liquidity is attributed", state: "partial" });
+    out.push(st.modelExact === false
+      ? { key: "optimization", label: "Worst-case optimization", value: "Not exact here: the numbers are bounds", state: "partial" }
+      : { key: "optimization", label: "Worst-case optimization", value: `Exact and proven: worst case over every set of wallets (LP duality); the certificate's witness and bound re-derive offline`, state: "ok" });
+    const af = a.coverage.attributedFraction;
+    out.push({ key: "coverage", label: "Data coverage", value: `One read at slot ${man.read.slot.toLocaleString("en-US")}; ${fmtPct(af)} of the side's liquidity attributed to wallets${kind === "reserve-gap" ? "; the reserve is CoinGecko's figure, not read on chain" : ""}`, state: af >= 0.99 ? "ok" : "partial" });
+    const historical = kind !== "opposite-answer" && (FACT_TYPES[kind as FactType]?.historical || FACT_TYPES[kind as FactType]?.tab === "changes");
+    out.push(historical
+      ? { key: "history", label: "Historical evidence", value: "Earlier reads from the What-changed series; only this read has a certificate", state: "partial" }
+      : { key: "history", label: "Historical evidence", value: "None claimed: one snapshot, no statement about other times", state: "not-claimed" });
+    if (peers) out.push({ key: "peers", label: "Peer comparison", value: `${peers.compared} of ${peers.metrics.length} measures compared against ${peers.n} pools from a different read (collector cycle)`, state: peers.compared ? "partial" : "none" });
+    out.push(reinforcement
+      ? { key: "reinforcement", label: "Reinforcement", value: `Feasible in the bin model (re-solved with the allocation added: Exit Quorum ${reinforcement.k} → ${qWord(reinforcement.quorumAfter)}); ${reinforcement.proven ? "least-cost proven by the LP's dual bound in the permitted bins" : "least cost not proven"}`, state: reinforcement.proven ? "ok" : "partial" }
+      : { key: "reinforcement", label: "Reinforcement", value: "Not computed for this budget", state: "none" });
+    out.push({ key: "deployment", label: "Deployment", value: "Not claimed: nothing was deployed or executed on chain", state: "not-claimed" });
+    return out;
+  };
+  const make = (kind: DiscoveryKind, kicker: string, claim: string, plain: string, detail: string, tab: PoolTab, evidence: Discovery["evidence"], magnitudeUsd: number | null, extra: string[] = []): Discovery => {
+    const id = permanentId({ symbol: sold, pool: man.pool, slot: man.read.slot, scenarioHash, kind, digest: man.certificateDigest });
+    const latest = makeLatestId(rec.dir, kind);
+    return {
+    format: DISCOVERY_FORMAT, id, latestId: latest, scenarioHash, recording: rec.dir, kind, kicker, claim, plain, detail,
     pool: man.pool, name, scenario, evidence,
     counterfactual, explanation: kind === "opposite-answer" ? explanation : null, reinforcement, peers, provenance, verification,
+    statuses: statusesFor(kind),
     limitations: [...extra, ...STANDARD_LIMITS],
-    links: { snapshot: recordedHash("overview"), evidence: recordedHash(tab), evidenceLabel: TAB_LABEL[tab], live },
+    links: { snapshot: recordedHash("overview"), evidence: recordedHash(tab), evidenceLabel: TAB_LABEL[tab], live, permanent: `#/discoveries/${id}`, latest: `#/discoveries/latest/${latest}` },
     rank: (kind === "opposite-answer" ? 1000 : 0) + verifRank * 100 + Math.min(50, Math.log10(1 + (magnitudeUsd ?? 0)) * 10) + Math.min(30, zMax * 5),
     featured: false,
-  });
+    };
+  };
 
   const out: Discovery[] = [];
   if (counterfactual?.disagrees) {
     const c = counterfactual;
-    const convText = c.conventional.quorum === null ? `finds no break within ${c.conventional.kMax} withdrawals` : `needs ${c.conventional.quorum} withdrawals to break it`;
+    const recovered = c.baselines.filter((b) => b.recoversExact);
+    const missed = c.baselines.filter((b) => !b.recoversExact);
+    const names = (xs: CounterfactualBaseline[]) => xs.map((b) => b.name.toLowerCase()).join(" and ");
+    const heuristics = !c.baselines.length ? ""
+      : recovered.length === c.baselines.length ? ` Price-aware rankings recover it here: the ${names(recovered)} each find a set of ${c.k} that leaves the same ${fmtUsd(c.exact.depthUsd)}. They are heuristics with no guarantee; the exact computation proves that no ${c.k} wallets do worse.`
+        : recovered.length ? ` The ${names(recovered)} recovers it here; the ${names(missed)} does not. Neither carries a guarantee; the exact computation proves that no ${c.k} wallets do worse.`
+          : ` The price-aware rankings tried here (${names(c.baselines)}) do not reach it either.`;
     out.push(make(
-      "opposite-answer", "The usual stress test gives the opposite answer",
-      `Selling ${fmtUsd(sizeUsd)} of ${sold} within ${fmtPct(eps)}: removing the ${c.k} largest LPs leaves ${fmtUsd(c.conventional.depthUsd)} sellable, so the sale looks safe; the exact worst ${c.k} leave ${fmtUsd(c.exact.depthUsd)}, and it fails.`,
-      `The usual test says this sale survives ${c.k} LP withdrawals. It doesn't: the right ${c.k} wallets, not the biggest ones, stop it.`,
-      `The largest-LP stress test removes the LPs with the most sell-side liquidity, one at a time. The exact worst case is solved over every set of ${c.k} wallets (LP duality), and the Exit Certificate's witness lists one such set; the offline verifier re-derives it.`,
+      "opposite-answer", "The largest-LP stress test gives the opposite answer",
+      `Selling ${fmtUsd(sizeUsd)} of ${sold} within ${fmtPct(eps)}: removing the ${c.k} LPs with the most sell-side liquidity leaves ${fmtUsd(c.conventional.depthUsd)} sellable, so the sale looks safe; the exact worst ${c.k} leave ${fmtUsd(c.exact.depthUsd)}, and it fails.`,
+      `Ranking LPs by how much liquidity they hold says this sale survives ${c.k} withdrawals. It doesn't: ${c.k} wallets whose liquidity sits where the sale fills stop it.`,
+      `The largest-LP stress test ranks wallets by total sell-side liquidity, wherever it sits in price, so it misses positions the sale actually executes against.${heuristics} TailDrop solves the worst case over every set of ${c.k} wallets (LP duality); the Exit Certificate names one such set as its witness and proves no set of ${c.k - 1} breaks the sale, and the offline verifier re-derives both.`,
       "overview",
       [
         { label: `Largest-LP test after ${c.k} exits`, value: fmtUsd(c.conventional.depthUsd) },
@@ -344,7 +463,10 @@ export function recordingDiscoveries(rec: RecordingFiles, panel?: PeerPanel | nu
         ...baseEvidence,
       ],
       c.conventional.depthUsd !== null && c.exact.depthUsd !== null ? c.conventional.depthUsd - c.exact.depthUsd : null,
-      ["Concentration does not explain it: the wallets that matter are not the largest ones. The explanation below lists them."],
+      [
+        "The claim is about the largest-LP test, which ranks by aggregate inventory. It does not say every alternative fails: the counterfactual shows which price-aware rankings recover the answer here.",
+        "Concentration does not explain the gap: the wallets that matter are not the largest ones. The explanation lists them.",
+      ],
     ));
   }
 
