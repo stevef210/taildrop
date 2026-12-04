@@ -473,5 +473,8 @@ export function summarize(r: FullAnalysis) {
     lockedShare: r.coverage.quoteTotal > 0 ? r.coverage.locked / r.coverage.quoteTotal : 0,
     reconciled: r.coverage.shareReconciliation.mismatchedBins === 0,
     activeFee: r.params.activeFee,
+    // TailFacts (src/tailfacts.ts): the controller in the worst single withdrawal, and when the chain was read
+    worst1Member: r.coalitions[0]?.members[0]?.id ?? null,
+    fetchedAt: r.fetchedAt,
   };
 }
