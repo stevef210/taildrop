@@ -8,7 +8,7 @@ import type { Analysis } from "./api";
 import { niceTicks } from "./charts";
 import { pct, quorumText, short, usd, usdTick } from "./format";
 import "./overview.css";
-import { curveInvariants, depthTakeaway, methodBenchmark, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
+import { curveInvariants, depthTakeaway, proceedsRows, methodBenchmark, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
 
 type ToUsd = (x: number) => number | null;
 const wallets = (n: number) => `${n} wallet${n === 1 ? "" : "s"}`;
@@ -427,12 +427,13 @@ export function MethodBenchmark({ a, toUsd, bench }: { a: Analysis; toUsd: ToUsd
 /**
  * The chosen sale after the worst k withdrawals, k = 0, 1, …, Q−1, Q: the worst average discount any
  * k-coalition leaves it and the proceeds at that price (exact over every coalition, same bin model as
- * R_k). Proceeds in USD convert at the reference price, so they compare with the sale's notional.
+ * R_k). Proceeds are shown in quote units and marked at the recorded quote-token USD price.
  */
-export function WorstExecution({ a, toUsd }: { a: Analysis; toUsd: ToUsd }) {
-  const rows = a.worstExecution;
-  if (!rows || rows.length < 2 || a.params.size === null) return null;
-  const ref = a.params.tau / (1 - a.params.eps);
+export function WorstExecution({ a, toUsd, qsym }: { a: Analysis; toUsd: ToUsd; qsym?: string }) {
+  const rows = proceedsRows(a);
+  if (rows.length < 2 || a.params.size === null) return null;
+  const qs = qsym ?? "quote";
+  const qfmt = (x: number) => `${x.toLocaleString("en-US", { maximumSignificantDigits: 5 })} ${qs}`;
   const Q = a.quorum;
   const last = rows[rows.length - 1].k;
   // k = 0…5 when Q is near; else k = 0…3, then Q−1 and Q, with a gap row between
@@ -444,19 +445,20 @@ export function WorstExecution({ a, toUsd }: { a: Analysis; toUsd: ToUsd }) {
       <div className="label">Your {usd(toUsd(a.params.size))} sale after the worst k modeled wallet withdrawals</div>
       <div className="table-card">
         <table>
-          <thead><tr><th>k</th><th className="r">Worst average discount</th><th className="r">Proceeds</th><th className="r">Within {eps}?</th></tr></thead>
+          <thead><tr><th>k</th><th className="r">Worst average discount</th><th className="r">Proceeds ({qs})</th><th className="r">Marked value</th><th className="r">Within {eps}?</th></tr></thead>
           <tbody>
             {want.map((k, i) => {
               const r = rows.find((x) => x.k === k);
               if (!r) return null;
               const gap = i > 0 && k - want[i - 1] > 1;
-              const status = r.proceeds === null ? "cannot fill" : r.fits ? "yes" : "no";
+              const status = r.quote === null ? "cannot fill" : r.fits ? "yes" : "no";
               return [
-                gap && <tr key={`gap${k}`} className="gap"><td colSpan={4}>k = {want[i - 1] + 1}–{k - 1}: within {eps} (see the chart)</td></tr>,
+                gap && <tr key={`gap${k}`} className="gap"><td colSpan={5}>k = {want[i - 1] + 1}–{k - 1}: within {eps} (see the chart)</td></tr>,
                 <tr key={k} className={`${r.fits ? "" : "hit"}${k === Q ? " q" : ""}`}>
                   <td>{k}{k === 0 ? <span className="faint"> all present</span> : k === Q ? <span className="faint"> = Q</span> : null}</td>
                   <td className="r">{r.discount === null ? "—" : `−${pct(Math.max(0, r.discount), 2)}`}</td>
-                  <td className="r">{r.proceeds === null ? "—" : usd(toUsd(r.proceeds / ref))}</td>
+                  <td className="r">{r.quote === null ? "—" : qfmt(r.quote)}</td>
+                  <td className="r">{r.markedUsd === null ? "—" : usd(r.markedUsd)}</td>
                   <td className="r">{status === "yes" ? "yes" : <b>{status}</b>}</td>
                 </tr>,
               ];
@@ -465,6 +467,7 @@ export function WorstExecution({ a, toUsd }: { a: Analysis; toUsd: ToUsd }) {
         </table>
       </div>
       {Q !== null && Q >= 1 && Q <= last && <p className="faint small">From k = {Q}, the sale cannot complete within the specified average discount. "Cannot fill": some coalition leaves too little liquidity for the whole sale at any price.</p>}
+      <p className="faint small">Proceeds are the {qs} received; the marked value prices them at the recorded {qs} USD price. The discount is the average execution price against the selected reference{a.params.epsBasis === "impact" ? ", net of the active bin's fees" : ""}.</p>
     </div>
   );
 }

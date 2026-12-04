@@ -4,6 +4,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ExitQuorumService } from "./service.js";
+import { SnapshotExpiredError } from "./pins.js";
 import { cohortFacts, panelInputs, TAILFACTS_VERSION, type TailFact } from "./tailfacts.js";
 import { marketFromPools, tickerItems, tickerPools, TICKER_VERSION, type TickerBody, type TickerMarket } from "./ticker.js";
 import { MAX_CACHE_AGE_MS } from "./data/coingecko.js";
@@ -165,12 +166,17 @@ const requireAddress = (_req: express.Request, res: express.Response, next: expr
 };
 app.param("address", requireAddress);
 app.param("mint", requireAddress);
+/** 400 with the message; a SnapshotExpiredError is a 409 with `code: "snapshot-expired"`, so the page offers a refresh. */
+const sendError = (res: express.Response, e: unknown) => {
+  if (e instanceof SnapshotExpiredError) return res.status(409).json({ error: e.message, code: e.code, requested: e.requested });
+  res.status(400).json({ error: (e as Error).message });
+};
 const wrap = (fn: (req: express.Request) => Promise<unknown>) => async (req: express.Request, res: express.Response) => {
   try {
     res.json(await fn(req));
   } catch (e) {
     console.error(e);
-    res.status(400).json({ error: (e as Error).message });
+    sendError(res, e);
   }
 };
 
@@ -249,8 +255,9 @@ app.get("/api/route/:address", wrap((req) =>
     eps: n(req.query.eps, 0.05)!,
     size: n(req.query.size),
     sizeUsd: n(req.query.sizeUsd),
-    reference: "pool",
-    epsBasis: "all-in",
+    // the page's scenario, so the route's first leg is the same threshold as every other tab
+    reference: req.query.ref === "market" ? "market" : "pool",
+    epsBasis: req.query.basis === "impact" ? "impact" : "all-in",
     at: atOf(req.query.at),
   }),
 ));
@@ -275,7 +282,7 @@ app.get("/api/passport/:address", async (req, res) => {
     res.type("application/json").send(JSON.stringify(body, null, req.query.download === "1" ? 1 : undefined));
   } catch (e) {
     console.error(e);
-    res.status(400).json({ error: (e as Error).message });
+    sendError(res, e);
   }
 });
 
@@ -297,7 +304,7 @@ app.get("/api/certificate/:address", async (req, res) => {
     res.type("application/json").send(JSON.stringify(cert));
   } catch (e) {
     console.error(e);
-    res.status(400).json({ error: (e as Error).message });
+    sendError(res, e);
   }
 });
 

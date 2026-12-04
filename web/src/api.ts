@@ -165,11 +165,24 @@ export const SETTLEMENT_MINTS: Record<string, string> = {
   Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCzqbBkm1PN: "USDT",
 };
 export interface RouteStep { k: number; k1: number; k2: number; eps1: number; eps2: number; binding: "leg1" | "leg2"; depth: number }
-export interface RouteScenario { depth: number[]; steps: RouteStep[]; quorum: number | null }
+/** src/engine/quorum.ts QuorumResult: what a curve says about the quorum */
+export type QuorumResultLite =
+  | { kind: "finite"; value: number }
+  | { kind: "infinite"; controllers: number }
+  | { kind: "beyond-budget"; evaluatedThrough: number }
+  | { kind: "not-evaluated"; reason: string };
+export interface RouteScenario { depth: number[]; steps: RouteStep[]; quorum: number | null; quorumResult?: QuorumResultLite; basis?: "lower-bound" | "approximate" }
+/** src/route.ts RouteScenarioInfo: the scenario the route was computed on, and how it differs from the page's */
+export interface RouteScenarioInfo {
+  reference: "pool" | "market"; refPrice: number; epsBasis: "all-in" | "impact"; evaluatedAtSec: number;
+  leg2: null | { reference: "coingecko"; epsBasis: "all-in"; readAt: string };
+  matchesPage: boolean; differences: string[];
+}
 export interface RouteResult {
   pool: string; name: string | null; side: string; eps: number; size: number; kMax: number; soldMint: string; quoteMint: string; quoteSymbol: string | null;
   ref1: number; soldUsd: number | null; quoteUsd: number | null; settled: boolean; noSettlementRoute?: boolean; bound?: "conservative";
-  direct: { worstDepth: number[]; quorum: number | null };
+  direct: { worstDepth: number[]; quorum: number | null; quorumResult?: QuorumResultLite };
+  scenario?: RouteScenarioInfo;
   ref2?: number | null; grid?: number[]; shared?: string[];
   venues?: Array<{ pool: string; name: string; dex: string; reserveUsd: number | null; model: string; note?: string }>;
   scenarios?: { dlmm: RouteScenario; allVenues: RouteScenario };
@@ -275,8 +288,40 @@ export const isRecordedMode = () => recordedMode;
 const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate)\//;
 const src = (url: string) => (recordedMode && RECORDABLE.test(url) ? url.replace(/^\/api\//, "/api/recorded/") : url);
 
+/**
+ * Evidence requested for a read the server no longer pins (src/pins.ts SnapshotExpiredError): a 409
+ * with this code. Announced to the pool page, which offers to refresh the analysis.
+ */
+export const SNAPSHOT_EXPIRED_CODE = "snapshot-expired";
+export const SNAPSHOT_EXPIRED_EVENT = "taildrop:snapshot-expired";
+const announceExpired = (message: string) => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(SNAPSHOT_EXPIRED_EVENT, { detail: message })); };
+
+/**
+ * Download an evidence file (certificate, passport) for the page's read. Fetched first, so an
+ * expired read shows the refresh prompt instead of saving the error as a file.
+ */
+export async function downloadEvidence(url: string, filename: string): Promise<void> {
+  const r = await fetch(src(url));
+  if (!r.ok) {
+    let j: any = null;
+    try { j = await r.json(); } catch { /* not JSON */ }
+    const msg = j?.error ?? `HTTP ${r.status}`;
+    const e = new Error(msg) as ApiError;
+    e.status = r.status;
+    if (r.status === 409 && j?.code === SNAPSHOT_EXPIRED_CODE) { announceExpired(msg); e.expired = true; }
+    throw e;
+  }
+  const cd = r.headers.get("Content-Disposition");
+  const name = cd?.match(/filename="([^"]+)"/)?.[1] ?? filename;
+  const href = URL.createObjectURL(await r.blob());
+  const el = document.createElement("a");
+  el.href = href; el.download = name;
+  document.body.appendChild(el); el.click(); el.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+}
+
 /** An API error with its HTTP status, and the seconds to wait when the per-minute budget ran out (429). */
-export type ApiError = Error & { status?: number; retryAfter?: number };
+export type ApiError = Error & { status?: number; retryAfter?: number; /** a 409 for an expired read, already announced to the page */ expired?: boolean };
 
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(src(url));
@@ -289,6 +334,7 @@ async function get<T>(url: string): Promise<T> {
   if (!r.ok) {
     const e = new Error(j.error ?? r.statusText) as ApiError;
     e.status = r.status;
+    if (r.status === 409 && j.code === SNAPSHOT_EXPIRED_CODE) announceExpired(e.message);
     const ra = Number(r.headers.get("Retry-After"));
     if (Number.isFinite(ra) && ra > 0) e.retryAfter = ra;
     throw e;

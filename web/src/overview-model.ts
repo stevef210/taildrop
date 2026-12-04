@@ -4,6 +4,27 @@
  * No React and no DOM, so tests/overview-model.test.ts runs them on real analysis output.
  */
 
+/**
+ * One row of the worst-case execution table, valued honestly (audit Dec 4, P0): the proceeds are the
+ * quote token actually received, so they are shown in quote units and marked to USD at the recorded
+ * quote-token price, never converted back into sold-token units at the pool price and revalued at the
+ * sold token's price (that reference-normalised notional is not the value of what the seller gets).
+ * `discount` is the average execution discount against the selected reference (net of the active
+ * bin's fees under the price-impact basis), as the analysis reports it.
+ */
+export interface ProceedsRow { k: number; quote: number | null; markedUsd: number | null; discount: number | null; fits: boolean }
+
+export function proceedsRows(a: { worstExecution?: Array<{ k: number; proceeds: number | null; discount: number | null; fits: boolean }> | null; market: { quoteUsd: number | null } }): ProceedsRow[] {
+  const px = a.market.quoteUsd;
+  return (a.worstExecution ?? []).map((r) => ({
+    k: r.k,
+    quote: r.proceeds,
+    markedUsd: r.proceeds === null || px === null || !Number.isFinite(px) ? null : r.proceeds * px,
+    discount: r.discount,
+    fits: r.fits,
+  }));
+}
+
 /** The subset of the /api/pool analysis these helpers read. */
 export interface CurveInput {
   worstDepth: number[];

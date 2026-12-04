@@ -24,7 +24,7 @@ import { marketContext } from "./context.js";
 import { CERT_FORMAT, type CertContext } from "./certificate.js";
 import { SnapshotHistory, type HistoryEntry, type RecordPlan, type ReportedAtCapture } from "./history.js";
 import type { AttributionParams } from "./attribution.js";
-import { SnapshotPins, evalSec } from "./pins.js";
+import { SnapshotPins, evalSec, pinnedOr } from "./pins.js";
 
 /**
  * Which build is running, read once at startup: the package version; the commit from Render's
@@ -65,6 +65,8 @@ export interface AnalyzeRequest {
   epsBasis?: "all-in" | "impact";
   /** the snapshot to use: the `fetchedAt` of an earlier /api/pool answer (every tab of one page view reads the same state) */
   at?: string;
+  /** evidence (certificate, passport, Strengthen, What changed): an expired `at` is a 409, not a newer read */
+  evidence?: boolean;
 }
 
 /** USD prices and CoinGecko's pool summary for one snapshot, taken once and reused by every request on it. */
@@ -133,9 +135,9 @@ export class ExitQuorumService {
    * still pinned, else the current read. `pinned` is null when no `at` was given, false when the
    * asked-for read is gone and a newer one was used.
    */
-  async read(pool: string, at?: string): Promise<{ snap: PoolSnapshot; at?: string }> {
-    const hit = at ? this.pins.get(pool, at) : null;
-    return { snap: hit ?? (await this.snapshot(pool)), at };
+  async read(pool: string, at?: string, evidence = false): Promise<{ snap: PoolSnapshot; at?: string }> {
+    // evidence for a read that is no longer pinned: 409, never a silent newer read (SnapshotExpiredError)
+    return { snap: await pinnedOr(this.pins, pool, at, evidence, () => this.snapshot(pool)), at };
   }
 
   /** Prices for a snapshot, fetched once per read and then reused, so every tab values one read the same way. */
@@ -192,7 +194,7 @@ export class ExitQuorumService {
   private async certify(req: AnalyzeRequest) {
     const out: { snap?: PoolSnapshot; cgName?: string } = {};
     // time: the read's own, in whole seconds (evalSec), the same as the page that links to it
-    const a = await this.analyzeInner({ ...req, verify: true }, undefined, out);
+    const a = await this.analyzeInner({ ...req, verify: true, evidence: true }, undefined, out);
     const ctx: CertContext = {
       sizeUsd: req.sizeUsd ?? (a.params.size !== null && a.market.soldUsd ? a.params.size * a.market.soldUsd : null),
       soldUsd: a.market.soldUsd, quoteUsd: a.market.quoteUsd,
@@ -256,7 +258,7 @@ export class ExitQuorumService {
    * sale as /api/pool.
    */
   async architect(req: AnalyzeRequest & { kMax?: number; ks?: number[]; curve?: boolean }) {
-    const r = await this.resolve(req);
+    const r = await this.resolve({ ...req, evidence: true });
     if (r.size === undefined) throw new Error("architect needs a sale size (size or sizeUsd with a CoinGecko price)");
     const params = {
       side: r.side, nowSec: evalSec(r.snap), eps: req.eps, refPrice: r.refPrice, epsBasis: req.epsBasis, size: r.size,
@@ -287,7 +289,7 @@ export class ExitQuorumService {
    * oldest one kept in the last 24 h, else the most recent older one.
    */
   async changes(req: AnalyzeRequest & { from?: string; owners?: number }) {
-    const r = await this.resolve(req);
+    const r = await this.resolve({ ...req, evidence: true });
     const now = Date.parse(r.snap.fetchedAt);
     const available = this.history.list(req.pool).filter((e) => Date.parse(e.at) < now - 60_000);
     const info = (e: HistoryEntry) => ({ at: e.at, source: e.source, slot: e.slot ?? null, reported: e.reported ?? null });
@@ -382,7 +384,8 @@ export class ExitQuorumService {
     const t0 = Date.now();
     const out = await quoteRoute(
       { cg: this.cg, conn: this.conn, loadSnapshot: (pool) => this.snapshot(pool), curves: (a) => this.solveInWorker(a) },
-      { pool: req.pool, snap: r.snap, side: r.side, eps: req.eps, size: r.size, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd },
+      // leg 1 on the page's scenario: the pinned read's time, its reference and its fee basis
+      { pool: req.pool, snap: r.snap, side: r.side, eps: req.eps, size: r.size, soldUsd: r.soldUsd, quoteUsd: r.quoteUsd, nowSec: evalSec(r.snap), refPrice: r.refPrice, epsBasis: req.epsBasis },
     );
     console.log(`[route] ${req.pool} ${out.settled ? "settled" : `${out.venues.length} venues`} ${Date.now() - t0}ms`);
     return { ...out, tokens: { sold: r.sellMint, quote: r.quoteMint }, name: r.cgPool?.name ?? null, snapshot: this.stamp(r.snap, req.at, r.val) };
@@ -390,7 +393,7 @@ export class ExitQuorumService {
 
   private async resolve(req: AnalyzeRequest) {
     const cgP = req.at ? undefined : this.cgPool(req.pool);
-    const { snap } = await this.read(req.pool, req.at);
+    const { snap } = await this.read(req.pool, req.at, req.evidence);
     const val = await this.valuation(snap, cgP);
     const cgPool = val.cgPool;
     const sellMint = req.sell ?? cgPool?.baseToken ?? snap.tokenX.mint;
@@ -409,7 +412,7 @@ export class ExitQuorumService {
   private async analyzeInner(req: AnalyzeRequest, nowSec?: number, out?: { snap?: PoolSnapshot; cgName?: string }) {
     // a fresh read: ask CoinGecko in parallel; a pinned read already has its valuation
     const cgP = req.at ? undefined : this.cgPool(req.pool);
-    const { snap } = await this.read(req.pool, req.at);
+    const { snap } = await this.read(req.pool, req.at, req.evidence);
     const val = await this.valuation(snap, cgP);
     const cgPool = val.cgPool;
     // fees and locks are evaluated at the read's own time, the same instant for every tab

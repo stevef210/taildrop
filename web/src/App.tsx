@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, setRecordedMode, isRecordedMode } from "./api";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { ChangesPanel, HoldersTab, OverviewEvidence, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, readSpan, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
+import { routeVerdicts } from "./route-model";
 import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
@@ -747,6 +748,14 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [ctxErr, setCtxErr] = useState<string | null>(null);
   const [marketOpened, setMarketOpened] = useState(tab === "market");
   const [arch, setArch] = useState<ArchState | null>(null);
+  // evidence asked for a read the server no longer pins (409): say so and offer a fresh analysis
+  const [expired, setExpired] = useState<string | null>(null);
+  const [refreshN, setRefreshN] = useState(0);
+  useEffect(() => {
+    const on = (e: Event) => setExpired(String((e as CustomEvent).detail ?? "Snapshot expired"));
+    window.addEventListener(SNAPSHOT_EXPIRED_EVENT, on);
+    return () => window.removeEventListener(SNAPSHOT_EXPIRED_EVENT, on);
+  }, []);
   // the tab modules load on demand (pool-chunks.ts): fetch them while the pool is read from Solana
   useEffect(preloadPoolChunks, []);
   const mainRef = useRef<HTMLDivElement>(null);
@@ -797,12 +806,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
     const req: Req = { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined };
     const t = setTimeout(() => {
       api.pool(address, { ...req, verify: verify ? 1 : undefined })
-        .then((r) => { if (!cancel) { setA(r); setAReq({ ...req, sell: req.sell ?? r.tokens.sold.mint }); } })
+        .then((r) => { if (!cancel) { setA(r); setAReq({ ...req, sell: req.sell ?? r.tokens.sold.mint }); setExpired(null); } })
         .catch((e) => !cancel && setErr((e as Error).message))
         .finally(() => !cancel && setLoading(false));
     }, 250);
     return () => { cancel = true; clearTimeout(t); };
-  }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr]);
+  }, [address, sizeUsd, eps, sell, reference, basis, verify, recorded, manifest, manifestErr, refreshN]);
 
   // Strengthen (architect): fetched once per analysis and shared by the Overview line and the Strengthen tab.
   // (only once `a` is this pool's: right after switching pools it still holds the previous one's sell mint)
@@ -846,6 +855,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   return (
     <div className="stack">
       <div className="crumbs"><a href="#/">Market scan</a><span aria-hidden>›</span><span className="here">{title}</span></div>
+      {expired && !recorded && (
+        <div className="expired-banner" role="alert">
+          <span>{expired.replace(/\.?$/, ".")} The page's read is no longer kept on the server, so nothing new was generated from it.</span>
+          <button className="btn" onClick={() => { setExpired(null); setRefreshN((n) => n + 1); }} disabled={loading}>Refresh analysis</button>
+        </div>
+      )}
       {recorded && <RecordedBanner m={manifest} address={address} liveHref={poolHash(address, { tab, sizeUsd, eps, sell, ref: reference, basis })} />}
       <div className="coin-layout">
         <aside className="coin-side">
@@ -961,7 +976,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 <>
                   <section className="panel"><MarketRun a={a} sym={sym} /></section>
                   <MarketContextPanel ctx={ctx} err={ctxErr} sym={sym} />
-                  {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} at={a.fetchedAt} />}
+                  {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} at={a.fetchedAt} reference={a.market.referenceUsed === "market" ? "market" : "pool"} basis={a.params.epsBasis === "impact" ? "impact" : "all-in"} />}
                   <TokenQuorumPanel mint={a.tokens.sold.mint} pool={address} eps={eps} sizeUsd={sizeUsd} sym={sym} />
                   {venues ? <Venues venues={venues} current={address} sym={sym} /> : <section className="panel"><h2>Where else {sym} trades</h2><div className="busy"><span className="spinner" />Loading venues from CoinGecko…</div></section>}
                 </>
@@ -999,7 +1014,7 @@ function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
         <PoolTailFacts a={a} arch={arch?.r ?? null} />
         <OverviewEvidence a={a} toUsd={toUsd} sym={sym} />
         <RobustCapacity a={a} toUsd={toUsd} />
-        <WorstExecution a={a} toUsd={toUsd} />
+        <WorstExecution a={a} toUsd={toUsd} qsym={a.tokens.quote.symbol ?? undefined} />
       </section>
       <section className="panel overview-foot">
         <StrengthenLine a={a} arch={arch} onOpen={() => onTab("strengthen")} />
@@ -1024,10 +1039,32 @@ function VerificationBadges({ a, certUrl, onOpen }: { a: Analysis; certUrl: stri
       <span className="ov-label">Verification</span>
       <ul className="vbadges">
         {items.map(([label, ok, tip]) => <li key={label} className={ok ? "ok" : ok === false ? "no" : "na"} title={tip}><span aria-hidden>{ok ? "✓" : ok === false ? "✕" : "–"}</span> {label}</li>)}
-        <li className="ok"><a href={certUrl} download title="Exit Certificate: re-derive every number offline">Certificate ↓</a></li>
+        <li className="ok"><EvidenceLink href={certUrl} name="exit-certificate.json" title="Exit Certificate: re-derive every number offline">Certificate ↓</EvidenceLink></li>
       </ul>
       <button className="link-btn" onClick={onOpen}>Details →</button>
     </div>
+  );
+}
+
+/**
+ * A certificate or passport download for the page's read: fetched first, so an expired read (409)
+ * raises the refresh prompt instead of saving the error as a file.
+ */
+function EvidenceLink({ href, name, className, title, children }: { href: string; name: string; className?: string; title?: string; children: ReactNode }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => setErr(null), [href]);
+  return (
+    <>
+      <a className={className} href={href} download title={title} aria-busy={busy || undefined} onClick={(e) => {
+        e.preventDefault();
+        if (busy) return;
+        setBusy(true); setErr(null);
+        // an expired read is announced to the page (refresh banner); other failures show here
+        downloadEvidence(href, name).catch((x: ApiError) => { if (!x.expired) setErr(x.message); }).finally(() => setBusy(false));
+      }}>{busy ? <><span className="spinner" /> {children}</> : children}</a>
+      {err && <span className="error small evidence-err">{err}</span>}
+    </>
   );
 }
 
@@ -1035,8 +1072,8 @@ function Downloads({ certUrl, passportUrl, long }: { certUrl: string; passportUr
   if (!long) {
     return (
       <div className="downloads">
-        <a className="btn-ghost" href={certUrl} download>Download Exit Certificate</a>
-        <a className="btn-ghost" href={passportUrl} download>Download Liquidity Passport</a>
+        <EvidenceLink className="btn-ghost" href={certUrl} name="exit-certificate.json">Download Exit Certificate</EvidenceLink>
+        <EvidenceLink className="btn-ghost" href={passportUrl} name="liquidity-passport.json">Download Liquidity Passport</EvidenceLink>
         <span className="faint small">Certificate: every input and result, re-derivable offline. Passport: a short summary for a listing or a risk memo.</span>
       </div>
     );
@@ -1044,11 +1081,11 @@ function Downloads({ certUrl, passportUrl, long }: { certUrl: string; passportUr
   return (
     <>
       <p className="cert-link">
-        <a className="btn-ghost" href={certUrl} download>Download Exit Certificate</a>
+        <EvidenceLink className="btn-ghost" href={certUrl} name="exit-certificate.json">Download Exit Certificate</EvidenceLink>
         <span>One JSON file with the pool snapshot, the bin market, the depth curve, Q, a witness coalition and the Meteora SDK quotes. Re-derive it offline: <code>npx tsx scripts/verify-certificate.ts &lt;file&gt;</code></span>
       </p>
       <p className="cert-link">
-        <a className="btn-ghost" href={passportUrl} download>Download Liquidity Passport</a>
+        <EvidenceLink className="btn-ghost" href={passportUrl} name="liquidity-passport.json">Download Liquidity Passport</EvidenceLink>
         <span>The same numbers in a short versioned summary for a listing or a risk memo (<a href="https://github.com/stevef210/taildrop/blob/main/docs/PASSPORT.md" target="_blank" rel="noreferrer">format</a>): reported vs executable depth, depth after the worst exits, Exit Quorum, who controls the liquidity, the cost to strengthen it, and the certificate's digest.</span>
       </p>
     </>
@@ -1077,30 +1114,33 @@ function PoolFacts({ a, address }: { a: Analysis; address: string }) {
   );
 }
 
-/* ---------------- Quote asset dependency: the exit route to cash ---------------- */
+/* ---------------- Quote asset dependency: the route to settlement ---------------- */
 
 /**
- * For a pool quoted in a token that is not cash, the exit is two legs: this pool, then the quote
- * token's own markets to SOL / USDC / USDT. The seller splits the tolerance; withdrawals can hit
- * either leg. Conservative bound from src/route.ts.
+ * For a pool quoted in a token that is not SOL, USDC or USDT, the exit is two legs: this pool, then
+ * the quote token's own markets. The seller splits the tolerance; withdrawals can hit either leg.
+ * src/route.ts; the labels (bound, approximate, not evaluated) come from route-model.ts.
  */
-function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at }: { address: string; sell?: string; eps: number; sizeUsd: number; sym: string; qsym: string; at?: string }) {
+function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at, reference, basis }: { address: string; sell?: string; eps: number; sizeUsd: number; sym: string; qsym: string; at?: string; reference: "pool" | "market"; basis: "all-in" | "impact" }) {
   const [r, setR] = useState<RouteResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const key = `${address}|${sell}|${eps}|${sizeUsd}|${at}`;
+  const key = `${address}|${sell}|${eps}|${sizeUsd}|${at}|${reference}|${basis}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const run = () => {
     setBusy(true); setErr(null);
-    api.route(address, { sell, eps, sizeUsd, at }).then((x) => { setR(x); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
+    api.route(address, { sell, eps, sizeUsd, at, ref: reference === "market" ? "market" : undefined, basis: basis === "impact" ? "impact" : undefined })
+      .then((x) => { setR(x); setLoadedKey(key); }).catch((e) => setErr((e as Error).message)).finally(() => setBusy(false));
   };
   const u = (x: number | null | undefined) => (x === null || x === undefined || !r?.soldUsd ? null : x * r.soldUsd);
   const all = r?.scenarios?.allVenues, dl = r?.scenarios?.dlmm;
   const ks = r ? Array.from({ length: r.kMax + 1 }, (_, k) => k) : [];
+  const verdicts = r && !r.settled ? routeVerdicts(r, qsym) : [];
+  const sc = r?.scenario;
   return (
     <section className="panel route">
-      <h2>Exit route to cash</h2>
-      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants cash must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs; withdrawals can hit either one, and an LP in both legs hits both. Every other number on this page treats {qsym} as cash.</p>
+      <h2>Route to settlement</h2>
+      <p className="sub">This pool pays {qsym}, not SOL, USDC or USDT. A seller who wants to settle must then sell the {qsym}, so the exit runs through two legs: this pool, then {qsym}'s own markets. The seller splits the {pct(eps, 0)} tolerance between the legs; withdrawals can hit either one, and an LP in both legs hits both. Every other number on this page treats {qsym} as settled.</p>
       {!r || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading {qsym} markets…</> : r ? "Recompute for current sale" : `Compute the route through ${qsym}`}</button>
@@ -1110,29 +1150,27 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at }: { address: s
       {r && !r.settled && all && dl && (
         <>
           <div className="stat-cards">
-            <div className="stat-card"><div className="stat-label">Exit Quorum, {qsym} as cash</div><div className="stat-value">{quorumText(r.direct.quorum)}</div><div className="stat-sub">this pool alone</div></div>
-            {r.noSettlementRoute ? (
-              <div className="stat-card"><div className="stat-label">Exit Quorum to cash</div><div className="stat-value">no route</div><div className="stat-sub">no supported venue turns {qsym} into SOL, USDC or USDT; not a quorum of 0</div></div>
-            ) : (
-              <>
-                <div className="stat-card"><div className="stat-label">Exit Quorum to cash, bound</div><div className="stat-value">{all.quorum === null ? `> ${r.kMax}` : `≤ ${all.quorum}`}</div><div className="stat-sub">{qsym} sold on every modeled venue; conservative, at most the true quorum</div></div>
-                <div className="stat-card"><div className="stat-label">Meteora DLMM only, bound</div><div className="stat-value">{dl.quorum === null ? `> ${r.kMax}` : `≤ ${dl.quorum}`}</div><div className="stat-sub">second leg exact from chain</div></div>
-              </>
-            )}
+            {verdicts.map((v) => <div key={v.key} className={`stat-card route-${v.key}`}><div className="stat-label">{v.label}</div><div className="stat-value">{v.value}</div><div className="stat-sub">{v.sub}</div></div>)}
           </div>
+          {sc && (
+            <p className="faint small route-scenario">
+              <b>Route scenario.</b> First leg (this pool): {sc.reference === "market" ? "CoinGecko market price" : "pool spot"} reference, {sc.epsBasis === "impact" ? "price impact only" : "all-in (impact + fees)"}, fees at this page's read ({new Date(sc.evaluatedAtSec * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC), as on every other tab.
+              {!sc.matchesPage && <> This route is its own scenario: {sc.differences.join("; ")}.</>}
+            </p>
+          )}
           <div className="table-card" style={{ marginTop: 14 }}>
             <div className="table-wrap">
               <table className="vtable">
-                <thead><tr><th>Depth after</th><th className="r">{qsym} as cash</th><th className="r" title="Second leg on every modeled venue">To cash</th><th className="r" title="Second leg on Meteora DLMM pools only, exact">DLMM only</th><th className="r" title="Worst split of the withdrawals between this pool and the quote token's markets">Exits split</th><th className="r" title="The seller's best split of the tolerance: this pool + the quote token's markets">Tolerance split</th><th>Binds</th></tr></thead>
+                <thead><tr><th>Depth after</th><th className="r">{qsym} treated as settled</th><th className="r" title="Second leg on Meteora DLMM pools only, exact from chain: a conditional lower bound on depth">DLMM only (bound)</th><th className="r" title="Second leg on every modeled venue, other AMMs approximated as constant product: approximate, not a bound">All venues (approx.)</th><th className="r" title="DLMM-only route: the worst split of the withdrawals between this pool and the quote token's markets">Exits split</th><th className="r" title="DLMM-only route: the seller's best split of the tolerance, this pool + the quote token's markets">Tolerance split</th><th>Binds</th></tr></thead>
                 <tbody>
                   {ks.map((k) => {
-                    const s = all.steps[k];
+                    const s = dl.steps[k];
                     return (
                       <tr key={k}>
                         <td><b>{k === 0 ? "no withdrawals" : `worst ${k} exit${k === 1 ? "" : "s"}`}</b></td>
                         <td className="r">{usd(u(r.direct.worstDepth[k]))}</td>
-                        <td className="r"><b>{usd(u(all.depth[k]))}</b></td>
-                        <td className="r">{usd(u(dl.depth[k]))}</td>
+                        <td className="r"><b>{usd(u(dl.depth[k]))}</b></td>
+                        <td className="r">{usd(u(all.depth[k]))}</td>
                         <td className="r">{k ? `${s.k1} + ${s.k2}` : "—"}</td>
                         <td className="r">{pct(s.eps1, 2)} + {pct(s.eps2, 2)}</td>
                         <td>{s.binding === "leg1" ? "this pool" : qsym}</td>
@@ -1748,7 +1786,7 @@ function Method() {
             <li><b>Who holds the exit.</b> The worst coalition for each budget k (each solved on its own, so the worst k-set need not contain the worst (k−1)-set), and each wallet's own exit next to its share of the inventory.</li>
             <li><b>Strengthen.</b> The least protected liquidity that makes the sale survive k withdrawals, and when locks expire.</li>
             <li><b>What changed.</b> The change since an earlier read, split among market, fees and LPs.</li>
-            <li><b>Market &amp; venues.</b> A market run against circulating supply, CoinGecko context, the route to cash for pools not quoted in SOL, USDC or USDT, and the token across its other venues.</li>
+            <li><b>Market &amp; venues.</b> A market run against circulating supply, CoinGecko context, the route to settlement for pools not quoted in SOL, USDC or USDT, and the token across its other venues.</li>
             <li><b>Verification.</b> The Exit Certificate and Liquidity Passport downloads, the SDK checks and attribution coverage.</li>
           </ul>
 
