@@ -90,7 +90,7 @@ The USDC pools in the baselines (tOpenAI, OPENAI, BMT, ANT, wNEAR) share no witn
 
 *Confidence.* Verified. The cause inside `5YRg`'s account is inferred from capacity, the bins and the price direction.
 
-*Product.* "Reduced" with capacity after = 0 is functionally an exit from the sale. What changed should say something like "left the sale side (still holds liquidity elsewhere in the pool)". This is a small change in `src/attribution.ts`: add a kind such as `left-sale-side` when capacityAfter = 0 and capacityBefore > 0.
+*Product.* "Reduced" with capacity after = 0 is functionally an exit from the sale. **Done:** `src/attribution.ts` now has the kind `left-sale-side` (positions remain, sale-side capacity went from positive to zero), and What changed shows it as "left the sale side". Recorded results made before this change still store "reduced", so the Changes tab applies the same rule when it displays them. The BTC / SOL recording now shows `5YRg…Uzij` as "left the sale side".
 
 TailFacts:
 
@@ -222,7 +222,7 @@ For each common or witness wallet of the current anatomy, show:
 |---|---|---|
 | Role: common in every failing coalition, share of failing coalitions it appears in, M | `src/anatomy.ts`, Nexus maths | nothing |
 | Since when (first read we saw it, last read it changed) | history reads (`data/history`), recorded `changes.json` | `lastUpdatedAt` from the position account would give "last acted" from one read; our own first-seen is bounded by our earliest read |
-| What changed for it (kind, effect on R_k) | `attributeChange` | the `left-sale-side` kind (§3.2); keep every changed owner, not the top 8 |
+| What changed for it (kind, effect on R_k) | `attributeChange` (with the `left-sale-side` kind, §3.2) | keep every changed owner, not the top 8 |
 | Strategy tags (width, side, distance to price, empty positions, re-centred) | `RawPosition` | nothing (`research/lp-wallets/wallets.ts` computes them) |
 | Program-owned, and by which program | `PublicKey.isOnCurve` | one account read per address for the owning program |
 | What else it holds up (pools, M in each) | Nexus | the full owner index, not the top 25; same-read panel so the numbers line up |

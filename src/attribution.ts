@@ -132,6 +132,13 @@ export function stateDepth(snap: PoolSnapshot, p: AttributionParams & { kMax: nu
   return { worstDepth: padCurve(e.curve, Math.min(p.kMax, e.curve.length - 1)), quorum: e.quorum, spot: e.spot, tau: e.tau, sideQuote: e.built.coverage.quoteTotal, controllers: e.built.market.controllers.length };
 }
 
+/**
+ * How one owner's holding changed between two reads. "exited": no position left in the pool. "left-sale-side":
+ * positions remain, but sale-side capacity went from positive to zero. "added" / "reduced": sale-side capacity
+ * up / down by more than 5 %. Otherwise "moved" (under half of its bins kept) or "rebalanced".
+ */
+export type OwnerChange = "new" | "exited" | "left-sale-side" | "added" | "reduced" | "moved" | "rebalanced";
+
 export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: AttributionParams) {
   if (A.pool !== B.pool) throw new Error("snapshots are of different pools");
   const key = (q: Pick) => `${q.market}${q.fees}${q.lps}`;
@@ -181,9 +188,12 @@ export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: Attribution
     const mixed = composeSnapshot(B, swapOwner(A, B, x.owner), { market: "a", fees: "a", lps: "b" });
     const e = evaluate(mixed.snap, mixed.nowSec, p);
     const eff = padCurve(e.curve, kMax).map((v, k) => v - padCurve(baseEval.curve, kMax)[k]);
-    let change: "new" | "exited" | "added" | "reduced" | "moved" | "rebalanced";
+    let change: OwnerChange;
     if (!ownersA.has(x.owner)) change = "new";
     else if (!ownersB.has(x.owner)) change = "exited";
+    // still holds a position, but none of it is on the side this sale draws on: for the sale, an exit.
+    // Both capacities are read on today's market, so trades cannot cause this; only the owner's own shares can.
+    else if (x.ca > 0 && x.cb <= x.ca * 1e-9) change = "left-sale-side";
     else if (x.cb > x.ca * 1.05 + 1e-12) change = "added";
     else if (x.cb < x.ca * 0.95 - 1e-12) change = "reduced";
     else {
