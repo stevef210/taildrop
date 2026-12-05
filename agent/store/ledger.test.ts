@@ -212,7 +212,7 @@ describe("ledger schema and Store API", () => {
     expect(s.ledgerChecks().controlGaps).toBe(0);
 
     s.migrate(MIGRATIONS);
-    expect(s.schemaVersion()).toBe(5);
+    expect(s.schemaVersion()).toBe(MIGRATIONS.at(-1)!.version);
     const after = s.db.prepare("SELECT * FROM branches WHERE opportunity_id = 'd1/opp' ORDER BY id").all().map((x: any) => { const { arm, ...rest } = x; expect(arm).toBeNull(); return { ...rest }; });
     expect(after).toEqual(before); // no stored row rewritten
     expect(s.db.prepare("SELECT id, arm, stored_branch_kind FROM ledger_branches WHERE opportunity_id = 'd1/opp' ORDER BY id").all().map((x: any) => ({ ...x }))).toEqual([

@@ -4,6 +4,7 @@
 //
 // Static files from agent/ui, plus a read-only JSON API over one Undertow store (agent/ui/api.mjs):
 //   /api/state  /api/health  /api/runs  /api/logs?limit=200  /api/pools  /api/registry
+//   /api/hypotheses (drafts, lifecycle, trials per family, prereg check)  /api/anomalies?limit=200 (detector hits)
 // The store is opened read-only per request (default: the live Phase 1 soak store). Paper only: no keys, no signing.
 // The audit view shows "content verified" only from a verify-audit record (agent/observe/verify-audit-record.ts writes
 // it, on a copy); default record: agent/data/verify-audit/<store file name>.json in this checkout.

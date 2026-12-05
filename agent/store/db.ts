@@ -93,7 +93,8 @@ const MUTABLE: Record<string, string[]> = {
 };
 /** Append-only tables whose new rows are covered by an audit batch digest. */
 export const DIGESTED = ["observations", "features", "feature_registry", "feature_contracts", "rejections", "evaluations", "promotions",
-  "ticks", "decisions", "decision_outcomes", "opportunities", "branches"] as const;
+  "ticks", "decisions", "decision_outcomes", "opportunities", "branches",
+  "anomalies", "hypothesis_drafts", "hypothesis_registry", "hypothesis_events"] as const;
 /** rows written before the migration that put a table under the audit chain: adopted by one batch at that migration */
 const ADOPT_AT: Record<number, readonly string[]> = { 2: DIGESTED, 4: ["opportunities", "branches"] };
 
@@ -327,6 +328,7 @@ export class Store {
     }
     const uncovered: Record<string, number> = {};
     for (const t of DIGESTED) {
+      if (!this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t)) continue; // a store opened at an older migration
       const set = covered.get(t) ?? new Set();
       const all = (this.db.prepare(`SELECT rowid AS id FROM ${t}`).all() as any[]).map((x) => x.id);
       const n = all.filter((id) => !set.has(id)).length;
