@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone frame</title>
+<style>
+  html,body{margin:0;background:#1b1f25}
+  .bezel{margin:16px 0 0 16px;width:406px;padding:8px;background:#0b0d10;border-radius:22px}
+  iframe{display:block;width:390px;height:1440px;border:0;border-radius:14px;background:#fff}
+</style>
+</head>
+<body>
+<!-- Used by shoot.mjs: headless browsers will not open a 390px window, so the page is shown at 390px in an iframe. -->
+<div class="bezel"><iframe id="f" title="Prototype at phone width"></iframe></div>
+<script>document.getElementById('f').src = decodeURIComponent((location.search.match(/src=([^&]+)/) || [])[1] || '');</script>
+</body>
+</html>

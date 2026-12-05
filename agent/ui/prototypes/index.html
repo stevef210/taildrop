@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Undertow prototypes</title>
+<style>
+  :root{--bg:#3a6ea5;--face:#d4d0c8;--ink:#000;--muted:#404040;--hi:#fff;--lo:#808080;--dk:#404040;--t1:#0a246a;--t2:#a6caf0;--panel:#fff}
+  @media (prefers-color-scheme:dark){:root{--bg:#101820;--face:#2b2f36;--ink:#e8e8e8;--muted:#a9b0ba;--hi:#4a515c;--lo:#0b0d10;--dk:#000;--t1:#24305e;--t2:#4a6aa0;--panel:#1b1f25}}
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;background:var(--bg);color:var(--ink);font:14px/1.5 Tahoma,"Segoe UI",sans-serif}
+  .app{max-width:1100px;margin:0 auto;background:var(--face);border:1px solid var(--dk);box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 var(--lo)}
+  .tb{padding:5px 8px;color:#fff;font-weight:700;background:linear-gradient(90deg,var(--t1),var(--t2))}
+  .in{padding:12px 14px}
+  p{max-width:75ch;color:var(--muted)}
+  ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  li{background:var(--panel);border:1px solid var(--dk);box-shadow:inset 1px 1px 0 var(--lo),inset -1px -1px 0 var(--hi);padding:10px}
+  li img{width:100%;height:auto;display:block;border:1px solid var(--dk)}
+  li a{color:inherit;text-decoration:none}
+  li b{display:block;margin-top:8px}
+  li span{display:block;color:var(--muted);font-size:13px}
+  .rec{display:inline-block;margin-left:6px;padding:1px 6px;background:#ffffe1;color:#000;border:1px solid #000;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tb">Undertow — design prototypes</div>
+  <div class="in">
+    <p>Five directions for the Undertow control centre, one keygen-style About window, and the mascot sheet. Every page is one self-contained HTML file with the same content and the same ten views; only the skin changes. Paper trading only. Not investment advice. Rationale: <code>docs/agent/UNDERTOW-DESIGN.md</code>.</p>
+    <ul>
+      <li><a href="d-shareware-lab.html"><img src="screens/d-shareware-lab-desktop-light.png" alt="Shareware Lab, desktop, light"><b>D · Shareware Lab <span class="rec">recommended</span></b><span>A calm 2000-era utility window: dense, readable, keygen only where it is fun.</span></a></li>
+      <li><a href="b-tidepool.html"><img src="screens/b-tidepool-desktop-light.png" alt="Tidepool, desktop, light"><b>B · Tidepool</b><span>Aqua-era water and bubbles on small keygen windows. Closest to the first reference.</span></a></li>
+      <li><a href="e-decora-deck.html"><img src="screens/e-decora-deck-desktop-light.png" alt="Decora Deck, desktop, light"><b>E · Decora Deck</b><span>Harajuku decora and yume-kawaii pastels, purikura frames, sticker tags. Closest to the second reference.</span></a></li>
+      <li><a href="a-cracktro.html"><img src="screens/a-cracktro-desktop-dark.png" alt="Cracktro, desktop, dark"><b>A · Cracktro</b><span>Full demoscene: plasma, starfield, raster bars, chiptune (off by default).</span></a></li>
+      <li><a href="c-nfo.html"><img src="screens/c-nfo-desktop-dark.png" alt="NFO, desktop, dark"><b>C · NFO</b><span>All text: one monospace column, box-drawing frames, keys 1–0.</span></a></li>
+      <li><a href="about-undertow.html"><img src="screens/about-undertow-desktop-dark.png" alt="About Undertow window"><b>About Undertow</b><span>The keygen window. Its “serial” is a pre-registration key: SHA-256 of hypothesis + falsifier.</span></a></li>
+      <li><a href="../mascot/index.html"><img src="../mascot/px/ebb-idle.png" alt="Ebb pixel sprite" style="image-rendering:pixelated;max-width:160px;margin:0 auto"><b>Ebb · mascot sheet</b><span>Six states, vector and pixel, plus NFO block art.</span></a></li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
