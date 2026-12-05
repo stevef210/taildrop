@@ -238,7 +238,7 @@ export function stressGap(r: ScanRow): number {
 export type RankView = "exposed" | "stress" | "gap";
 /** The ranking views' labels and full descriptions (the tab tooltip and the table's footnote). */
 export const RANK_VIEWS: Array<{ key: RankView; label: string; title: string }> = [
-  { key: "exposed", label: "Most withdrawal-dependent", title: "Pools that can take the sale now, fewest withdrawals to break it first; within the same Exit Quorum, the deepest pool first. Pools with insufficient depth now (Exit Quorum 0) fail before any withdrawal: they are a separate group at the end, not ranked first" },
+  { key: "exposed", label: "Fewest wallets first", title: "Pools that can take the sale now, fewest withdrawals to break it first; within the same Exit Quorum, the deepest pool first. Pools with insufficient depth now (Exit Quorum 0) fail before any withdrawal: they are a separate group at the end, not ranked first" },
   { key: "stress", label: "Stress test is wrong", title: "Confirmed disagreements only: removing the largest LPs one by one says the sale survives withdrawals that, in the exact worst case, break it. Pools where the stress test stops at its search limit before the exact Exit Quorum are unresolved and not listed" },
   { key: "gap", label: "Reserve vs sellable", title: "Pools that can take the sale now: what can be sold within the discount, as a share of the CoinGecko reserve; smallest share first. Pools with insufficient depth now (Exit Quorum 0) are left out: they can't take the sale at all" },
 ];
