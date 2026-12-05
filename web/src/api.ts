@@ -21,6 +21,8 @@ export interface HolderOwner {
   id: string; positions: number; limitOrders: number; programOwned: boolean; kind: string;
   /** positions of this wallet whose lock has not expired: their liquidity is modeled as fixed, not the wallet's */
   lockedPositions: number;
+  /** when this wallet last touched one of its positions (unix seconds, the program's lastUpdatedAt); absent or null on older reads */
+  lastUpdatedAt?: number | null;
   quoteValue: number; capacity: number;
   /** quoteValue / all quote liquidity on this side (locked and unattributed included) */
   inventoryShare: number;
@@ -282,7 +284,11 @@ export interface RecordedManifest {
 export type { Discovery, DiscoveryMember, PeerContext } from "../../src/discovery.js";
 import type { ExitAnatomy, AnatomyLevel as AnatomyLevelT, AnatomyWallet as AnatomyWalletT } from "../../src/anatomy.js";
 /** Exit Anatomy (src/anatomy.ts), live or recorded */
-export type Anatomy = ExitAnatomy & { pool: string; source: "live" | "recorded"; fetchedAt: string; snapshot?: SnapshotStamp };
+export type Anatomy = ExitAnatomy & {
+  pool: string; source: "live" | "recorded"; fetchedAt: string; snapshot?: SnapshotStamp;
+  /** live reads only: wallet id → when it last touched one of its positions (unix seconds) */
+  lastTouched?: Record<string, number>;
+};
 export type AnatomyLevel = AnatomyLevelT;
 export type AnatomyWallet = AnatomyWalletT;
 import type { Discovery } from "../../src/discovery.js";

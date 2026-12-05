@@ -63,9 +63,13 @@ export function anatomyFor(snap: PoolSnapshot, p: AnatomyParams) {
   const built = buildMarket(snap, { side: p.side, partition: "address", unknown: "fixed", nowSec: p.nowSec });
   const tau = thresholdFor(built, { eps: p.eps, refPrice: p.refPrice, epsBasis: p.epsBasis });
   const m = built.market;
-  return exitAnatomy({
+  // when each wallet last touched one of its positions (unix seconds), for the wallets that carry it
+  const lastTouched: Record<string, number> = {};
+  for (const c of built.controllers) if (c.lastUpdatedAt !== null) lastTouched[c.id] = c.lastUpdatedAt;
+  const a = exitAnatomy({
     market: { prices: m.prices, fixed: m.fixed, controllers: m.controllers.map((c) => ({ id: c.id, bins: c.alloc.bins, caps: c.alloc.caps })) },
     q: p.size, tau, refPrice: p.refPrice ?? built.spotPrice, soldUsd: p.soldUsd, quoteUsd: p.quoteUsd,
     soldSymbol: p.soldSymbol, quoteSymbol: p.quoteSymbol, sizeUsd: p.sizeUsd, eps: p.eps,
   }, p.opts);
+  return { ...a, lastTouched };
 }

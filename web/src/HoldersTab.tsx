@@ -12,7 +12,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Analysis, Bucket, HolderOwner, Holders } from "./api";
 import { niceTicks, Tooltip } from "./charts";
-import { num, pct, short, usd, usdTick } from "./format";
+import { num, pct, short, touchedBefore, usd, usdTick } from "./format";
 import "./holders.css";
 import { beforeAfterRows, exitChartRange } from "./holders-model";
 
@@ -97,7 +97,7 @@ function HoldersView({ a, h, toUsd, sym, qsym }: { a: Analysis; h: Holders; toUs
                   <div className="hx-member" key={id}>
                     <span className="hx-key" aria-hidden />
                     <Wallet id={id} programOwned={o?.programOwned} kind={o?.kind} />
-                    {o && <span className="muted">{pct(o.inventoryShare)} of sell-side {qsym} · alone costs {money(o.depthLost)}</span>}
+                    {o && <span className="muted">{pct(o.inventoryShare)} of sell-side {qsym} · alone costs {money(o.depthLost)}{(() => { const t = touchedBefore(o.lastUpdatedAt, a.fetchedAt); return t ? <> · <span title={t.title}>last touched {t.text} before this read</span></> : null; })()}</span>}
                   </div>
                 );
               })}
@@ -444,6 +444,8 @@ function DependencyProfile({ a, h, coalition, k, money, qsym }: { a: Analysis; h
   const critical = byLoss[0];
   const rankOfLargest = largest ? byLoss.indexOf(largest) + 1 : 0;
   const lossPct = (o: HolderOwner) => (h.baselineDepth > 0 ? o.depthLost / h.baselineDepth : 0);
+  // older stored reads carry no lastUpdatedAt: the column appears only when some wallet has it
+  const hasTouched = h.owners.some((o) => o.lastUpdatedAt != null);
   return (
     <section className="panel">
       <h2>Exit dependency profile</h2>
@@ -468,6 +470,7 @@ function DependencyProfile({ a, h, coalition, k, money, qsym }: { a: Analysis; h
               <th className="r" title={`Share of all ${qsym} on the sale's side, locked and unattributed included`}>Inventory</th>
               <th className="r hide-sm">Positions</th>
               <th className="hide-sm" title="Positions whose on-chain lock has not expired. Their liquidity is modeled as staying, so it is not counted as this wallet's">Locked</th>
+              {hasTouched && <th className="r" title="How long before this read the DLMM program last updated one of this wallet's positions (the position account's lastUpdatedAt). Shown for reads made since this field was kept">Last touched</th>}
             </tr></thead>
             <tbody>
               {shown.map((o, i) => (
@@ -481,6 +484,7 @@ function DependencyProfile({ a, h, coalition, k, money, qsym }: { a: Analysis; h
                   <td className="r"><span className="meter"><span className="meter-val">{pct(o.inventoryShare)}</span><span className="meter-track"><span className="meter-fill inv" style={{ width: `${maxInv > 0 ? (100 * o.inventoryShare) / maxInv : 0}%` }} /></span></span></td>
                   <td className="r hide-sm">{o.positions + o.limitOrders}</td>
                   <td className="hide-sm">{o.lockedPositions ? `${o.lockedPositions} locked` : "none"}</td>
+                  {hasTouched && (() => { const t = touchedBefore(o.lastUpdatedAt, a.fetchedAt); return <td className="r nowrap" title={t?.title}>{t ? `${t.text} before` : "—"}</td>; })()}
                 </tr>
               ))}
             </tbody>

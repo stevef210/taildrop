@@ -8,10 +8,10 @@
  *
  * Wording: counts are fractions of modeled coalitions, never probabilities; protection is hypothetical.
  */
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { api, type Anatomy, type AnatomyLevel, type AnatomyWallet } from "./api";
 import { SnapshotStamp } from "./SnapshotStamp";
-import { pct, quorumText, short, usd } from "./format";
+import { pct, quorumText, short, touchedBefore, usd } from "./format";
 import "./anatomy.css";
 
 type Req = Record<string, string | number | undefined>;
@@ -33,8 +33,25 @@ export function Wallet({ w }: { w: AnatomyWallet }) {
   return <a href={`https://solscan.io/account/${w.id}`} target="_blank" rel="noreferrer" className="mono" title={`${w.id} on Solscan`}>{short(w.id, 4)}</a>;
 }
 
+/** When each wallet last touched one of its positions, and the read it is measured against (live reads only). */
+const Touched = createContext<{ map: Record<string, number>; readAt: string } | null>(null);
+
+function TouchedNote({ id }: { id: string }) {
+  const tc = useContext(Touched);
+  const t = tc ? touchedBefore(tc.map[id], tc.readAt) : null;
+  return t ? <span className="ax-touched faint" title={t.title}> (touched {t.text} before)</span> : null;
+}
+
 function WalletList({ xs }: { xs: AnatomyWallet[] }) {
-  return <ul className="ax-wallets">{xs.map((w) => <li key={w.id}><Wallet w={w} /></li>)}</ul>;
+  const tc = useContext(Touched);
+  return (
+    <ul className="ax-wallets">
+      {xs.map((w) => {
+        const t = tc ? touchedBefore(tc.map[w.id], tc.readAt) : null;
+        return <li key={w.id}><Wallet w={w} />{t && <span className="ax-touched faint" title={t.title}> · touched {t.text} before</span>}</li>;
+      })}
+    </ul>
+  );
 }
 
 /* ---------------- fetching (one request per scenario, shared by the tabs) ---------------- */
@@ -137,7 +154,9 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
   if (Q === 0) return <p>This sale does not fit even with every LP present, so every coalition, including the empty one, fails. There is nothing to count.</p>;
   if (Q === null) return <p>No set of withdrawals by these {n} wallets stops this sale, so no coalition fails. There is nothing to count.</p>;
   const partial = lq?.participants?.filter((p) => p.share < 1) ?? [];
+  const touched = r.lastTouched && Object.keys(r.lastTouched).length ? { map: r.lastTouched, readAt: r.fetchedAt } : null;
   return (
+    <Touched.Provider value={touched}>
     <div className="ax">
       <p className="faint small ax-sale">For selling {r.sale.sizeUsd != null ? <>{usd(r.sale.sizeUsd)} (</> : null}{Number(r.sale.q.toPrecision(4)).toLocaleString("en-US")} {r.sale.sold}{r.sale.sizeUsd != null ? ")" : ""} within {pct(r.sale.eps, 0)}. Another size or another read can give different counts and different common wallets.</p>
       <div className="stat-cards ax-cards">
@@ -155,7 +174,7 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
           <p className="sub">{lq.common.length === 1 ? "This wallet is" : "Each of these wallets is"} in all {big(lq.failing!)} coalitions of {Q} that stop the sale: if {lq.common.length === 1 ? "it stays" : "any one of them stays"}, no {Q} withdrawals stop it.</p>
           <WalletList xs={lq.common} />
           {partial.length > 0 && !compact && (
-            <p className="note ax-partial">Also often involved: {partial.slice(0, 6).map((p, i) => <span key={p.id}>{i ? ", " : ""}<Wallet w={p} /> in {big(p.count)} of {big(lq.failing!)}</span>)}.</p>
+            <p className="note ax-partial">Also often involved: {partial.slice(0, 6).map((p, i) => <span key={p.id}>{i ? ", " : ""}<Wallet w={p} /> in {big(p.count)} of {big(lq.failing!)}<TouchedNote id={p.id} /></span>)}.</p>
           )}
         </>
       )}
@@ -175,8 +194,9 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
           <li><b>Not a prediction</b>: nothing here says anyone will withdraw. Wallets are addresses, not identities.</li>
         </ul>
       </details>
-      <p className="faint small ax-foot">Exact integer arithmetic on the exported bin model ({r.conditions.total} failure conditions, {n} wallets); not a prediction.{r.census ? ` Census: ${r.census.nodes.toLocaleString("en-US")} search nodes, ${r.census.ms} ms.` : ""}</p>
+      <p className="faint small ax-foot">Exact integer arithmetic on the exported bin model ({r.conditions.total} failure conditions, {n} wallets); not a prediction.{r.census ? ` Census: ${r.census.nodes.toLocaleString("en-US")} search nodes, ${r.census.ms} ms.` : ""}{touched ? " Touched: how long before this read the DLMM program last updated one of the wallet's positions (lastUpdatedAt)." : ""}</p>
     </div>
+    </Touched.Provider>
   );
 }
 
