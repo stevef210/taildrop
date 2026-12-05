@@ -139,6 +139,18 @@ export function stateDepth(snap: PoolSnapshot, p: AttributionParams & { kMax: nu
  */
 export type OwnerChange = "new" | "exited" | "left-sale-side" | "added" | "reduced" | "moved" | "rebalanced";
 
+/**
+ * A limit order's bins in a canonical form (sorted by bin, explicit fields, amounts as decimal strings), so that two
+ * reads of the same order compare equal whatever key order their objects were built or decoded with.
+ */
+export function limitOrderKey(o: { bins: RawLimitOrder["bins"] }): string {
+  return o.bins
+    .map((b) => ({ binId: Number(b.binId), s: `${Number(b.binId)}:${BigInt(b.amount).toString()}:${Number(b.age)}:${b.isAsk ? 1 : 0}` }))
+    .sort((x, y) => x.binId - y.binId || (x.s < y.s ? -1 : x.s > y.s ? 1 : 0))
+    .map((x) => x.s)
+    .join(",");
+}
+
 export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: AttributionParams) {
   if (A.pool !== B.pool) throw new Error("snapshots are of different pools");
   const key = (q: Pick) => `${q.market}${q.fees}${q.lps}`;
@@ -179,8 +191,8 @@ export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: Attribution
     const va = capA.get(o)?.quoteValue ?? 0, vb = capB.get(o)?.quoteValue ?? 0;
     const sharesA = A.positions.filter((x) => x.owner === o).map((x) => `${x.address}:${x.lowerBinId}:${x.shares.join(",")}`).sort().join("|");
     const sharesB = B.positions.filter((x) => x.owner === o).map((x) => `${x.address}:${x.lowerBinId}:${x.shares.join(",")}`).sort().join("|");
-    const loA = A.limitOrders.filter((x) => x.owner === o).map((x) => JSON.stringify(x.bins, (_, v) => (typeof v === "bigint" ? v.toString() : v))).sort().join("|");
-    const loB = B.limitOrders.filter((x) => x.owner === o).map((x) => JSON.stringify(x.bins, (_, v) => (typeof v === "bigint" ? v.toString() : v))).sort().join("|");
+    const loA = A.limitOrders.filter((x) => x.owner === o).map(limitOrderKey).sort().join("|");
+    const loB = B.limitOrders.filter((x) => x.owner === o).map(limitOrderKey).sort().join("|");
     return { owner: o, ca, cb, va, vb, same: sharesA === sharesB && loA === loB };
   }).filter((x) => !x.same).sort((x, y) => Math.abs(y.cb - y.ca) - Math.abs(x.cb - x.ca));
   const owners = changed.slice(0, p.ownersMax ?? 15).map((x) => {
