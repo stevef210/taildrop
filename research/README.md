@@ -68,13 +68,13 @@ Results of the run on 2026-12-04:
 
 ## lp-wallets/
 
-Who the exits depend on: positions, strategies, program-owned owners, wallets across pools, and a prototype join of Exit Anatomy × Nexus × What changed for the four recordings. Findings are in [`docs/research/LP-WALLETS.md`](../docs/research/LP-WALLETS.md). Inputs are committed data only (`baselines/`, `examples/`, `reports/nexus-owners.json` or else `reports/nexus.json`, `reports/change-study.json`, `reports/panel-latest.json`).
+Who the exits depend on: positions, strategies, off-curve owners, wallets across pools, and a prototype join of Exit Anatomy × Nexus × What changed for the four recordings. Findings are in [`docs/research/LP-WALLETS.md`](../docs/research/LP-WALLETS.md). Inputs are committed data only (`baselines/`, `examples/`, `reports/nexus-owners.json` or else `reports/nexus.json`, `reports/change-study.json`, `reports/panel-latest.json`).
 
 | File | What it is |
 |---|---|
-| `wallets.ts` | Every position and owner in `baselines/`: width, side, shape, fields, M, witness, program-owned. Writes `out/wallets.json` (not committed, ~0.6 MB). |
+| `wallets.ts` | Every position and owner in `baselines/`: width, side, shape, fields, M, witness, off-curve flag. Writes `out/wallets.json` (not committed, ~0.6 MB). |
 | `crosspool.ts` | Owners across the baseline pools, Nexus × change-study, one-wallet pools, and a check that the baselines reproduce Nexus. |
-| `strategies.ts` | Width, side and shape counts, M = 0 owners, ladders, program-owned owners, limit orders, KLED churn between its two baseline reads. |
+| `strategies.ts` | Width, side and shape counts, M = 0 owners, ladders, off-curve owners, limit orders, KLED churn between its two baseline reads. |
 | `dossier.ts` | Per recording: Exit Anatomy common wallets and participants, joined to their M over time, What changed, Nexus and other pools. |
 | `out/summary.txt` | The printed output of the run used for the note. |
 | `profit-fetch.ts` | Each LP wallet's closed and open DLMM positions (deposits, withdrawals, claimed fees, PnL) from Meteora's public data API. Writes `out/profit-raw/` (not committed, ~211 MB; resumable). |

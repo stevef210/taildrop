@@ -238,6 +238,7 @@
   "notes": [
     "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",
     "Other pools are listed from the wallet's Meteora DLMM positions and limit orders now; how much it holds in each is not read.",
-    "One address in several pools means one decision could move several exits at once. Whether one party controls it is not established: an address can be a program's vault acting for many depositors."
+    "One address in several pools means one decision could move several exits at once. Whether one party controls it is not established: an address can be a program's vault acting for many depositors.",
+    "Account kind \"program\" means the address is off the ed25519 curve (no private key, so it cannot sign as an ordinary wallet) or its account is owned by a program other than the system program. Neither says which program can authorize a withdrawal, that the address is a valid PDA of a given program, that a withdrawal is possible, or who the beneficial owner is."
   ]
 }

@@ -11,7 +11,7 @@ Research note, 2026-12-04. Scripts: `research/lp-wallets/profit-fetch.ts` and `r
 
 ## 1. Data
 
-- **Wallets:** 1,169 LP owner addresses. These are every non-program owner in the full Nexus owner index (`reports/nexus-owners.json`, 948 owners) plus every non-program owner in the baseline reads (375 owners); the two lists overlap. Program-owned addresses are left out, because a program's vault mixes many depositors.
+- **Wallets:** 1,169 LP owner addresses. These are every on-curve owner in the full Nexus owner index (`reports/nexus-owners.json`, 948 owners) plus every on-curve owner in the baseline reads (375 owners); the two lists overlap. Off-curve addresses (flagged `programOwned`) are left out, because they may be program vaults that mix many depositors.
 - **Source:** Meteora's public data API, `https://dlmm.datapi.meteora.ag` (read-only GET requests, 4,473 calls, about 14 minutes within its rate limit). Two endpoints:
   - `GET /portfolio?user=` lists, for each pool where the wallet has closed DLMM positions in the last 365 days, the all-time deposits, withdrawals and claimed fees, in USD, in SOL and per token.
   - `GET /portfolio/open?user=` gives the open positions. They are fetched, but this note does not use them yet.

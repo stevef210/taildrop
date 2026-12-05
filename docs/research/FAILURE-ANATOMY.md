@@ -48,6 +48,8 @@ A coalition S ⊆ [n] *stops the sale* when the sale no longer fills at an avera
 
 Φ_k is a **fraction of modeled coalitions**, not a probability. It would be one only if every k-subset were equally likely to leave, an assumption with no support. The UI uses the words "fraction of modeled coalitions" and never "probability" or "risk". Φ_k − Φ_{k−1} is the distribution of the first failing count under a uniformly random removal order; it is the system signature of reliability theory (Samaniego 1985). **[P]**
 
+Φ_k also depends on the controller universe. Its denominator C(n, k) counts every modeled controller, including wallets that hold nothing the sale can use, so adding such wallets lowers Φ_k without changing which coalitions fail. A different controller model (address, linked) changes n as well. So Φ_k compares coalition sizes within one pool and one controller model. It does not compare pools, and it is not a risk ranking. Adding a wallet the sale cannot use leaves N_Q and the wallets common to every failing Q-coalition unchanged (no Q − 1 coalition fails), but it raises N_k for k > Q, since such a k-coalition fails whenever its other k − 1 wallets do.
+
 ## 2. Failure Compiler: exact arithmetic
 
 With T_i(z) = Σ_j a_ij (p_j − z)₊ and T_f(z) = Σ_j f_j (p_j − z)₊, the sale fails after S withdraws iff one of these conditions holds:

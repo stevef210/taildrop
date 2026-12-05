@@ -25,7 +25,7 @@ function Wallet({ id, programOwned, kind }: { id: string; programOwned?: boolean
   return (
     <span className="addr">
       <a href={`https://solscan.io/account/${id}`} target="_blank" rel="noreferrer" className="mono" title={`${id} on Solscan`}>{short(id, 4)}</a>
-      {programOwned && <span className="tag" title="Off-curve address: controlled by a program (vault, strategy or protocol)">program</span>}
+      {programOwned && <span className="tag" title="Off-curve address: it has no private key, so it cannot sign as an ordinary wallet. Which program, if any, can authorize its withdrawals is not checked; it may be a vault or strategy acting for many depositors.">off-curve</span>}
       {kind === "limit-order" && <span className="tag">limit orders</span>}
       {kind === "mixed" && <span className="tag">LP + orders</span>}
     </span>
