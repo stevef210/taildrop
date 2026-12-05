@@ -22,6 +22,36 @@ TailDrop measures what the current market can withstand; it does not predict who
 
 **Recorded example.** The landing page also links to one committed read of BTC/SOL (`#/pool/<BTC/SOL>?recorded=1`, files in [examples/btc-sol](examples/btc-sol)). It opens instantly and makes no Solana or CoinGecko call, so it works when the public RPC is slow or the free host is waking up. Its Exit Certificate verifies offline: `npx tsx scripts/verify-certificate.ts examples/btc-sol/certificate.json`. Re-record with `npx tsx scripts/record-example.ts`.
 
+## How Coingecko API is used
+
+CoinGecko decides **which markets TailDrop looks at, what they are worth in dollars, and what they look like from outside the pool**. Solana supplies who can leave (next section). Every page that shows CoinGecko data carries the "Powered by CoinGecko API" attribution. Client: [`src/data/coingecko.ts`](src/data/coingecko.ts). The full endpoint list, including the endpoints that were probed and not used, is in [docs/COINGECKO.md](docs/COINGECKO.md).
+
+| What TailDrop needs | CoinGecko endpoint | Where it shows |
+|---|---|---|
+| **The long-tail cohort**: Solana Meteora pools in a reserve band, majors excluded, sorted by 24 h volume | `/pools/megafilter` (fallback `/networks/solana/dexes/meteora/pools`) | Market scan, the collector panel, discoveries |
+| **Dollar valuation and the headline number** that Exit Quorum is compared against: reserve, price, 24 h volume, buy/sell split | `/networks/solana/pools/multi/{addresses}` with `include_composition` and `include_volume_breakdown`, `/simple/networks/solana/token_price` | "CoinGecko reserve vs sellable now" on the landing page and in every pool header; the sale size in USD |
+| **A market reference price** that is independent of the pool | pool price from CoinGecko | The pool page's Reference toggle (pool active bin or CoinGecko market price) and the reference-price sensitivity |
+| **Every other exit**: other pools and CEX/DEX tickers with ±2 % depth | `/networks/solana/tokens/{mint}/pools`, `/coins/{id}/tickers?depth=true` | Market & venues, and the token-level Exit Quorum across venues |
+| **Exit pressure and risk context** | `/tokens/{mint}/info` (GT score, holders), `/top_holders`, `/holders_chart`, `/pools/{pool}/trades`, `/pools/{pool}/ohlcv` | Holders whose position alone exceeds executable depth, recent sell sizes, volatility |
+| **Asset tags** (tokenized stock, from another chain) | `/coins/solana/contract/{mint}` categories and platform | Tags in the market-scan table |
+| Trending alternative cohort | `/networks/solana/trending_pools` | `GET /api/trending` |
+
+The insight is the **gap between CoinGecko's numbers and the exit**. Two pools with the same CoinGecko reserve and depth can need 1 or 23 LP withdrawals to break the same $2,000 sale. CoinGecko's `liquidity_events` endpoint reports that LP adds and removals are not tracked for Meteora. TailDrop rebuilds them from chain positions, so it fills a gap in the API rather than duplicating it.
+
+Without a key the client falls back to the public GeckoTerminal API. Megafilter discovery, `top_holders` and `holders_chart` need an Analyst key (see Configuration).
+
+## How Solana is used
+
+All executable state is read from **Solana mainnet**, from the Meteora DLMM program (`LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo`). Loader: [`src/data/meteora.ts`](src/data/meteora.ts), with a throttled, retrying RPC client in [`src/data/rpc.ts`](src/data/rpc.ts).
+
+- **One slot-stamped snapshot per pool.** It holds the `LbPair`, every `BinArray`, every `PositionV2` (one per LP wallet), every limit order and the `Clock`, read with `getProgramAccounts` and decoded with Meteora's SDK (`@meteora-ag/dlmm`) into bigint amounts. A snapshot is accepted only when each bin's `liquiditySupply` equals the sum of the position shares in it. If not, it is read again.
+- **Who controls which price bins.** Positions are grouped by owner address, which gives the "LP wallets" that Exit Quorum counts. Locked positions count as fixed liquidity (they can't be withdrawn), and limit orders are attributed to their owners.
+- **Token program details.** Token-2022 transfer fees are read from the mint (`@solana/spl-token`) and applied to proceeds. Pools owned by Meteora's other program are detected on chain and excluded.
+- **Checked against the protocol's own quote engine.** The Meteora SDK's `swapQuote` re-quotes each sale on the live bin arrays and on counterfactual bin arrays with the worst coalitions removed. Across 400 quotes the largest relative error was 8.2 × 10⁻⁶ (see Validation status).
+- **Reproducible.** Every result names its slot. Exit Certificates and the recorded examples carry that state, so `scripts/verify-certificate.ts` re-derives the answer offline without any RPC call.
+
+TailDrop only reads from Solana. It signs nothing, holds no keys and sends no transactions.
+
 ## Screenshots
 
 Captured from the app on Dec 4, 2026, 00:53 UTC (live chain and CoinGecko data; the numbers move with the market) with `node scripts/capture-screens.mjs --readme`. Sale: $2,000 within 5 %.
