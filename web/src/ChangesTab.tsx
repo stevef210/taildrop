@@ -14,7 +14,7 @@ const COMPONENTS: Array<{ f: ChangeFactor; label: string; only: string; color: s
   { f: "fees", label: "Fee-state component", only: "Fee-state-only counterfactual", color: "var(--series-2)", tip: "Fee parameters and the volatility state, evaluated at each read's own time" },
   { f: "lps", label: "LP-allocation component", only: "LP-allocation-only counterfactual", color: "var(--series-3)", tip: "Which wallets hold which shares in which bins; limit orders; lock state" },
 ];
-const CHANGE_TEXT: Record<string, string> = { new: "new wallet", exited: "withdrew all", "left-sale-side": "left the sale side", added: "added", reduced: "reduced", moved: "moved bins", rebalanced: "rebalanced" };
+const CHANGE_TEXT: Record<string, string> = { new: "new wallet", exited: "withdrew all", "left-sale-side": "left the sale side", added: "added", reduced: "reduced", moved: "moved bins", rebalanced: "rebalanced", locked: "locked (same shares)", unlocked: "lock ended (same shares)" };
 /** Results stored before "left-sale-side" existed (recorded examples) say "reduced"; apply the same rule as src/attribution.ts. */
 const changeKind = (o: { change: string; capacityBefore: number; capacityAfter: number }) =>
   o.change === "reduced" && o.capacityBefore > 0 && o.capacityAfter <= o.capacityBefore * 1e-9 ? "left-sale-side" : o.change;
@@ -36,6 +36,11 @@ function changeTakeaway(t: { delta: number[]; before: { worstDepth: number[] }; 
   const p = rel(t.before.worstDepth[kk], t.after.worstDepth[kk]);
   return `${what} ${d > 0 ? "rose" : "fell"} ${usd(Math.abs(sUsd(d) ?? d))}${p !== null ? ` (${signedPct(p)})` : ""}${top ? `; the largest contribution in that direction is the ${DRIVER[top.f]} component` : ""}`;
 }
+/** Which depth each research pattern (src/attribution.ts PATTERNS) reads; the default is R_0, null = no depth. */
+const PATTERN_DEPTH: Record<string, ReactNode> = {
+  "tvl-rises-quorum-falls": null,
+  "more-lps-same-resilience": <>depth after the worst single withdrawal, R<sub>1</sub></>,
+};
 const exitsLabel = (n: number) => (n === 0 ? "no withdrawals" : `the worst ${n} withdrawal${n === 1 ? "" : "s"}`);
 
 type Budget = "0" | "1" | "5" | "q-1" | "q" | "custom";
@@ -72,7 +77,8 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
   useEffect(() => {
     if (!hasAttribution) return;
     let cancel = false;
-    setSeriesErr(null);
+    // drop the previous scenario's points: they are not comparable with this read's "now" point
+    setSeries(null); setSeriesErr(null);
     api.changesSeries(address, { ...q, at: a.fetchedAt })
       .then((x) => { if (!cancel) setSeries(x); })
       .catch((e) => { if (!cancel) setSeriesErr((e as Error).message); });
@@ -127,7 +133,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
           <div className="budget-picker" role="group" aria-label="Withdrawal budget k">
             <span className="bp-label">Withdrawal budget</span>
             {budgets.map((b) => (
-              <button key={b.id} className={`pill-tab${sel === b.id ? " active" : ""}`} disabled={b.k === null} title={b.k === null ? (Q === null ? "No number of withdrawals breaks this sale" : `Q is beyond the ${kMax} budgets computed`) : b.tip} onClick={() => setBudget(b.id)} aria-pressed={sel === b.id}>{b.label}</button>
+              <button key={b.id} className={`pill-tab${sel === b.id ? " active" : ""}`} disabled={b.k === null} title={b.k === null ? (Q === null ? "No number of withdrawals breaks this sale" : Q === 0 ? "Q = 0: the sale does not fit even with every LP present, so no budget survives" : `Q is beyond the ${kMax} budgets computed`) : b.tip} onClick={() => setBudget(b.id)} aria-pressed={sel === b.id}>{b.label}</button>
             ))}
             <label className={`pill-tab bp-custom${sel === "custom" ? " active" : ""}`}>
               custom k
@@ -171,7 +177,7 @@ export function ChangesPanel({ address, a, q, sym, qsym }: { address: string; a:
 
           <ValueVsExecution a={a} r={r} kk={kk} sym={sym} qsym={qsym} qUsd={qUsd} />
 
-          {(!recorded || series) && <HistorySeries series={series} err={seriesErr} kk={kk} now={t} sUsd={sUsd} sale={sUsd(t.params.size)} fromAt={r.from?.at ?? null} onPick={recorded ? undefined : (at) => setFrom(at)} />}
+          {(!recorded || series) && <HistorySeries series={series} kept={recorded ? null : r.available.length} err={seriesErr} kk={kk} now={t} sUsd={sUsd} sale={sUsd(t.params.size)} fromAt={r.from?.at ?? null} onPick={recorded ? undefined : (at) => setFrom(at)} />}
 
           {t.owners.length > 0 && (
             <>
@@ -296,7 +302,10 @@ function ValueVsExecution({ a, r, kk, sym, qsym, qUsd }: { a: Analysis; r: Chang
       dDepth, dValue, valueBasis: (dReserve !== null ? "reported" : "onchain") as "reported" | "onchain",
       dPrice: rel(t.observed.spotBefore, t.observed.spotAfter), quorumBefore: t.before.quorum, quorumAfter: t.after.quorum,
     };
-    return poolFacts({ ...base, change }).find((f) => f.type === "value-depth-divergence") ?? null;
+    // the earlier snapshot is re-evaluated in the bin model only (the SDK checks ran on this read, if at all), so a
+    // fact comparing the two is at most "model", never "SDK-verified"
+    const quality = base.quality === "verified" ? "model" as const : base.quality;
+    return poolFacts({ ...base, quality, change }).find((f) => f.type === "value-depth-divergence") ?? null;
   }, [a, r, t, kk, dDepth, dValue, dReserve]);
   const row = (label: ReactNode, unit: string, b: number | null | undefined, a: number | null | undefined, fmt: (x: number | null | undefined) => string, missing?: string) => (
     <tr><td>{label} <span className="faint">{unit}</span></td><td className="r">{b === null || b === undefined ? <span className="faint">{missing ?? "—"}</span> : fmt(b)}</td><td className="r">{fmt(a)}</td><td className="r">{signedPct(rel(b ?? null, a ?? null))}</td></tr>
@@ -323,14 +332,18 @@ function ValueVsExecution({ a, r, kk, sym, qsym, qUsd }: { a: Analysis; r: Chang
       ) : lessThan ? (
         <p className="observation"><b>Structural observation.</b> {valueName[0].toUpperCase() + valueName.slice(1)} moved {signedPct(dValue)} while executable depth R<sub>{kk}</sub> moved {signedPct(dDepth)} over the same {interval}. The change in reported value did not carry through to what a seller can execute after {exitsLabel(kk)}.</p>
       ) : null}
-      {t.patterns.length > 0 && <ul className="patterns">{t.patterns.map((p) => <li key={p.key}>{p.text}.</li>)}</ul>}
+      {/* the patterns read R_0 (and R_1 for the LP count), whatever budget is selected above: say which */}
+      {t.patterns.length > 0 && <ul className="patterns">{t.patterns.map((p) => <li key={p.key}>{p.text}.{PATTERN_DEPTH[p.key] !== null && <> <span className="faint">({PATTERN_DEPTH[p.key] ?? <>depth with no withdrawals, R<sub>0</sub></>})</span></>}</li>)}</ul>}
     </>
   );
 }
 
 /** R_k of each kept earlier snapshot and this read, valued at today's price, with the sale size. */
-function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
-  series: ChangesSeries | null; err: string | null; kk: number; now: T; sUsd: U; sale: number | null; fromAt: string | null;
+function HistorySeries({ series, kept, err, kk, now, sUsd, sale, fromAt, onPick }: {
+  series: ChangesSeries | null;
+  /** how many earlier snapshots are kept in all (the series holds the newest of them); null in a recording */
+  kept: number | null;
+  err: string | null; kk: number; now: T; sUsd: U; sale: number | null; fromAt: string | null;
   /** absent in a recording, which holds one comparison */
   onPick?: (at: string) => void;
 }) {
@@ -366,7 +379,7 @@ function HistorySeries({ series, err, kk, now, sUsd, sale, fromAt, onPick }: {
   return (
     <>
       <h3 style={{ marginTop: 18 }}>R<sub>{kk}</sub> across the kept snapshots</h3>
-      <p className="sub">The {series.points.length} snapshot{series.points.length === 1 ? "" : "s"} this server kept for the pool (its own reads, not the collector's), each re-evaluated now by model v{series.model.release} · {series.model.gitCommit.slice(0, 7)}, and this read. In USD at today's price.{onPick ? " Click a point to compare with it." : ""}</p>
+      <p className="sub">{kept !== null && kept > series.points.length ? `The newest ${series.points.length} of the ${kept} earlier snapshots` : `The ${series.points.length} earlier snapshot${series.points.length === 1 ? "" : "s"}`} kept for this pool ({series.points.some((p) => p.source === "baseline") ? "this server's own reads and a committed baseline" : "this server's own reads"}, not the collector's), each re-evaluated now by model v{series.model.release} · {series.model.gitCommit.slice(0, 7)}, and this read. In USD at today's price.{onPick ? " Click a point to compare with it." : ""}</p>
       <div className="chart-frame">
         <div className="chart" ref={ref}>
           <div className="plot">

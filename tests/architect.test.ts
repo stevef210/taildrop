@@ -9,7 +9,9 @@
 import { describe, it, expect } from "vitest";
 import { solveCover } from "../src/engine/lp.js";
 import { reinforce, augment, worstWeighted, prepareReinforce, type CandidateBin } from "../src/engine/architect.js";
-import { dualCurve, enumerateWorst, sparse, type Market } from "../src/engine/quorum.js";
+import { dualCurve, enumerateWorst, quorumFromCurve, sparse, type Market } from "../src/engine/quorum.js";
+import { thresholdFor } from "../src/analysis.js";
+import type { PoolSnapshot } from "../src/data/meteora.js";
 import { buildMarket } from "../src/model/build.js";
 import { fixtures } from "./load-fixtures.js";
 import { candidateBins, designReinforcement, targetBudgets } from "../src/architect.js";
@@ -343,5 +345,68 @@ describe("Architect: resilience cost curve A(k)", () => {
     const res = designReinforcement(b, tau, q, 1, 1, { buffer: 3 });
     if (res.buffered) expect(res.buffered.rate).toBe(0.5);
     expect(designReinforcement(b, tau, q, 1, 1, { buffer: 0 }).buffered).toBeNull();
+  });
+});
+
+/**
+ * The suggestion applied to the pool itself, not to the engine's own model: each allocation becomes a new locked
+ * position in the raw snapshot (deposited the way the DLMM program mints shares: in the bin's own token ratio, so
+ * the bin's existing LPs keep exactly what they had), the market is rebuilt from that raw state, and Exit Quorum is
+ * computed again. It must be at least k + 1 and equal the quorumAfter the Strengthen tab shows.
+ */
+function applyLocked(snap: PoolSnapshot, side: "sellX" | "sellY", alloc: Array<{ binId: number; quote: number }>): PoolSnapshot {
+  const sellX = side === "sellX";
+  const qDec = sellX ? snap.tokenY.decimals : snap.tokenX.decimals;
+  const bins = new Map(snap.bins);
+  const lo = Math.min(...alloc.map((a) => a.binId)), hi = Math.max(...alloc.map((a) => a.binId));
+  const shares = Array.from({ length: hi - lo + 1 }, () => 0n);
+  for (const a of alloc) {
+    const raw = BigInt(Math.ceil(a.quote * 10 ** qDec));
+    const b = bins.get(a.binId) ?? { binId: a.binId, amountX: 0n, amountY: 0n, liquiditySupply: 0n, orderAmountX: 0n, orderAmountY: 0n, orderAge: 0, limitOrderAskSide: false };
+    const qRes = sellX ? b.amountY : b.amountX, bRes = sellX ? b.amountX : b.amountY;
+    if (b.liquiditySupply > 0n && qRes === 0n) throw new Error(`bin ${a.binId} holds shares but no quote: quote added there would be shared with its LPs`);
+    const minted = b.liquiditySupply === 0n ? raw : (raw * b.liquiditySupply) / qRes;
+    const base = b.liquiditySupply === 0n ? 0n : (raw * bRes) / qRes;
+    bins.set(a.binId, { ...b, liquiditySupply: b.liquiditySupply + minted, amountX: b.amountX + (sellX ? base : raw), amountY: b.amountY + (sellX ? raw : base) });
+    shares[a.binId - lo] = minted;
+  }
+  const who = "Locked1111111111111111111111111111111111111";
+  const pos = { address: who, owner: who, operator: "11111111111111111111111111111111", feeOwner: "11111111111111111111111111111111", lockReleasePoint: snap.currentPoint + 10n ** 12n, lowerBinId: lo, upperBinId: hi, shares };
+  return { ...snap, bins, positions: [...snap.positions, pos] };
+}
+
+describe("Strengthen suggestions applied to the raw pool raise Exit Quorum as claimed", () => {
+  for (const f of fixtures) for (const side of ["sellX", "sellY"] as const) {
+    it(`${f.name} ${side}`, () => {
+      const b = buildMarket(f.snap, { side, partition: "address", unknown: "fixed", nowSec: f.nowSec });
+      if (!b.market.prices.length) return;
+      for (const eps of [0.02, 0.1]) {
+        const tau = thresholdFor(b, { eps });
+        const R = dualCurve(b.market, tau).worstDepth;
+        for (const frac of [0.3, 0.8, 1.5]) {
+          const q = R[0] * frac;
+          const res = designReinforcement(b, tau, q, 5);
+          for (const s of [...res.frontier, ...res.targets]) {
+            if (s.status !== "optimal") continue;
+            const b2 = buildMarket(applyLocked(f.snap, side, s.allocation), { side, partition: "address", unknown: "fixed", nowSec: f.nowSec });
+            expect(thresholdFor(b2, { eps })).toBe(tau); // the deposit does not move the reference or the threshold
+            const Q2 = quorumFromCurve(dualCurve(b2.market, tau).worstDepth, q);
+            expect(Q2 === null || Q2 > s.k).toBe(true);
+            expect(Q2).toBe(s.quorumAfter);
+          }
+        }
+      }
+    });
+  }
+
+  it("an active bin holding only the sold token is not a candidate (si-sol, sell X)", () => {
+    const f = fixtures.find((x: any) => x.name === "si-sol");
+    expect(f).toBeTruthy();
+    const b = buildMarket(f.snap, { side: "sellX", partition: "address", unknown: "fixed", nowSec: f.nowSec });
+    const active = f.snap.bins.get(f.snap.activeId);
+    expect(active.liquiditySupply > 0n && active.amountY === 0n).toBe(true);
+    expect(b.grid(1)[0].quoteDepositShared).toBe(true);
+    const tau = thresholdFor(b, { eps: 0.05 });
+    expect(candidateBins(b, tau).some((c) => c.binId === f.snap.activeId)).toBe(false);
   });
 });

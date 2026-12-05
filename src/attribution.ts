@@ -135,9 +135,11 @@ export function stateDepth(snap: PoolSnapshot, p: AttributionParams & { kMax: nu
 /**
  * How one owner's holding changed between two reads. "exited": no position left in the pool. "left-sale-side":
  * positions remain, but sale-side capacity went from positive to zero. "added" / "reduced": sale-side capacity
- * up / down by more than 5 %. Otherwise "moved" (under half of its bins kept) or "rebalanced".
+ * up / down by more than 5 %. Otherwise "moved" (under half of its bins kept) or "rebalanced". "locked" / "unlocked":
+ * the same shares and limit orders, but a position's lock state changed (a new lock, or a lock that ended), which moves
+ * its liquidity between what its owner can withdraw and what stays.
  */
-export type OwnerChange = "new" | "exited" | "left-sale-side" | "added" | "reduced" | "moved" | "rebalanced";
+export type OwnerChange = "new" | "exited" | "left-sale-side" | "added" | "reduced" | "moved" | "rebalanced" | "locked" | "unlocked";
 
 /**
  * A limit order's bins in a canonical form (sorted by bin, explicit fields, amounts as decimal strings), so that two
@@ -193,7 +195,11 @@ export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: Attribution
     const sharesB = B.positions.filter((x) => x.owner === o).map((x) => `${x.address}:${x.lowerBinId}:${x.shares.join(",")}`).sort().join("|");
     const loA = A.limitOrders.filter((x) => x.owner === o).map(limitOrderKey).sort().join("|");
     const loB = B.limitOrders.filter((x) => x.owner === o).map(limitOrderKey).sort().join("|");
-    return { owner: o, ca, cb, va, vb, same: sharesA === sharesB && loA === loB };
+    // lock state as each read saw it (a lock that ended between the reads counts, like a new one)
+    const lockedA = A.positions.filter((x) => x.owner === o && x.lockReleasePoint > A.currentPoint).map((x) => x.address).sort();
+    const lockedB = B.positions.filter((x) => x.owner === o && x.lockReleasePoint > B.currentPoint).map((x) => x.address).sort();
+    const holdings = sharesA === sharesB && loA === loB, lockSame = lockedA.join("|") === lockedB.join("|");
+    return { owner: o, ca, cb, va, vb, same: holdings && lockSame, lockOnly: holdings && !lockSame, lockDelta: lockedB.length - lockedA.length };
   }).filter((x) => !x.same).sort((x, y) => Math.abs(y.cb - y.ca) - Math.abs(x.cb - x.ca));
   const owners = changed.slice(0, p.ownersMax ?? 15).map((x) => {
     // today's market and fees, yesterday's LPs except this owner, who is as today
@@ -203,6 +209,8 @@ export function attributeChange(A: PoolSnapshot, B: PoolSnapshot, p: Attribution
     let change: OwnerChange;
     if (!ownersA.has(x.owner)) change = "new";
     else if (!ownersB.has(x.owner)) change = "exited";
+    // nothing held changed but the lock state: locking takes liquidity out of what the owner can withdraw
+    else if (x.lockOnly) change = x.lockDelta > 0 || (x.lockDelta === 0 && x.cb < x.ca) ? "locked" : "unlocked";
     // still holds a position, but none of it is on the side this sale draws on: for the sale, an exit.
     // Both capacities are read on today's market, so trades cannot cause this; only the owner's own shares can.
     else if (x.ca > 0 && x.cb <= x.ca * 1e-9) change = "left-sale-side";

@@ -27,3 +27,19 @@ export function bufferCase(plain: StepLike | null | undefined, buffered: StepLik
   if (!plain || plain.status === "already-met" || plain.quote === null || plain.quote <= 0) return { kind: "needs", quote: buffered.quote };
   return { kind: "more", quote: buffered.quote, ratio: buffered.quote / plain.quote };
 }
+
+/**
+ * The architect result the tab may build on (fetch the cost curve, extra budgets or the buffer for), and the key those
+ * follow-up answers are filed under. While the page re-solves after a scenario change, the parent keeps showing the
+ * previous result under the NEW key (busy); anything fetched for it then would be filed as the new result's and never
+ * fetched again (a stale curve, or a spinner that never ends once the request is cancelled). So: none while busy, and
+ * none for another pool.
+ */
+export function architectBase<R extends { pool: string }>(arch: { key: string; r: R | null; busy: boolean } | null, address: string): { key: string; r: R } | null {
+  if (!arch || arch.busy || !arch.r || arch.r.pool !== address) return null;
+  return { key: arch.key, r: arch.r };
+}
+
+
+// the shared number-input attributes (also used by the Monitor form), re-exported for the tab and its tests
+export { EPS_INPUT, SIZE_INPUT, numberInputAccepts } from "./inputs.js";
