@@ -1,0 +1,377 @@
+// Read-only JSON API over an Undertow store, for the local control-centre GUI (agent/ui/serve.mjs).
+// Plain ESM with no dependencies, so `node agent/ui/serve.mjs` runs without a build step. Types: api.d.mts.
+//
+// Read-only by construction: the database is opened with { readOnly: true } and `PRAGMA query_only`, one
+// connection per request, closed straight after. Every query is a plain SELECT. In WAL mode (the store's mode) a
+// reader never blocks the writer, and a read-only connection never checkpoints or deletes the WAL. The kill switch is
+// only tested with existsSync. Nothing here writes a file, a row or a lock beyond SQLite's shared read lock.
+import { DatabaseSync } from 'node:sqlite';
+import { existsSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+/** The soak store this GUI watches by default (the 7-day Phase 1 run, pinned checkout). */
+export const DEFAULT_DB = 'C:\\exit quorum\\.claude\\worktrees\\undertow-soak\\agent\\data\\undertow-soak.sqlite';
+/** The observer's kill file sits at <repo>/agent/data/KILL, which is the store's own folder for both default paths. */
+export const defaultKillFile = (dbFile) => join(dirname(dbFile), 'KILL');
+
+/**
+ * Which roadmap phase (docs/agent/UNDERTOW-ARCHITECTURE.md §13) fills each table or view that is still empty.
+ * The GUI shows these instead of numbers until the table has rows.
+ */
+export const ROADMAP = {
+  hypotheses: { phase: 5, name: 'Hypotheses and detectors', fills: 'the hypothesis registry, with a prereg hash written before any outcome window' },
+  anomalies: { phase: 5, name: 'Hypotheses and detectors', fills: 'detectors, which give each pool its unusual / significant tiers' },
+  strategies: { phase: 4, name: 'Experiment ledger', fills: 'strategies under test, each tied to a hypothesis' },
+  experiments: { phase: 4, name: 'Experiment ledger', fills: 'decisions, branches, no-trade controls and randomization' },
+  opportunities: { phase: 4, name: 'Experiment ledger', fills: 'one decision per (strategy, candidate) every tick' },
+  branches: { phase: 4, name: 'Experiment ledger', fills: 'counterfactual branches, with a no-trade control on every decision' },
+  paper_trades: { phase: 4, name: 'Experiment ledger', fills: 'simulated fills from the Phase 3 simulator on each trading branch' },
+  rejections: { phase: 4, name: 'Experiment ledger', fills: 'every opportunity not taken, with the gate that rejected it' },
+  evaluations: { phase: 6, name: 'Independent evaluator and gates', fills: 'effect estimates with intervals over dependence groups, and the edge after costs' },
+  model_versions: { phase: 6, name: 'Independent evaluator and gates', fills: 'detector, ranker and policy versions with their offline gate results' },
+  promotions: { phase: 7, name: 'Shadow, drift, rollback', fills: 'champion / challenger promotions and rollbacks (paper only; there is no live stage)' },
+};
+export const RESEARCH_TABLES = ['hypotheses', 'strategies', 'experiments', 'opportunities', 'branches', 'paper_trades', 'rejections', 'evaluations', 'model_versions', 'promotions'];
+export const DATA_TABLES = ['runs', 'observations', 'features', 'feature_registry', 'feature_contracts', 'audit_log', 'budget_ledger', 'blobs', 'purges', 'purged_payloads', 'ephemeral_payloads', 'schema_migrations'];
+
+/** Features shown as columns in the pool view (the rest are listed per pool). Params are the store's params_key. */
+export const KEY_FEATURES = [
+  { key: 'q', name: 'eq.quorum', params: 'eps=0.05;usd=2000', label: 'Q @ $2,000, 5 %', unit: 'wallets' },
+  { key: 'r0', name: 'eq.depth0', params: 'eps=0.05', label: 'R₀ @ 5 %', unit: 'sold units' },
+  { key: 'floor', name: 'eq.floor', params: 'eps=0.05', label: 'Floor @ 5 %', unit: 'sold units' },
+  { key: 'owners', name: 'lp.owners', params: '', label: 'LP owners', unit: 'wallets' },
+  { key: 'top1', name: 'pool.top1_share', params: '', label: 'Top-1 share', unit: 'fraction' },
+  { key: 'common', name: 'anat.common_wallets', params: 'eps=0.05;usd=2000', label: 'Wallets in every failure', unit: 'wallets' },
+  { key: 'dq', name: 'chg.quorum_delta', params: 'eps=0.05;usd=2000', label: 'ΔQ since last read', unit: 'wallets' },
+];
+
+/** Open a store for reading only. Throws if the file does not exist (SQLite would otherwise create nothing, but say so). */
+export function openReadOnly(file) {
+  if (!existsSync(file)) throw new Error(`store not found: ${file}`);
+  const db = new DatabaseSync(file, { readOnly: true });
+  db.exec('PRAGMA query_only = ON; PRAGMA busy_timeout = 2000;');
+  return db;
+}
+
+/** Run fn on a fresh read-only connection and close it, whatever happens. */
+export function withStore(file, fn) {
+  const db = openReadOnly(file);
+  try { return fn(db); } finally { db.close(); }
+}
+
+const all = (db, sql, ...a) => db.prepare(sql).all(...a);
+const one = (db, sql, ...a) => db.prepare(sql).get(...a);
+const parse = (s) => { if (s == null) return null; try { return JSON.parse(s); } catch { return null; } };
+const objects = (db) => new Map(all(db, "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view')").map((r) => [r.name, r.type]));
+const columns = (db, t) => new Set(all(db, `PRAGMA table_info(${JSON.stringify(t)})`).map((r) => r.name));
+const iso = (ms) => new Date(ms).toISOString();
+const short = (s, n = 12) => (s ? String(s).slice(0, n) : null);
+
+/** Row counts of every known table; null for a table this store's schema does not have. */
+export function tableCounts(db) {
+  const have = objects(db);
+  const out = {};
+  for (const t of [...DATA_TABLES, ...RESEARCH_TABLES]) out[t] = have.get(t) === 'table' ? Number(one(db, `SELECT count(*) AS n FROM "${t}"`).n) : null;
+  return out;
+}
+
+function runRow(r) {
+  const c = parse(r.config_json) || {};
+  const s = parse(r.summary_json);
+  return {
+    id: r.id, kind: r.kind, status: r.status, started_at: r.started_at, ended_at: r.ended_at, code_commit: short(r.code_commit),
+    cadenceSec: c.cadenceSec ?? null, offsetSec: c.offsetSec ?? 0, align: !!c.align, until: c.until ?? null,
+    pools: Array.isArray(c.pools) ? c.pools.length : null, dailyCaps: c.dailyCaps ?? null,
+    rpc: c.sources ? { host: c.sources.rpcHost ?? null, profile: c.sources.rpcProfile ?? null, readOnlyGuard: c.sources.readOnlyGuard ?? null } : null,
+    summary: s && {
+      reason: s.reason ?? null, cycles: s.cycles ?? null, observations: s.observations ?? null, features: s.features ?? null,
+      snapshots: s.snapshots ?? null, readErrors: s.readErrors ?? null, skippedByBudget: s.skippedByBudget ?? null, missedSlots: s.missedSlots ?? null,
+      rpc429: s.rpc429 ?? null, rpcRequests: s.rpcRequests ?? null, tiers: s.tiers ?? null, storage: s.storage ?? null, ms: s.ms ?? null,
+    },
+  };
+}
+
+/** All runs, newest first, with the fields of config_json and summary_json the GUI uses. */
+export function getRuns(db) {
+  if (!objects(db).has('runs')) return [];
+  return all(db, 'SELECT * FROM runs ORDER BY started_at DESC').map(runRow);
+}
+
+function currentRun(db) {
+  const r = one(db, "SELECT * FROM runs WHERE status = 'running' ORDER BY started_at DESC LIMIT 1") ?? one(db, 'SELECT * FROM runs ORDER BY started_at DESC LIMIT 1');
+  return r ? { row: r, run: runRow(r), config: parse(r.config_json) || {} } : null;
+}
+
+/** Cycle summaries from the observer's per-cycle audit batches ({ cycle, slot, pools, read, missedSlots, rpc429 }). */
+function cycles(db, runId) {
+  const rows = runId
+    ? all(db, "SELECT id, at, run_id, digest_json FROM audit_log WHERE action = 'batch' AND row_key = 'observe-cycle' AND run_id = ? ORDER BY id", runId)
+    : all(db, "SELECT id, at, run_id, digest_json FROM audit_log WHERE action = 'batch' AND row_key = 'observe-cycle' ORDER BY id");
+  return rows.map((r) => {
+    const d = parse(r.digest_json) || {};
+    return { audit_id: Number(r.id), at: r.at, run_id: r.run_id, ...(d.summary || {}), tables: d.tables || {} };
+  });
+}
+
+/** The next aligned slot of a run's schedule after `now` (null when the run is not running or has passed its end). */
+export function nextSlot(run, now) {
+  if (!run || run.status !== 'running' || !run.cadenceSec) return null;
+  const cad = run.cadenceSec * 1000, off = (run.offsetSec || 0) * 1000;
+  const t = run.align ? Math.floor((now - off) / cad) * cad + cad + off : null;
+  if (t === null) return null;
+  if (run.until && t > Date.parse(run.until)) return null;
+  return iso(t);
+}
+
+/** Audit chain head and a linkage check (each link's prev_hash is the previous link's hash). Digests are not recomputed here. */
+export function auditInfo(db) {
+  const rows = all(db, 'SELECT id, at, action, prev_hash, hash FROM audit_log ORDER BY id');
+  let prev = 'undertow-audit-genesis', linked = 0, legacy = 0;
+  const breaks = [];
+  for (const r of rows) {
+    if (r.hash == null) { legacy++; continue; }
+    if (r.prev_hash !== prev) breaks.push(Number(r.id)); else linked++;
+    prev = r.hash;
+  }
+  const last = rows.at(-1);
+  return {
+    links: rows.length, linked, legacy, breaks, ok: breaks.length === 0,
+    head: last?.hash ?? null, headShort: last?.hash ? `${last.hash.slice(0, 4)}…${last.hash.slice(-4)}` : null, lastAt: last?.at ?? null,
+    checked: 'prev_hash linkage only; hashes and batch digests are recomputed by `npx tsx agent/store/cli.ts verify-audit` (run it on a copy, not the live store)',
+  };
+}
+
+function watchlist(db, cur) {
+  const fromRun = Array.isArray(cur?.config?.pools) ? cur.config.pools : [];
+  const seen = all(db, "SELECT DISTINCT pool FROM observations WHERE kind IN ('pool-snapshot', 'pool-read-error') AND pool IS NOT NULL").map((r) => r.pool);
+  return [...new Set([...fromRun, ...seen])];
+}
+
+function latestSnapshot(db, pool) {
+  const r = one(db, "SELECT id, observed_at, available_at, slot, quality_tier, summary_json, payload_codec, run_id FROM observations WHERE pool = ? AND kind = 'pool-snapshot' ORDER BY observed_at DESC, id DESC LIMIT 1", pool);
+  if (!r) return null;
+  const s = parse(r.summary_json) || {};
+  return {
+    id: Number(r.id), observed_at: r.observed_at, slot: r.slot == null ? null : Number(r.slot), tier: r.quality_tier ?? s.quality?.tier ?? null,
+    flags: s.quality?.flags ?? [], reasons: s.quality?.reasons ?? [], positions: s.positions ?? null, bins: s.bins ?? null,
+    limitOrders: s.limitOrders ?? null, activeId: s.activeId ?? null, storage: s.storage ?? (r.payload_codec ? 'delta' : 'keyframe'), run_id: r.run_id,
+  };
+}
+
+/** Pair name from the pool's latest CoinGecko record, while that record is still inside its 24 h retention. */
+function pairName(db, pool, have) {
+  if (!have.has('ephemeral_payloads')) return null;
+  const r = one(db, `SELECT json_extract(e.payload_json, '$.baseSymbol') AS b, json_extract(e.payload_json, '$.quoteSymbol') AS q
+    FROM observations o JOIN ephemeral_payloads e ON e.observation_id = o.id
+    WHERE o.pool = ? AND o.kind = 'cg-pool' ORDER BY o.observed_at DESC LIMIT 1`, pool);
+  return r && r.b && r.q ? `${r.b}/${r.q}` : null;
+}
+
+function staleAfterSec(cur) { return cur?.run?.cadenceSec ? cur.run.cadenceSec * 2 + 300 : 3900; }
+
+/** Data health: runs, daily budget against caps, RPC reads and 429s, capture rate, audit head, stale pools, kill switch, retention. */
+export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null } = {}) {
+  const have = objects(db);
+  const cur = currentRun(db);
+  const today = iso(now).slice(0, 10);
+  const days = all(db, 'SELECT day, counter, n, updated_at FROM budget_ledger ORDER BY day DESC');
+  const byDay = {};
+  for (const r of days) (byDay[r.day] ??= {})[r.counter] = Number(r.n);
+  const latestDay = days[0]?.day ?? null;
+  const day = byDay[today] ? today : latestDay;
+  const L = (day && byDay[day]) || {};
+  const caps = cur?.run?.dailyCaps || {};
+  const budget = [
+    { counter: 'gpa', label: 'getProgramAccounts', n: L.gpa ?? 0, cap: caps.gpa ?? null },
+    { counter: 'rpc-other', label: 'other RPC requests', n: L['rpc-other'] ?? 0, cap: caps.rpcOther ?? null },
+    { counter: 'coingecko', label: 'CoinGecko calls', n: L.coingecko ?? 0, cap: caps.cg ?? null },
+  ];
+  const slots = L['scheduled-pool-slots'] ?? null, reads = L['pool-reads'] ?? null;
+  const rpc = {
+    day, poolReads: reads, scheduledSlots: slots, captureRate: slots ? reads / slots : null,
+    rpc429: L['rpc-429'] ?? 0, longest429Streak: L['rpc-429-longest-streak'] ?? 0,
+    deltaChecksOk: L['delta-checks-ok'] ?? 0, deltaChecksFailed: L['delta-checks-failed'] ?? 0,
+    readErrors24h: Number(one(db, "SELECT count(*) AS n FROM observations WHERE kind = 'pool-read-error' AND observed_at >= ?", iso(now - 86_400_000)).n),
+  };
+  const staleSec = staleAfterSec(cur);
+  const pools = watchlist(db, cur).map((p) => {
+    const s = latestSnapshot(db, p);
+    const age = s ? Math.round((now - Date.parse(s.observed_at)) / 1000) : null;
+    return { pool: p, lastRead: s?.observed_at ?? null, ageSec: age, tier: s?.tier ?? null, stale: !s || age > staleSec };
+  });
+  const tiers = Object.fromEntries(all(db, "SELECT ifnull(quality_tier, 'none') AS t, count(*) AS n FROM observations WHERE kind IN ('pool-snapshot', 'pool-read-error') GROUP BY 1").map((r) => [r.t, Number(r.n)]));
+  const lastPurge = have.has('purges') ? one(db, 'SELECT at, scope, payloads_deleted, features_deleted FROM purges ORDER BY id DESC LIMIT 1') : null;
+  const overdue = have.has('ephemeral_payloads') ? Number(one(db, 'SELECT count(*) AS n FROM ephemeral_payloads WHERE expires_at <= ?', iso(now)).n) : 0;
+  const overdueFeatures = Number(one(db, 'SELECT count(*) AS n FROM features WHERE expires_at IS NOT NULL AND expires_at <= ?', iso(now)).n);
+  const blobs = have.has('blobs') ? one(db, 'SELECT count(*) AS n, ifnull(sum(size), 0) AS raw, ifnull(sum(length(bytes)), 0) AS gz FROM blobs') : null;
+  const kf = killFile ?? (dbFile ? defaultKillFile(dbFile) : null);
+  let file = null;
+  if (dbFile) {
+    const size = (f) => { try { return statSync(f).size; } catch { return null; } };
+    file = { path: dbFile, bytes: size(dbFile), walBytes: size(dbFile + '-wal') };
+  }
+  return {
+    now: iso(now), run: cur?.run ?? null, budget, rpc, staleAfterSec: staleSec,
+    pools, stalePools: pools.filter((p) => p.stale).map((p) => p.pool), tiers,
+    audit: auditInfo(db),
+    kill: { file: kf, present: kf ? existsSync(kf) : null, note: 'the observer also stops on UNDERTOW_KILL=1 in its own environment, which this GUI cannot see' },
+    retention: { lastPurge: lastPurge ?? null, overduePayloads: overdue, overdueFeatures },
+    blobs: blobs && { n: Number(blobs.n), rawBytes: Number(blobs.raw), storedBytes: Number(blobs.gz) },
+    store: file,
+  };
+}
+
+/** Everything the status bar and the empty states need, in one call. */
+export function getState(db, opts = {}) {
+  const now = opts.now ?? Date.now();
+  const cur = currentRun(db);
+  const cyc = cycles(db, cur?.run?.id);
+  const allCycles = cycles(db, null);
+  const last = cyc.at(-1) ?? null;
+  const counts = tableCounts(db);
+  const mig = one(db, 'SELECT max(version) AS v FROM schema_migrations');
+  const lastRead = one(db, "SELECT max(observed_at) AS t FROM observations WHERE kind = 'pool-snapshot'")?.t ?? null;
+  const health = getHealth(db, { ...opts, now });
+  const empty = {};
+  for (const t of RESEARCH_TABLES) if (!counts[t]) empty[t] = ROADMAP[t];
+  return {
+    now: iso(now), mode: 'PAPER ONLY',
+    store: { ...(health.store || {}), schemaVersion: mig ? Number(mig.v) : null, sqlite: one(db, 'SELECT sqlite_version() AS v').v, readOnly: true },
+    run: cur?.run ?? null, runs: getRuns(db),
+    cycle: last && { n: last.cycle ?? cyc.length, slot: last.slot ?? null, at: last.at, pools: last.pools ?? null, read: last.read ?? null, missedSlots: last.missedSlots ?? null, rpc429: last.rpc429 ?? null },
+    cyclesTotal: allCycles.length, lastRead, next: nextSlot(cur?.run, now),
+    audit: health.audit, kill: health.kill, counts, empty, roadmap: ROADMAP,
+    champion: counts.promotions ? one(db, "SELECT model_version_id FROM promotions WHERE to_stage = 'paper' ORDER BY rowid DESC LIMIT 1")?.model_version_id ?? null : null,
+    health,
+  };
+}
+
+const fmtN = (n) => (n == null ? '—' : Number(n).toLocaleString('en-US'));
+
+/** One log line per audit link (run start/end, batches with what they wrote, purges) and per read error, newest first. */
+export function getLogs(db, { limit = 200 } = {}) {
+  const lim = Math.max(1, Math.min(2000, Number(limit) || 200));
+  const lines = [];
+  for (const r of all(db, 'SELECT id, at, tbl, row_key, action, reason, run_id, digest_json, after_json, hash FROM audit_log ORDER BY id DESC LIMIT ?', lim)) {
+    const d = parse(r.digest_json) || {};
+    let tag = 'AUDIT', text;
+    if (r.tbl === 'runs') {
+      tag = 'RUN';
+      const a = parse(r.after_json) || {};
+      const s = parse(a.summary_json);
+      text = r.action === 'insert' ? `start ${a.id ?? r.run_id} (${a.kind ?? 'run'}, code ${short(a.code_commit, 7) ?? '?'})`
+        : `${a.status ?? r.reason ?? 'update'} ${a.id ?? r.run_id}${s?.reason ? `: ${s.reason}` : ''}${s?.cycles != null ? ` after ${s.cycles} cycles` : ''}`;
+    } else if (r.action === 'purge') {
+      tag = 'PURGE';
+      const pay = (d.payloads || []).reduce((n, [a, b]) => n + (b - a + 1), 0);
+      text = `${r.reason ?? 'purge'}: ${pay} CoinGecko payloads, ${fmtN(d.features ?? 0)} feature values deleted`;
+    } else if (r.action === 'batch') {
+      const s = d.summary || {};
+      const tb = Object.entries(d.tables || {}).map(([t, v]) => `${t} +${fmtN(v.count)}${v.expiring ? ` (${fmtN(v.expiring)} expire in 24 h)` : ''}`).join(', ');
+      if (r.row_key === 'observe-cycle') {
+        tag = 'CYCLE';
+        text = `cycle ${s.cycle ?? '?'} slot ${String(s.slot ?? '').slice(11, 16)}: ${s.read ?? '?'}/${s.pools ?? '?'} pools read` +
+          `${s.missedSlots ? `, ${s.missedSlots} missed` : ''}${s.rpc429 ? `, 429s ${s.rpc429.count} (streak ${s.rpc429.longestStreak})` : ''}${tb ? `; ${tb}` : ''}`;
+      } else text = `batch ${r.row_key}${r.reason ? ` (${r.reason})` : ''}${tb ? `: ${tb}` : ': no rows'}`;
+    } else text = `${r.action} ${r.tbl} ${r.row_key}${r.reason ? ` (${r.reason})` : ''}`;
+    lines.push({ at: r.at, src: 'audit_log', id: Number(r.id), tag, run_id: r.run_id, text, hash: short(r.hash, 8) });
+  }
+  for (const r of all(db, "SELECT id, observed_at, pool, summary_json FROM observations WHERE kind = 'pool-read-error' ORDER BY observed_at DESC LIMIT ?", lim)) {
+    const s = parse(r.summary_json) || {};
+    lines.push({ at: r.observed_at, src: 'observations', id: Number(r.id), tag: 'ERROR', run_id: null, text: `read failed ${short(r.pool, 8)}…${s.error ? `: ${String(s.error).slice(0, 160)}` : ''}`, hash: null });
+  }
+  lines.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.id - a.id));
+  return { lines: lines.slice(0, lim), limit: lim };
+}
+
+/** A value for display: numbers as they are, small structures parsed, large ones cut to a preview string. */
+export const PREVIEW_CHARS = 240;
+function featureValue(r) {
+  if (r.value_num != null) return { value: Number(r.value_num), truncated: false };
+  if (r.value_json == null) return { value: null, truncated: false };
+  if (r.value_json.length > PREVIEW_CHARS) return { value: r.value_json.slice(0, PREVIEW_CHARS) + '…', truncated: true };
+  const v = parse(r.value_json);
+  return { value: v === null ? r.value_json : v, truncated: false };
+}
+
+/**
+ * Latest read of every watchlist pool with its quality tier and the feature values computed on that read.
+ * No anomaly tiers or edges: detectors and the evaluator are not built yet (ROADMAP.anomalies, ROADMAP.evaluations).
+ */
+export function getPools(db, { now = Date.now() } = {}) {
+  const have = objects(db);
+  const cur = currentRun(db);
+  const fcols = columns(db, 'features');
+  const hasFlags = fcols.has('quality_flags');
+  const hasTiers = have.has('feature_tiers');
+  const reg = new Map(all(db, 'SELECT name, version, unit, definition FROM feature_registry').map((r) => [`${r.name}@${r.version}`, r]));
+  const contracts = have.has('feature_contracts')
+    ? new Map(all(db, 'SELECT name, version, contract_json FROM feature_contracts').map((r) => [`${r.name}@${r.version}`, parse(r.contract_json) || {}]))
+    : null;
+  const staleSec = staleAfterSec(cur);
+  const pools = watchlist(db, cur).map((pool) => {
+    const snap = latestSnapshot(db, pool);
+    const age = snap ? Math.round((now - Date.parse(snap.observed_at)) / 1000) : null;
+    let features = [];
+    if (snap) {
+      const rows = all(db, `SELECT f.id, f.name, f.version, f.params_key, f.value_num, f.value_json, f.inputs_at, f.available_at, f.expires_at
+          ${hasFlags ? ', f.quality_flags' : ''}${hasTiers ? ', t.research_valid' : ''}
+        FROM features f ${hasTiers ? 'LEFT JOIN feature_tiers t ON t.id = f.id' : ''}
+        WHERE f.pool = ? AND f.available_at >= ? AND f.observation_id = ? ORDER BY f.name, f.version, f.params_key`, pool, snap.observed_at, snap.id);
+      features = rows.map((r) => {
+        const k = `${r.name}@${r.version}`;
+        const c = contracts?.get(k);
+        const v = featureValue(r);
+        return {
+          name: r.name, version: Number(r.version), params: r.params_key, value: v.value, truncated: v.truncated, unit: reg.get(k)?.unit ?? null,
+          inputs_at: r.inputs_at, available_at: r.available_at,
+          coingecko: r.expires_at != null, expires_at: r.expires_at,
+          flags: hasFlags ? parse(r.quality_flags) : null,
+          researchValid: hasTiers ? (r.research_valid == null ? null : !!r.research_valid) : null,
+          sourceClass: c?.sourceClass ?? null, tierRequired: c?.tierRequired ?? null,
+        };
+      });
+    }
+    const key = {};
+    for (const k of KEY_FEATURES) {
+      const f = features.find((x) => x.name === k.name && x.params === k.params);
+      key[k.key] = f ? f.value : undefined;
+    }
+    return { pool, pair: pairName(db, pool, have), snapshot: snap, ageSec: age, stale: !snap || age > staleSec, key, features };
+  });
+  return {
+    now: iso(now), keyFeatures: KEY_FEATURES, staleAfterSec: staleSec, pools,
+    contracts: contracts ? 'Feature contracts present: research-valid comes from the feature_tiers view' : 'This store predates feature contracts (migration 3): tiers are the snapshot quality tier only',
+    notBuilt: { anomalies: ROADMAP.anomalies, edges: ROADMAP.evaluations },
+  };
+}
+
+/** Feature definitions, newest version per name, for the pool view's legend. */
+export function getRegistry(db) {
+  return all(db, 'SELECT name, version, unit, definition, inputs_json, module FROM feature_registry ORDER BY name, version')
+    .map((r) => ({ name: r.name, version: Number(r.version), unit: r.unit, definition: r.definition, inputs: parse(r.inputs_json), module: r.module }));
+}
+
+/**
+ * Route one API request. Returns { status, body } (body is JSON-serialisable). GET only; unknown paths are 404.
+ * opts: { dbFile, killFile, now }
+ */
+export function handleApi(method, url, opts) {
+  if (method !== 'GET' && method !== 'HEAD') return { status: 405, body: { error: 'read-only API: GET only' } };
+  const u = new URL(url, 'http://127.0.0.1');
+  const routes = {
+    '/api/state': (db) => getState(db, opts),
+    '/api/health': (db) => getHealth(db, opts),
+    '/api/runs': (db) => ({ runs: getRuns(db) }),
+    '/api/logs': (db) => getLogs(db, { limit: u.searchParams.get('limit') }),
+    '/api/pools': (db) => getPools(db, opts),
+    '/api/registry': (db) => ({ features: getRegistry(db) }),
+  };
+  const fn = routes[u.pathname];
+  if (!fn) return { status: 404, body: { error: 'unknown endpoint', endpoints: Object.keys(routes) } };
+  try {
+    return { status: 200, body: withStore(opts.dbFile, fn) };
+  } catch (e) {
+    return { status: 503, body: { error: String(e?.message ?? e), store: opts.dbFile } };
+  }
+}

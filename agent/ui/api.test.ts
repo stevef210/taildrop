@@ -1,0 +1,218 @@
+/** The GUI's read-only API against a small fixture store built with agent/store. */
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Store, cgExpiry } from "../store/db.js";
+import { getHealth, getLogs, getPools, getRuns, getState, handleApi, nextSlot, openReadOnly, tableCounts, withStore, defaultKillFile, RESEARCH_TABLES, PREVIEW_CHARS } from "./api.mjs";
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "undertow-ui-"));
+const file = path.join(dir, "fixture.sqlite");
+// fixture clock: "now" is 10 minutes after the 12:15 slot; pool C was last read 3 hours earlier (stale)
+const NOW = Date.parse("2026-12-05T12:25:00Z");
+const at = (iso: string) => new Date(Date.parse(iso)).toISOString();
+const DAY = "2026-12-05";
+const [A, B, C] = ["PoolAaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "PoolBbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "PoolCcccccccccccccccccccccccccccccccccccccccc"];
+let runId = "";
+let oldObsA = 0;
+const sha = (f: string) => createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+
+function reg(s: Store, name: string, unit: string, inputs: string[], params: unknown[]) {
+  s.registerFeature({ name, version: 1, definition: `${name} (fixture)`, unit, inputs, params, availability: "at read", latencyMs: 0, computeSource: `() => ${name}`, module: "fixture" }, { source: "test" });
+}
+
+beforeAll(() => {
+  const s = new Store(file, { commit: "fixturecommit0001" });
+  // an older run that the kill switch stopped
+  const old = s.beginRun("observe", { cadenceSec: 1800, align: true, pools: [A] }, "observe-OLD");
+  s.endRun(old, "killed", { reason: "kill switch", cycles: 1 });
+  runId = s.beginRun("observe", {
+    align: true, cadenceSec: 1800, offsetSec: 900, until: "2026-12-12T00:30:00.000Z", pools: [A, B, C],
+    dailyCaps: { gpa: 100, rpcOther: 1000, cg: 50 }, sources: { rpcHost: "rpc.example", rpcProfile: "public", readOnlyGuard: true },
+  }, "observe-NOW");
+  s.auditBatch("observe-start", { run_id: runId });
+  const prov = { source: "observer", run_id: runId };
+  const snap = (pool: string, t: string, tier: string, positions: number) => s.insertObservation({
+    ...prov, kind: "pool-snapshot", pool, slot: 1000, observed_at: t, available_at: t, payload: { pool, t },
+    summary: { positions, bins: 9, activeId: 5, quality: { tier, flags: [], reasons: [] } }, quality_tier: tier,
+  }).id;
+  reg(s, "eq.quorum", "wallets", ["snapshot", "coingecko"], [{ eps: 0.05, usd: 2000 }]);
+  reg(s, "eq.depth0", "sold units", ["snapshot"], [{ eps: 0.05 }]);
+  reg(s, "lp.owners", "wallets", ["snapshot"], [{}]);
+  reg(s, "anat.summary", "structure", ["snapshot"], [{}]);
+  const feat = (pool: string, obs: number, t: string, name: string, params: string, value: unknown, extra: Record<string, unknown> = {}) =>
+    s.insertFeature({ ...prov, name, version: 1, params_key: params, pool, observation_id: obs, value, inputs_at: t, available_at: t, ...extra }, NOW);
+
+  // pool A: an older read (11:45) and the latest (12:15); only the latest read's values may show
+  const t0 = at("2026-12-05T11:45:10Z"), t1 = at("2026-12-05T12:15:10Z");
+  oldObsA = snap(A, t0, "research-valid", 10);
+  feat(A, oldObsA, t0, "lp.owners", "", 7);
+  const a1 = snap(A, t1, "research-valid", 12);
+  feat(A, a1, t1, "lp.owners", "", 9);
+  feat(A, a1, t1, "eq.depth0", "eps=0.05", 1234.5678);
+  feat(A, a1, t1, "eq.quorum", "eps=0.05;usd=2000", 3, { expires_at: cgExpiry(t1) });
+  feat(A, a1, t1, "anat.summary", "", { levels: Array.from({ length: 80 }, (_, k) => ({ k, failing: String(k * 1000) })) });
+  // pool B: a sensitivity-only read with no finite quorum (null)
+  const b1 = snap(B, at("2026-12-05T12:15:20Z"), "sensitivity-only", 4);
+  feat(B, b1, at("2026-12-05T12:15:20Z"), "eq.quorum", "eps=0.05;usd=2000", null, { expires_at: cgExpiry(t1) });
+  // pool C: read at 09:15 only, then a read error at 12:15 → stale
+  snap(C, at("2026-12-05T09:15:30Z"), "research-valid", 2);
+  s.insertObservation({ ...prov, kind: "pool-read-error", pool: C, observed_at: at("2026-12-05T12:15:30Z"), available_at: at("2026-12-05T12:15:30Z"), payload: { error: "429" }, summary: { error: "HTTP 429 after 4 retries" } });
+  // CoinGecko record for A (pair name), inside its 24 h retention
+  const cgAt = at("2026-12-05T12:15:00Z");
+  s.insertObservation({ ...prov, kind: "cg-pool", pool: A, observed_at: cgAt, available_at: cgAt, payload: { baseSymbol: "KLED", quoteSymbol: "SOL" }, retention: { kind: "coingecko", fetchedAt: cgAt, expiresAt: cgExpiry(cgAt) } }, NOW);
+  s.purge({ now: Date.parse("2026-12-05T12:15:00Z"), run_id: runId });
+  s.auditBatch("observe-cycle", { run_id: runId, summary: { cycle: 2, slot: "2026-12-05T12:15:00.000Z", pools: 3, read: 2, missedSlots: 0, rpc429: { count: 5, longestStreak: 2 } } });
+  for (const [c, n] of [["gpa", 12], ["rpc-other", 40], ["coingecko", 3], ["scheduled-pool-slots", 6], ["pool-reads", 5], ["rpc-429", 5], ["delta-checks-ok", 3]] as const) s.ledgerAdd(DAY, c, n);
+  s.ledgerMax(DAY, "rpc-429-longest-streak", 2);
+  s.close();
+});
+afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+const opts = () => ({ dbFile: file, killFile: path.join(dir, "KILL"), now: NOW });
+const ro = <T>(fn: (db: ReturnType<typeof openReadOnly>) => T) => withStore(file, fn);
+
+describe("state", () => {
+  test("research tables are empty and each names the roadmap phase that fills it", () => {
+    const s = ro((db) => getState(db, opts()));
+    expect(s.mode).toBe("PAPER ONLY");
+    for (const t of RESEARCH_TABLES) expect(s.counts[t]).toBe(0);
+    expect(Object.keys(s.empty).sort()).toEqual([...RESEARCH_TABLES].sort());
+    expect(s.empty.hypotheses.phase).toBe(5);
+    expect(s.empty.paper_trades.phase).toBe(4);
+    expect(s.empty.rejections.phase).toBe(4);
+    expect(s.empty.model_versions.phase).toBe(6);
+    expect(s.empty.promotions.phase).toBe(7);
+    expect(s.champion).toBeNull();
+  });
+  test("current run, cycle from the audit batch, next aligned slot, last read", () => {
+    const s = ro((db) => getState(db, opts()));
+    expect(s.run?.id).toBe("observe-NOW");
+    expect(s.run?.status).toBe("running");
+    expect(s.runs.map((r) => r.id).sort()).toEqual(["observe-NOW", "observe-OLD"]);
+    expect(s.cycle).toMatchObject({ n: 2, read: 2, pools: 3, slot: "2026-12-05T12:15:00.000Z" });
+    expect(s.cyclesTotal).toBe(1);
+    expect(s.next).toBe("2026-12-05T12:45:00.000Z"); // 30 min cadence, offset 15 min
+    expect(s.lastRead).toBe("2026-12-05T12:15:20.000Z");
+    expect(s.store.schemaVersion).toBeGreaterThanOrEqual(3);
+  });
+  test("the old run keeps why it stopped", () => {
+    const runs = ro(getRuns);
+    const old = runs.find((r) => r.id === "observe-OLD")!;
+    expect(old.status).toBe("killed");
+    expect(old.summary?.reason).toBe("kill switch");
+  });
+  test("nextSlot: none after the run's end time or when not running", () => {
+    const run = { status: "running", cadenceSec: 1800, offsetSec: 900, align: true, until: "2026-12-05T12:30:00Z" };
+    expect(nextSlot(run, NOW)).toBeNull();
+    expect(nextSlot({ ...run, status: "killed", until: null }, NOW)).toBeNull();
+    expect(nextSlot({ ...run, until: null }, Date.parse("2026-12-05T12:44:59Z"))).toBe("2026-12-05T12:45:00.000Z");
+  });
+});
+
+describe("health", () => {
+  test("budget against the run's daily caps, capture rate, 429s", () => {
+    const h = ro((db) => getHealth(db, opts()));
+    expect(h.budget).toEqual([
+      { counter: "gpa", label: "getProgramAccounts", n: 12, cap: 100 },
+      { counter: "rpc-other", label: "other RPC requests", n: 40, cap: 1000 },
+      { counter: "coingecko", label: "CoinGecko calls", n: 3, cap: 50 },
+    ]);
+    expect(h.rpc).toMatchObject({ day: DAY, poolReads: 5, scheduledSlots: 6, rpc429: 5, longest429Streak: 2, deltaChecksOk: 3, readErrors24h: 1 });
+    expect(h.rpc.captureRate).toBeCloseTo(5 / 6);
+  });
+  test("stale pools, quality tiers, audit linkage, retention", () => {
+    const h = ro((db) => getHealth(db, opts()));
+    expect(h.stalePools).toEqual([C]);
+    expect(h.pools.find((p) => p.pool === B)).toMatchObject({ tier: "sensitivity-only", stale: false });
+    expect(h.tiers).toMatchObject({ "research-valid": 3, "sensitivity-only": 1 });
+    expect(h.audit.ok).toBe(true);
+    expect(h.audit.links).toBeGreaterThan(4);
+    expect(h.audit.head).toMatch(/^[0-9a-f]{64}$/);
+    expect(h.retention.overduePayloads).toBe(0);
+    expect(h.retention.lastPurge?.scope).toBe("expired");
+    // a day later the CoinGecko payload and the two CoinGecko-derived values are overdue
+    const late = ro((db) => getHealth(db, { ...opts(), now: NOW + 86_400_000 }));
+    expect(late.retention).toMatchObject({ overduePayloads: 1, overdueFeatures: 2 });
+  });
+  test("kill switch: only the presence of the file", () => {
+    expect(ro((db) => getHealth(db, opts())).kill.present).toBe(false);
+    fs.writeFileSync(path.join(dir, "KILL"), "");
+    try { expect(ro((db) => getHealth(db, opts())).kill.present).toBe(true); } finally { fs.rmSync(path.join(dir, "KILL")); }
+    expect(defaultKillFile(file)).toBe(path.join(dir, "KILL"));
+  });
+});
+
+describe("pools and features", () => {
+  test("latest read per watchlist pool, its tier, and only the values computed on that read", () => {
+    const p = ro((db) => getPools(db, { now: NOW }));
+    expect(p.pools.map((x) => x.pool)).toEqual([A, B, C]);
+    const a = p.pools[0];
+    expect(a.pair).toBe("KLED/SOL");
+    expect(a.snapshot).toMatchObject({ tier: "research-valid", positions: 12 });
+    expect(a.snapshot!.id).not.toBe(oldObsA);
+    expect(a.key).toMatchObject({ q: 3, r0: 1234.5678, owners: 9 });
+    expect(a.features.find((f) => f.name === "lp.owners")?.value).toBe(9); // not the older read's 7
+    const q = a.features.find((f) => f.name === "eq.quorum")!;
+    expect(q).toMatchObject({ coingecko: true, unit: "wallets", flags: null, researchValid: null });
+    expect(a.features.find((f) => f.name === "eq.depth0")?.coingecko).toBe(false);
+  });
+  test("large structures are cut to a preview; null quorum stays null; never-fresh pools are stale", () => {
+    const p = ro((db) => getPools(db, { now: NOW }));
+    const s = p.pools[0].features.find((f) => f.name === "anat.summary")!;
+    expect(s.truncated).toBe(true);
+    expect(String(s.value).length).toBe(PREVIEW_CHARS + 1);
+    const b = p.pools[1];
+    expect(b.key.q).toBeNull();
+    expect(b.snapshot?.tier).toBe("sensitivity-only");
+    expect(b.pair).toBeNull();
+    expect(p.pools[2]).toMatchObject({ stale: true, features: [] });
+    expect(p.notBuilt.anomalies.phase).toBe(5);
+  });
+});
+
+describe("logs", () => {
+  test("audit links and read errors, newest first, with what each batch wrote", () => {
+    const { lines } = ro((db) => getLogs(db, { limit: 50 }));
+    const tags = lines.map((l) => l.tag);
+    expect(tags).toContain("RUN");
+    expect(tags).toContain("PURGE");
+    expect(tags).toContain("ERROR");
+    const cyc = lines.find((l) => l.tag === "CYCLE")!;
+    expect(cyc.text).toMatch(/^cycle 2 slot 12:15: 2\/3 pools read/);
+    expect(cyc.text).toMatch(/observations \+\d+/);
+    expect(lines.find((l) => l.tag === "RUN" && l.text.startsWith("killed"))?.text).toMatch(/kill switch/);
+    for (let i = 1; i < lines.length; i++) expect(lines[i - 1].at >= lines[i].at).toBe(true);
+    expect(ro((db) => getLogs(db, { limit: 2 })).lines).toHaveLength(2);
+  });
+});
+
+describe("read-only", () => {
+  test("the API never changes the store file and refuses writes", () => {
+    const before = sha(file);
+    for (const p of ["/api/state", "/api/health", "/api/runs", "/api/logs?limit=5", "/api/pools", "/api/registry"]) expect(handleApi("GET", p, opts()).status).toBe(200);
+    expect(sha(file)).toBe(before);
+    const db = openReadOnly(file);
+    try { expect(() => db.exec("DELETE FROM budget_ledger")).toThrow(); } finally { db.close(); }
+    expect(ro(tableCounts).budget_ledger).toBe(8);
+  });
+  test("reads while a writer holds an open write transaction (WAL: readers never wait)", () => {
+    const w = new Store(file, { commit: "fixturecommit0001" });
+    try {
+      w.db.exec("BEGIN IMMEDIATE");
+      w.ledgerAdd(DAY, "gpa", 1);
+      const t = Date.now();
+      expect(handleApi("GET", "/api/state", opts()).body.health.budget[0].n).toBe(12); // uncommitted write is not seen
+      expect(Date.now() - t).toBeLessThan(1500);
+      w.db.exec("ROLLBACK");
+    } finally { w.close(); }
+  });
+  test("GET only, unknown paths 404, a missing store is 503", () => {
+    expect(handleApi("POST", "/api/state", opts()).status).toBe(405);
+    expect(handleApi("GET", "/api/nope", opts()).status).toBe(404);
+    const r = handleApi("GET", "/api/state", { dbFile: path.join(dir, "missing.sqlite") });
+    expect(r.status).toBe(503);
+    expect(fs.existsSync(path.join(dir, "missing.sqlite"))).toBe(false);
+  });
+});

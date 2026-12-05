@@ -1,0 +1,316 @@
+/* Undertow control centre, live layer: replaces the prototype's sample views (UT.DATA) with views read from the
+ * local read-only API (agent/ui/serve.mjs → agent/ui/api.mjs).
+ *
+ * Rules this file keeps:
+ * - A number on screen comes from the store, or it is not shown. Views whose tables are still empty say so and name
+ *   the roadmap phase that fills them (docs/agent/UNDERTOW-ARCHITECTURE.md §13).
+ * - Without the API (file://, server down) every view stays the design mock and every panel is stamped MOCK.
+ * Skin-agnostic: it only uses the kit's class names (.panel, .tbl, .chip, .kv, .log, .tiles, .src, .bubble).
+ */
+(function (root) {
+  'use strict';
+  var UT = root.UT, P = UT.P, esc = UT.esc;
+  var L = UT.live = { connected: false, error: null, state: null, pools: null, logs: null, loadedAt: null };
+  /** Ebb's resting sprite for the current skin: the Decora skin uses the decora sprite (clips and stars). */
+  UT.ebbIdle = function () { return root.document && root.document.documentElement.getAttribute('data-skin') === 'decora' ? 'decora' : 'idle'; };
+
+  function get(p) {
+    return fetch(p, { cache: 'no-store' }).then(function (r) {
+      return r.json().then(function (b) { if (!r.ok) throw new Error(b && b.error ? b.error : 'HTTP ' + r.status); return b; });
+    });
+  }
+  L.load = function () {
+    return Promise.all([get('/api/state'), get('/api/pools'), get('/api/logs?limit=400')]).then(function (x) {
+      L.state = x[0]; L.pools = x[1]; L.logs = x[2]; L.connected = true; L.error = null; L.loadedAt = Date.now();
+    });
+  };
+
+  /* ---------- formatting ---------- */
+  function n(v) { return v == null ? '—' : Number(v).toLocaleString('en-US'); }
+  function sig(v) {
+    if (v == null) return '—';
+    if (typeof v !== 'number') return esc(typeof v === 'string' ? v : JSON.stringify(v));
+    if (v === 0 || Number.isInteger(v)) return v.toLocaleString('en-US');
+    var a = Math.abs(v);
+    if (a >= 1000) return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    if (a >= 1) return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return Number(v.toPrecision(3)).toString();
+  }
+  function pct(v) { return v == null ? '—' : (v * 100).toFixed(1) + ' %'; }
+  function hhmm(t) { return t ? t.slice(11, 16) + ' UTC' : '—'; }
+  function day(t) { if (!t) return '—'; var d = new Date(t); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + ', ' + t.slice(11, 16) + ' UTC'; }
+  function ago(sec) {
+    if (sec == null) return 'never';
+    if (sec < 90) return sec + ' s ago';
+    if (sec < 5400) return Math.round(sec / 60) + ' min ago';
+    if (sec < 172800) return (sec / 3600).toFixed(1) + ' h ago';
+    return Math.round(sec / 86400) + ' d ago';
+  }
+  function shortAddr(a) { return a ? a.slice(0, 4) + '…' + a.slice(-4) : '—'; }
+  function bytes(b) { return b == null ? '—' : b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(0) + ' KB'; }
+  function tag(kind, title) { return '<span class="src src-' + kind.toLowerCase() + '" title="' + esc(title) + '">' + kind + '</span>'; }
+  function live(what) { return tag('LIVE', 'Read from the store just now: ' + (what || '') + ' (' + (L.state ? L.state.store.path : '') + ')'); }
+  function panel(cls, title, body, extra) { return '<section class="panel ' + cls + '"><h2>' + title + (extra || '') + '</h2>' + body + '</section>'; }
+  function poolLabel(p) {
+    return (p.pair ? '<b>' + esc(p.pair) + '</b> ' : '') + '<code title="' + esc(p.pool) + '">' + shortAddr(p.pool) + '</code>';
+  }
+  function tierChip(t) {
+    if (!t) return '<span class="chip na">· none</span>';
+    var ok = t === 'research-valid';
+    return '<span class="chip ' + (ok ? 'ok' : 'no') + '" title="snapshot quality tier (RESEARCH-GATES G1–G7)">' + (ok ? '✓ ' : '✕ ') + esc(t) + '</span>';
+  }
+
+  /* ---------- empty states ---------- */
+  function phaseLine(r) { return 'Phase ' + r.phase + ' · ' + esc(r.name); }
+  function emptyPanel(cls, title, keys, lead) {
+    var S = L.state, rows = [], extra = [];
+    keys.forEach(function (k) {
+      var c = S.counts[k], r = S.roadmap[k];
+      if (c === null) rows.push('<li><code>' + k + '</code>: no such table in this store (schema v' + S.store.schemaVersion + ')</li>');
+      else if (c === 0) rows.push('<li><code>' + k + '</code> is empty. Filled in <b>' + phaseLine(r) + '</b>: ' + esc(r.fills) + '.</li>');
+      else extra.push('<li><code>' + k + '</code> has <b>' + n(c) + '</b> rows, but this GUI has no view for them yet. Nothing is shown rather than a guess.</li>');
+    });
+    return panel(cls + ' empty', title, '<p class="empty-lead">' + lead + '</p><ul class="facts">' + rows.concat(extra).join('') + '</ul>' +
+      '<p class="note">Roadmap: docs/agent/UNDERTOW-ARCHITECTURE.md §13. ' + tag('EMPTY', 'The store has no rows for this view yet') + '</p>');
+  }
+  function notBuilt(cls, title, text) {
+    return panel(cls + ' empty', title, '<p class="empty-lead">' + text + '</p><p class="note">' + tag('EMPTY', 'Not built yet') + '</p>');
+  }
+
+  /* ---------- live panels ---------- */
+  function poolsAll() { return (L.pools && L.pools.pools) || []; }
+  function liveTiles() {
+    var S = L.state, H = S.health, pools = poolsAll();
+    var valid = pools.filter(function (p) { return p.snapshot && p.snapshot.tier === 'research-valid' && !p.stale; }).length;
+    var feats = pools.reduce(function (a, p) { return a + p.features.length; }, 0);
+    var t = [
+      { k: 'Pools watched', v: n(pools.length), s: valid + ' with a fresh research-valid read' },
+      { k: 'Cycle', v: S.cycle ? n(S.cycle.n) : '—', s: S.cycle ? S.cycle.read + ' of ' + S.cycle.pools + ' pools read at ' + hhmm(S.cycle.slot) : 'no cycle yet' },
+      { k: 'Feature values', v: n(S.counts.features), s: n(feats) + ' on the latest reads' },
+      { k: 'Capture today', v: H.rpc.captureRate == null ? '—' : pct(H.rpc.captureRate), s: n(H.rpc.poolReads) + ' of ' + n(H.rpc.scheduledSlots) + ' scheduled reads' },
+      { k: 'RPC 429s today', v: n(H.rpc.rpc429), s: 'longest streak ' + n(H.rpc.longest429Streak) },
+      { k: 'Audit chain', v: S.audit.ok ? '✓ ' + n(S.audit.links) : '✕ broken', s: 'head ' + (S.audit.headShort || '—') }
+    ];
+    return '<div class="tiles">' + t.map(function (x) {
+      return '<div class="tile"><span class="k">' + x.k + '</span><b class="v">' + x.v + '</b><span class="s">' + x.s + '</span>' + live(x.k) + '</div>';
+    }).join('') + '</div>';
+  }
+  function ebbSays() {
+    var S = L.state, r = S.run, pools = poolsAll().length;
+    var obs = r && r.status === 'running'
+      ? 'I am watching ' + pools + ' pools every ' + Math.round(r.cadenceSec / 60) + ' minutes (run ' + esc(r.id.slice(-8)) + ', until ' + day(r.until) + ').'
+      : 'No observer run is going right now' + (r ? ': the last one ended ' + (r.status || '') + '.' : '.');
+    return P.bubble(UT.ebbIdle(), obs + ' That is all that exists so far: there are no hypotheses, experiments, paper trades or models yet. Phases 4 to 7 build those, and until then I show nothing rather than invent numbers.');
+  }
+  function quorumPanel(limit) {
+    var rows = poolsAll().filter(function (p) { return p.snapshot; }).slice().sort(function (a, b) {
+      var qa = a.key.q == null ? Infinity : a.key.q, qb = b.key.q == null ? Infinity : b.key.q; return qa - qb;
+    });
+    if (limit) rows = rows.slice(0, limit);
+    return panel('exitq', 'Exit Quorum on the latest reads <small>sale of $2,000 at 5 % loss tolerance, lowest first</small>',
+      '<div class="scroll"><table class="tbl"><thead><tr><th>Pool</th><th>Q</th><th>ΔQ</th><th>Read</th><th>Tier</th></tr></thead><tbody>' +
+      rows.map(function (p) {
+        return '<tr><td>' + poolLabel(p) + '</td><td>' + qText(p.key.q) + '</td><td>' + sig(p.key.dq) + '</td><td>' + ago(p.ageSec) + '</td><td>' + tierChip(p.snapshot.tier) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="note">Q is the fewest LP wallets whose withdrawal makes the sale fail; Q = 0 means it fails with every LP present. A description of exit risk, not a signal. ' + live('eq.quorum') + '</p>');
+  }
+  function qText(q) { return q === undefined ? '—' : q === null ? '<span title="no finite quorum">none</span>' : '<b>' + n(q) + '</b>'; }
+  function eventsPanel(k) {
+    var lines = (L.logs.lines || []).slice(0, k || 6);
+    return panel('updates', 'Recent events <small>audit log</small>', '<ul class="events">' + lines.map(function (l) {
+      return '<li><time>' + l.at.slice(11, 19) + '</time> <b>' + l.tag + '</b> ' + esc(l.text) + '</li>';
+    }).join('') + '</ul>' + live('audit_log'));
+  }
+  function runsPanel() {
+    var runs = (L.state.runs || []);
+    return panel('runs', 'Runs <small>' + n(L.state.counts.runs) + ' in the store</small>',
+      '<div class="scroll"><table class="tbl"><thead><tr><th>Run</th><th>Status</th><th>Started</th><th>Ended</th><th>Cycles</th><th>Why it stopped</th><th>Code</th></tr></thead><tbody>' +
+      runs.map(function (r) {
+        var s = r.summary || {};
+        var cyc = r.status === 'running' ? (L.state.run && L.state.run.id === r.id && L.state.cycle ? L.state.cycle.n + ' so far' : '—') : n(s.cycles);
+        return '<tr><td><code>' + esc(r.id) + '</code></td><td>' + statusChip(r.status) + '</td><td>' + day(r.started_at) + '</td><td>' + (r.ended_at ? day(r.ended_at) : r.until ? 'runs until ' + day(r.until) : '—') +
+          '</td><td>' + cyc + '</td><td>' + esc(s.reason || (r.status === 'running' ? 'running' : '—')) + '</td><td><code>' + esc(r.code_commit || '') + '</code></td></tr>';
+      }).join('') + '</tbody></table></div>' + live('runs'));
+  }
+  function statusChip(s) {
+    var c = s === 'running' || s === 'ok' ? 'ok' : s === 'killed' || s === 'stopped' ? 'na' : 'no';
+    return '<span class="chip ' + c + '">' + esc(s) + '</span>';
+  }
+  function kv(rows) {
+    return '<ul class="kv">' + rows.map(function (h) {
+      return '<li class="' + h[2] + '"><span>' + h[0] + '</span><b>' + (h[2] === 'ok' ? '✓ ' : h[2] === 'warn' ? '! ' : '') + h[1] + '</b></li>';
+    }).join('') + '</ul>';
+  }
+  function healthPanel() {
+    var S = L.state, H = S.health, R = H.rpc, rows = [];
+    rows.push(['Observer run', S.run ? esc(S.run.status) + ', <code>' + esc(S.run.id) + '</code>' + (S.run.rpc ? ' via ' + esc(S.run.rpc.host) + ' (' + esc(S.run.rpc.profile) + ')' : '') : 'none', S.run && S.run.status === 'running' ? 'ok' : 'warn']);
+    rows.push(['Last pool read', S.lastRead ? day(S.lastRead) + ' (' + ago(Math.round((Date.now() - Date.parse(S.lastRead)) / 1000)) + ')' : 'never', S.lastRead ? 'ok' : 'warn']);
+    rows.push(['Next scheduled read', S.next ? day(S.next) : 'none scheduled', S.next ? 'ok' : 'warn']);
+    rows.push(['Reads captured, ' + (R.day || 'today'), R.captureRate == null ? '—' : n(R.poolReads) + ' of ' + n(R.scheduledSlots) + ' (' + pct(R.captureRate) + ')', R.captureRate == null || R.captureRate >= 0.95 ? 'ok' : 'warn']);
+    H.budget.forEach(function (b) {
+      rows.push([esc(b.label) + ', ' + (R.day || 'today'), n(b.n) + (b.cap ? ' of ' + n(b.cap) + ' cap (' + pct(b.n / b.cap) + ')' : ''), b.cap && b.n >= b.cap ? 'warn' : 'ok']);
+    });
+    rows.push(['RPC 429s, ' + (R.day || 'today'), n(R.rpc429) + '; longest streak ' + n(R.longest429Streak) + (R.longest429Streak > 3 ? ' (Phase 1 target: no streak above 3)' : ''), R.longest429Streak > 3 ? 'warn' : 'ok']);
+    rows.push(['Read errors, last 24 h', n(R.readErrors24h), R.readErrors24h ? 'warn' : 'ok']);
+    rows.push(['Delta-chain checks', n(R.deltaChecksOk) + ' ok, ' + n(R.deltaChecksFailed) + ' failed', R.deltaChecksFailed ? 'warn' : 'ok']);
+    rows.push(['Stale pools (no read for ' + Math.round(H.staleAfterSec / 60) + ' min)', H.stalePools.length ? H.stalePools.map(shortAddr).join(', ') : 'none of ' + H.pools.length, H.stalePools.length ? 'warn' : 'ok']);
+    rows.push(['Snapshot quality tiers', Object.keys(H.tiers).map(function (k) { return n(H.tiers[k]) + ' ' + esc(k); }).join(', ') || '—', Object.keys(H.tiers).some(function (k) { return k !== 'research-valid'; }) ? 'warn' : 'ok']);
+    rows.push(['Audit chain', (S.audit.ok ? 'linked, ' : 'BROKEN at link ' + S.audit.breaks.join(', ') + ', ') + n(S.audit.links) + ' links, head ' + esc(S.audit.headShort || '—') + ' at ' + hhmm(S.audit.lastAt), S.audit.ok ? 'ok' : 'warn']);
+    rows.push(['CoinGecko retention', H.retention.overduePayloads || H.retention.overdueFeatures ? n(H.retention.overduePayloads) + ' payloads and ' + n(H.retention.overdueFeatures) + ' values past 24 h, awaiting the next purge' : 'nothing past 24 h; last purge ' + hhmm(H.retention.lastPurge && H.retention.lastPurge.at), H.retention.overduePayloads || H.retention.overdueFeatures ? 'warn' : 'ok']);
+    rows.push(['Kill switch', S.kill.present ? 'KILL file present: the observer stops before its next cycle' : 'armed, off (no KILL file)', S.kill.present ? 'warn' : 'ok']);
+    return panel('health', 'Data health', kv(rows) +
+      '<p class="note">Audit: ' + esc(S.audit.checked) + '. Kill file: <code>' + esc(S.kill.file || '') + '</code>; ' + esc(S.kill.note) + '. ' + live('runs, budget_ledger, observations, audit_log, purges') + '</p>');
+  }
+  function storePanel() {
+    var S = L.state, H = S.health, C = S.counts;
+    var data = ['observations', 'features', 'feature_registry', 'feature_contracts', 'audit_log', 'budget_ledger', 'blobs', 'purges', 'ephemeral_payloads'];
+    return panel('store', 'Store <small>opened read-only</small>', kv([
+      ['File', '<code>' + esc(S.store.path) + '</code>', ''],
+      ['Size', bytes(S.store.bytes) + ' + WAL ' + bytes(S.store.walBytes), ''],
+      ['Schema', 'migration ' + n(S.store.schemaVersion) + ', SQLite ' + esc(S.store.sqlite), '']
+    ].concat(data.map(function (t) { return ['<code>' + t + '</code>', C[t] == null ? 'not in this schema' : n(C[t]) + ' rows', '']; }))
+      .concat([['Blobs stored', H.blobs ? n(H.blobs.n) + ' (' + bytes(H.blobs.storedBytes) + ' gzip of ' + bytes(H.blobs.rawBytes) + ')' : '—', '']])) + live('table counts'));
+  }
+  function budgetPanel() {
+    var H = L.state.health;
+    return panel('budget', 'Daily budget <small>' + esc(H.rpc.day || '') + ' UTC, across runs</small>',
+      H.budget.map(function (b) {
+        var w = b.cap ? Math.min(100, b.n / b.cap * 100) : 0;
+        return '<p><b>' + esc(b.label) + '</b>: ' + n(b.n) + (b.cap ? ' of ' + n(b.cap) : '') + '</p><div class="bar" role="progressbar" aria-valuenow="' + b.n + '" aria-valuemin="0" aria-valuemax="' + (b.cap || 0) + '" aria-label="' + esc(b.label) + '"><i style="width:' + w.toFixed(1) + '%"></i></div>';
+      }).join('') + '<p class="note">The observer refuses to go past a cap (it skips, and records the skip). ' + live('budget_ledger') + '</p>');
+  }
+  function logsPanel() {
+    var lines = L.logs.lines || [];
+    return panel('logs', 'Log <small>' + lines.length + ' newest entries from audit_log and read errors</small>',
+      '<pre class="log">' + lines.map(function (l) { return esc(l.at.replace('T', ' ').slice(0, 19) + ' ' + (l.tag + '     ').slice(0, 6) + l.text + (l.hash ? '  #' + l.hash : '')); }).join('\n') + '</pre>' + live('audit_log'));
+  }
+  function featureList(p) {
+    return '<div class="scroll"><table class="tbl feats"><thead><tr><th>Feature</th><th>Params</th><th>Value</th><th>Unit</th><th>Source</th><th>Quality</th></tr></thead><tbody>' +
+      p.features.map(function (f) {
+        var q = f.flags && f.flags.length ? '<span class="chip no">✕ ' + esc(f.flags.join(', ')) + '</span>'
+          : f.researchValid === true ? '<span class="chip ok">✓ research-valid</span>' : f.researchValid === false ? '<span class="chip no">✕ below tier</span>' : '<span class="chip na" title="Snapshot tier ' + esc(p.snapshot.tier || 'none') + '. This store has no feature contracts (migration 3), so values have no tier of their own.">· snap. ' + (p.snapshot.tier === 'research-valid' ? 'valid' : esc(p.snapshot.tier || 'none')) + '</span>';
+        return '<tr><td><code>' + esc(f.name) + '@' + f.version + '</code></td><td><code>' + esc(f.params || '') + '</code></td><td class="val">' + (f.truncated ? '<code>' + esc(String(f.value)) + '</code>' : sig(f.value)) +
+          '</td><td>' + esc(f.unit || '') + '</td><td>' + (f.coingecko ? '<span title="reads CoinGecko data: deleted ' + esc(f.expires_at || '') + '">CoinGecko, ≤ 24 h</span>' : 'chain') + '</td><td>' + q + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function poolsPanel() {
+    var PL = L.pools, K = PL.keyFeatures, pools = poolsAll();
+    var head = '<tr><th>Pool</th><th>Read</th><th>Tier</th>' + K.map(function (k) { return '<th title="' + esc(k.name + ' ' + k.params) + '">' + esc(k.label) + '</th>'; }).join('') + '</tr>';
+    var body = pools.map(function (p) {
+      var s = p.snapshot;
+      return '<tr' + (p.stale ? ' class="stale"' : '') + '><td>' + poolLabel(p) + '</td><td>' + (s ? hhmm(s.observed_at) + '<br><span class="note">' + ago(p.ageSec) + (p.stale ? ', stale' : '') + '</span>' : 'never') + '</td><td>' + tierChip(s && s.tier) + '</td>' +
+        K.map(function (k) { var v = p.key[k.key]; return '<td>' + (k.key === 'q' ? qText(v) : k.unit === 'fraction' ? pct(v) : sig(v)) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    var details = pools.filter(function (p) { return p.snapshot; }).map(function (p) {
+      return '<details class="pool" data-pool="' + esc(p.pool) + '"><summary>' + poolLabel(p) + ' · ' + p.features.length + ' values on the read of ' + day(p.snapshot.observed_at) +
+        ' · slot ' + n(p.snapshot.slot) + ' · ' + n(p.snapshot.positions) + ' positions, ' + n(p.snapshot.bins) + ' bins (' + esc(p.snapshot.storage || '') + ')</summary>' + featureList(p) + '</details>';
+    }).join('');
+    return panel('pools', 'Pools and features <small>latest read of each watchlist pool</small>',
+      '<div class="scroll"><table class="tbl"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="note">Pair names come from each pool’s CoinGecko record and disappear when it is purged after 24 h. Sizes in sold-token units. ' + esc(PL.contracts) + '. ' + live('observations, features') + '</p>' +
+      '<h3 class="sub">Every feature value on the latest read</h3>' + details);
+  }
+  function ladderEmpty() {
+    var S = L.state;
+    return notBuilt('ladder', 'Signal ladder <small>unusual → significant → actionable → executable</small>',
+      'No pool has a tier yet. The tiers come from detectors (<b>' + phaseLine(S.roadmap.anomalies) + '</b>) and edges after costs from the evaluator (<b>' + phaseLine(S.roadmap.evaluations) + '</b>). ' +
+      'Below are the measured inputs those phases will read, nothing ranked.');
+  }
+
+  /* ---------- views ---------- */
+  var LIVE_BUILD = {
+    home: function () {
+      return liveTiles() + '<div class="cols"><div class="col-a">' + ebbSays() + quorumPanel(8) + ladderEmpty() + '</div><div class="col-b">' +
+        emptyPanel('book', 'Paper book', ['paper_trades'], 'No paper trades yet, so there is no balance and no comparison with the no-trade control.') +
+        emptyPanel('pipe', 'Research progress', ['hypotheses'], 'No hypotheses are registered.') + eventsPanel(6) + '</div></div>';
+    },
+    rankings: function () { return ladderEmpty() + poolsPanel(); },
+    anomalies: function () {
+      return notBuilt('anoms', 'Anomalies', 'No detector runs yet, so there are no anomalies to list. Detectors and their unusual / significant tiers arrive in <b>' + phaseLine(L.state.roadmap.anomalies) + '</b>. The raw measurements are in Rankings → Pools and features.');
+    },
+    hypotheses: function () { return emptyPanel('hyps', 'Hypotheses', ['hypotheses', 'strategies'], 'No hypothesis has been proposed, registered or tested.'); },
+    experiments: function () { return emptyPanel('exp', 'Experiments and branches', ['experiments', 'opportunities', 'branches'], 'No experiment is registered, so there are no decisions or branches. The Phase 3 simulator is built and calibrated, but nothing calls it until the ledger exists.'); },
+    books: function () { return emptyPanel('book', 'Paper books and trades', ['paper_trades', 'evaluations'], 'No paper book exists. Paper only, always: simulated fills, no keys, no signing.'); },
+    rejected: function () { return emptyPanel('rej', 'Rejected opportunities', ['rejections', 'opportunities'], 'Nothing has been considered, so nothing has been rejected.'); },
+    models: function () { return emptyPanel('models', 'Models and promotions', ['model_versions', 'evaluations', 'promotions'], 'No model versions and no champion. Every promotion stage is paper or research; there is no live stage.'); },
+    health: function () {
+      return '<div class="cols2">' + notBuilt('regime', 'Regime <small>a label with a confidence</small>', 'Not built. No phase of the roadmap (§13) builds a regime label yet; the nearest is the detectors of <b>' + phaseLine(L.state.roadmap.anomalies) + '</b>.') +
+        budgetPanel() + '</div>' + healthPanel() + '<div class="cols2">' + storePanel() + eventsPanel(10) + '</div>' + runsPanel();
+    },
+    logs: function () { return logsPanel() + runsPanel(); }
+  };
+
+  /* ---------- mock fallback ---------- */
+  function stampMock(html) {
+    return html.replace(/<section class="panel /g, '<section class="panel mock ').replace(/<h2>/g, '<h2><span class="src src-mock" title="Design mock: not read from any store">MOCK</span> ');
+  }
+  function mockBanner() {
+    return '<div class="mock-banner" role="alert"><b>MOCK.</b> Not connected to an Undertow store' + (L.error ? ' (' + esc(L.error) + ')' : '') +
+      '. Every number on this page is a design placeholder. Run <code>node agent/ui/serve.mjs</code> and open <code>http://localhost:5178/</code> for live data.</div>';
+  }
+
+  /* ---------- status bar ---------- */
+  function statusItems() {
+    var S = L.state;
+    if (!L.connected) return ['<span class="ebb" data-ebb="warn" data-scale="1"></span>MOCK: no store', 'PAPER ONLY', 'every number is a placeholder'];
+    var next = S.next ? Math.max(0, Math.round((Date.parse(S.next) - Date.now()) / 1000)) : null;
+    return [
+      '<span class="ebb" data-ebb="' + UT.ebbIdle() + '" data-scale="1"></span>Live',
+      'PAPER ONLY',
+      S.run ? 'run …' + esc(S.run.id.slice(-8)) + ' ' + esc(S.run.status) : 'no run',
+      S.cycle ? 'cycle ' + n(S.cycle.n) + ' · ' + S.cycle.read + '/' + S.cycle.pools + ' read' : 'no cycle yet',
+      'last read ' + hhmm(S.lastRead),
+      'champion: none',
+      'kill switch: ' + (S.kill.present ? 'KILL FILE PRESENT' : 'armed, off'),
+      'audit ' + (S.audit.headShort || '—') + (S.audit.ok ? ' ✓' : ' ✕'),
+      next == null ? 'no read scheduled' : 'next read in ' + Math.floor(next / 60) + ':' + ('0' + next % 60).slice(-2)
+    ];
+  }
+  L.renderStatus = function (el) {
+    if (!el) return;
+    el.innerHTML = statusItems().map(function (x) { return '<span>' + x + '</span>'; }).join('');
+    UT.hydrate(el);
+  };
+
+  /* ---------- boot ---------- */
+  var ORIG = {};
+  Object.keys(UT.BUILD).forEach(function (k) { ORIG[k] = UT.BUILD[k]; });
+  function install() {
+    Object.keys(ORIG).forEach(function (k) {
+      UT.BUILD[k] = L.connected ? LIVE_BUILD[k] : function () { return mockBanner() + stampMock(ORIG[k]()); };
+    });
+  }
+  function rerender() {
+    var open = Array.prototype.map.call(document.querySelectorAll('details.pool[open]'), function (d) { return d.getAttribute('data-pool'); });
+    var y = root.scrollY;
+    root.dispatchEvent(new HashChangeEvent('hashchange'));
+    open.forEach(function (p) { var d = document.querySelector('details.pool[data-pool="' + p + '"]'); if (d) d.open = true; });
+    root.scrollTo(0, y);
+  }
+  L.rerender = rerender;
+  /**
+   * o: { status: element for the status bar, chip: element for the connection label, onKill(present) }
+   * Calls ready() once the first load has succeeded or failed; then polls /api/state every 30 s and re-renders the
+   * current view when a new audit link has landed (a new cycle).
+   */
+  L.boot = function (o, ready) {
+    function chip() {
+      if (o.chip) o.chip.textContent = L.connected ? 'LIVE · ' + (L.state.store.path.split(/[\\/]/).pop()) + ' (read-only)' : 'MOCK · no store';
+      if (o.chip) o.chip.className = L.connected ? 'livechip on' : 'livechip off';
+      if (o.onKill && L.connected) o.onKill(L.state.kill.present);
+    }
+    L.load().catch(function (e) { L.connected = false; L.error = e && e.message ? e.message : String(e); }).then(function () {
+      install(); chip(); L.renderStatus(o.status); ready(L.connected);
+      if (!L.connected) return;
+      setInterval(function () { L.renderStatus(o.status); }, 1000);
+      setInterval(function () { L.refresh(false); }, 30000);
+    });
+    L.refresh = function (force) {
+      var head = L.state && L.state.audit.head;
+      return get('/api/state').then(function (s) {
+        L.state = s;
+        if (!force && s.audit.head === head) { chip(); return; }
+        return Promise.all([get('/api/pools'), get('/api/logs?limit=400')]).then(function (x) { L.pools = x[0]; L.logs = x[1]; L.loadedAt = Date.now(); chip(); rerender(); });
+      }).catch(function (e) { L.error = e.message; if (o.chip) { o.chip.textContent = 'LIVE · refresh failed: ' + e.message; o.chip.className = 'livechip off'; } });
+    };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
