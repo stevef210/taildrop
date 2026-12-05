@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { answerFromPanel, parseScenario, survives } from "../web/src/scenario-parse.js";
+import { EXAMPLES, answerFromPanel, modeText, parseScenario, rangeVerdict, survives } from "../web/src/scenario-parse.js";
 import type { PanelLatest, PanelPool } from "../web/src/api.js";
 
 describe("parseScenario", () => {
@@ -18,9 +18,12 @@ describe("parseScenario", () => {
     expect(p.defaults).toEqual([]);
   });
 
-  it("reads 'one wallet breaks' as exactly one withdrawal breaking the sale (Q = 1)", () => {
+  it("reads 'one wallet breaks' as at most one (Q ≤ 1), and offers exactly one", () => {
     const p = parseScenario("pools where one wallet breaks a $2k sale");
-    expect(p.mode).toEqual({ kind: "breaks-exactly", k: 1 });
+    expect(p.mode).toEqual({ kind: "at-most", k: 1 });
+    expect([p.qMin, p.qMax]).toEqual([0, 1]);
+    expect(p.understood[0].reading).toBe("at most 1 (Q ≤ 1)");
+    expect(p.understood[0].alt?.input).toBe("pools where exactly one wallet breaks a $2k sale");
     expect(p.sizeUsd).toBe(2000);
     expect(p.filler).toEqual(["pools", "where", "a"]);
     expect(p.ignored).toEqual([]);
@@ -56,9 +59,11 @@ describe("parseScenario", () => {
     expect(p.ignored).toEqual([]);
   });
 
-  it("reads 'N wallets or fewer can break' as breaking within N", () => {
+  it("reads 'N wallets or fewer can break' as at most N, with no alternative offered", () => {
     const p = parseScenario("2 wallets or fewer can break a $1,000 sale");
-    expect(p.mode).toEqual({ kind: "breaks-within", k: 2 });
+    expect(p.mode).toEqual({ kind: "at-most", k: 2 });
+    expect(p.understood.find((u) => u.reading)?.alt).toBeUndefined();
+    expect(p.warnings).toEqual([]);
     expect(p.sizeUsd).toBe(1000);
   });
 
@@ -126,11 +131,14 @@ describe("answerFromPanel", () => {
     ],
   };
   it("answers the panel's own scenario exactly", () => {
+    // Q ≤ 1: A (Q = 1) and C (Q = 0, it already fails)
     const a = answerFromPanel(parseScenario("one wallet breaks a $2k sale"), P);
     expect(a.panelScenario).toBe(true);
-    expect(a.matches.map((m) => m.row.pool)).toEqual(["A"]);
+    expect(a.matches.map((m) => m.row.pool)).toEqual(["A", "C"]);
     expect(a.undetermined).toEqual([]);
     expect(a.errors).toBe(1);
+    const b = answerFromPanel(parseScenario("exactly one wallet breaks a $2k sale"), P);
+    expect(b.matches.map((m) => m.row.pool)).toEqual(["A"]);
   });
   it("separates what the panel settles from what needs a live read", () => {
     const a = answerFromPanel(parseScenario("sell $2,500 surviving 2 withdrawals"), P);
@@ -146,10 +154,158 @@ describe("answerFromPanel", () => {
   it("runs on the committed panel, and every pool is answered or counted", () => {
     const real = JSON.parse(fs.readFileSync("reports/panel-latest.json", "utf8")) as PanelLatest;
     const a = answerFromPanel(parseScenario("pools where one wallet breaks a $2k sale"), real);
-    expect(a.matches.length).toBe(real.pools.filter((p) => p.q === 1).length);
+    expect(a.matches.length).toBe(real.pools.filter((p) => !p.error && typeof p.q === "number" && p.q <= 1).length);
     expect(a.undetermined).toEqual([]);
+    const x = answerFromPanel(parseScenario(parseScenario("pools where one wallet breaks a $2k sale").understood[0].alt!.input), real);
+    expect(x.matches.length).toBe(real.pools.filter((p) => !p.error && p.q === 1).length);
     const b = answerFromPanel(parseScenario("sell $5k within 3% surviving 2 withdrawals"), real);
     const settledNo = real.pools.length - b.matches.length - b.undetermined.length - b.errors - b.filteredOut;
     expect(settledNo).toBeGreaterThan(0);
+  });
+});
+
+describe("readings of conditions on withdrawals: at most k, exactly k, survives k", () => {
+  const range = (phrase: string) => { const p = parseScenario(phrase); return [p.qMin, p.qMax]; };
+  it.each([
+    // at most k: some coalition of at most k breaks it (Q ≤ k)
+    ["2 wallets can break it", 0, 2],
+    ["two withdrawals break a $2k sale", 0, 2],
+    ["pools where one wallet breaks a $2k sale", 0, 1],
+    ["broken by 3 wallets", 0, 3],
+    ["it fails after two withdrawals", 0, 2],
+    ["at most 2 wallets can break it", 0, 2],
+    ["up to three wallets could break it", 0, 3],
+    ["2 wallets or fewer can break it", 0, 2],
+    ["2 or fewer wallets can break it", 0, 2],
+    ["breaks within 2 withdrawals", 0, 2],
+    // exactly k: Q = k
+    ["exactly two withdrawals break it", 2, 2],
+    ["exactly 2 wallets", 2, 2],
+    ["broken by exactly 3 wallets", 3, 3],
+    ["the minimum is two wallets", 2, 2],
+    ["the minimum number of withdrawals is 3", 3, 3],
+    ["it takes two", 2, 2],
+    ["it takes two wallets to break it", 2, 2],
+    ["takes exactly 4 withdrawals", 4, 4],
+    ["Q = 2", 2, 2],
+    ["survives one but fails after two", 2, 2],
+    ["fails now", 0, 0],
+    // survives k: Q > k
+    ["surviving 2 withdrawals", 3, null],
+    ["survives one", 2, null],
+    ["survives any single withdrawal", 2, null],
+    ["needs at least two withdrawals to break it", 2, null],
+    ["fits now", 1, null],
+    ["", 1, null],
+    // together
+    ["fits now and 2 wallets can break it", 1, 2],
+    ["survives one but fails after three", 2, 3],
+  ])("%s → Q ∈ [%s, %s]", (phrase, lo, hi) => {
+    expect(range(phrase)).toEqual([lo, hi]);
+  });
+
+  it("states each reading in the chip", () => {
+    const r = (phrase: string) => parseScenario(phrase).understood.filter((u) => u.reading).map((u) => u.reading);
+    expect(r("2 wallets can break it")).toEqual(["at most 2 (Q ≤ 2)"]);
+    expect(r("exactly two withdrawals")).toEqual(["exactly 2 (Q = 2)"]);
+    expect(r("surviving 2 withdrawals")).toEqual(["survives 2 (Q > 2)"]);
+    expect(r("fails now")).toEqual(["fails now (Q = 0)"]);
+    expect(r("survives one but fails after two")).toEqual(["survives 1 (Q > 1)", "at most 2 (Q ≤ 2)"]);
+  });
+
+  it("offers exactly k for an ambiguous phrase only when it changes the query, and the offer parses as exactly k", () => {
+    const p = parseScenario("sell $5k where 2 wallets can break it");
+    const u = p.understood.find((x) => x.reading)!;
+    expect(u.alt).toEqual({ label: "Read as exactly 2 instead", input: "sell $5k where exactly 2 wallets can break it" });
+    expect(u.meaning).toMatch(/could also mean exactly 2; read as at most 2/);
+    const q = parseScenario(u.alt!.input);
+    expect(q.mode).toEqual({ kind: "exactly", k: 2 });
+    expect(q.sizeUsd).toBe(5000);
+    expect(q.ignored).toEqual([]);
+    expect(parseScenario(parseScenario("broken by 3 wallets").understood[0].alt!.input).mode).toEqual({ kind: "exactly", k: 3 });
+    // "fails after two" next to "survives one" is already Q = 2: nothing to offer
+    expect(parseScenario("survives one but fails after two").understood.some((x) => x.alt)).toBe(false);
+    // said outright, at most is not ambiguous
+    expect(parseScenario("at most 2 wallets can break it").understood.some((x) => x.alt)).toBe(false);
+  });
+
+  it("does not read an amount or a percentage as a count", () => {
+    expect(parseScenario("the minimum is 3%").conditions).toEqual([]);
+    expect(parseScenario("it takes a $5k sale").conditions).toEqual([]);
+    expect(parseScenario("breaks at 5k").sizeUsd).toBe(5000);
+  });
+
+  it("warns when the conditions contradict each other, and then matches nothing", () => {
+    const p = parseScenario("surviving 2 withdrawals where 2 wallets can break it");
+    expect(p.mode).toEqual({ kind: "none" });
+    expect(p.warnings.join(" ")).toMatch(/contradict/);
+    expect(rangeVerdict(row({ q: 2 }), panel, p)).toBe(false);
+    expect(rangeVerdict(row({ q: 3 }), panel, p)).toBe(false);
+  });
+
+  it("a Q = 1 pool matches '2 wallets can break it' but not 'exactly 2'", () => {
+    const q1 = row({ q: 1, depthUsd: 5_000, worst1Usd: 500 });
+    const q2 = row({ q: 2, depthUsd: 5_000, worst1Usd: 2_500 });
+    const q0 = row({ q: 0, depthUsd: 1_000, worst1Usd: 0 });
+    const at2 = parseScenario("2 wallets can break it");
+    const ex2 = parseScenario("exactly 2 wallets can break it");
+    expect(rangeVerdict(q1, panel, at2)).toBe(true);
+    expect(rangeVerdict(q1, panel, ex2)).toBe(false);
+    expect(rangeVerdict(q2, panel, at2)).toBe(true);
+    expect(rangeVerdict(q2, panel, ex2)).toBe(true);
+    expect(rangeVerdict(q0, panel, at2)).toBe(true); // it already fails: some (empty) coalition of ≤ 2 breaks it
+    expect(rangeVerdict(q0, panel, ex2)).toBe(false);
+    expect(rangeVerdict(row({ q: 4 }), panel, at2)).toBe(false);
+  });
+
+  it("keeps the three-valued answer off the panel's scenario", () => {
+    // $2,500: R₂ ∈ [2,000, R₁ = 3,000] for a Q = 4 pool, so "2 wallets can break it" is not settled
+    const p = parseScenario("2 wallets can break a $2,500 sale");
+    expect(rangeVerdict(row({ q: 4 }), panel, p)).toBe(null);
+    // a Q = 2 pool: R₂ < 2,000 < 2,500, settled yes for at most 2
+    expect(rangeVerdict(row({ q: 2 }), panel, p)).toBe(true);
+    // a tighter discount can only remove depth, so a no at 5 % stays a no
+    expect(rangeVerdict(row({ q: 1, depthUsd: 5_000, worst1Usd: 500 }), panel, parseScenario("exactly 2 wallets break a $2k sale within 3%"))).toBe(false);
+  });
+});
+
+describe("'or' is refused visibly, never dropped", () => {
+  it("reads only the part before a free-standing 'or' and says so", () => {
+    const p = parseScenario("USDC pools that fail now or surviving 2 withdrawals");
+    expect(p.mode).toEqual({ kind: "fails-now" });
+    expect(p.quote).toBe("USDC");
+    expect(p.notRead).toBe("or surviving 2 withdrawals");
+    expect(p.warnings.join(" ")).toMatch(/"or" is not supported, so only the first condition is read/);
+    expect(p.filler).not.toContain("or");
+  });
+  it("does not let a second alternative replace the first", () => {
+    const p = parseScenario("USDC or SOL pools");
+    expect(p.quote).toBeNull(); // "USDC" alone is not a quote filter, and "SOL pools" is not read
+    expect(p.ignored).toEqual(["USDC"]);
+    expect(p.notRead).toBe("or SOL pools");
+  });
+  it("still reads 'N wallets or fewer' as one condition", () => {
+    const p = parseScenario("2 wallets or fewer can break it");
+    expect(p.notRead).toBe("");
+    expect(p.warnings).toEqual([]);
+  });
+});
+
+describe("the example chips", () => {
+  it("each reads as its comment says, with nothing ignored", () => {
+    const modes = EXAMPLES.map((x) => parseScenario(x).mode);
+    expect(modes).toEqual([
+      { kind: "at-most", k: 1 },
+      { kind: "survive", k: 2 },
+      { kind: "exactly", k: 2 },
+      { kind: "fails-now" },
+      { kind: "at-most", k: 2 },
+    ]);
+    for (const x of EXAMPLES) {
+      const p = parseScenario(x);
+      expect(p.ignored).toEqual([]);
+      expect(p.warnings).toEqual([]);
+      expect(modeText(p.mode)).not.toMatch(/undefined/);
+    }
   });
 });

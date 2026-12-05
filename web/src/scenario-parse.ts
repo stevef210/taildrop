@@ -6,42 +6,84 @@
  * the meaning it took, and every word it did not use is listed too: as filler (show, me, pools…) or
  * as ignored. Nothing is dropped silently.
  *
+ * Conditions on withdrawals are read as one of three things about Q, the smallest number of LP
+ * withdrawals that makes the sale impossible: at most k ("2 wallets can break it": some coalition of
+ * at most two does, Q ≤ 2), exactly k ("exactly two", "the minimum is two", "it takes two": Q = 2)
+ * and survives k (Q > k). Several conditions hold together, so "survives one but fails after two"
+ * is Q = 2. Where a phrase could carry either of the first two readings and the choice changes the
+ * answer, the reading taken is stated and the other is offered as a reworded input.
+ *
+ * "or" is not supported: everything from a free-standing "or" on is listed as not read, with a warning.
+ *
  * The panel holds one scenario per pool ($2,000 within 5 %): Q, the depth with everyone present (R₀)
  * and after the worst single withdrawal (R₁). For another sale size or discount, the panel still
- * answers when monotonicity settles it (R_k grows with ε and falls with k; Q falls with size and grows
- * with ε), and otherwise says "needs a live read" rather than guessing.
+ * answers when monotonicity settles it (R_{k+1}(ε) ≤ R_k(ε), and R_k grows with ε), and otherwise
+ * says "needs a live read" rather than guessing.
  */
 import type { PanelLatest, PanelPool } from "./api.js";
 
-export type Mode =
+/**
+ * How one phrase constrains Q. "2 wallets can break it" only says that some coalition of at most two
+ * breaks it (Q ≤ 2): a pool where one wallet already breaks it satisfies that too.
+ */
+export type Reading =
+  /** some set of at most k withdrawals breaks the sale: Q ≤ k (this includes Q = 0, already failing) */
+  | "at-most"
+  /** the worst k withdrawals break it and no k − 1 do: Q = k (k = 0: it fails now) */
+  | "exactly"
   /** the sale survives any k withdrawals: Q > k (k = 0: it fits now) */
+  | "survives";
+
+export interface Condition { reading: Reading; k: number; text: string }
+
+/** The range of Q that every condition allows together, in the plainest form that states it. */
+export type Mode =
+  /** Q > k (k = 0: it fits now) */
   | { kind: "survive"; k: number }
-  /** exactly k withdrawals break it: it survives k − 1 but not k (Q = k) */
-  | { kind: "breaks-exactly"; k: number }
-  /** it fits now but some set of at most k withdrawals breaks it (1 ≤ Q ≤ k) */
-  | { kind: "breaks-within"; k: number }
-  /** it does not fit even with every LP present (Q = 0) */
-  | { kind: "fails-now" };
+  /** Q = k, k ≥ 1 */
+  | { kind: "exactly"; k: number }
+  /** Q ≤ k */
+  | { kind: "at-most"; k: number }
+  /** lo ≤ Q ≤ hi, from two conditions together ("fits now and 2 wallets can break it") */
+  | { kind: "between"; lo: number; hi: number }
+  /** Q = 0: it does not fit even with every LP present */
+  | { kind: "fails-now" }
+  /** the conditions contradict each other: no Q satisfies them */
+  | { kind: "none" };
 
 export interface ParsedScenario {
   input: string;
-  sizeUsd: number; eps: number; mode: Mode;
+  sizeUsd: number; eps: number;
+  /** Q ∈ [qMin, qMax]; qMax null means no upper bound (Q may be ∞) */
+  qMin: number; qMax: number | null;
+  /** the same range, stated plainly */
+  mode: Mode;
+  /** the conditions on withdrawals, in the order they appear */
+  conditions: Condition[];
   reserveMin: number | null; reserveMax: number | null;
   lpMin: number | null; lpMax: number | null;
   quote: string | null;
-  /** phrases used, in the order they appear, with the meaning taken */
-  understood: Array<{ text: string; meaning: string }>;
+  /**
+   * Phrases used, in the order they appear, with the meaning taken. A condition on withdrawals also
+   * carries its reading ("at most 2 (Q ≤ 2)"). When the phrase could also carry the other reading and
+   * that would change the answer, alt is the same input reworded to take it, for one click.
+   */
+  understood: Array<{ text: string; meaning: string; reading?: string; alt?: { label: string; input: string } }>;
   /** what was assumed because the phrase did not say it */
   defaults: string[];
   filler: string[];
   ignored: string[];
+  /** the part from a free-standing "or" on, which is not read (a warning says so); "" when there is none */
+  notRead: string;
   warnings: string[];
 }
 
 const NUM_WORDS: Record<string, number> = { zero: 0, no: 0, one: 1, a: 1, an: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
-const FILLER = new Set(["show", "me", "find", "list", "give", "which", "what", "where", "pools", "pool", "that", "the", "a", "an", "of", "for", "with", "and", "to", "in", "on", "i", "can", "could", "my", "is", "are", "be", "it", "its", "any", "all", "there", "where", "whose", "when", "if", "still", "token", "tokens", "sale", "please", "by", "at", "or", "have", "has", "just", "only", "than", "do", "does"]);
+const FILLER = new Set(["show", "me", "find", "list", "give", "which", "what", "where", "pools", "pool", "that", "the", "a", "an", "of", "for", "with", "and", "but", "to", "in", "on", "i", "can", "could", "my", "is", "are", "be", "it", "its", "any", "all", "there", "where", "whose", "when", "if", "still", "token", "tokens", "sale", "please", "by", "at", "have", "has", "just", "only", "than", "do", "does"]);
 
 const NUM = String.raw`\b(\d[\d,]*(?:\.\d+)?|zero|no|one|a|an|single|two|three|four|five|six|seven|eight|nine|ten)\b`;
+/** a count standing alone ("survives one but fails after two"): no a/an/no, and not an amount or a percentage */
+const NUM_ALONE = String.raw`\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!\s?(?:%|percent|pct|bps?\b|basis|thousand|million|usd|dollars?|\$))`;
 const MONEY = String.raw`\$\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m|thousand|million)?\b|\b(\d[\d,]*(?:\.\d+)?)\s?(k|m|thousand|million)\b|\b(\d[\d,]*(?:\.\d+)?)\s?(?:usd|dollars?)\b`;
 
 const toNum = (s: string): number | null => {
@@ -60,22 +102,71 @@ function moneyOf(m: RegExpMatchArray | string[]): number | null {
 }
 const usdText = (x: number) => (x >= 1e6 ? `$${+(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${+(x / 1e3).toFixed(1)}K` : `$${x}`);
 const pctText = (x: number) => `${+(x * 100).toFixed(2)} %`;
+const wd = (k: number) => `${k} withdrawal${k === 1 ? "" : "s"}`;
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const PANEL_SIZE_DEFAULT = 2000;
 export const PANEL_EPS_DEFAULT = 0.05;
+
+/** Q ∈ [lo, hi] allowed by every condition together; no condition at all means "it fits now" */
+function rangeOf(cs: ReadonlyArray<Pick<Condition, "reading" | "k">>): { lo: number; hi: number | null } {
+  if (cs.length === 0) return { lo: 1, hi: null };
+  let lo = 0, hi: number | null = null;
+  for (const c of cs) {
+    if (c.reading === "survives") lo = Math.max(lo, c.k + 1);
+    else {
+      hi = hi === null ? c.k : Math.min(hi, c.k);
+      if (c.reading === "exactly") lo = Math.max(lo, c.k);
+    }
+  }
+  return { lo, hi };
+}
+
+function modeOf(lo: number, hi: number | null): Mode {
+  if (hi === null) return { kind: "survive", k: Math.max(0, lo - 1) };
+  if (lo > hi) return { kind: "none" };
+  if (hi === 0) return { kind: "fails-now" };
+  if (lo === hi) return { kind: "exactly", k: hi };
+  if (lo === 0) return { kind: "at-most", k: hi };
+  return { kind: "between", lo, hi };
+}
+
+function readingText(c: Pick<Condition, "reading" | "k">): string {
+  if (c.reading === "at-most") return `at most ${c.k} (Q ≤ ${c.k})`;
+  if (c.reading === "exactly") return c.k === 0 ? "fails now (Q = 0)" : `exactly ${c.k} (Q = ${c.k})`;
+  return c.k === 0 ? "fits now (Q ≥ 1)" : `survives ${c.k} (Q > ${c.k})`;
+}
+function conditionMeaning(c: Pick<Condition, "reading" | "k">): string {
+  if (c.reading === "at-most") return c.k === 1
+    ? "some single withdrawal breaks the sale, or it already fails with every LP present"
+    : `some set of at most ${wd(c.k)} breaks the sale, or it already fails with every LP present`;
+  if (c.reading === "exactly") return c.k === 0
+    ? "the sale does not fit even with every LP present"
+    : c.k === 1 ? "the sale fits now, and the worst single withdrawal breaks it"
+      : `the sale survives any ${wd(c.k - 1)}, and the worst ${c.k} break it`;
+  return c.k === 0 ? "the sale fits with every LP present" : `the sale survives any ${wd(c.k)}`;
+}
 
 /**
  * Parse a phrase. The rules run in a fixed order over the lower-cased text; each match marks its
  * characters used, so a later rule never re-reads them. The leftovers are split into words.
  */
 export function parseScenario(input: string, defaults: { sizeUsd: number; eps: number } = { sizeUsd: PANEL_SIZE_DEFAULT, eps: PANEL_EPS_DEFAULT }): ParsedScenario {
-  const text = String(input ?? "").slice(0, 300);
+  const full = String(input ?? "").slice(0, 300);
+  const warnings: string[] = [];
+  // "or" would make a disjunction, which the panel query cannot hold: read the part before it only,
+  // and say so. "2 wallets or fewer" is not a disjunction.
+  const orM = /\bor\b(?!\s+(?:fewer|less)\b)/i.exec(full);
+  const text = orM ? full.slice(0, orM.index) : full;
+  const notRead = orM ? full.slice(orM.index).trim() : "";
+  if (orM) warnings.push(`"or" is not supported, so only the first condition is read${text.trim() ? ` ("${text.trim()}")` : ""}; "${notRead}" is not read. Ask one alternative at a time.`);
+
   const low = text.toLowerCase();
   const used = new Array<boolean>(low.length).fill(false);
   const found: Array<{ at: number; text: string; meaning: string }> = [];
-  const warnings: string[] = [];
-  let sizeUsd: number | null = null, eps: number | null = null, mode: Mode | null = null;
+  let sizeUsd: number | null = null, eps: number | null = null;
   let reserveMin: number | null = null, reserveMax: number | null = null, lpMin: number | null = null, lpMax: number | null = null, quote: string | null = null;
+  const conds: Array<Condition & { at: number; ambiguous: boolean; numAt: number }> = [];
 
   const rule = (re: RegExp, on: (m: RegExpExecArray) => string | null) => {
     const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
@@ -88,10 +179,6 @@ export function parseScenario(input: string, defaults: { sizeUsd: number; eps: n
       for (let i = m.index; i < m.index + m[0].length; i++) used[i] = true;
       found.push({ at: m.index, text: text.slice(m.index, m.index + m[0].length).trim(), meaning });
     }
-  };
-  const setMode = (m: Mode, phrase: string) => {
-    if (mode && JSON.stringify(mode) !== JSON.stringify(m)) warnings.push(`Two conditions on withdrawals; "${phrase}" replaced the earlier one.`);
-    mode = m;
   };
   const setSize = (v: number, phrase: string) => {
     if (sizeUsd !== null && sizeUsd !== v) warnings.push(`Two sale sizes; "${phrase}" (${usdText(v)}) replaced ${usdText(sizeUsd)}.`);
@@ -123,28 +210,49 @@ export function parseScenario(input: string, defaults: { sizeUsd: number; eps: n
   rule(new RegExp(String.raw`(?:more than|over|above)\s+${NUM}\s+${LPS}`), (m) => { const v = toNum(m[1]); if (v === null) return null; lpMin = v + 1; return `at least ${v + 1} LP wallets (controllers)`; });
   rule(new RegExp(String.raw`(?:at least|min(?:imum)?)\s+${NUM}\s+${LPS}`), (m) => { const v = toNum(m[1]); if (v === null) return null; lpMin = v; return `at least ${v} LP wallets (controllers)`; });
 
-  // 3. breaking conditions
+  // 3. conditions on withdrawals, each read as at most k, exactly k or survives k
   const WALLETS = String.raw`(?:wallets?|withdrawals?|lps?|exits?|liquidity providers?|providers?)\b`;
-  rule(new RegExp(String.raw`(?:fails?|breaks?|broken|impossible|can'?t sell|cannot sell)\s+(?:already\s+)?(?:now|already|today|with (?:every|all) lps? (?:present|in place)|with no withdrawals?)|already (?:fails?|breaks?|broken)|no withdrawals? (?:needed|required)`), () => {
-    setMode({ kind: "fails-now" }, "fails now"); return "the sale does not fit even with every LP present (Q = 0)";
-  });
-  rule(new RegExp(String.raw`(?:at most|up to|no more than|or fewer)\s+${NUM}\s+${WALLETS}\s+(?:can\s+|could\s+|would\s+)?(?:breaks?|kills?|stops?|blocks?)\b|${NUM}\s+${WALLETS}\s+or\s+(?:fewer|less)\s+(?:can\s+|could\s+)?(?:breaks?|kills?|stops?)\b`), (m) => {
-    const v = toNum(m[1] ?? m[2]); if (v === null || v < 1) return null;
-    setMode({ kind: "breaks-within", k: v }, m[0]); return `it fits now, and some ${v === 1 ? "single withdrawal" : `set of at most ${v} withdrawals`} breaks it (1 ≤ Q ≤ ${v})`;
-  });
-  rule(new RegExp(String.raw`${NUM}\s+${WALLETS}\s+(?:alone\s+)?(?:can\s+|could\s+|would\s+)?(?:breaks?|kills?|stops?|blocks?|sinks?)\b|(?:breaks?|broken)\s+(?:by|after)\s+${NUM}\s+${WALLETS}`), (m) => {
-    const v = toNum(m[1] ?? m[2]); if (v === null || v < 1) return null;
-    setMode({ kind: "breaks-exactly", k: v }, m[0]); return v === 1
-      ? "the sale fits now, and the worst single withdrawal breaks it (Q = 1)"
-      : `the sale survives any ${v - 1} withdrawal${v === 2 ? "" : "s"}, and the worst ${v} break it (Q = ${v})`;
-  });
-  rule(new RegExp(String.raw`(?:surviv(?:e|es|ing)|withstand(?:s|ing)?|resist(?:s|ing)?|hold(?:s|ing)? (?:up )?(?:after|through)|after|despite)\s+(?:any\s+|the\s+worst\s+)?${NUM}\s+(?:lp\s+|worst\s+)?${WALLETS}|(?:survives?|surviving) (?:any|a) (?:single )?(?:lp )?(?:withdrawal|exit)`), (m) => {
-    const v = m[1] !== undefined ? toNum(m[1]) : 1; if (v === null) return null;
-    setMode({ kind: "survive", k: v }, m[0]); return `the sale survives any ${v} withdrawal${v === 1 ? "" : "s"} (Q > ${v})`;
-  });
-  rule(/\b(?:fits?|works?|possible|sellable)\s+(?:now|today)\b|\bwith (?:every|all) lps? (?:present|in place)\b/, () => {
-    setMode({ kind: "survive", k: 0 }, "fits now"); return "the sale fits with every LP present (Q ≥ 1)";
-  });
+  const BREAKV = String.raw`(?:break|kill|stop|block|sink)s?\b`;
+  const BREAK_INF = String.raw`(?:break|kill|stop|block|sink)(?:\s+(?:it|the sale))?\b`;
+  const MODAL = String.raw`(?:can\s+|could\s+|would\s+|will\s+)?`;
+  const COUNT = String.raw`(?:${NUM}\s+${WALLETS}|${NUM_ALONE})`;
+  /**
+   * A condition rule. k is opts.k when the phrase has no count ("fails now"), else the first group that
+   * matched (a missing one reads as 1: "survives a withdrawal") plus opts.shift; minN is the smallest
+   * count the phrase may name.
+   */
+  const cond = (re: RegExp, reading: Reading, opts: { ambiguous?: boolean; minN?: number; shift?: number; k?: number } = {}) =>
+    rule(re, (m) => {
+      const g = opts.k !== undefined ? undefined : m.slice(1).find((x) => x !== undefined);
+      const n = opts.k !== undefined ? opts.k : g === undefined ? 1 : toNum(g);
+      if (n === null || !Number.isInteger(n) || (opts.k === undefined && n < (opts.minN ?? 1))) return null;
+      const k = opts.k !== undefined ? opts.k : n + (opts.shift ?? 0);
+      const off = g === undefined ? 0 : Math.max(0, m[0].search(new RegExp(String.raw`\b${escRe(g)}\b`)));
+      conds.push({ reading, k, text: text.slice(m.index, m.index + m[0].length).trim(), at: m.index, ambiguous: !!opts.ambiguous, numAt: m.index + off });
+      return conditionMeaning({ reading, k });
+    });
+
+  // fails now: exactly 0
+  cond(new RegExp(String.raw`(?:fails?|breaks?|broken|impossible|can'?t sell|cannot sell)\s+(?:already\s+)?(?:now|already|today|with (?:every|all) lps? (?:present|in place)|with no withdrawals?)|already (?:fails?|breaks?|broken)|no withdrawals? (?:needed|required)`), "exactly", { k: 0 });
+  // "needs at least two withdrawals to break it": no single one does, Q ≥ 2, so it survives 1
+  cond(new RegExp(String.raw`(?:needs?|requires?|takes?)\s+at\s+least\s+${COUNT}(?:\s+to\s+${BREAK_INF})?`), "survives", { shift: -1 });
+  // exactly: "exactly two withdrawals", "breaks after exactly two", "it takes two", "the minimum is two wallets", "Q = 2"
+  cond(new RegExp(String.raw`(?:${BREAKV}|broken|fails?)\s+(?:by|after|at|with)\s+exactly\s+${COUNT}`), "exactly");
+  cond(new RegExp(String.raw`(?:it\s+)?(?:takes?|needs?|requires?)\s+exactly\s+${COUNT}(?:\s+to\s+${BREAK_INF})?`), "exactly");
+  cond(new RegExp(String.raw`exactly\s+(?:${NUM}\s+${WALLETS}(?:\s+(?:alone\s+)?${MODAL}${BREAKV})?|${NUM_ALONE})`), "exactly");
+  cond(new RegExp(String.raw`\bit\s+takes\s+${COUNT}(?:\s+to\s+${BREAK_INF})?|\btakes?\s+${NUM}\s+${WALLETS}\s+to\s+${BREAK_INF}`), "exactly");
+  cond(new RegExp(String.raw`(?:the\s+)?(?:min(?:imum)?|smallest|fewest)(?:\s+(?:number\s+of\s+)?${WALLETS})?(?:\s+(?:needed|required))?(?:\s+to\s+${BREAK_INF})?\s+(?:is|=|of)\s+${COUNT}`), "exactly");
+  cond(new RegExp(String.raw`\b(?:exit\s+)?(?:quorum|q)\s*(?:is|of|==?)\s*${NUM_ALONE}`), "exactly", { minN: 0 });
+  // at most, said outright: "at most 2 wallets can break", "2 wallets or fewer can break", "breaks within 2 withdrawals"
+  cond(new RegExp(String.raw`(?:at most|up to|no more than)\s+${NUM}\s+${WALLETS}\s+${MODAL}${BREAKV}`), "at-most");
+  cond(new RegExp(String.raw`${NUM}\s+(?:${WALLETS}\s+)?or\s+(?:fewer|less)(?:\s+${WALLETS})?\s+${MODAL}${BREAKV}`), "at-most");
+  cond(new RegExp(String.raw`(?:${BREAKV}|broken|fails?)\s+within\s+${COUNT}`), "at-most");
+  // at most, though people sometimes mean exactly: "2 wallets can break it", "broken by 2 wallets", "fails after two"
+  cond(new RegExp(String.raw`${NUM}\s+${WALLETS}\s+(?:alone\s+)?${MODAL}${BREAKV}`), "at-most", { ambiguous: true });
+  cond(new RegExp(String.raw`(?:${BREAKV}|broken|fails?)\s+(?:by|after|at|with)\s+${COUNT}`), "at-most", { ambiguous: true });
+  // survives: "surviving 2 withdrawals", "survives one", "survives any single withdrawal", "fits now"
+  cond(new RegExp(String.raw`(?:surviv(?:e|es|ing)|withstand(?:s|ing)?|resist(?:s|ing)?|hold(?:s|ing)? (?:up )?(?:after|through)|after|despite)\s+(?:any\s+|the\s+worst\s+)?${NUM}\s+(?:lp\s+|worst\s+)?${WALLETS}|(?:survives?|surviving) (?:any|a) (?:single )?(?:lp )?(?:withdrawal|exit)|(?:surviv(?:e|es|ing)|withstand(?:s|ing)?)\s+(?:any\s+)?${NUM_ALONE}`), "survives", { minN: 0 });
+  cond(/\b(?:fits?|works?|possible|sellable)\s+(?:now|today)\b|\bwith (?:every|all) lps? (?:present|in place)\b/, "survives", { k: 0 });
 
   // 4. discount: "within 3%", "3% discount", "under 50 bps", "max 2.5 percent"
   const setEps = (v: number, phrase: string) => {
@@ -167,7 +275,9 @@ export function parseScenario(input: string, defaults: { sizeUsd: number; eps: n
 
   // 6. quote token: "USDC pools", "quoted in SOL", "against USDT"
   rule(/\b(?:quoted in|against|paired with|in)\s+(usdc|usdt|sol)\b|\b(usdc|usdt|sol)\s+(?:pools?|pairs?|quoted)\b/, (m) => {
-    const t = (m[1] ?? m[2]).toUpperCase(); quote = t; return `pools quoted in ${t}`;
+    const t = (m[1] ?? m[2]).toUpperCase();
+    if (quote !== null && quote !== t) warnings.push(`Two quote tokens; "${m[0].trim()}" replaced ${quote}.`);
+    quote = t; return `pools quoted in ${t}`;
   });
 
   // leftovers
@@ -182,16 +292,36 @@ export function parseScenario(input: string, defaults: { sizeUsd: number; eps: n
     (FILLER.has(w) ? filler : ignored).push(orig);
   }
 
+  // the conditions hold together
+  conds.sort((a, b) => a.at - b.at);
+  const { lo, hi } = rangeOf(conds);
+  if (hi !== null && lo > hi) warnings.push(`The conditions on withdrawals contradict each other (${conds.map((c) => `"${c.text}": ${readingText(c)}`).join("; ")}), so no pool can match.`);
+  const understood: ParsedScenario["understood"] = found.sort((a, b) => a.at - b.at).map(({ at, text: t, meaning }) => {
+    const c = conds.find((x) => x.at === at);
+    if (!c) return { text: t, meaning };
+    const out: ParsedScenario["understood"][number] = { text: t, meaning, reading: readingText(c) };
+    if (c.ambiguous) {
+      // would "exactly k" change the query? Only then is the choice worth showing.
+      const other = rangeOf(conds.map((x) => (x === c ? { reading: "exactly" as const, k: x.k } : x)));
+      if (other.lo !== lo || other.hi !== hi) {
+        out.meaning = `${meaning}. "${t}" could also mean exactly ${c.k}; read as at most ${c.k}, since a pool that ${c.k === 1 ? "already fails" : "breaks with fewer"} also satisfies it`;
+        out.alt = { label: `Read as exactly ${c.k} instead`, input: full.slice(0, c.numAt) + "exactly " + full.slice(c.numAt) };
+      }
+    }
+    return out;
+  });
+
   const dflt: string[] = [];
   if (sizeUsd === null) dflt.push(`sale size ${usdText(defaults.sizeUsd)} (the panel's scenario; no amount given)`);
   if (eps === null) dflt.push(`max average discount ${pctText(defaults.eps)} (the panel's scenario; no discount given)`);
-  if (mode === null) dflt.push("the sale fits with every LP present (no condition on withdrawals given)");
+  if (conds.length === 0) dflt.push("the sale fits with every LP present (no condition on withdrawals given)");
   return {
-    input: text,
-    sizeUsd: sizeUsd ?? defaults.sizeUsd, eps: eps ?? defaults.eps, mode: mode ?? { kind: "survive", k: 0 },
+    input: full,
+    sizeUsd: sizeUsd ?? defaults.sizeUsd, eps: eps ?? defaults.eps,
+    qMin: lo, qMax: hi, mode: modeOf(lo, hi),
+    conditions: conds.map(({ reading, k, text: t }) => ({ reading, k, text: t })),
     reserveMin, reserveMax, lpMin, lpMax, quote,
-    understood: found.sort((a, b) => a.at - b.at).map(({ text, meaning }) => ({ text, meaning })),
-    defaults: dflt, filler, ignored, warnings,
+    understood, defaults: dflt, filler, ignored, notRead, warnings,
   };
 }
 
@@ -242,20 +372,29 @@ export interface PanelAnswer {
   filteredOut: number; errors: number; total: number;
 }
 
-function modeVerdict(row: PanelPool, panel: PanelLatest, s: ParsedScenario): Tri {
+/**
+ * Q ∈ [qMin, qMax] is "survives qMin − 1 withdrawals" and "does not survive qMax", each three-valued
+ * from survives(); a contradiction matches nothing.
+ */
+export function rangeVerdict(row: PanelPool, panel: { sizeUsd: number; eps: number }, s: Pick<ParsedScenario, "sizeUsd" | "eps" | "qMin" | "qMax">): Tri {
+  if (s.qMax !== null && s.qMin > s.qMax) return false;
   const sv = (k: number) => survives(row, panel, s.sizeUsd, s.eps, k);
-  const m = s.mode;
-  if (m.kind === "survive") return sv(m.k);
-  if (m.kind === "fails-now") return not(sv(0));
-  if (m.kind === "breaks-exactly") return and(sv(m.k - 1), not(sv(m.k)));
-  return and(sv(0), not(sv(m.k)));
+  const lower: Tri = s.qMin > 0 ? sv(s.qMin - 1) : true;
+  const upper: Tri = s.qMax !== null ? not(sv(s.qMax)) : true;
+  return and(lower, upper);
 }
 
 export function modeText(m: Mode): string {
-  if (m.kind === "survive") return m.k === 0 ? "fits with every LP present" : `survives any ${m.k} withdrawal${m.k === 1 ? "" : "s"}`;
-  if (m.kind === "fails-now") return "fails even with every LP present";
-  if (m.kind === "breaks-exactly") return `breaks after exactly ${m.k} withdrawal${m.k === 1 ? "" : "s"}`;
-  return `fits now but breaks within ${m.k} withdrawal${m.k === 1 ? "" : "s"}`;
+  switch (m.kind) {
+    case "survive": return m.k === 0 ? "fits with every LP present (Q ≥ 1)" : `survives any ${wd(m.k)} (Q > ${m.k})`;
+    case "fails-now": return "fails even with every LP present (Q = 0)";
+    case "exactly": return m.k === 1 ? "fits now, and the worst single withdrawal breaks it (Q = 1)" : `survives any ${wd(m.k - 1)}, and the worst ${m.k} break it (Q = ${m.k})`;
+    case "at-most": return `is broken by some set of at most ${wd(m.k)}, or already fails (Q ≤ ${m.k})`;
+    case "between": return m.lo === 1
+      ? `fits now, and some set of at most ${wd(m.hi)} breaks it (1 ≤ Q ≤ ${m.hi})`
+      : `survives any ${wd(m.lo - 1)}, and some set of at most ${m.hi} breaks it (${m.lo} ≤ Q ≤ ${m.hi})`;
+    case "none": return "meets conditions on withdrawals that contradict each other, so no pool can match";
+  }
 }
 
 export function answerFromPanel(s: ParsedScenario, panel: PanelLatest): PanelAnswer {
@@ -271,7 +410,7 @@ export function answerFromPanel(s: ParsedScenario, panel: PanelLatest): PanelAns
     if (s.lpMin !== null && !(c != null && c >= s.lpMin)) { filteredOut++; continue; }
     if (s.lpMax !== null && !(c != null && c <= s.lpMax)) { filteredOut++; continue; }
     if (s.quote && !new RegExp(`/\\s*${s.quote}\\s*$`, "i").test(row.name)) { filteredOut++; continue; }
-    const v = modeVerdict(row, panel, s);
+    const v = rangeVerdict(row, panel, s);
     if (v === true) matches.push({ row, verdict: v, why: panelScenario ? `Q = ${row.q ?? "∞"} at the panel's scenario` : "settled by the panel's bounds" });
     else if (v === null) undetermined.push({ row, verdict: v, why: "needs a live read" });
   }
@@ -280,9 +419,16 @@ export function answerFromPanel(s: ParsedScenario, panel: PanelLatest): PanelAns
   return { scenario: s, panelScenario, matches, undetermined, filteredOut, errors, total: panel.pools.length };
 }
 
+/** Each example says what it is read as (the tests hold them to it). */
 export const EXAMPLES = [
+  /** Q ≤ 1: one wallet breaks it, or it already fails; "exactly one" is offered */
   "pools where one wallet breaks a $2k sale",
+  /** Q > 2 */
   "sell $5k within 3% surviving 2 withdrawals",
+  /** Q = 2 */
+  "a $2k sale survives one withdrawal but fails after two",
+  /** Q = 0 */
   "over $100k liquidity that fails now",
+  /** Q ≤ 2 */
   "USDC pools where 2 wallets or fewer can break a $1,000 sale",
 ];
