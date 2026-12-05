@@ -18,6 +18,7 @@ import { anatomyInputFromCertificate, type ExitAnatomy } from "./anatomy.js";
 import { MAX_LINK_WALLETS } from "./wallet-links.js";
 import { correctRecordedVenues } from "./venues.js";
 import { cgExpired, redactRecorded, redactPanel, redactFeaturedPair, redactDiscovery, retentionOn } from "./cg-retention.js";
+import { routedExitByPool } from "./research-ui.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -365,7 +366,7 @@ app.get("/api/featured", wrap(async () => {
   return { latestCycle: j.latestCycle, sizeUsd: j.sizeUsd, eps: j.eps, tol: j.tol, pools: j.pools, pairCount: j.pairs.length, invertedCount: j.inverted.length, top: served(j.pairs[0]), inverted: served(j.inverted[0]) };
 }));
 // Research results per pool (ResearchSlots.tsx): the independence check (reports/independence.json, ui[]) and the
-// Jupiter routed exit (reports/routed-exit.json, demo[] when present). Read once per file version; TailDrop's own
+// Jupiter routed exit (reports/routed-exit.json, demo[] and cohort rows, src/research-ui.ts). Read once per file version; TailDrop's own
 // results and Jupiter quotes only, no CoinGecko figures.
 const researchFiles = { independence: path.resolve(here, "../reports/independence.json"), routedExit: path.resolve(here, "../reports/routed-exit.json") };
 const researchCache = new Map<string, { mtimeMs: number; byPool: Map<string, unknown> }>();
@@ -376,7 +377,10 @@ const researchEntry = (key: keyof typeof researchFiles, pool: string): unknown =
   let c = researchCache.get(key);
   if (c?.mtimeMs !== mtimeMs) {
     const j = JSON.parse(fs.readFileSync(f, "utf8")) as { ui?: Array<{ pool?: string }> };
-    c = { mtimeMs, byPool: new Map((j.ui ?? []).filter((e) => typeof e.pool === "string").map((e) => [e.pool!, e])) };
+    const byPool: Map<string, unknown> = key === "routedExit"
+      ? routedExitByPool(j)
+      : new Map((j.ui ?? []).filter((e) => typeof e.pool === "string").map((e) => [e.pool!, e]));
+    c = { mtimeMs, byPool };
     researchCache.set(key, c);
   }
   return c.byPool.get(pool) ?? null;

@@ -90,3 +90,5 @@
 /* research results (ResearchSlots.tsx) */
 .research-slot .research-lead { font-size: 14.5px; line-height: 1.5; margin: 8px 0; }
 .research-slot .research-evidence { margin: 6px 0 10px; padding-left: 18px; font-size: 13px; }
+.research-slot .routed-bar { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin: 4px 0 10px; }
+.research-slot .routed-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent, currentColor); }

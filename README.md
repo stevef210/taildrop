@@ -184,6 +184,10 @@ The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth
 
 **Does Q predict anything?** Not tested yet ([reports/t1-status.md](reports/t1-status.md)). The pre-registered test T1 (`docs/T1-AMENDMENT.md`) cannot be evaluated: every 24 h outcome window so far crosses a collection gap, so 0 samples are labelled. No outcome statistic has been computed. Until it runs, we make no claim that Exit Quorum predicts liquidity or price collapses.
 
+**Are the wallets that can stop a sale separate owners?** Partly checked ([reports/independence.md](reports/independence.md)). Q counts owner addresses, so one operator who splits liquidity across wallets would inflate it. For each demo pool we looked for on-chain links between its LP wallets: a shared first funder of SOL, or a shared fee payer that created their positions (busy addresses such as exchanges and programs never count as a link). Then we recomputed Q with linked wallets merged. No links were found among the critical wallets of the 4 demo pools, so Q with linked wallets merged equals Q. This is weak evidence where few funders could be traced: for KLED/SOL, 1 of its 8 critical wallets. The pool page shows the check under "Who controls the exit".
+
+**Is the pool the exit?** For some tokens ([reports/routed-exit.md](reports/routed-exit.md)). Exit Quorum counts one pool's LP wallets, but a seller can also route through other venues. Using Jupiter's quote API, we measured the largest sale of each token within 5 % of its small-size price across every venue Jupiter routes, then through Meteora DLMM pools only. Across the 115 tokens behind the 191 panel pools (quotes of Dec 5, 18:22–19:03 UTC), **Meteora DLMM carries at least 80 % of the routed exit for 21 tokens, and 18 of those have a pool at Q ≤ 1 (23 pools)**. For those pools, one wallet's withdrawal removes the token's exit, not one venue among several. For most tokens the DLMM share is smaller (median 26 %), so a seller can route around part of a withdrawal. All 4 demo pools are in that group: other venues alone take a $2,000 sale within 5 %, and each demo pool is 10–46 % of its routed exit. The pool page shows this under "Market & venues". Only venues Jupiter indexes count, and routes change by the minute.
+
 **Read [docs/AUDIT.md](docs/AUDIT.md) before quoting results.** It records what is verified, what is not (predictive value, time stability, controller independence), the defects it found, and the test plan. Limit-order-heavy pools now pass the gate (AUDIT §11, T11). Still not exercised on live data: locked positions (none of the 191 panel pools has any) and the Token-2022 transfer-fee cap. Attribution "bounds" are currently near point estimates: Meteora positions in the pools sampled never set an operator or fee owner, so the linked scenario merges nothing.
 
 ## Limitations — what Exit Quorum does not claim
@@ -202,6 +206,9 @@ src/model/build.ts       snapshot → market: fees, attribution, partitions, cov
 src/data/meteora.ts      Solana snapshot loader + share reconciliation
 src/data/coingecko.ts    CoinGecko onchain client (pro/demo/public, throttle, cache)
 src/data/rpc.ts          throttled, retrying Solana connection
+src/data/jupiter.ts      Jupiter quote client (lite-api, throttled) and routed depth by bisection
+src/independence.ts      LP wallet links (shared funder, shared position fee payer) and Q with linked wallets merged
+src/research-ui.ts       per-pool view of reports/routed-exit.json for /api/research
 src/validate/sdk.ts      SDK quote checks, counterfactual bin arrays
 src/analysis.ts          scenarios, robustness, coalitions, maps
 src/token.ts             token-level multi-venue quorum (T3)
@@ -224,6 +231,9 @@ scripts/panel-study.ts   largest-LP vs greedy vs exact across the panel → repo
 scripts/reinforcement-study.ts  Architect + Nexus across the panel → reports/reinforcement-study.md, reports/nexus.md
 scripts/change-study.ts  change attribution across two panel reads + collector patterns → reports/change-study.md
 scripts/route-study.ts   route to cash for every panel pool quoted outside SOL / USDC / USDT → reports/route-study.md
+scripts/persistence-study.ts  is Q stable across collector cycles → reports/persistence.md
+scripts/independence-study.ts  LP wallet links on the demo pools → reports/independence.md
+scripts/routed-exit.ts   Jupiter routed exit vs this pool alone, demo pools and panel tokens → reports/routed-exit.md
 scripts/snapshot-cache.ts  panel snapshots cached under data/study/<stamp> for the studies
 ```
 
@@ -239,6 +249,7 @@ scripts/snapshot-cache.ts  panel snapshots cached under data/study/<stamp> for t
 | `GET /api/changes/:address?sizeUsd&eps&sell&ref&from&owners` | Change attribution against the earliest kept snapshot within 24 h (or `from`): R_k before/after, Shapley parts (market, fees, LPs), Q with one factor changed, changed LPs, patterns |
 | `GET /api/route/:address?sizeUsd&eps&sell` | Route to cash for a pool quoted in a non-cash token: direct vs route worst-case depth and Q, worst split of withdrawals, best split of the tolerance, second-leg venues |
 | `GET /api/passport/:address?sizeUsd&eps&sell&ref&basis&route=1&download=1` | Liquidity Passport (`taildrop-liquidity-passport/1`), anchored to an Exit Certificate digest |
+| `GET /api/research/:address` | Research results for a pool: `independence` (LP wallet links, reports/independence.json) and `routedExit` (Jupiter routed exit vs this pool or vs all DLMM pools of its token, reports/routed-exit.json); `null` when the pool was not studied |
 | `GET /api/featured` | The strongest real matched-market pair from `reports/matched-markets.json` |
 | `GET /api/venues/:mint` | All CoinGecko venues for a token |
 | `GET /api/token/:mint?sizeUsd&eps&pool` | Token-level Exit Quorum across venues: DLMM pools merged exactly (an LP in several pools counted once), other AMMs as constant-product approximations from CoinGecko balances, fixed or withdrawable |
