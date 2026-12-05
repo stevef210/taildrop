@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Undertow Shareware Lab</title>
-<meta name="description" content="Undertow control centre, direction D: calm research instrument in 2000-era utility chrome.">
+<meta name="description" content="Undertow control centre, direction D: calm research instrument in 2000-era utility chrome. Served by agent/ui/serve.mjs it reads an Undertow store (read-only); opened as a file it shows the design mock, stamped MOCK.">
 <style>
 /*BASE:start*/
 /* Undertow base layout. Skins set the variables and the look; this file sets structure only. */
@@ -164,18 +164,36 @@ nav.tabsheet a[aria-current]{top:0;padding-bottom:6px;font-weight:700;z-index:1}
 .menu .pop hr{width:100%;border:0;border-top:1px solid var(--lo);border-bottom:1px solid var(--hi);margin:2px 0}
 .status2 span:first-child{display:flex;align-items:center;gap:6px}
 @media (max-width:700px){body{padding:0}.menubar{display:none}.status2 span:nth-child(n+3){display:none}}
+/* live layer (kit/live.js): provenance stamps, empty states, mock fallback */
+.livechip{font-weight:700;padding:3px 8px;border:1px solid #000;margin-left:auto}
+.livechip.on{background:#e6f4e6;color:#004d00}
+.livechip.off{background:#fbeaea;color:#800000}
+.src-live{color:var(--ok);border-color:var(--ok)}
+.src-empty{color:var(--muted)}
+.src-mock{color:#fff;background:#a00000;border-color:#a00000;opacity:1;margin:0 4px 0 0}
+.panel.empty .empty-lead{font-size:1.02em}
+.panel.empty{background:repeating-linear-gradient(135deg,var(--panel) 0 10px,var(--face) 10px 11px)}
+.panel.mock{outline:2px dashed #a00000;outline-offset:-2px}
+.mock-banner{background:#ffffe1;color:#000;border:2px solid #a00000;padding:8px 12px;margin:0 0 12px}
+.panel h3.sub{font:700 13px/1.4 var(--body-font);margin:16px 14px 6px}
+details.pool{margin:0 14px 4px;background:var(--panel);border:1px solid var(--rule)}
+details.pool>summary{cursor:pointer;padding:4px 8px}
+details.pool[open]>summary{border-bottom:1px solid var(--rule)}
+details.pool .tbl{font-size:.85em}
+.tbl td.val code{word-break:break-all;font-size:.85em}
+.tbl tr.stale td{color:var(--warn)}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="titlebar"><span class="ebb" data-ebb="idle" data-scale="1"></span><span>Undertow Research Lab — Control Centre</span><span class="sp"></span><button type="button" aria-label="Minimise (decorative)">_</button><button type="button" aria-label="Maximise (decorative)">□</button><button type="button" aria-label="Close (decorative)">×</button></div>
   <div class="menubar" id="menus">
-    <details class="menu"><summary>File</summary><div class="pop"><a href="#logs">Open log</a><span class="dis" title="Not in the prototype">Export ledger…</span><hr><span class="dis">Kill switch: armed, off</span></div></details>
+    <details class="menu"><summary>File</summary><div class="pop"><a href="#logs">Open log</a><span class="dis" title="Not built: the GUI is read-only">Export ledger…</span><hr><span class="dis" id="killmenu" title="Read from the store's KILL file; the GUI cannot set it">Kill switch: unknown</span></div></details>
     <details class="menu"><summary>View</summary><div class="pop"><a href="#home">Control centre</a><a href="#rankings">Rankings</a><a href="#anomalies">Anomalies</a><a href="#health">Regime &amp; health</a><hr><button type="button" id="theme2">Toggle dark mode</button></div></details>
     <details class="menu"><summary>Experiments</summary><div class="pop"><a href="#hypotheses">Hypotheses</a><a href="#experiments">Experiments and branches</a><a href="#books">Paper books and trades</a><a href="#rejected">Rejected opportunities</a><a href="#models">Models and promotions</a></div></details>
     <details class="menu"><summary>Help</summary><div class="pop"><a href="#rankings">What do U, S, A and E mean?</a><a href="about-undertow.html">About Undertow…</a></div></details>
   </div>
-  <div class="toolbar"><span class="paper">PAPER ONLY</span><button type="button" id="theme">[ DARK ]</button><button type="button" onclick="location.href='about-undertow.html'">About Undertow…</button></div>
+  <div class="toolbar"><span class="paper">PAPER ONLY</span><button type="button" id="theme">[ DARK ]</button><button type="button" id="refresh" title="Read the store again now">Refresh</button><button type="button" onclick="location.href='about-undertow.html'">About Undertow…</button><span class="livechip off" id="livechip" role="status">connecting…</span></div>
   <nav class="tabsheet" id="nav" aria-label="Control centre"></nav>
   <div class="sheet"><main id="view"></main></div>
   <div class="status2" id="sb"></div>
@@ -813,13 +831,22 @@ nav.tabsheet a[aria-current]{top:0;padding-bottom:6px;font-weight:700;z-index:1}
   UT.P = P; UT.VIEWS = VIEWS; UT.BUILD = BUILD; UT.mount = mount; UT.hydrate = hydrate; UT.esc = esc;
 })(typeof window !== 'undefined' ? window : globalThis);
 /*KIT:end*/
+</script>
+<script src="../kit/live.js"></script>
+<script>
 (function () {
   UT.initTheme('undertow-theme', document.getElementById('theme'));
-  var s = UT.DATA.status;
-  document.getElementById('sb').innerHTML = ['<span class="ebb" data-ebb="idle" data-scale="1"></span>Ready', s.cycle, s.sim, 'champion: ' + s.champion, 'kill switch: ' + s.kill, 'audit ' + s.audit, s.next].map(function (x) { return '<span>' + x + '</span>'; }).join('');
-  UT.mount({ nav: document.getElementById('nav'), view: document.getElementById('view'), after: function () {
-    Array.prototype.forEach.call(document.querySelectorAll('.menu[open]'), function (m) { m.removeAttribute('open'); });
-  } });
+  var sb = document.getElementById('sb');
+  UT.live.boot({
+    status: sb, chip: document.getElementById('livechip'),
+    onKill: function (present) { document.getElementById('killmenu').textContent = present ? 'Kill switch: KILL file present' : 'Kill switch: armed, off'; }
+  }, function (connected) {
+    UT.mount({ nav: document.getElementById('nav'), view: document.getElementById('view'), after: function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.menu[open]'), function (m) { m.removeAttribute('open'); });
+    } });
+    document.getElementById('refresh').disabled = !connected;
+  });
+  document.getElementById('refresh').addEventListener('click', function () { if (UT.live.refresh) UT.live.refresh(true); });
   // one menu open at a time; Escape or a click elsewhere closes it
   var menus = document.querySelectorAll('.menu');
   Array.prototype.forEach.call(menus, function (m) {
@@ -828,7 +855,6 @@ nav.tabsheet a[aria-current]{top:0;padding-bottom:6px;font-weight:700;z-index:1}
   document.addEventListener('click', function (e) { if (!e.target.closest('.menu')) Array.prototype.forEach.call(menus, function (m) { m.removeAttribute('open'); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') Array.prototype.forEach.call(menus, function (m) { m.removeAttribute('open'); }); });
   document.getElementById('theme2').addEventListener('click', function () { document.getElementById('theme').click(); });
-  UT.hydrate(document.getElementById('sb'));
 })();
 </script>
 </body>
