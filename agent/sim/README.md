@@ -134,7 +134,7 @@ Fill error versus the SDK on these 1,112 quotes:
 
 The sample covers:
 - the active bin only, and swaps crossing up to about 650 bins;
-- 0.2 % and 1 % Token-2022 transfer fees (the per-transfer cap is covered by a unit test, not by these quotes);
+- 0.2 % and 1 % Token-2022 transfer fees. The per-transfer cap is not hit by these quotes; a unit test checks it on both transfers and against the SDK replayed with a capped mint;
 - both collect-fee modes;
 - pools with resting limit orders that the swaps fill: ZEC/USDC bids, OPENAI/USDC asks, and the orders in the `5D6Y…` and KLED/SOL pools.
 
@@ -172,10 +172,10 @@ npx vitest run --config agent/sim/vitest.config.ts
 npx tsc -p agent/sim/tsconfig.json
 ```
 
-There are 27 tests, offline, on committed snapshots. They cover:
+There are 31 tests, offline, on committed snapshots. They cover:
 - raw-unit equality with the recorded and replayed SDK quotes, and the 1e-6 agreement with TailDrop's continuous model;
 - the variable fee, restated independently, bin by bin, and its decay;
-- transfer fees and their cap;
+- transfer fees and their per-transfer cap (input, output, partial-fill gross-up, SDK replay with a capped mint);
 - network fees;
 - slippage failure across two real snapshots 8 hours apart;
 - insufficient liquidity, zero-output and invalid-order failures;

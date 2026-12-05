@@ -17,6 +17,7 @@ import {
   fromSnapshot, swapExactIn, applySwap, withdrawOwners, networkCost, replaySdkQuote, WSOL_MINT, type Position,
 } from "./index.js";
 import { binPriceYperX, snapshotSec } from "./pool.js";
+import { transferFee, inverseTransferFee } from "./swap.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const fixture = (name: string) => {
@@ -183,10 +184,57 @@ describe("Token-2022 transfer fees", () => {
     expect(buy.received).toBe(buy.poolOut - buy.transferFeeOut);
   });
 
-  it("respect the per-transfer maximum", () => {
-    const pool = fromSnapshot(fixture("si-sol").snap);
-    const capped = { ...pool, tokenX: { ...pool.tokenX, maxTransferFee: 5_000n } };
-    expect(swapExactIn(capped, true, 10_000_000_000n, snapshotSec(capped)).transferFeeIn).toBe(5_000n);
+  describe("per-transfer maximum fee", () => {
+    // SI (X) charges 1 %; cap it at 5 000 raw units (0.005 SI): any transfer above 500 000 raw hits the cap
+    const { j, snap } = fixture("si-sol");
+    const pool = fromSnapshot(snap);
+    const CAP = 5_000n;
+    const capped = { ...pool, tokenX: { ...pool.tokenX, maxTransferFee: CAP } };
+    const now = j.nowSec;
+
+    it("caps the fee on one transfer, and leaves transfers under the cap at the plain rate", () => {
+      expect(transferFee(capped.tokenX, 10_000_000_000n)).toBe(CAP);          // 1 % would be 100 000 000
+      expect(transferFee(capped.tokenX, 500_000n)).toBe(CAP);                 // exactly at the cap
+      expect(transferFee(capped.tokenX, 100_000n)).toBe(1_000n);              // under it: 1 %
+      expect(transferFee(capped.tokenX, 100_001n)).toBe(1_001n);              // rounded up
+      expect(transferFee(capped.tokenY, 10_000_000_000n)).toBe(0n);           // SOL has no transfer fee
+    });
+
+    it("caps the input transfer when selling the fee token", () => {
+      const r = swapExactIn(capped, true, 10_000_000_000n, now);
+      expect(r.transferFeeIn).toBe(CAP);
+      expect(r.poolIn).toBe(10_000_000_000n - CAP);
+      expect(r.received).toBeGreaterThan(swapExactIn(pool, true, 10_000_000_000n, now).received); // uncapped pays 1 %
+    });
+
+    it("caps the output transfer when buying the fee token", () => {
+      const r = swapExactIn(capped, false, 1_000_000_000n, now);
+      expect(r.poolOut * 100n / 10_000n).toBeGreaterThan(CAP); // 1 % of the output is above the cap
+      expect(r.transferFeeOut).toBe(CAP);
+      expect(r.received).toBe(r.poolOut - CAP);
+    });
+
+    it("grosses a partial fill's consumed input back up with the capped inverse fee", () => {
+      expect(inverseTransferFee(capped.tokenX, 10_000_000_000n)).toBe(CAP);
+      expect(inverseTransferFee(capped.tokenX, 99_000n)).toBe(1_000n); // 100 000 gross − 1 % = 99 000 net
+      const { total, b } = capacity(snap, "sellX");
+      const r = swapExactIn(capped, true, toRaw(total * 2, b.soldToken.decimals), now);
+      expect(r.filled).toBe(false);
+      expect(r.consumedIn).toBe(r.poolIn + CAP);
+    });
+
+    it("matches the SDK replayed with the capped mint, both directions, full and partial fills", () => {
+      for (const side of ["sellX", "sellY"] as const) {
+        const { total, b } = capacity(snap, side);
+        for (const f of [1e-4, 0.01, 0.3, 0.9, 2]) {
+          const x = toRaw(total * f, b.soldToken.decimals);
+          const sim = swapExactIn(capped, side === "sellX", x, now);
+          const sdk = replaySdkQuote(capped, side === "sellX", x, now);
+          expect(sim.received, `${side} ${f}`).toBe(sdk.outAmount);
+          expect(sim.consumedIn, `${side} ${f}`).toBe(sdk.consumedIn);
+        }
+      }
+    });
   });
 });
 
