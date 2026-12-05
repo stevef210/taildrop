@@ -79,7 +79,7 @@ describe("ρ = 0 equals today's fills exactly", () => {
       const set = branches(a, [b, b, b], { baseToken: BASE, amountIn: q, exitRule: "split-3" }, { network: NET });
       const taken = set.branches.find((x) => x.kind === "taken")!;
       const delay = set.branches.find((x) => x.kind === "cf-delay")!;
-      const control = set.branches.find((x) => x.kind === "no-trade-control")!;
+      const control = set.branches.find((x) => x.kind === "sell-now-control")!;
       const snaps = [a, b, b, b];
       const s0 = simulateSchedule({ snapshots: snaps, baseToken: BASE, slices: splitSlices(q, 3), rho: 0, cfg: { network: NET } });
       expect(s0.fills.map(fillHash)).toEqual(taken.fillHashes);

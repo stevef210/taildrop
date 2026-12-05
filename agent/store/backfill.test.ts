@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { Store } from "./db.js";
 import { backfillAll, backfillCollector, reportTimes, stampIso } from "./backfill.js";
 
@@ -50,7 +50,11 @@ describe("report times", () => {
 });
 
 describe("collector rows (synthetic file; real history is read only with the user's permission)", () => {
+  afterEach(() => vi.useRealTimers());
   test("rows become observations and col.* features, available when the capture completed; partial lines skipped", async () => {
+    // the rows carry CoinGecko figures, kept 24 h from their fetch: pin the clock inside that window
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-04T12:00:00.000Z"));
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "undertow-col-"));
     const pool = "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv";
     const row = {

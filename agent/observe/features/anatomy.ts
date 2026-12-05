@@ -24,7 +24,7 @@ function anatomy(c: FeatureCtx, p: { eps: number; usd: number }): ExitAnatomy | 
     return exitAnatomy({
       market: { prices: m.prices, fixed: m.fixed, controllers: m.controllers.map((x) => ({ id: x.id, bins: x.alloc.bins, caps: x.alloc.caps })) },
       q, tau: b.spotPrice * (1 - p.eps), refPrice: b.spotPrice, soldUsd: s, quoteUsd: null, soldSymbol: "sold", quoteSymbol: "quote", sizeUsd: p.usd, eps: p.eps,
-    }, { maxNodes: ANATOMY_LIMITS.maxNodes, maxMs: ANATOMY_LIMITS.maxMs, extra: ANATOMY_LIMITS.extra, samples: ANATOMY_LIMITS.samples });
+    }, { maxNodes: ANATOMY_LIMITS.maxNodes, maxMs: ANATOMY_LIMITS.maxMs, extra: ANATOMY_LIMITS.extra, estimate: { samples: ANATOMY_LIMITS.samples } });
   });
 }
 
@@ -41,7 +41,7 @@ function anatomyRel(c: FeatureCtx, p: { eps: number; f: number }): ExitAnatomy |
     return exitAnatomy({
       market: { prices: m.prices, fixed: m.fixed, controllers: m.controllers.map((x) => ({ id: x.id, bins: x.alloc.bins, caps: x.alloc.caps })) },
       q, tau: b.spotPrice * (1 - p.eps), refPrice: b.spotPrice, soldUsd: null, quoteUsd: null, soldSymbol: "sold", quoteSymbol: "quote", sizeUsd: null, eps: p.eps,
-    }, { maxNodes: ANATOMY_LIMITS.maxNodes, maxMs: ANATOMY_LIMITS.maxMs, extra: ANATOMY_LIMITS.extra, samples: ANATOMY_LIMITS.samples });
+    }, { maxNodes: ANATOMY_LIMITS.maxNodes, maxMs: ANATOMY_LIMITS.maxMs, extra: ANATOMY_LIMITS.extra, estimate: { samples: ANATOMY_LIMITS.samples } });
   });
 }
 
