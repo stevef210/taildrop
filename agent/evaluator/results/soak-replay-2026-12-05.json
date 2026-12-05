@@ -1,0 +1,737 @@
+{
+  "ledger": "soak-copy.sqlite",
+  "ledgerSha256": "cf0f3fd9dffabbe1cd260ea13886368210efa422b5a9b079e551c242e1f565e5",
+  "asOf": "2026-12-05T02:50:00.000Z",
+  "codeHash": "bca4c71f41b2a0e32f1f108161c6695eadfb280d5d40a9ec60f7ce62d9505e5d",
+  "read": {
+    "tasks": 250,
+    "lastTickAt": "2026-12-05T02:50:00.000Z",
+    "strategies": [
+      "fee-wait@1",
+      "quorum-guard@1",
+      "sell-now@1",
+      "split-3@1"
+    ],
+    "experiments": [
+      "exp-seller-execution-1"
+    ],
+    "decisionsWithoutObservation": 0,
+    "rows": {
+      "decisions": 1000,
+      "outcomes": 339,
+      "branches": 1356
+    }
+  },
+  "records": [
+    {
+      "id": "eval:c14b618bfc9129e4c2566dbe26100df8",
+      "schema": "undertow-evaluation@1",
+      "experimentId": "exp-seller-execution-1",
+      "estimand": "F1.seller-execution.advantage-bps@1",
+      "policy": "fee-wait@1",
+      "placebo": false,
+      "comparator": "sell-now-control",
+      "window": {
+        "kind": "development",
+        "id": "dev",
+        "start": "2026-12-05T00:00:00.000Z",
+        "end": "2026-12-06T00:00:00.000Z"
+      },
+      "asOf": "2026-12-05T02:50:00.000Z",
+      "units": {
+        "kind": "day",
+        "complete": 0,
+        "provisional": 1,
+        "withoutOutcome": 0,
+        "purgedTasks": 0,
+        "observations": 0,
+        "tasks": 82,
+        "ledgerRows": 656
+      },
+      "unitSeries": [],
+      "estimate": {
+        "unitWeightedBps": null,
+        "observationWeightedBps": null,
+        "descriptiveTaskMeanBps": 12.823479335168148,
+        "quoteByMint": {
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+            "meanQuote": 0.3715750000000071,
+            "tasks": 16
+          },
+          "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+            "meanQuote": 0,
+            "tasks": 4
+          },
+          "So11111111111111111111111111111111111111112": {
+            "meanQuote": 0.00953254891935488,
+            "tasks": 62
+          }
+        }
+      },
+      "intervals": {
+        "bootstrap": null,
+        "bootstrapObservationWeighted": null,
+        "fixedN": null,
+        "cs": null,
+        "csEB": null,
+        "naivePerTask": {
+          "n": 82,
+          "mean": 12.823479335168148,
+          "se": 6.788915807174509,
+          "t": 1.8888847202400607,
+          "df": 81,
+          "p": 0.06248632744539884,
+          "lo": -4.5202031710375365,
+          "hi": 30.167161841373833,
+          "invalid": "treats every task as independent; ignores shared observations, pools and days"
+        }
+      },
+      "sensitivity": {
+        "token-group-day": {
+          "units": 0,
+          "estimateBps": null,
+          "csLo": null,
+          "csHi": null,
+          "excludesZero": false
+        },
+        "observation": {
+          "units": 44,
+          "estimateBps": 12.159659022591326,
+          "csLo": -19.42350470148302,
+          "csHi": 43.742822746665674,
+          "excludesZero": false
+        }
+      },
+      "diagnostics": {
+        "lag1Autocorrelation": null,
+        "tokenGroupWithinDayIcc": null
+      },
+      "ips": null,
+      "missing": {
+        "eligibleMature": 82,
+        "complete": 82,
+        "coverage": 1,
+        "pending": 126,
+        "byReason": {},
+        "ineligibleByGate": {
+          "liquidity": 42
+        },
+        "abstained": 0,
+        "boundsBps": null,
+        "sensitivityImputation": null,
+        "networkFeesIncluded": false,
+        "inconsistentBranchSets": 0
+      },
+      "negativeControls": {
+        "relabel": null,
+        "controlVsControl": {
+          "pass": true,
+          "maxAbsBps": 0,
+          "tasks": 82
+        }
+      },
+      "alpha": {
+        "family": 0.05,
+        "perPolicy": 0.0125,
+        "familySize": 4
+      },
+      "verdict": "insufficient-evidence",
+      "verdictReasons": [
+        "0 complete independence unit(s) (day); a verdict needs at least 20; 1 unit(s) still provisional"
+      ],
+      "rowSetHash": "aa0f7b3f30d2edcd6b496abdc5d3703e9d37715ddaa60e3a4ad3fdc7b2e4be1e",
+      "codeHash": "bca4c71f41b2a0e32f1f108161c6695eadfb280d5d40a9ec60f7ce62d9505e5d",
+      "seed": "undertow-evaluator-v1",
+      "config": {
+        "alpha": 0.05,
+        "unitKind": "day",
+        "purgeSec": 5400,
+        "sensitivityUnits": [
+          "token-group-day",
+          "observation"
+        ],
+        "minUnits": 20,
+        "tStar": 60,
+        "clipBps": 1000,
+        "bootstrapReps": 2000,
+        "relabelReps": 200,
+        "minCoverage": 0.9,
+        "abstainFallback": "all-at-once",
+        "maxMarkWaitSec": 14400,
+        "seed": "undertow-evaluator-v1",
+        "holdouts": [],
+        "experimentId": "exp-seller-execution-1",
+        "asOf": "2026-12-05T02:50:00.000Z"
+      },
+      "disclaimer": "Paper results; not evidence of real profitability; not investment advice."
+    },
+    {
+      "id": "eval:4bb754a4efa790c8d9e168ef43852dd6",
+      "schema": "undertow-evaluation@1",
+      "experimentId": "exp-seller-execution-1",
+      "estimand": "F1.seller-execution.advantage-bps@1",
+      "policy": "quorum-guard@1",
+      "placebo": false,
+      "comparator": "sell-now-control",
+      "window": {
+        "kind": "development",
+        "id": "dev",
+        "start": "2026-12-05T00:00:00.000Z",
+        "end": "2026-12-06T00:00:00.000Z"
+      },
+      "asOf": "2026-12-05T02:50:00.000Z",
+      "units": {
+        "kind": "day",
+        "complete": 0,
+        "provisional": 1,
+        "withoutOutcome": 0,
+        "purgedTasks": 0,
+        "observations": 0,
+        "tasks": 82,
+        "ledgerRows": 656
+      },
+      "unitSeries": [],
+      "estimate": {
+        "unitWeightedBps": null,
+        "observationWeightedBps": null,
+        "descriptiveTaskMeanBps": 0,
+        "quoteByMint": {
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+            "meanQuote": 0,
+            "tasks": 16
+          },
+          "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+            "meanQuote": 0,
+            "tasks": 4
+          },
+          "So11111111111111111111111111111111111111112": {
+            "meanQuote": 0,
+            "tasks": 62
+          }
+        }
+      },
+      "intervals": {
+        "bootstrap": null,
+        "bootstrapObservationWeighted": null,
+        "fixedN": null,
+        "cs": null,
+        "csEB": null,
+        "naivePerTask": {
+          "n": 82,
+          "mean": 0,
+          "se": 0,
+          "t": 0,
+          "df": 81,
+          "p": 1,
+          "lo": 0,
+          "hi": 0,
+          "invalid": "treats every task as independent; ignores shared observations, pools and days"
+        }
+      },
+      "sensitivity": {
+        "token-group-day": {
+          "units": 0,
+          "estimateBps": null,
+          "csLo": null,
+          "csHi": null,
+          "excludesZero": false
+        },
+        "observation": {
+          "units": 44,
+          "estimateBps": 0,
+          "csLo": 0,
+          "csHi": 0,
+          "excludesZero": false
+        }
+      },
+      "diagnostics": {
+        "lag1Autocorrelation": null,
+        "tokenGroupWithinDayIcc": null
+      },
+      "ips": null,
+      "missing": {
+        "eligibleMature": 82,
+        "complete": 82,
+        "coverage": 1,
+        "pending": 126,
+        "byReason": {},
+        "ineligibleByGate": {
+          "liquidity": 42
+        },
+        "abstained": 0,
+        "boundsBps": null,
+        "sensitivityImputation": null,
+        "networkFeesIncluded": false,
+        "inconsistentBranchSets": 0
+      },
+      "negativeControls": {
+        "relabel": null,
+        "controlVsControl": {
+          "pass": true,
+          "maxAbsBps": 0,
+          "tasks": 82
+        }
+      },
+      "alpha": {
+        "family": 0.05,
+        "perPolicy": 0.0125,
+        "familySize": 4
+      },
+      "verdict": "insufficient-evidence",
+      "verdictReasons": [
+        "0 complete independence unit(s) (day); a verdict needs at least 20; 1 unit(s) still provisional"
+      ],
+      "rowSetHash": "aa0f7b3f30d2edcd6b496abdc5d3703e9d37715ddaa60e3a4ad3fdc7b2e4be1e",
+      "codeHash": "bca4c71f41b2a0e32f1f108161c6695eadfb280d5d40a9ec60f7ce62d9505e5d",
+      "seed": "undertow-evaluator-v1",
+      "config": {
+        "alpha": 0.05,
+        "unitKind": "day",
+        "purgeSec": 5400,
+        "sensitivityUnits": [
+          "token-group-day",
+          "observation"
+        ],
+        "minUnits": 20,
+        "tStar": 60,
+        "clipBps": 1000,
+        "bootstrapReps": 2000,
+        "relabelReps": 200,
+        "minCoverage": 0.9,
+        "abstainFallback": "all-at-once",
+        "maxMarkWaitSec": 14400,
+        "seed": "undertow-evaluator-v1",
+        "holdouts": [],
+        "experimentId": "exp-seller-execution-1",
+        "asOf": "2026-12-05T02:50:00.000Z"
+      },
+      "disclaimer": "Paper results; not evidence of real profitability; not investment advice."
+    },
+    {
+      "id": "eval:c77fdfc1a2ee07b28d170cc486e89bde",
+      "schema": "undertow-evaluation@1",
+      "experimentId": "exp-seller-execution-1",
+      "estimand": "F1.seller-execution.advantage-bps@1",
+      "policy": "sell-now@1",
+      "placebo": false,
+      "comparator": "sell-now-control",
+      "window": {
+        "kind": "development",
+        "id": "dev",
+        "start": "2026-12-05T00:00:00.000Z",
+        "end": "2026-12-06T00:00:00.000Z"
+      },
+      "asOf": "2026-12-05T02:50:00.000Z",
+      "units": {
+        "kind": "day",
+        "complete": 0,
+        "provisional": 1,
+        "withoutOutcome": 0,
+        "purgedTasks": 0,
+        "observations": 0,
+        "tasks": 82,
+        "ledgerRows": 656
+      },
+      "unitSeries": [],
+      "estimate": {
+        "unitWeightedBps": null,
+        "observationWeightedBps": null,
+        "descriptiveTaskMeanBps": 0,
+        "quoteByMint": {
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+            "meanQuote": 0,
+            "tasks": 16
+          },
+          "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+            "meanQuote": 0,
+            "tasks": 4
+          },
+          "So11111111111111111111111111111111111111112": {
+            "meanQuote": 0,
+            "tasks": 62
+          }
+        }
+      },
+      "intervals": {
+        "bootstrap": null,
+        "bootstrapObservationWeighted": null,
+        "fixedN": null,
+        "cs": null,
+        "csEB": null,
+        "naivePerTask": {
+          "n": 82,
+          "mean": 0,
+          "se": 0,
+          "t": 0,
+          "df": 81,
+          "p": 1,
+          "lo": 0,
+          "hi": 0,
+          "invalid": "treats every task as independent; ignores shared observations, pools and days"
+        }
+      },
+      "sensitivity": {
+        "token-group-day": {
+          "units": 0,
+          "estimateBps": null,
+          "csLo": null,
+          "csHi": null,
+          "excludesZero": false
+        },
+        "observation": {
+          "units": 44,
+          "estimateBps": 0,
+          "csLo": 0,
+          "csHi": 0,
+          "excludesZero": false
+        }
+      },
+      "diagnostics": {
+        "lag1Autocorrelation": null,
+        "tokenGroupWithinDayIcc": null
+      },
+      "ips": null,
+      "missing": {
+        "eligibleMature": 82,
+        "complete": 82,
+        "coverage": 1,
+        "pending": 126,
+        "byReason": {},
+        "ineligibleByGate": {
+          "liquidity": 42
+        },
+        "abstained": 0,
+        "boundsBps": null,
+        "sensitivityImputation": null,
+        "networkFeesIncluded": false,
+        "inconsistentBranchSets": 0
+      },
+      "negativeControls": {
+        "relabel": null,
+        "controlVsControl": {
+          "pass": true,
+          "maxAbsBps": 0,
+          "tasks": 82
+        }
+      },
+      "alpha": {
+        "family": 0.05,
+        "perPolicy": 0.0125,
+        "familySize": 4
+      },
+      "verdict": "insufficient-evidence",
+      "verdictReasons": [
+        "0 complete independence unit(s) (day); a verdict needs at least 20; 1 unit(s) still provisional"
+      ],
+      "rowSetHash": "aa0f7b3f30d2edcd6b496abdc5d3703e9d37715ddaa60e3a4ad3fdc7b2e4be1e",
+      "codeHash": "bca4c71f41b2a0e32f1f108161c6695eadfb280d5d40a9ec60f7ce62d9505e5d",
+      "seed": "undertow-evaluator-v1",
+      "config": {
+        "alpha": 0.05,
+        "unitKind": "day",
+        "purgeSec": 5400,
+        "sensitivityUnits": [
+          "token-group-day",
+          "observation"
+        ],
+        "minUnits": 20,
+        "tStar": 60,
+        "clipBps": 1000,
+        "bootstrapReps": 2000,
+        "relabelReps": 200,
+        "minCoverage": 0.9,
+        "abstainFallback": "all-at-once",
+        "maxMarkWaitSec": 14400,
+        "seed": "undertow-evaluator-v1",
+        "holdouts": [],
+        "experimentId": "exp-seller-execution-1",
+        "asOf": "2026-12-05T02:50:00.000Z"
+      },
+      "disclaimer": "Paper results; not evidence of real profitability; not investment advice."
+    },
+    {
+      "id": "eval:d083fa21de594e0cb6ee629efd29a04a",
+      "schema": "undertow-evaluation@1",
+      "experimentId": "exp-seller-execution-1",
+      "estimand": "F1.seller-execution.advantage-bps@1",
+      "policy": "split-3@1",
+      "placebo": false,
+      "comparator": "sell-now-control",
+      "window": {
+        "kind": "development",
+        "id": "dev",
+        "start": "2026-12-05T00:00:00.000Z",
+        "end": "2026-12-06T00:00:00.000Z"
+      },
+      "asOf": "2026-12-05T02:50:00.000Z",
+      "units": {
+        "kind": "day",
+        "complete": 0,
+        "provisional": 1,
+        "withoutOutcome": 0,
+        "purgedTasks": 0,
+        "observations": 0,
+        "tasks": 82,
+        "ledgerRows": 656
+      },
+      "unitSeries": [],
+      "estimate": {
+        "unitWeightedBps": null,
+        "observationWeightedBps": null,
+        "descriptiveTaskMeanBps": -16.499537765000884,
+        "quoteByMint": {
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+            "meanQuote": -23.218723749999988,
+            "tasks": 16
+          },
+          "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+            "meanQuote": 0.020474885250003183,
+            "tasks": 4
+          },
+          "So11111111111111111111111111111111111111112": {
+            "meanQuote": -0.09399283570967748,
+            "tasks": 62
+          }
+        }
+      },
+      "intervals": {
+        "bootstrap": null,
+        "bootstrapObservationWeighted": null,
+        "fixedN": null,
+        "cs": null,
+        "csEB": null,
+        "naivePerTask": {
+          "n": 82,
+          "mean": -16.499537765000884,
+          "se": 17.295438781951468,
+          "t": -0.9539820280372915,
+          "df": 81,
+          "p": 0.3429310737246958,
+          "lo": -60.68429532565278,
+          "hi": 27.68521979565101,
+          "invalid": "treats every task as independent; ignores shared observations, pools and days"
+        }
+      },
+      "sensitivity": {
+        "token-group-day": {
+          "units": 0,
+          "estimateBps": null,
+          "csLo": null,
+          "csHi": null,
+          "excludesZero": false
+        },
+        "observation": {
+          "units": 44,
+          "estimateBps": -20.32649656433139,
+          "csLo": -103.22895117317556,
+          "csHi": 62.575958044512774,
+          "excludesZero": false
+        }
+      },
+      "diagnostics": {
+        "lag1Autocorrelation": null,
+        "tokenGroupWithinDayIcc": null
+      },
+      "ips": null,
+      "missing": {
+        "eligibleMature": 82,
+        "complete": 82,
+        "coverage": 1,
+        "pending": 126,
+        "byReason": {},
+        "ineligibleByGate": {
+          "liquidity": 42
+        },
+        "abstained": 0,
+        "boundsBps": null,
+        "sensitivityImputation": null,
+        "networkFeesIncluded": false,
+        "inconsistentBranchSets": 0
+      },
+      "negativeControls": {
+        "relabel": null,
+        "controlVsControl": {
+          "pass": true,
+          "maxAbsBps": 0,
+          "tasks": 82
+        }
+      },
+      "alpha": {
+        "family": 0.05,
+        "perPolicy": 0.0125,
+        "familySize": 4
+      },
+      "verdict": "insufficient-evidence",
+      "verdictReasons": [
+        "0 complete independence unit(s) (day); a verdict needs at least 20; 1 unit(s) still provisional"
+      ],
+      "rowSetHash": "aa0f7b3f30d2edcd6b496abdc5d3703e9d37715ddaa60e3a4ad3fdc7b2e4be1e",
+      "codeHash": "bca4c71f41b2a0e32f1f108161c6695eadfb280d5d40a9ec60f7ce62d9505e5d",
+      "seed": "undertow-evaluator-v1",
+      "config": {
+        "alpha": 0.05,
+        "unitKind": "day",
+        "purgeSec": 5400,
+        "sensitivityUnits": [
+          "token-group-day",
+          "observation"
+        ],
+        "minUnits": 20,
+        "tStar": 60,
+        "clipBps": 1000,
+        "bootstrapReps": 2000,
+        "relabelReps": 200,
+        "minCoverage": 0.9,
+        "abstainFallback": "all-at-once",
+        "maxMarkWaitSec": 14400,
+        "seed": "undertow-evaluator-v1",
+        "holdouts": [],
+        "experimentId": "exp-seller-execution-1",
+        "asOf": "2026-12-05T02:50:00.000Z"
+      },
+      "disclaimer": "Paper results; not evidence of real profitability; not investment advice."
+    },
+    {
+      "id": "eval:ff2d37350ff3957a9b9c5c73b9eb9259",
+      "schema": "undertow-evaluation@1",
+      "experimentId": "exp-seller-execution-1",
+      "estimand": "F1.seller-execution.advantage-bps@1",
+      "policy": "placebo:control-vs-control",
+      "placebo": true,
+      "comparator": "sell-now-control",
+      "window": {
+        "kind": "development",
+        "id": "dev",
+        "start": "2026-12-05T00:00:00.000Z",
+        "end": "2026-12-06T00:00:00.000Z"
+      },
+      "asOf": "2026-12-05T02:50:00.000Z",
+      "units": {
+        "kind": "day",
+        "complete": 0,
+        "provisional": 1,
+        "withoutOutcome": 0,
+        "purgedTasks": 0,
+        "observations": 0,
+        "tasks": 82,
+        "ledgerRows": 656
+      },
+      "unitSeries": [],
+      "estimate": {
+        "unitWeightedBps": null,
+        "observationWeightedBps": null,
+        "descriptiveTaskMeanBps": 0,
+        "quoteByMint": {
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+            "meanQuote": 0,
+            "tasks": 16
+          },
+          "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+            "meanQuote": 0,
+            "tasks": 4
+          },
+          "So11111111111111111111111111111111111111112": {
+            "meanQuote": 0,
+            "tasks": 62
+          }
+        }
+      },
+      "intervals": {
+        "bootstrap": null,
+        "bootstrapObservationWeighted": null,
+        "fixedN": null,
+        "cs": null,
+        "csEB": null,
+        "naivePerTask": {
+          "n": 82,
+          "mean": 0,
+          "se": 0,
+          "t": 0,
+          "df": 81,
+          "p": 1,
+          "lo": 0,
+          "hi": 0,
+          "invalid": "treats every task as independent; ignores shared observations, pools and days"
+        }
+      },
+      "sensitivity": {
+        "token-group-day": {
+          "units": 0,
+          "estimateBps": null,
+          "csLo": null,
+          "csHi": null,
+          "excludesZero": false
+        },
+        "observation": {
+          "units": 44,
+          "estimateBps": 0,
+          "csLo": 0,
+          "csHi": 0,
+          "excludesZero": false
+        }
+      },
+      "diagnostics": {
+        "lag1Autocorrelation": null,
+        "tokenGroupWithinDayIcc": null
+      },
+      "ips": null,
+      "missing": {
+        "eligibleMature": 82,
+        "complete": 82,
+        "coverage": 1,
+        "pending": 126,
+        "byReason": {},
+        "ineligibleByGate": {
+          "liquidity": 42
+        },
+        "abstained": 0,
+        "boundsBps": null,
+        "sensitivityImputation": null,
+        "networkFeesIncluded": false,
+        "inconsistentBranchSets": 0
+      },
+      "negativeControls": {
+        "relabel": null,
+        "controlVsControl": {
+          "pass": true,
+          "maxAbsBps": 0,
+          "tasks": 82
+        }
+      },
+      "alpha": {
+        "family": 0.05,
+        "perPolicy": 0.0125,
+        "familySize": 4
+      },
+      "verdict": "insufficient-evidence",
+      "verdictReasons": [
+        "0 complete independence unit(s) (day); a verdict needs at least 20; 1 unit(s) still provisional"
+      ],
+      "rowSetHash": "aa0f7b3f30d2edcd6b496abdc5d3703e9d37715ddaa60e3a4ad3fdc7b2e4be1e",
+      "codeHash": "bca4c71f41b2a0e32f1f108161c6695eadfb280d5d40a9ec60f7ce62d9505e5d",
+      "seed": "undertow-evaluator-v1",
+      "config": {
+        "alpha": 0.05,
+        "unitKind": "day",
+        "purgeSec": 5400,
+        "sensitivityUnits": [
+          "token-group-day",
+          "observation"
+        ],
+        "minUnits": 20,
+        "tStar": 60,
+        "clipBps": 1000,
+        "bootstrapReps": 2000,
+        "relabelReps": 200,
+        "minCoverage": 0.9,
+        "abstainFallback": "all-at-once",
+        "maxMarkWaitSec": 14400,
+        "seed": "undertow-evaluator-v1",
+        "holdouts": [],
+        "experimentId": "exp-seller-execution-1",
+        "asOf": "2026-12-05T02:50:00.000Z"
+      },
+      "disclaimer": "Paper results; not evidence of real profitability; not investment advice."
+    }
+  ]
+}
