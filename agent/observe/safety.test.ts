@@ -237,3 +237,63 @@ describe("observation loop: budget, retention, storage, audit", () => {
     expect(s.verifyAudit()).toMatchObject({ ok: true, uncovered: {} });
   });
 });
+
+describe("long runs: alignment, missed slots, budget skips, end time", () => {
+  const C = 1800;
+  test("aligned cycles, a recorded gap after a host sleep, and a fixed end time", async () => {
+    const s = mem();
+    const start = Math.floor(Date.parse(A.fetchedAt) / (C * 1000)) * C * 1000 + 17 * 60_000; // :17 past a slot
+    let t = start, slept = false;
+    const clock = {
+      now: () => t,
+      // the "host" sleeps through two slots once, after the second cycle
+      sleep: async (ms: number) => { t += ms; if (!slept && t >= start + 13 * 60_000 + C * 1000) { slept = true; t += 2 * C * 1000; } },
+    };
+    const series = Array.from({ length: 8 }, (_, i) => later(A, i));
+    const until = start + 6 * C * 1000;
+    const r = await runObserver({ store: s, pools: [DIY8], cadenceSec: C, align: true, until, caps: { maxCycles: 50, maxRunMs: 10 * C * 1000 }, sources: sources({ [DIY8]: series }, clock.now), features: [], killFile: kill(), log: () => {}, ...clock });
+    expect(r.status).toBe("ok");
+    expect(r.reason).toMatch(/end time/);
+    expect(r.missedSlots).toBe(2);
+    const gap = s.db.prepare("SELECT payload_json FROM observations WHERE kind = 'schedule-gap'").get() as any;
+    expect(JSON.parse(gap.payload_json).missedSlots).toBe(2);
+    // every cycle after the first starts on a slot boundary
+    const starts = (s.db.prepare("SELECT digest_json FROM audit_log WHERE row_key = 'observe-cycle' ORDER BY id").all() as any[]).map((x) => JSON.parse(x.digest_json).summary.slot);
+    expect(starts.every((x: string) => Date.parse(x) % (C * 1000) === 0)).toBe(true);
+    // slots 0..6: the run starts 17 min into slot 0 and ends 17 min into slot 6
+    expect(r.cycles + r.missedSlots).toBe(7);
+    const day = s.ledger(new Date(start).toISOString().slice(0, 10));
+    expect(day["missed-pool-slots"]).toBe(2);
+    expect(day["pool-reads"]).toBe(r.snapshots);
+    expect(day["delta-checks-ok"]).toBe(r.deltaChecks.ok);
+    expect(r.deltaChecks).toMatchObject({ failed: 0 });
+    expect(r.deltaChecks.ok).toBeGreaterThan(0);
+  });
+
+  test("a restarted aligned run waits for the next slot instead of reading the same slot twice", async () => {
+    const s = mem();
+    let t = Math.floor(Date.parse(A.fetchedAt) / (C * 1000)) * C * 1000 + 60_000;
+    const clock = { now: () => t, sleep: async (ms: number) => { t += ms; } };
+    await runObserver({ store: s, pools: [DIY8], cadenceSec: C, align: true, sources: sources({ [DIY8]: [later(A, 1)] }, clock.now), features: [], killFile: kill(), log: () => {}, ...clock });
+    t += 5 * 60_000;
+    const before = t;
+    await runObserver({ store: s, pools: [DIY8], cadenceSec: C, align: true, sources: sources({ [DIY8]: [later(A, 40)] }, clock.now), features: [], killFile: kill(), log: () => {}, ...clock });
+    expect(t).toBeGreaterThanOrEqual(Math.floor(before / (C * 1000)) * C * 1000 + C * 1000);
+    expect((s.db.prepare("SELECT count(*) AS n FROM observations WHERE kind = 'schedule-gap'").get() as any).n).toBe(0);
+  });
+
+  test("with onDailyCap skip, capped reads are recorded as skipped-by-budget and the run goes on", async () => {
+    const s = mem();
+    let t = Date.parse(A.fetchedAt);
+    const clock = { now: () => t, sleep: async (ms: number) => { t += ms; } };
+    const r = await runObserver({ store: s, pools: [DIY8], cadenceSec: 60, caps: { maxCycles: 4 }, dailyCaps: { gpa: 10 }, onDailyCap: "skip", sources: sources({ [DIY8]: [A] }, clock.now), features: [], killFile: kill(), log: () => {}, ...clock });
+    expect(r.status).toBe("ok");
+    expect(r.cycles).toBe(4);
+    expect(r.snapshots).toBe(2);
+    expect(r.skippedByBudget).toBe(2);
+    expect((s.db.prepare("SELECT count(*) AS n FROM observations WHERE kind = 'pool-skipped'").get() as any).n).toBe(2);
+    const day = s.ledger(new Date(t).toISOString().slice(0, 10));
+    expect(day["pool-skipped-by-budget"]).toBe(2);
+    expect(day.gpa).toBeLessThanOrEqual(10);
+  });
+});

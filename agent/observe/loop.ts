@@ -12,9 +12,16 @@
  * Reads only: no wallet, no signing, no transaction.
  *
  * Kill switch: the file `killFile` (default agent/data/KILL) or UNDERTOW_KILL=1 stops the loop before the next
- * pool and during sleeps; so does the AbortSignal (SIGINT in the CLI). Per-run caps and per-UTC-day caps (a ledger
- * in the store, shared by every run and process) end the run cleanly: status "stopped", the reason in
- * runs.summary_json.
+ * pool and during sleeps; so does the AbortSignal (SIGINT in the CLI). Per-run caps end the run cleanly: status
+ * "stopped", the reason in runs.summary_json. Per-UTC-day caps (a ledger in the store, shared by every run and process)
+ * either stop the run (default) or, with onDailyCap "skip", record each pool the cap keeps from being read as
+ * pool-skipped and wait for the next cycle.
+ *
+ * Long runs: `align` starts cycles on multiples of the cadence (UTC; :00 and :30 for 30 min) and records slots that
+ * were missed (host asleep, process down) as schedule-gap observations; `until` ends the run at a fixed time, so a
+ * restarted run keeps the same schedule and end. Every delta stored is rebuilt from the store and compared with the
+ * full snapshot. The day's counts (reads, errors, skips, missed pool slots, delta checks, 429s and the longest run of
+ * consecutive 429s) go to the per-day ledger.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -71,6 +78,15 @@ export const DEFAULT_DAILY_CAPS: DailyCaps = { gpa: 10_000, rpcOther: 50_000, cg
 
 export interface Usage { gpa: number; rpcOther: number; cg: number }
 
+export interface RpcHealth {
+  rateLimited: number;
+  /** longest run of consecutive 429s since the sources were created */
+  longestStreak: number;
+  currentStreak: number;
+  /** longest run since the last takeWindow() (per-day ledger) */
+  windowLongest: number;
+}
+
 export interface Sources {
   /** one pool's chain snapshot */
   snapshot(pool: string): Promise<PoolSnapshot>;
@@ -80,6 +96,10 @@ export interface Sources {
   discover?(n: number): Promise<PoolSummary[]>;
   /** cumulative calls that reached the network (retries included) */
   usage(): Usage;
+  /** HTTP 429 answers from the RPC endpoint, and the longest run of consecutive ones */
+  rpcHealth?(): RpcHealth;
+  /** the longest run of consecutive 429s since the last call, then start a new window */
+  takeRpcWindow?(): number;
   describe(): Record<string, unknown>;
 }
 
@@ -94,6 +114,12 @@ export interface ObserverOptions {
   signal?: AbortSignal;
   /** keep each snapshot (keyframe or delta) in the store; needed for "what changed" across runs and for replay */
   keepSnapshots?: boolean;
+  /** start cycles on multiples of the cadence (UTC) and record missed slots */
+  align?: boolean;
+  /** end the run (status ok) at this time, epoch ms */
+  until?: number;
+  /** at a per-day cap: stop the run (default) or skip pools until the day's budget allows reads again */
+  onDailyCap?: "stop" | "skip";
   sources?: Sources;
   features?: RegisteredFeature[];
   log?: (msg: string) => void;
@@ -119,16 +145,53 @@ export interface ObserverSummary {
   cgCalls: number;
   purged: { payloads: number; features: number };
   tiers: Record<string, number>;
+  /** pool reads not made because a per-day cap was reached (onDailyCap "skip") */
+  skippedByBudget: number;
+  /** whole cycles missed (aligned runs: host asleep, process down) */
+  missedSlots: number;
+  /** stored deltas rebuilt from the store and compared with the full snapshot */
+  deltaChecks: { ok: number; failed: number };
+  rpc429: { count: number; longestStreak: number } | null;
   storage: { keyframes: number; deltas: number; medianFullBytesGz: number | null; medianDeltaBytesGz: number | null; medianChangedPositions: number | null; medianChangedBins: number | null };
   /** today's ledger after the run */
   day: { date: string; usage: Record<string, number>; caps: DailyCaps };
   ms: number;
 }
 
+/**
+ * 429 tracking per RPC host. TailDrop's limiter (src/data/rpc.ts) calls the global fetch for every attempt, retries
+ * included, so a wrapper around it sees each answer in order.
+ */
+const health = new Map<string, RpcHealth>();
+function trackRpcHealth(host: string): RpcHealth {
+  let h = health.get(host);
+  if (h) return h;
+  health.set(host, (h = { rateLimited: 0, longestStreak: 0, currentStreak: 0, windowLongest: 0 }));
+  const g = globalThis as any;
+  if (!g.fetch.__undertowHealth) {
+    const orig = g.fetch;
+    const wrapped = async (input: any, init?: any) => {
+      const res: Response = await orig(input, init);
+      try {
+        const x = health.get(new URL(typeof input === "string" ? input : input?.url ?? String(input)).host);
+        if (x) {
+          if (res.status === 429) { x.rateLimited++; x.currentStreak++; x.longestStreak = Math.max(x.longestStreak, x.currentStreak); x.windowLongest = Math.max(x.windowLongest, x.currentStreak); }
+          else x.currentStreak = 0;
+        }
+      } catch { /* not a URL we track */ }
+      return res;
+    };
+    wrapped.__undertowHealth = true;
+    g.fetch = wrapped;
+  }
+  return h;
+}
+
 /** Live sources: TailDrop's RPC client (profile from RPC_URL, src/data/rpc.ts) behind the read-only guard, and CoinGecko client. */
 export function liveSources(rpcUrl = process.env.RPC_URL ?? "https://api.mainnet-beta.solana.com"): Sources {
   const { conn: raw, stats } = createConnection(rpcUrl);
   const conn = guardConnection(raw);
+  const rpcH = trackRpcHealth(new URL(rpcUrl).host);
   const cg = new CoinGecko(undefined, undefined, 30_000);
   return {
     snapshot: (pool) => withRpcPriority("background", () => loadPoolSnapshot(conn, pool)),
@@ -141,6 +204,8 @@ export function liveSources(rpcUrl = process.env.RPC_URL ?? "https://api.mainnet
       const owners = await withRpcPriority("background", () => poolPrograms(conn as Connection, found.map((p) => p.address)));
       return found.filter((p) => owners.get(p.address) === DLMM_PROGRAM_ID).slice(0, n);
     },
+    rpcHealth: () => ({ ...rpcH }),
+    takeRpcWindow: () => { const n = rpcH.windowLongest; rpcH.windowLongest = rpcH.currentStreak; return n; },
     usage: () => { const gpa = stats.byMethod.getProgramAccounts?.requests ?? 0; return { gpa, rpcOther: stats.requests - gpa, cg: cg.calls }; },
     // the host only: RPC_URL may carry an API key in its query string, which must never be logged or stored
     describe: () => ({ rpcHost: new URL(rpcUrl).host, rpcProfile: stats.profile, rpc: rpcStats(stats), cgTier: (cg as any).tier ?? null, readOnlyGuard: true }),
@@ -193,13 +258,15 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
   const keep = o.keepSnapshots ?? true;
   const t0 = now();
 
-  const runId = store.beginRun("observe", { pools: o.pools ?? null, discover: o.discover ?? null, cadenceSec: o.cadenceSec, caps, dailyCaps: daily, keepSnapshots: keep, sources: src.describe() });
+  const C = o.cadenceSec * 1000;
+  const onDaily = o.onDailyCap ?? "stop";
+  const runId = store.beginRun("observe", { pools: o.pools ?? null, discover: o.discover ?? null, cadenceSec: o.cadenceSec, align: !!o.align, until: o.until ? new Date(o.until).toISOString() : null, onDailyCap: onDaily, caps, dailyCaps: daily, keepSnapshots: keep, sources: src.describe() });
   const prov = { source: "observer", run_id: runId };
   registerAll(store, defs, prov);
   store.auditBatch("observe-start", { run_id: runId });
   const sum: ObserverSummary = {
     runId, status: "ok", reason: null, cycles: 0, pools: [], snapshots: 0, readErrors: 0, features: 0, featureErrors: 0, expiredSkipped: 0, observations: 0,
-    rpcRequests: 0, cgCalls: 0, purged: { payloads: 0, features: 0 }, tiers: {},
+    rpcRequests: 0, cgCalls: 0, purged: { payloads: 0, features: 0 }, tiers: {}, skippedByBudget: 0, missedSlots: 0, deltaChecks: { ok: 0, failed: 0 }, rpc429: null,
     storage: { keyframes: 0, deltas: 0, medianFullBytesGz: null, medianDeltaBytesGz: null, medianChangedPositions: null, medianChangedBins: null },
     day: { date: utcDay(t0), usage: {}, caps: daily }, ms: 0,
   };
@@ -207,33 +274,67 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
 
   // usage → per-UTC-day ledger (shared by every run and process using this store)
   let last: Usage = src.usage();
+  let lastH: RpcHealth | null = src.rpcHealth?.() ?? null;
+  const h0 = lastH ? { ...lastH } : null;
   const syncLedger = () => {
     const u = src.usage(), day = utcDay(now());
     store.ledgerAdd(day, "gpa", u.gpa - last.gpa);
     store.ledgerAdd(day, "rpc-other", u.rpcOther - last.rpcOther);
     store.ledgerAdd(day, "coingecko", u.cg - last.cg);
     last = u;
+    const h = src.rpcHealth?.();
+    if (h && lastH) {
+      store.ledgerAdd(day, "rpc-429", h.rateLimited - lastH.rateLimited);
+      store.ledgerMax(day, "rpc-429-longest-streak", src.takeRpcWindow?.() ?? 0);
+      lastH = h;
+    }
   };
+  const count = (counter: string, n = 1) => store.ledgerAdd(utcDay(now()), counter, n);
   const used = () => { const u = src.usage(); return { rpc: u.gpa + u.rpcOther, cg: u.cg }; };
 
-  const stopReason = (next: "pool" | "coingecko" | "cycle"): { status: "killed" | "stopped"; reason: string } | null => {
+  type Stop = { status: "ok" | "killed" | "stopped"; reason: string };
+  /** kill switch, end time and per-run caps: these always end the run */
+  const hardStop = (): Stop | null => {
     if (killRequested(killFile, o.signal)) return { status: "killed", reason: o.signal?.aborted ? "signal" : "kill switch" };
+    if (o.until !== undefined && now() >= o.until) return { status: "ok", reason: `end time ${new Date(o.until).toISOString()} reached` };
     if (now() - t0 > caps.maxRunMs) return { status: "stopped", reason: `run time cap ${caps.maxRunMs} ms` };
     if (used().rpc >= caps.maxRpcRequests) return { status: "stopped", reason: `RPC request cap ${caps.maxRpcRequests}` };
     if (used().cg >= caps.maxCgCalls) return { status: "stopped", reason: `CoinGecko call cap ${caps.maxCgCalls}` };
     if (process.memoryUsage().heapUsed / 2 ** 20 > caps.maxHeapMb) return { status: "stopped", reason: `heap cap ${caps.maxHeapMb} MB` };
-    const d = store.ledger(utcDay(now()));
-    if ((next === "pool" || next === "cycle") && (d.gpa ?? 0) + GPA_PER_POOL_MAX > daily.gpa) return { status: "stopped", reason: `daily getProgramAccounts cap ${daily.gpa} (${d.gpa ?? 0} used today, UTC)` };
-    if ((next === "pool" || next === "cycle") && (d["rpc-other"] ?? 0) >= daily.rpcOther) return { status: "stopped", reason: `daily RPC cap ${daily.rpcOther} (UTC)` };
-    if ((next === "coingecko" || next === "cycle") && (d.coingecko ?? 0) >= daily.cg) return { status: "stopped", reason: `daily CoinGecko cap ${daily.cg} (UTC)` };
     return null;
   };
+  /** per-UTC-day caps: the reason a read of this kind may not start today, or null */
+  const dailyCap = (next: "pool" | "coingecko"): string | null => {
+    const d = store.ledger(utcDay(now()));
+    if (next === "pool" && (d.gpa ?? 0) + GPA_PER_POOL_MAX > daily.gpa) return `daily getProgramAccounts cap ${daily.gpa} (${d.gpa ?? 0} used today, UTC)`;
+    if (next === "pool" && (d["rpc-other"] ?? 0) >= daily.rpcOther) return `daily RPC cap ${daily.rpcOther} (UTC)`;
+    if (next === "coingecko" && (d.coingecko ?? 0) >= daily.cg) return `daily CoinGecko cap ${daily.cg} (UTC)`;
+    return null;
+  };
+  const stopReason = (next: "pool" | "cycle"): Stop | null => {
+    const h = hardStop();
+    if (h) return h;
+    const d = dailyCap("pool");
+    return d && onDaily === "stop" ? { status: "stopped", reason: d } : null;
+  };
+  /** wait until t, waking every second for the kill switch, the end time and the run caps */
+  const waitUntil = async (t: number): Promise<Stop | null> => {
+    while (now() < t) {
+      const h = hardStop();
+      if (h) return h;
+      await sleep(Math.min(1000, Math.max(0, t - now())));
+    }
+    return null;
+  };
+  /** aligned runs: the last scheduled slot this observer filled (from the store, so restarts continue the schedule) */
+  const slotOf = (t: number) => Math.floor(t / C) * C;
+  let lastSlot: number | null = null;
 
   try {
     let pools = o.pools ?? [];
     if (!pools.length && o.discover) {
       if (!src.discover) throw new Error("these sources cannot discover pools");
-      const stop = stopReason("cycle");
+      const stop = hardStop() ?? (dailyCap("pool") ? { status: "stopped" as const, reason: dailyCap("pool")! } : null);
       if (stop) throw Object.assign(new Error(stop.reason), { stop });
       const found = await src.discover(Math.min(o.discover, caps.maxPools));
       syncLedger();
@@ -252,11 +353,44 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
     const bases = new Map<string, DeltaBase | null>();
     const perPool = defs.filter((d) => !d.inputs.includes("cohort"));
     const cohortDefs = defs.filter((d) => d.inputs.includes("cohort"));
+    const end = (s: Stop) => { sum.status = s.status === "ok" ? "ok" : s.status; sum.reason = s.reason; };
+
+    if (o.align) {
+      const r = store.db.prepare(`SELECT max(observed_at) AS t FROM observations WHERE source = 'observer' AND kind IN ('pool-snapshot', 'pool-read-error', 'pool-skipped')
+        AND pool IN (${pools.map(() => "?").join(", ")})`).get(...pools) as any;
+      if (r?.t) lastSlot = slotOf(Date.parse(r.t));
+      // the first cycle waits for the next slot unless this one has not been filled yet
+      const cur = slotOf(now());
+      if (lastSlot !== null && cur <= lastSlot) {
+        const s = await waitUntil(cur + C);
+        if (s) { end(s); throw Object.assign(new Error(s.reason), { stop: s, quiet: true }); }
+      }
+    }
 
     cycles: for (let cycle = 0; cycle < caps.maxCycles; cycle++) {
       const cycleStart = now();
       let stop = stopReason("cycle");
-      if (stop) { sum.status = stop.status; sum.reason = stop.reason; break; }
+      if (stop) { end(stop); break; }
+      const slotAt = o.align ? slotOf(cycleStart) : null;
+      let missed = 0;
+      if (slotAt !== null) {
+        if (lastSlot !== null && slotAt - lastSlot > C) {
+          missed = Math.round((slotAt - lastSlot) / C) - 1;
+          const from = new Date(lastSlot + C).toISOString(), at = new Date(now()).toISOString();
+          store.insertObservation({ ...prov, kind: "schedule-gap", pool: null, observed_at: from, available_at: at, payload: { from, to: new Date(slotAt - C).toISOString(), missedSlots: missed, pools: pools.length, cadenceSec: o.cadenceSec } });
+          sum.missedSlots += missed; sum.observations++;
+          count("missed-pool-slots", missed * pools.length);
+          log(`schedule gap: ${missed} slot(s) missed since ${new Date(lastSlot).toISOString()}`);
+        }
+        lastSlot = slotAt;
+      }
+      count("scheduled-pool-slots", pools.length);
+      const skip = (pool: string, reason: string) => {
+        const at = new Date(now()).toISOString();
+        store.insertObservation({ ...prov, kind: "pool-skipped", pool, observed_at: at, available_at: at, key: "budget", payload: { reason, slot: slotAt !== null ? new Date(slotAt).toISOString() : null } });
+        sum.skippedByBudget++; sum.observations++;
+        count("pool-skipped-by-budget");
+      };
 
       // 0. CoinGecko retention (Terms 6.1.1): nothing CoinGecko-derived older than 24 h survives a cycle
       const pr = store.purge({ now: now(), run_id: runId });
@@ -264,7 +398,7 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
 
       // 1. CoinGecko, one batched read for the cohort (kept 24 h at most)
       const cg = new Map<string, { at: string; value: PoolSummary }>();
-      if (!stopReason("coingecko")) {
+      if (!dailyCap("coingecko")) {
         try {
           const r = await src.coingecko(pools);
           const at = r.at ?? new Date(now()).toISOString();
@@ -283,7 +417,9 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
       const cohort: Array<{ pool: string; snapshot: PoolSnapshot; obsId: number }> = [];
       for (const pool of pools) {
         stop = stopReason("pool");
-        if (stop) { sum.status = stop.status; sum.reason = stop.reason; break cycles; }
+        if (stop) { end(stop); break cycles; }
+        const capped = dailyCap("pool");
+        if (capped) { skip(pool, capped); continue; }
         const startedAt = new Date(now()).toISOString();
         let snap: PoolSnapshot;
         try {
@@ -294,6 +430,7 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
           log(`${pool}: read failed: ${msg}`);
           const q = snapshotQuality(null, store.commit, msg);
           store.insertObservation({ ...prov, kind: "pool-read-error", pool, observed_at: startedAt, available_at: new Date(now()).toISOString(), payload: { error: msg }, quality_tier: q.tier, summary: { quality: q } });
+          count("pool-read-errors");
           sum.readErrors++; sum.observations++; sum.tiers[q.tier] = (sum.tiers[q.tier] ?? 0) + 1;
           continue;
         }
@@ -324,9 +461,18 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
           ...(!keep ? { payload_ref: null } : asDelta ? { payload: deltaPayload, payload_codec: DELTA_CODEC } : { payload: encoded }),
           summary: { slots: snap.slots, attempts: snap.attempts, positions: snap.positions.length, limitOrders: snap.limitOrders.length, bins: snap.bins.size, activeId: snap.activeId, captureStartedAt: startedAt, quality, ...storage },
         });
+        count("pool-reads");
+        sizes.full.push(fullGz);
         if (keep) {
-          if (asDelta) { sum.storage.deltas++; sizes.delta.push(deltaGz!); } else { sum.storage.keyframes++; sizes.full.push(fullGz); }
+          if (asDelta) { sum.storage.deltas++; sizes.delta.push(deltaGz!); } else { sum.storage.keyframes++; }
           bases.set(pool, { obsId: obs.id, encoded, keyframeAt: asDelta ? base!.keyframeAt : Date.parse(snap.fetchedAt) });
+        }
+        // rebuild the stored delta from the store (the whole chain back to its keyframe) and compare byte for byte
+        if (asDelta && obs.inserted) {
+          let ok = false, err = "";
+          try { ok = canonicalJson(store.observationPayload(obs.id)) === fullJson; } catch (e) { err = (e as Error).message; }
+          if (ok) sum.deltaChecks.ok++; else { sum.deltaChecks.failed++; log(`${pool}: delta check FAILED for observation ${obs.id} ${err}`); }
+          count(ok ? "delta-checks-ok" : "delta-checks-failed");
         }
         if (delta) { sizes.pos.push(delta.stats.changedPositions); sizes.bins.push(delta.stats.changedBins); }
         sum.snapshots++; sum.observations++;
@@ -360,19 +506,17 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
         }
       }
       sum.cycles++;
+      syncLedger();
       // 4. one audit link for the cycle, with a digest of the rows it wrote
-      store.auditBatch("observe-cycle", { run_id: runId, summary: { cycle: cycle + 1, pools: cohort.length } });
+      const h = src.rpcHealth?.();
+      store.auditBatch("observe-cycle", { run_id: runId, summary: { cycle: cycle + 1, slot: slotAt !== null ? new Date(slotAt).toISOString() : null, missedSlots: missed, read: cohort.length, pools: pools.length, rpc429: h ? { count: h.rateLimited - (h0?.rateLimited ?? 0), longestStreak: h.longestStreak } : null } });
       const u = used();
-      log(`cycle ${cycle + 1}: ${cohort.length}/${pools.length} pools read in ${((now() - cycleStart) / 1000).toFixed(1)} s; rpc ${u.rpc} requests, CoinGecko ${u.cg} calls`);
+      log(`cycle ${cycle + 1}: ${cohort.length}/${pools.length} pools read in ${((now() - cycleStart) / 1000).toFixed(1)} s; rpc ${u.rpc} requests, CoinGecko ${u.cg} calls${h ? `, 429s ${h.rateLimited} (longest run ${h.longestStreak})` : ""}`);
 
-      // 5. sleep to the next cycle, waking for the kill switch
+      // 5. sleep to the next cycle (the next aligned slot, or one cadence after this start), waking for the kill switch
       if (cycle + 1 < caps.maxCycles) {
-        const until = cycleStart + o.cadenceSec * 1000;
-        while (now() < until) {
-          stop = stopReason("cycle");
-          if (stop) { sum.status = stop.status; sum.reason = stop.reason; break cycles; }
-          await sleep(Math.min(1000, Math.max(0, until - now())));
-        }
+        const s = await waitUntil(o.align ? slotOf(now()) + C : cycleStart + C);
+        if (s) { end(s); break cycles; }
       }
     }
   } catch (e) {
@@ -381,6 +525,8 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
     sum.reason = (e as Error).message.slice(0, 300);
     log(`run ${sum.status}: ${sum.reason}`);
   } finally {
+    const h = src.rpcHealth?.();
+    if (h) sum.rpc429 = { count: h.rateLimited - (h0?.rateLimited ?? 0), longestStreak: h.longestStreak };
     syncLedger();
     const u = used();
     sum.rpcRequests = u.rpc;

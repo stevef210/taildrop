@@ -343,6 +343,13 @@ export class Store {
       ON CONFLICT (day, counter) DO UPDATE SET n = n + excluded.n, updated_at = excluded.updated_at`).run(day, counter, n, nowIso());
   }
 
+  /** Keep the day's maximum of a counter (e.g. the longest run of consecutive 429s). */
+  ledgerMax(day: string, counter: string, n: number) {
+    if (!(n > 0)) return;
+    this.db.prepare(`INSERT INTO budget_ledger (day, counter, n, updated_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (day, counter) DO UPDATE SET n = max(n, excluded.n), updated_at = excluded.updated_at`).run(day, counter, n, nowIso());
+  }
+
   ledger(day: string): Record<string, number> {
     return Object.fromEntries((this.db.prepare("SELECT counter, n FROM budget_ledger WHERE day = ?").all(day) as any[]).map((r) => [r.counter, Number(r.n)]));
   }

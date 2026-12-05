@@ -67,6 +67,29 @@ getProgramAccounts). A run that would pass a cap does not start the read; it end
 `npx tsx agent/store/cli.ts budget` shows today's counts. For scale: the public endpoint allows about 69k
 getProgramAccounts per IP per day, and the TailDrop collector already uses about 18k of them.
 
+### Long runs (the Phase 1 soak)
+
+```sh
+npx tsx agent/observe/cli.ts --discover-to agent/watchlists/<name>.json --n 25    # choose once, freeze, commit
+powershell -NoProfile -ExecutionPolicy Bypass -File agent\observe\soak.ps1 -PoolsFile agent\watchlists\<name>.json -Until <iso>
+```
+
+- `--discover-to` writes pool addresses only, with the time, code commit and selection rule, and never overwrites a file. Every later run reads the same file (`--pools-file`), so later data cannot change the selection.
+- `--align` starts cycles on multiples of the cadence (UTC: :00 and :30 for 30 min). A cycle that finds earlier slots unfilled (host asleep, process down) records them as one `schedule-gap` observation. A restarted run waits for the next slot instead of reading the same slot twice.
+- `--until` ends the run at a fixed time, so restarts keep the same end.
+- `--on-day-cap skip` records each read a per-day cap prevents as `pool-skipped` (key `budget`) and keeps running; the next UTC day reads again.
+- Every stored delta is rebuilt from the store, through its chain back to the keyframe, and compared with the full snapshot byte for byte.
+- `soak.ps1` restarts the observer if it exits before the end time, forces the public RPC endpoint, and logs to `agent/data/soak/`.
+- The per-day ledger (`npx tsx agent/store/cli.ts budget <day>`) holds what the Phase 1 acceptance checks need:
+
+  | Counter | Meaning |
+  |---|---|
+  | `scheduled-pool-slots`, `missed-pool-slots` | pool reads due by the schedule; pool reads lost to missed slots |
+  | `pool-reads`, `pool-read-errors`, `pool-skipped-by-budget` | what happened to each due read |
+  | `gpa`, `rpc-other`, `coingecko` | calls that reached the network |
+  | `rpc-429`, `rpc-429-longest-streak` | HTTP 429 answers from the RPC endpoint; the day's longest run of consecutive 429s (retries included) |
+  | `delta-checks-ok`, `delta-checks-failed` | delta reconstructions checked |
+
 ## One cycle
 
 0. **Purge**: CoinGecko payloads and CoinGecko-derived values past 24 h are deleted (see `agent/store/SCHEMA.md`).
