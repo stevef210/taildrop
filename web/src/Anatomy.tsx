@@ -32,6 +32,20 @@ function oneIn(level: AnatomyLevel): string | null {
   return `1 in ${Math.round(r).toLocaleString("en-US")}`;
 }
 
+/** "2.56 billion" for a big count (exact digits below a million) */
+function compact(x: string): string {
+  const v = Number(BigInt(x));
+  const words: Array<[number, string]> = [[1e12, "trillion"], [1e9, "billion"], [1e6, "million"]];
+  for (const [d, word] of words) if (v >= d) return `${(v / d).toLocaleString("en-US", { minimumSignificantDigits: 3, maximumSignificantDigits: 3 })} ${word}`;
+  return big(x);
+}
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const numberWord = (k: number) => NUMBER_WORDS[k] ?? String(k);
+
+/** "essential through k = 12" for a wallet the sweep certifies (null: at every size) */
+const throughText = (t: number | null) => (t === null ? "at every coalition size" : `through k = ${t}`);
+
 export function Wallet({ w }: { w: AnatomyWallet }) {
   return <a href={`https://solscan.io/account/${w.id}`} target="_blank" rel="noreferrer" className="mono" title={`${w.id} on Solscan`}>{short(w.id, 4)}</a>;
 }
@@ -92,8 +106,8 @@ function CensusTable({ r }: { r: Anatomy }) {
             <th>Coalition size</th>
             <th className="r">Stop the sale</th>
             <th className="r" title="Every coalition of that size: C(n, k)">Out of</th>
-            <th className="r" title="Fraction of modeled coalitions: every set of k wallets counts once. Not a probability.">Fraction of modeled coalitions</th>
-            <th className="r" title="Wallets that are in every failing coalition of that size">In every one</th>
+            <th className="r" title="Fraction of modeled coalitions: every set of k wallets counts once. Not a probability, and not comparable across pools: adding wallets that cannot matter, or splitting an address, changes it.">Fraction of modeled coalitions</th>
+            <th className="r" title="Wallets that are in every failing coalition of that size (from the census, or certified by the protection sweep when the count is not resolved)">In every one</th>
           </tr></thead>
           <tbody>
             {levels.map((l) => (
@@ -104,7 +118,7 @@ function CensusTable({ r }: { r: Anatomy }) {
                 </td>
                 <td className="r">{big(l.total)}</td>
                 <td className="r">{l.status === "exact" ? (oneIn(l) ?? "none") : "not resolved"}</td>
-                <td className="r">{l.common ? (l.common.length ? l.common.length : "none") : "—"}</td>
+                <td className="r">{l.common ? <>{l.common.length ? l.common.length : "none"}{l.commonSource === "protection sweep" && <sup className="faint" title="Certified by the protection sweep: the count is not resolved, but every failing coalition of this size contains these wallets">†</sup>}</> : "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -112,12 +126,12 @@ function CensusTable({ r }: { r: Anatomy }) {
       </div>
       {levels.some((l) => l.status === "unresolved") && (
         <div className="ax-estimates">
-          <p className="note"><b>Not resolved within the budget</b> ({r.census!.nodes.toLocaleString("en-US")} search nodes). The bounds above are proven; the count itself is unknown. As a separate, labelled estimate:</p>
+          <p className="note"><b>Not resolved within the budget</b> ({r.census!.nodes.toLocaleString("en-US")} search nodes). The bounds above are proven; the count itself is unknown. They use two facts the search does not need: every larger set containing a failing {r.quorum.Q}-coalition fails, and every failing coalition contains the wallets marked †.</p>
           <ul>
             {levels.filter((l) => l.status === "unresolved").map((l) => (
-              <li key={l.k}>{wallets(l.k)}: {l.estimate && "value" in l.estimate
-                ? <>estimate ≈ {Math.round(l.estimate.value).toLocaleString("en-US")} ± {Math.round(l.estimate.se).toLocaleString("en-US")} (one standard error; Karp–Luby–Madras, {l.estimate.samples.toLocaleString("en-US")} samples, seed {l.estimate.seed}). An estimate, not a count.</>
-                : <>no estimate: {l.estimate && "unavailable" in l.estimate ? l.estimate.unavailable : "not computed"}.</>}</li>
+              <li key={l.k}>{wallets(l.k)}: {l.reason === "memory" ? "its search tables would exceed the memory cap, so the search did not start" : l.reason === "time" ? "out of time" : "out of search nodes"}.{l.estimate && "value" in l.estimate
+                ? <> Estimate ≈ {Math.round(l.estimate.value).toLocaleString("en-US")} ± {Math.round(l.estimate.se).toLocaleString("en-US")} (one standard error; Karp–Luby–Madras, {l.estimate.samples.toLocaleString("en-US")} samples, seed {l.estimate.seed}). An estimate, not a count.</>
+                : l.estimate && "unavailable" in l.estimate ? <> No estimate: {l.estimate.unavailable}.</> : null}</li>
             ))}
           </ul>
         </div>
@@ -150,33 +164,77 @@ function Substitution({ r }: { r: Anatomy }) {
   );
 }
 
+/** The one result to lead with: how many withdrawals, how many combinations, how many dependencies. */
+function Lead({ r }: { r: Anatomy }) {
+  const Q = r.quorum.Q!;
+  const lq = r.census?.levels.find((l) => l.k === Q) ?? null;
+  const exact = lq?.status === "exact";
+  const all = exact && lq!.failing === lq!.total;
+  const deps = r.dependencies?.wallets ?? lq?.common ?? null;
+  const rel = r.relevance;
+  return (
+    <div className="ax-lead">
+      <p className="ax-headline">{all
+        ? (Q === 1 ? "Any single withdrawal stops your sale." : `Any ${numberWord(Q)} withdrawals stop your sale.`)
+        : <>{Q} withdrawal{Q === 1 ? "" : "s"} can stop your sale.{exact ? <> But not just any {numberWord(Q)}.</> : null}</>}</p>
+      <p className="faint small ax-lead-q">Exit Quorum {Q}: {r.quorum.agrees === false ? `exact; the floating-point engine says ${quorumText(r.quorum.engineQ)}` : r.quorum.agrees ? "exact, and the floating-point engine agrees" : "exact"}.</p>
+      <div className="ax-lead-facts">
+        <div>
+          <div className="stat-label">Failing combinations</div>
+          <div className="ax-lead-value">{lq ? (exact ? <><b>{big(lq.failing!)}</b> of {compact(lq.total)}</> : <>between <b>{compact(lq.lower)}</b> and <b>{compact(lq.upper)}</b> of {compact(lq.total)}</>) : "—"}</div>
+          <div className="faint small">
+            {exact ? `${oneIn(lq!) ?? "none"} of all ${Q}-wallet combinations` : lq ? "not resolved within the budget; proven bounds" : ""}
+            {rel && <><br /><span title={rel.note}><b>{rel.relevant} of {rel.of}</b> controllers can matter at Q{exact && rel.reducedFraction !== null && rel.relevant < rel.of ? <>: among their {compact(rel.reducedTotal)} combinations, {rel.reducedFraction >= 1 / 1.5 ? "all of them" : `1 in ${compact(String(Math.round(1 / rel.reducedFraction)))}`}</> : null}</span></>}
+          </div>
+        </div>
+        <div>
+          <div className="stat-label">Essential dependencies</div>
+          <div className="ax-lead-value">{deps === null ? "—" : deps.length ? <><b>{deps.length}</b>, present in every minimum failure</> : <>none</>}</div>
+          <div className="faint small">{deps === null ? "needs the protection sweep" : deps.length ? `keeping any one in place stops every ${Q}-withdrawal failure` : `no wallet is in every failing ${Q}-coalition`}</div>
+        </div>
+        {r.substitution && r.substitution.D !== null && (
+          <div>
+            <div className="stat-label">Largest-LP stress test</div>
+            <div className="ax-lead-value">{r.substitution.heuristicFails ? <>finds a failure</> : <>swap <b>{r.substitution.D}</b> of its {Q}</>}</div>
+            <div className="faint small">{r.substitution.heuristicFails ? "its pick already stops the sale" : "to reach a coalition that stops the sale"}</div>
+          </div>
+        )}
+      </div>
+      <p className="faint small ax-lead-note">Fractions count every set of {wallets(Q)} once. They are not probabilities, and they are not comparable across pools: adding wallets that cannot matter, or splitting one address in two, changes them.</p>
+    </div>
+  );
+}
+
 export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: boolean }) {
   const Q = r.quorum.Q;
   const lq = r.census?.levels.find((l) => l.k === Q) ?? null;
   const n = r.wallets;
+  if (!r.quorum.exact) return <p>Not resolved within the budget: the failure conditions of these {n} wallets were not compiled ({r.budget.stages.find((x) => x.status !== "done")?.note ?? "budget spent"}). The floating-point engine's Exit Quorum is {quorumText(r.quorum.engineQ)}; nothing here certifies it.</p>;
   if (Q === 0) return <p>This sale does not fit even with every LP present, so every coalition, including the empty one, fails. There is nothing to count.</p>;
   if (Q === null) return <p>No set of withdrawals by these {n} wallets stops this sale, so no coalition fails. There is nothing to count.</p>;
   const partial = lq?.participants?.filter((p) => p.share < 1) ?? [];
   const touched = r.lastTouched && Object.keys(r.lastTouched).length ? { map: r.lastTouched, readAt: r.fetchedAt } : null;
+  const deps = r.dependencies?.wallets ?? null;
+  const common = deps ?? lq?.common ?? null;
   return (
     <Touched.Provider value={touched}>
     <div className="ax">
       <p className="faint small ax-sale">For selling {r.sale.sizeUsd != null ? <>{usd(r.sale.sizeUsd)} (</> : null}{Number(r.sale.q.toPrecision(4)).toLocaleString("en-US")} {r.sale.sold}{r.sale.sizeUsd != null ? ")" : ""} within {pct(r.sale.eps, 0)}. Another size or another read can give different counts and different common wallets.</p>
-      <div className="stat-cards ax-cards">
-        <div className="stat-card"><div className="stat-label">Exit Quorum</div><div className="stat-value">{quorumText(Q)}</div><div className="faint small">{r.quorum.agrees ? "exact; the engine agrees" : `exact; the floating-point engine says ${quorumText(r.quorum.engineQ)}`}</div></div>
-        <div className="stat-card"><div className="stat-label">{Q}-wallet coalitions that stop it</div>
-          <div className="stat-value">{lq?.status === "exact" ? big(lq.failing!) : "?"}<span className="ax-of"> of {lq ? big(lq.total) : "—"}</span></div>
-          <div className="faint small">{lq?.status === "exact" ? `${oneIn(lq) ?? "none"} of the modeled coalitions` : lq ? `between ${big(lq.lower)} and ${big(lq.upper)}` : ""}</div></div>
-        <div className="stat-card"><div className="stat-label">In every failing {Q}-coalition</div><div className="stat-value">{lq?.common ? lq.common.length : "—"}</div><div className="faint small">{lq?.common ? (lq.common.length ? "wallets the failure depends on" : "no wallet is in all of them") : "needs the exact count"}</div></div>
-        {r.substitution && <div className="stat-card"><div className="stat-label">Largest-LP stress test</div><div className="stat-value">{r.substitution.D === null ? "—" : r.substitution.heuristicFails ? "finds it" : `swap ${r.substitution.D}`}</div><div className="faint small">{r.substitution.D === null ? "" : r.substitution.heuristicFails ? "its pick already stops the sale" : `of its ${Q} wallets to reach a failure`}</div></div>}
-      </div>
+      <Lead r={r} />
 
-      {lq?.status === "exact" && lq.common && lq.common.length > 0 && (
+      {common && common.length > 0 && (
         <>
-          <h3 className="subhead">Every failing {Q}-wallet coalition needs these {wallets(lq.common.length)}</h3>
-          <p className="sub">{lq.common.length === 1 ? "This wallet is" : "Each of these wallets is"} in all {big(lq.failing!)} coalitions of {Q} that stop the sale: if {lq.common.length === 1 ? "it stays" : "any one of them stays"}, no {Q} withdrawals stop it.</p>
-          <WalletList xs={lq.common} />
-          {partial.length > 0 && !compact && (
+          <h3 className="subhead">Every failing {Q}-wallet coalition needs these {wallets(common.length)}</h3>
+          <p className="sub">{common.length === 1 ? "This wallet is" : "Each of these wallets is"} in {lq?.status === "exact" ? <>all {big(lq.failing!)}</> : "every one of the"} coalitions of {Q} that stop the sale: if {common.length === 1 ? "it stays" : "any one of them stays"}, no {Q} withdrawals stop it.{deps ? <> The size next to each wallet is how far that lasts: kept in place alone, it stops every failure of up to that many withdrawals.</> : null}</p>
+          {deps ? (
+            <ul className="ax-wallets ax-deps">
+              {deps.map((d) => (
+                <li key={d.id}><Wallet w={d} /> <span className="ax-through" title={d.protectedQ === null ? "With this wallet kept in place, no set of withdrawals by the others stops the sale" : `With this wallet kept in place, Exit Quorum is ${d.protectedQ}: every failing coalition of up to ${d.protectedQ - 1} wallets contains it`}>essential {throughText(d.essentialThrough)}</span><TouchedNote id={d.id} /></li>
+              ))}
+            </ul>
+          ) : <WalletList xs={common} />}
+          {deps && <p className="faint small">Certified by protecting each wallet in turn (failure is monotone, so a wallet is in every failing coalition of size k exactly when Exit Quorum with it protected exceeds k){lq?.commonCheck === "agrees" ? "; the census finds the same wallets" : ""}.</p>}
+          {partial.length > 0 && !compact && lq?.status === "exact" && (
             <p className="note ax-partial">Also often involved: {partial.slice(0, 6).map((p, i) => <span key={p.id}>{i ? ", " : ""}<Wallet w={p} /> in {big(p.count)} of {big(lq.failing!)}<TouchedNote id={p.id} /></span>)}.</p>
           )}
         </>
@@ -199,7 +257,7 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
           <li><b>Not a prediction</b>: nothing here says anyone will withdraw. Wallets are addresses, not identities.</li>
         </ul>
       </details>
-      <p className="faint small ax-foot">Exact integer arithmetic on the exported bin model ({r.conditions.total} failure conditions, {n} wallets); not a prediction.{r.census ? ` Census: ${r.census.nodes.toLocaleString("en-US")} search nodes, ${r.census.ms} ms.` : ""}{touched ? " Touched: how long before this read the DLMM program last updated one of the wallet's positions (lastUpdatedAt)." : ""}</p>
+      <p className="faint small ax-foot">Exact integer arithmetic on the exported bin model ({r.conditions ? `${r.conditions.total} failure conditions, ` : ""}{n} wallets); not a prediction.{r.census ? ` Census: ${r.census.nodes.toLocaleString("en-US")} search nodes, ${r.census.ms} ms.` : ""}{r.status === "partial" ? ` Partial: one budget of ${(r.budget.maxMs / 1000).toLocaleString("en-US")} s covers every stage; ${r.budget.stages.filter((x) => x.status !== "done").map((x) => `${x.stage} ${x.status}`).join(", ")}.` : ""}{touched ? " Touched: how long before this read the DLMM program last updated one of the wallet's positions (lastUpdatedAt)." : ""}</p>
     </div>
     </Touched.Provider>
   );
@@ -219,6 +277,17 @@ function hereText(w: WalletLink): { text: string; title: string } {
   const changes = reads.filter((r) => r.present && r.changed).length;
   const base = first === 0 ? `Since our first read, ${when(reads[0].at)}` : `Arrived between ${when(reads[first - 1].at)} and ${when(reads[first].at)}`;
   return { text: `${base}${changes ? `; positions changed in ${changes} later read${changes === 1 ? "" : "s"}` : ""}`, title };
+}
+
+const SYSTEM_PROGRAM = "11111111111111111111111111111111";
+
+/** Only what is verified: a plain wallet, an off-curve address, or an account's program owner. */
+function AccountKind({ a }: { a: WalletLink["account"] }) {
+  if (!a) return <>—</>;
+  if (a.kind === "wallet") return <>Wallet</>;
+  if (a.kind === "none") return <>No account</>;
+  if (a.owner && a.owner !== SYSTEM_PROGRAM) return <span title={`The account's owner field is program ${a.owner}. That is what is verified; which program controls withdrawals from its positions is not.`}>Account owned by program <span className="mono">{short(a.owner, 4)}</span></span>;
+  return <span title="The address is off the ed25519 curve, so no private key exists for it. Which program signs for it, and so who controls withdrawal, is not verified here.">Off-curve (no private key)</span>;
 }
 
 /**
@@ -254,7 +323,7 @@ function WalletLinksTable({ r }: { r: Anatomy }) {
           <table className="vtable ax-links-table">
             <thead><tr>
               <th>Wallet</th>
-              <th title="Plain wallet (system account) or an account owned by a program">Account</th>
+              <th title="A plain wallet (system account), an address off the ed25519 curve (no private key), or an account owned by a program. None of these shows which program controls withdrawal.">Account</th>
               <th title="This pool's kept reads: the committed baselines, the server's own history and the current read">In this pool, by our reads</th>
               <th title="Every other Meteora DLMM pool the address holds a position or limit order in now (how much is not read)">Other Meteora pools now</th>
               <th title={v.nexusStudy ? `Nexus study (${v.nexusStudy.pools ?? "?"} pools, ${v.nexusStudy.at ? when(v.nexusStudy.at) : "one read"}): the pools where this owner, withdrawing alone, removes at least ${pct(v.nexusStudy.minShare ?? 0.01, 0)} of the 5% depth; ${v.nexusStudy.listed.toLocaleString("en-US")} owners listed` : "Nexus study"}>Nexus study</th>
@@ -265,7 +334,7 @@ function WalletLinksTable({ r }: { r: Anatomy }) {
               return (
                 <tr key={w.id}>
                   <td><Wallet w={{ id: w.id, index: -1 }} /></td>
-                  <td>{w.account ? (w.account.kind === "wallet" ? "Wallet" : w.account.kind === "program" ? <span title={w.account.owner && w.account.owner !== "11111111111111111111111111111111" ? `Its account is owned by program ${w.account.owner}` : "A program-derived address (off the ed25519 curve): it has no private key, so only a program can sign for it"}>Program-controlled</span> : "No account") : "—"}</td>
+                  <td><AccountKind a={w.account} /></td>
                   <td title={h.title}>{h.text}</td>
                   <td>{!w.elsewhere ? "not read" : pools.length === 0 ? <span className="faint">none</span> : (
                     <span title={pools.map((p) => `${p.name ?? p.pool}: ${p.positions} position${p.positions === 1 ? "" : "s"}${p.limitOrders ? `, ${p.limitOrders} limit order${p.limitOrders === 1 ? "" : "s"}` : ""}`).join("\n")}>

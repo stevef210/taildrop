@@ -40,7 +40,7 @@ function run(file: string, frac: number) {
   });
   const first = a.census?.levels[0] ?? null;
   return {
-    file: path.basename(file), frac, n: a.wallets, conditions: a.conditions.total, Q: a.quorum.Q, engineQ: a.quorum.engineQ, agrees: a.quorum.agrees,
+    file: path.basename(file), frac, n: a.wallets, conditions: a.conditions?.total ?? null, Q: a.quorum.Q, engineQ: a.quorum.engineQ, agrees: a.quorum.agrees,
     levels: (a.census?.levels ?? []).map((l) => ({ k: l.k, status: l.status, failing: l.failing, lower: l.lower, upper: l.upper, total: l.total, nodes: l.nodes, ms: l.ms, estimate: l.estimate && "value" in l.estimate ? { value: l.estimate.value, se: l.estimate.se } : null })),
     common: first?.common?.map((w) => w.id) ?? null,
     D: a.substitution?.D ?? null,
