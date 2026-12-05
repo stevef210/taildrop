@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PoolSnapshot } from "../../src/data/meteora.js";
 import { sources } from "../checks/snapshots.js";
-import { checkLedger, ledgerSummary } from "./checks.js";
+import { checkLedger, ledgerSummary, quorumGuardAgreement } from "./checks.js";
 import { MemoryLedger } from "./ledger.js";
 import { Runner, coin, type RunnerConfig } from "./runner.js";
 import { MemorySource } from "./source.js";
@@ -120,6 +120,29 @@ describe("Undertow runner (Phase 4)", () => {
     passAll(L, src);
   }, 120_000);
 
+  it("depth-drain reads the previous research-valid observation; quorum-guard never decides apart from the liquidity gate", () => {
+    const src = source();
+    const { L } = run(src, {}, 3);
+    const dd = L.decisions.filter((d) => d.strategy === "depth-drain@1" && d.action === "taken");
+    expect(dd.length).toBeGreaterThan(0);
+    for (const d of dd) {
+      if (d.decided_at === at(0, 300)) { expect(d.inputs.prevObservationId).toBeNull(); expect(d.policy_rule).toBe("all-at-once"); }
+      else { // the series repeats one state: R_1 did not fall, so the policy waits
+        expect(d.inputs.prevObservationId).toBe(d.inputs.observationId! - 1);
+        expect(d.inputs.R1Prev).toBe(d.inputs.R1);
+        expect(d.policy_rule).toBe("wait-1");
+      }
+    }
+    expect(L.decisions.filter((d) => d.strategy === "wait-one@1" && d.action === "taken").every((d) => d.policy_rule === "wait-1")).toBe(true);
+    const g = quorumGuardAgreement(L);
+    expect(g.inputs).toBeGreaterThan(0);
+    expect(g.guardOnly).toBe(0);
+    // quorum-guard takes and rejects exactly where sell-now does, with the same rule
+    const by = (sid: string) => L.decisions.filter((d) => d.strategy === sid).map((d) => [d.decided_at, d.candidate_key, d.action, d.policy_rule].join("|"));
+    expect(by("quorum-guard@1")).toEqual(by("sell-now@1"));
+    passAll(L, src);
+  }, 120_000);
+
   it("the checks catch planted violations", () => {
     const src = source();
     const { L } = run(src, {}, 2);
@@ -131,8 +154,9 @@ describe("Undertow runner (Phase 4)", () => {
     o.branches = o.branches.filter((b) => !b.is_control);
     const p = o.paperTrades[0];
     p.sim_json = p.sim_json.replace(/"fillHash":"[0-9a-f]{6}/, '"fillHash":"000000');
+    L.rejections.set("planted-eq", { decision_id: "planted-eq", gate: "exit-quorum", detail: "Q 1 < floor 2", failing: ["exit-quorum"], marked: false });
     const c = Object.fromEntries(checkLedger(L, src).map((x) => [x.id, x.pass]));
-    expect(c).toMatchObject({ L1: false, L4: false, L6: false });
+    expect(c).toMatchObject({ L1: false, L4: false, L6: false, L7: false });
     if (rj) expect(c.L2).toBe(false);
     expect(victim).toBeTruthy();
   }, 120_000);

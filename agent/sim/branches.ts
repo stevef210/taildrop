@@ -117,12 +117,18 @@ export const EXIT_RULES: ExitRule[] = [allAtOnce, splitOver(3)];
 
 // ---------- branches ----------
 
-/** §7.2 branch kinds. */
-export type BranchKind = "taken" | "no-trade-control" | "cf-size" | "cf-delay" | "cf-exit-rule" | "cf-worst-k";
-/** observe's branches.kind CHECK set; the §7.2 kind is kept in params.kind. */
+/**
+ * §7.2 branch kinds. The control is `sell-now-control`: an immediate sale of the whole size on the decision
+ * observation. For a seller task that is the baseline every other branch is measured against; it is not a
+ * no-trade arm (until 2026-12 it was named `no-trade-control`, and store rows written then keep that name).
+ */
+export type BranchKind = "taken" | "sell-now-control" | "cf-size" | "cf-delay" | "cf-exit-rule" | "cf-worst-k";
+/** The control's economic meaning, stored in its params (`baseline`). */
+export const SELL_NOW_BASELINE = "immediate sale of the whole size on the decision observation (sell-now baseline, not a no-trade arm)";
+/** observe's branches.kind CHECK set; the §7.2 kind is kept in params.kind. `no-trade` is not written any more. */
 export type StoreBranchKind = "immediate" | "delayed" | "no-trade" | "exit-variant";
 const STORE_KIND: Record<BranchKind, StoreBranchKind> = {
-  "taken": "immediate", "no-trade-control": "no-trade", "cf-size": "immediate",
+  "taken": "immediate", "sell-now-control": "immediate", "cf-size": "immediate",
   "cf-delay": "delayed", "cf-exit-rule": "exit-variant", "cf-worst-k": "immediate",
 };
 
@@ -267,7 +273,7 @@ export function branches(decision: PoolSnapshot, following: PoolSnapshot[], acti
     const fills = calls.map((c) => runCall(c, load));
     const safe = fills.map((f) => toJSONSafe(f));
     out.push({
-      id: `${oppId}:${kind}${variant ? ":" + variant : ""}`, kind, variant, storeKind: STORE_KIND[kind], isControl: kind === "no-trade-control",
+      id: `${oppId}:${kind}${variant ? ":" + variant : ""}`, kind, variant, storeKind: STORE_KIND[kind], isControl: kind === "sell-now-control",
       simVersion: SIM_VERSION, params: { kind, variant, latencySec, ...params }, calls, inputHash: sha256(canonicalJson(calls)),
       fills: safe, fillHashes: safe.map((s) => sha256(canonicalJson(s))), outcome: outcomeOf(fills, base.decimals, quote.decimals),
       reason: reason ?? (fills.some((f) => f.status !== "filled") ? fills.flatMap((f) => (f.status === "filled" ? [] : [f.reasons[0]])).join("; ") : null),
@@ -275,7 +281,7 @@ export function branches(decision: PoolSnapshot, following: PoolSnapshot[], acti
   };
   const taken = planCalls(rule, action.amountIn);
   add("taken", "", { exitRule: rule.id, sizeRaw: action.amountIn.toString() }, taken.calls, taken.reason);
-  add("no-trade-control", "", { exitRule: allAtOnce.id, sizeRaw: action.amountIn.toString(), baseline: "sell everything on the decision observation" }, [sliceCall(0, action.amountIn)], null);
+  add("sell-now-control", "", { exitRule: allAtOnce.id, sizeRaw: action.amountIn.toString(), baseline: SELL_NOW_BASELINE }, [sliceCall(0, action.amountIn)], null);
   for (const [variant, num, den] of [["0.5x", 1n, 2n], ["2x", 2n, 1n]] as const) {
     const q = (action.amountIn * num) / den;
     const p = planCalls(rule, q);
@@ -302,7 +308,7 @@ export function branches(decision: PoolSnapshot, following: PoolSnapshot[], acti
   else if (Q - 1 === 1) add("cf-worst-k", "k=Q-1", { k: 1, eps, Q }, [], "Q = 2: k = Q − 1 is the k = 1 branch");
   else add("cf-worst-k", "k=Q-1", { k: Q - 1, eps, Q, sizeRaw: action.amountIn.toString() }, [worstCall(Q - 1)], null);
 
-  const control = out.find((b) => b.kind === "no-trade-control")!.outcome;
+  const control = out.find((b) => b.kind === "sell-now-control")!.outcome;
   const controlNetPrice = control.status === "filled" && control.networkQuoteUi !== null && control.soldUi > 0 ? (control.receivedUi - control.networkQuoteUi) / control.soldUi : null;
   return {
     opportunity: { id: oppId, experiment_id: ctx.experimentId ?? null, pool: decision.pool, decided_at: new Date(decisionSec * 1000).toISOString(), features: ctx.features ?? {}, dependence_group: oppId },

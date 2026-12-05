@@ -152,7 +152,7 @@ The replay set rebuilds the SDK's inputs from the same decoded bins, so it check
 | Branch | Fill | Store `kind` |
 |---|---|---|
 | `taken` | The action with its exit rule, landing `latencySec` (default 2) after the decision's t_avail. | `immediate` |
-| `no-trade-control` | The sell-now baseline: everything on the decision observation, same latency. | `no-trade` (control) |
+| `sell-now-control` | The control: everything sold on the decision observation, same latency. An immediate sale, not a no-trade arm (named `no-trade-control` before store migration 5); `params.baseline` says so. | `immediate` (`is_control`) |
 | `cf-size` `0.5x`, `2x` | The taken rule at half and double the size. | `immediate` |
 | `cf-delay` | Each slice decided on its observation (quote and minimum output from it) and filled on the next one. Unavailable, with a reason, when there is no next observation. | `delayed` |
 | `cf-exit-rule` | Every other registered exit rule (`EXIT_RULES`: `all-at-once`, `split-3`). A rule that needs more observations than there are is unavailable, with a reason. | `exit-variant` |

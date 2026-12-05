@@ -31,7 +31,7 @@ The user shared two pastel, anime-style mockups ("Solana Long-Tail Research Trad
 | A guided path (tutorial, "explore → paper trade → learn") | Becomes the hypothesis lifecycle strip: proposed → registered → testing → supported → paper champion |
 | Stat tiles across the top (regime, experiments, models, paper, anomalies) | Kept, with each tile carrying its uncertainty or its denominator |
 | An assistant speech bubble | Kept, spoken by Ebb, in plain sentences |
-| A paper-trading card with a virtual balance and "zero risk" | Kept as "Paper book · $10,000 simulated", always beside the no-trade control |
+| A paper-trading card with a virtual balance and "zero risk" | Kept as "Paper book · $10,000 simulated", always beside the sell-now control |
 | A "research progress" pipeline and a "recent updates" feed | Kept as the lifecycle strip and the promotion/event log |
 | A ranking table with a "why" column | Kept, but the "why" is "why not executable" |
 
@@ -40,7 +40,7 @@ The user shared two pastel, anime-style mockups ("Solana Long-Tail Research Trad
 | "Rank Score 92 / 100", "#1 Ranked", "great opportunity right now" | No single hype score; keep unusual / significant / actionable / executable apart | Four gate chips per row (✓ U ✓ S ✕ A ✕ E) and a four-step signal ladder. No total score anywhere |
 | "+18.7 % (24h)" next to the rank | Price change is not evidence | Price moves are not on the home screen. Effects appear only with a 95 % CI |
 | "Paper Trading (30D) +14.2 %", "Sharpe 1.68", "Best model +21.8 %" | Paper results are not real profit; no number without uncertainty | "Paper vs control −$3.10 (CI −$11.40 to +$5.20): no edge shown", with outcomes counted against the minimum needed |
-| "Recent win rate +59.5 %" | Selective, no control | Every outcome is reported against the no-trade control branch |
+| "Recent win rate +59.5 %" | Selective, no control | Every outcome is reported against the sell-now control branch |
 | Pipeline ending in "Deploy" | Paper only | The last stage is "Champion (paper)"; the strip says "Undertow holds no keys and deploys nothing" |
 | "Turn ideas into tradable edge!" | Hype | "Zero executable is a valid answer, and it is today's." |
 | A token detail card with a price chart | Misses the exit | The detail card is the **executable exit**: Exit Quorum, the k-strip, and what still clears after the worst k LP withdrawals |
@@ -96,7 +96,7 @@ Keygen and demoscene: [Wikipedia: Crack intro](https://en.wikipedia.org/wiki/Cra
 | Always show evidence | Every anomaly card has an *Evidence* line and an *Uncertainty* line | Anomalies |
 | Always show the executable exit | The **exit panel**: Q, a k-strip (does the sale clear after the worst k = 0…Q withdrawals), the exact count of failing coalitions, the wallets in every failure, the stress-test swap count, the cheapest hypothetical repair | Home |
 | Paper only, not advice | "PAPER ONLY" in the status bar; "simulated" next to every balance; a disclaimer line under every view and in the ticker | All |
-| Paper ≠ real profit | P&L is always "vs no-trade control" with outcomes counted against the minimum | Paper book |
+| Paper ≠ real profit | P&L is always "vs sell-now control" with outcomes counted against the minimum | Paper book |
 | Rejections are data | A Rejected view with counts per gate and reasons | Rejected |
 | Falsification is a result | Ebb's "Falsified!" state; falsified hypotheses get the celebration, broken runs get the ERR face | Hypotheses |
 | Provenance | Each block carries a tag: **REC** (TailDrop recorded read or research note) or **SAMPLE** (placeholder). Hover shows the detail | All |
@@ -185,7 +185,7 @@ Ten views, the same in every skin (`UT.VIEWS`). The status bar and the disclaime
 | **Rankings** | "Which pools reached which gate, and why not further?" | Signal ladder; table of pools with U/S/A/E chips, edge after costs with CI, Exit Quorum, "why not executable" | `anomaly`, `feature_value`, `evaluation` |
 | **Anomalies** | "What looks odd, on what evidence, how sure?" | Cards with tier, evidence line, uncertainty line, provenance | `anomaly`, `observation` |
 | **Hypotheses** | "What do we believe, and what would kill it?" | Lifecycle strip; cards per hypothesis with state (proposed, registered, testing, supported, falsified, rejected), falsifier, pre-registration hash, holdout seal | `hypothesis`, `experiment` |
-| **Experiments** | "What did each decision do against its control?" | Experiment header; the branch table (taken, no-trade control, cf-size ½× and 2×, cf-delay, cf-worst-k at k = 1 and Q − 1) with P&L vs control and CI | `experiment`, `decision`, `branch`, `paper_fill` |
+| **Experiments** | "What did each decision do against its control?" | Experiment header; the branch table (taken, sell-now control, cf-size ½× and 2×, cf-delay, cf-worst-k at k = 1 and Q − 1) with P&L vs control and CI | `experiment`, `decision`, `branch`, `paper_fill` |
 | **Paper books** | "How are the simulated books doing against doing nothing?" | One card per book (balance, vs control with CI, outcomes vs minimum); open and closed trades | `paper_position`, `paper_fill` |
 | **Rejected** | "What did we refuse, and which gate refused it?" | Bars per gate (exit-quorum, liquidity, data-quality, holdout-seal, budget, duplicate); recent rejections with reasons | `decision` (rejected), `rejection` |
 | **Models** | "What is running, what is waiting, what was rolled back?" | Versions with role (champion, candidate, retired) and their gate results; append-only promotion events; trial counter for the family | `model_version`, `promotion`, `evaluation` |

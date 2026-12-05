@@ -511,4 +511,37 @@ CREATE VIEW ledger_propensity_gaps AS  -- taken decisions without a propensity
 ${APPEND_ONLY_LEDGER.map(guards).join("\n")}
 `,
   },
+  {
+    version: 5,
+    name: "sell-now-control",
+    sql: `
+-- The seller-execution control is an immediate sale of the whole size on the decision observation, not a no-trade
+-- arm (audit P1). From here on its §7.2 kind is 'sell-now-control'. SQLite cannot widen the CHECK on
+-- branches.branch_kind in place, and the store neither rebuilds append-only tables nor rewrites their rows, so new
+-- rows carry the §7.2 kind in a new column, arm. Rows written under migration 4 keep branch_kind as written
+-- ('no-trade-control' for their control); ledger_branches reads both under the current names.
+ALTER TABLE branches ADD COLUMN arm TEXT CHECK (arm IS NULL OR arm IN ('taken','sell-now-control','cf-size','cf-delay','cf-exit-rule','cf-worst-k'));
+-- new rows name their §7.2 kind in arm only
+CREATE TRIGGER branches_arm_only BEFORE INSERT ON branches
+  WHEN NEW.branch_kind IS NOT NULL
+  BEGIN SELECT RAISE(ABORT, 'branches.branch_kind is closed since migration 5: write the §7.2 kind to branches.arm'); END;
+-- a sell-now-control branch is always the control
+CREATE TRIGGER branches_control_arm BEFORE INSERT ON branches
+  WHEN NEW.arm = 'sell-now-control' AND NEW.is_control <> 1
+  BEGIN SELECT RAISE(ABORT, 'a sell-now-control branch must have is_control = 1'); END;
+
+-- every ledger branch under its current §7.2 name; stored_branch_kind is what a migration-4 row holds
+CREATE VIEW ledger_branches AS
+  SELECT b.id, b.opportunity_id, b.dependence_group, b.kind, b.is_control, b.variant, b.params_json,
+         COALESCE(b.arm, CASE b.branch_kind WHEN 'no-trade-control' THEN 'sell-now-control' ELSE b.branch_kind END) AS arm,
+         b.branch_kind AS stored_branch_kind
+  FROM branches b WHERE b.arm IS NOT NULL OR b.branch_kind IS NOT NULL;
+
+DROP VIEW ledger_control_gaps;
+CREATE VIEW ledger_control_gaps AS     -- ledger branch sets without exactly one sell-now-control control
+  SELECT o.id AS opportunity_id, o.decision_id,
+         (SELECT count(*) FROM ledger_branches b WHERE b.opportunity_id = o.id AND b.arm = 'sell-now-control' AND b.is_control = 1) AS controls
+  FROM opportunities o WHERE o.decision_id IS NOT NULL AND controls <> 1;
+`,
+  },
 ];

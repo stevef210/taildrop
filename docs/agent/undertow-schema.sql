@@ -172,11 +172,13 @@ CREATE TABLE IF NOT EXISTS rejection (
   detail        TEXT NOT NULL
 );
 
--- Each decision fans out into simulated branches: the taken action, a no-trade control and counterfactuals.
+-- Each decision fans out into simulated branches: the taken action, the sell-now control and counterfactuals.
+-- For a seller task the control is an immediate sale of the whole size on the decision observation, not a
+-- no-trade arm (agent/store migration 5 renamed it from 'no-trade-control').
 CREATE TABLE IF NOT EXISTS branch (
   branch_id     TEXT PRIMARY KEY,
   decision_id   TEXT NOT NULL REFERENCES decision(decision_id),
-  kind          TEXT NOT NULL CHECK (kind IN ('taken','no-trade-control','cf-size','cf-delay','cf-exit-rule','cf-worst-k')),
+  kind          TEXT NOT NULL CHECK (kind IN ('taken','sell-now-control','cf-size','cf-delay','cf-exit-rule','cf-worst-k')),
   params        TEXT NOT NULL
 );
 
@@ -202,7 +204,7 @@ CREATE TABLE IF NOT EXISTS paper_position (
   opened_at     TEXT NOT NULL,
   closed_at     TEXT,
   pnl_quote     REAL,
-  pnl_vs_control REAL,                      -- versus the decision's no-trade-control branch
+  pnl_vs_control REAL,                      -- versus the decision's sell-now-control branch
   close_reason  TEXT
 );
 

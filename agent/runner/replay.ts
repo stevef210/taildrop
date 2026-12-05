@@ -6,7 +6,7 @@
  *
  * --copy-from makes the copy with VACUUM INTO from a read-only connection (safe while the observer writes).
  * The runner never opens the live file. Opening the copy migrates it to the current schema.
- * --ledger store writes the ledger into the copy (migration 4 tables) under a "runner" run, with an audit batch after
+ * --ledger store writes the ledger into the copy (migration 4 and 5 tables) under a "runner" run, with an audit batch after
  * every tick and mark, then reports Store.ledgerChecks(), verify-audit, and whether the decisions equal a
  * memory-only run's (same ledger hash). Default: memory.
  * Paper only; the outcomes are simulated and are not evidence of real profitability.
@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { openStore } from "../store/db.js";
-import { checkLedger, ledgerSummary } from "./checks.js";
+import { checkLedger, ledgerSummary, quorumGuardAgreement } from "./checks.js";
 import { MemoryLedger } from "./ledger.js";
 import { Runner, type RunnerConfig } from "./runner.js";
 import { StoreSource } from "./source.js";
@@ -47,7 +47,8 @@ const offsetMin = Number(arg("--offset-min", "20"));
 const ticks: string[] = [];
 for (let t = Math.floor(Date.parse(from) / 1_800_000) * 1_800_000 + (offsetMin % 30) * 60_000; t <= Date.parse(to); t += 1_800_000) if (t >= Date.parse(from)) ticks.push(new Date(t).toISOString());
 
-const runCfg: RunnerConfig = { runId: "replay", experimentId: "exp-seller-execution-1", seed: arg("--seed", "undertow-phase4")!, pools, strategies: STRATEGIES };
+// -2: the design changed (sell-now-control, wait-one@1, depth-drain@1, margin-split@1); a design never changes under an id
+const runCfg: RunnerConfig = { runId: "replay", experimentId: "exp-seller-execution-2", seed: arg("--seed", "undertow-phase4")!, pools, strategies: STRATEGIES };
 function once() {
   const L = new MemoryLedger();
   const r = new Runner(runCfg, source, L);
@@ -59,7 +60,7 @@ const a = once();
 const checks = checkLedger(a.L, source);
 const result: any = {
   store: path.basename(storePath), from, to, ticks: ticks.length, pools: pools.length, strategies: STRATEGIES.map((s) => `${s.id}@${s.version}`),
-  summary: ledgerSummary(a.L), ms: Math.round(a.ms), ledgerHash: a.L.hash(),
+  summary: ledgerSummary(a.L), quorumGuard: quorumGuardAgreement(a.L), ms: Math.round(a.ms), ledgerHash: a.L.hash(),
   checks: checks.map(({ examples, ...c }) => ({ ...c, examples })),
 };
 if (has("--twice")) { const b = once(); result.secondHash = b.L.hash(); result.deterministic = b.L.hash() === result.ledgerHash; }
@@ -69,7 +70,9 @@ if (arg("--ledger", "memory") === "store") {
   const prov = { source: "runner", run_id: runId };
   const design = {
     family: "seller-execution", seed: runCfg.seed, pools, defaults: "agent/runner/runner.ts RunnerConfig defaults",
-    strategies: STRATEGIES.map((s) => ({ id: s.id, version: s.version, description: s.description, exitQuorumFloor: s.exitQuorumFloor })),
+    strategies: STRATEGIES.map((s) => ({ id: s.id, version: s.version, role: s.role, description: s.description, hypothesis: s.hypothesis ?? null, falsifier: s.falsifier ?? null, exitQuorumFloor: s.exitQuorumFloor })),
+    control: "sell-now-control: an immediate sale of the whole size on the decision observation",
+    estimand: "execution advantage against the sell-now control, in quote units per decision observation (spec §7.1)",
   };
   store.registerExperiment({ id: runCfg.experimentId, design }, prov);
   const SL = new MirroredStoreLedger(store, prov);
