@@ -243,8 +243,9 @@ export interface MarketContext {
   > | null;
 }
 
-export interface FeaturedSide { pool: string; name: string; reserve: number; depth: number; q: number | null; hhi: number; top1: number; controllers: number; worst1: number }
-export interface FeaturedPair { fragile: FeaturedSide; resilient: FeaturedSide; cycles: number }
+/** `reserve` is null once the cycle's CoinGecko read is over 24 h old (src/cg-retention.ts); `reserveGap` stays */
+export interface FeaturedSide { pool: string; name: string; reserve: number | null; depth: number; q: number | null; hhi: number; top1: number; controllers: number; worst1: number }
+export interface FeaturedPair { fragile: FeaturedSide; resilient: FeaturedSide; cycles: number; reserveGap?: number | null; reserveWithheld?: string }
 export interface Featured { latestCycle: string; sizeUsd: number; eps: number; tol: number; pools: number; pairCount: number; invertedCount: number; top: FeaturedPair | null; inverted: FeaturedPair | null }
 
 /** /api/panel-latest — the latest complete collector cycle (reports/panel-latest.json) */
@@ -260,7 +261,8 @@ export type AssetEvidence = "CoinGecko category" | "CoinGecko coin record" | "na
 export interface AssetTag { kind: AssetKind; label: string; why: string; evidence?: AssetEvidence; coinId: string | null }
 export interface PoolAssetTags { base: { symbol: string | null; tag: AssetTag }; quote: { symbol: string | null; tag: AssetTag } }
 
-export interface PanelLatest { cycle: string; sizeUsd: number; eps: number; generatedAt: string; pools: PanelPool[] }
+/** reserveUsd of every pool is null, with `reserveWithheld` saying why, once the cycle's CoinGecko read is over 24 h old */
+export interface PanelLatest { cycle: string; sizeUsd: number; eps: number; generatedAt: string; pools: PanelPool[]; reserveWithheld?: string }
 
 export interface TokenScenario { depthUsd: number; worst1Usd: number; quorum: number | null; controllers: number; coalition: string[]; curveUsd?: number[] }
 export interface TokenQuorum {
@@ -414,7 +416,8 @@ export const api = {
     const qs = new URLSearchParams(Object.entries({ sell, at }).filter(([, v]) => v).map(([k, v]) => [k, String(v)]));
     return get<MarketContext>(`/api/context/${address}${qs.toString() ? `?${qs}` : ""}`);
   },
-  venues: (mint: string) => get<{ mint: string; totalReserveUsd: number; pools: PoolSummary[] }>(`/api/venues/${mint}`),
+  /** totalReserveUsd and the pools' market figures are null, with `retention` saying why, once a recording's CoinGecko read is over 24 h old */
+  venues: (mint: string) => get<{ mint: string; totalReserveUsd: number | null; pools: PoolSummary[]; retention?: string }>(`/api/venues/${mint}`),
   featured: () => get<Featured | null>("/api/featured"),
   panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),
   assetTags: (pools: string[]) => get<Record<string, PoolAssetTags>>(`/api/asset-tags?pools=${pools.join(",")}`),
