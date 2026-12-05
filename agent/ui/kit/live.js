@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
   var UT = root.UT, P = UT.P, esc = UT.esc;
-  var L = UT.live = { connected: false, error: null, state: null, pools: null, logs: null, loadedAt: null };
+  var L = UT.live = { connected: false, error: null, state: null, pools: null, logs: null, hyps: null, anoms: null, loadedAt: null };
   /** Ebb's resting sprite for the current skin: the Decora skin uses the decora sprite (clips and stars). */
   UT.ebbIdle = function () { return root.document && root.document.documentElement.getAttribute('data-skin') === 'decora' ? 'decora' : 'idle'; };
   /**
@@ -29,8 +29,8 @@
     });
   }
   L.load = function () {
-    return Promise.all([get('/api/state'), get('/api/pools'), get('/api/logs?limit=400')]).then(function (x) {
-      L.state = x[0]; L.pools = x[1]; L.logs = x[2]; L.connected = true; L.error = null; L.loadedAt = Date.now();
+    return Promise.all([get('/api/state'), get('/api/pools'), get('/api/logs?limit=400'), get('/api/hypotheses'), get('/api/anomalies?limit=300')]).then(function (x) {
+      L.state = x[0]; L.pools = x[1]; L.logs = x[2]; L.hyps = x[3]; L.anoms = x[4]; L.connected = true; L.error = null; L.loadedAt = Date.now();
     });
   };
 
@@ -114,7 +114,12 @@
       ? 'I am watching ' + pools + ' pools every ' + Math.round(r.cadenceSec / 60) + ' minutes (run ' + esc(r.id.slice(-8)) + ', until ' + day(r.until) + ').'
       : 'No observer run is going right now' + (r ? ': the last one ended ' + (r.status || '') + '.' : '.');
     var mood = E ? '<span class="mood" title="Ebb\u2019s mood is a research state: ' + esc(E.meaning) + '. It never follows simulated profit.">[' + esc(E.mood) + ': ' + esc(E.meaning) + ']</span> ' + (E.mood === 'idle' ? '' : esc(E.reason) + ' ') : '';
-    return P.bubble(UT.ebbMood(), mood + obs + ' That is all that exists so far: there are no hypotheses, experiments, paper trades or models yet. Phases 4 to 7 build those, and until then I show nothing rather than invent numbers.');
+    var H = L.hyps && L.hyps.available ? L.hyps : null, an = L.anoms && L.anoms.available ? L.anoms.total : 0;
+    var hy = H ? H.drafts.length : 0, reg = H ? H.drafts.filter(function (d) { return d.hypothesis; }).length : 0, testing = H ? H.lifecycle.testing : 0;
+    var tail = hy || an
+      ? ' So far: ' + n(an) + ' detector hit' + (an === 1 ? '' : 's') + ' and ' + n(hy) + ' hypothesis draft' + (hy === 1 ? '' : 's') + ', ' + n(reg) + ' registered, ' + (testing ? n(testing) + ' in testing' : 'none in testing yet') + '. No paper trades or models yet, and I show nothing rather than invent numbers.'
+      : ' That is all that exists so far: there are no hypotheses, experiments, paper trades or models yet. Phases 4 to 7 build those, and until then I show nothing rather than invent numbers.';
+    return P.bubble(UT.ebbMood(), mood + obs + tail);
   }
   function quorumPanel(limit) {
     var rows = poolsAll().filter(function (p) { return p.snapshot; }).slice().sort(function (a, b) {
@@ -228,10 +233,95 @@
       '<h3 class="sub">Every feature value on the latest read</h3>' + details);
   }
   function ladderEmpty() {
+    var S = L.state, A = L.anoms;
+    var rows = A && A.available ? A.rows : [];
+    if (!rows.length) {
+      return notBuilt('ladder', 'Signal ladder <small>unusual → significant → actionable → executable</small>',
+        'No pool has a tier yet. The tiers come from detectors (<b>' + phaseLine(S.roadmap.anomalies) + '</b>) and edges after costs from the evaluator (<b>' + phaseLine(S.roadmap.evaluations) + '</b>). ' +
+        'Below are the measured inputs those phases will read, nothing ranked.');
+    }
+    var since = Date.now() - 86400000, pools = {};
+    rows.forEach(function (r) { if (Date.parse(r.asOf) >= since) { var p = pools[r.pool] || (pools[r.pool] = { pool: r.pool, pair: r.pair, hits: [] }); p.hits.push(r.detector); } });
+    var list = Object.keys(pools).map(function (k) { return pools[k]; }).sort(function (a, b) { return b.hits.length - a.hits.length; });
+    return panel('ladder', 'Signal ladder <small>unusual → significant → actionable → executable</small>',
+      '<p><b>Unusual</b>: ' + n(list.length) + ' pool' + (list.length === 1 ? '' : 's') + ' with a detector hit in the last 24 h' + (list.length > 8 ? ', the 8 with the most hits:' : list.length ? ':' : '.') + '</p>' +
+      (list.length ? '<ul class="facts">' + list.slice(0, 8).map(function (p) {
+        var by = {}; p.hits.forEach(function (h) { by[h] = (by[h] || 0) + 1; });
+        return '<li>' + poolLabel(p) + ' · ' + Object.keys(by).sort().map(function (h) { return '<code>' + esc(h) + '</code>' + (by[h] > 1 ? ' ×' + by[h] : ''); }).join(', ') + '</li>';
+      }).join('') + '</ul>' : '') +
+      '<p class="empty-lead"><b>Significant, actionable, executable</b>: not built. ' + esc(A.notBuilt.significant) + ' ' + esc(A.notBuilt.ladder) + '</p>' +
+      '<p class="note">A hit is a rule firing on one read, not a signal and not a prediction. ' + live('anomalies') + '</p>');
+  }
+  function noRegistry(what) {
     var S = L.state;
-    return notBuilt('ladder', 'Signal ladder <small>unusual → significant → actionable → executable</small>',
-      'No pool has a tier yet. The tiers come from detectors (<b>' + phaseLine(S.roadmap.anomalies) + '</b>) and edges after costs from the evaluator (<b>' + phaseLine(S.roadmap.evaluations) + '</b>). ' +
-      'Below are the measured inputs those phases will read, nothing ranked.');
+    return 'This store is at schema v' + n(S.store.schemaVersion) + ', before migration 6, so it has no ' + what + ' table. ' +
+      'Opening it with the Phase 5 code adds one (agent/store migrations); the soak stores run pinned code and stay as they are.';
+  }
+  function anomsPanel() {
+    var A = L.anoms, S = L.state;
+    if (!A || !A.available) return notBuilt('anoms', 'Anomalies', noRegistry('anomalies') + ' Detectors arrive in <b>' + phaseLine(S.roadmap.anomalies) + '</b>.');
+    if (!A.total) return notBuilt('anoms', 'Anomalies', 'No detector has run on this store, so there are no hits. Detectors are deterministic rules over stored chain features, read point in time: <code>npx tsx agent/hypotheses/cli.ts detect --write</code>. The raw measurements are in Rankings → Pools and features.');
+    var by = kv(A.byDetector.map(function (d) { return ['<code>' + esc(d.detector) + '</code>', n(d.n) + ' hit' + (d.n === 1 ? '' : 's') + ' on ' + n(d.pools) + ' pool' + (d.pools === 1 ? '' : 's') + ', last ' + day(d.last), '']; }));
+    var body = A.rows.map(function (r) {
+      return '<tr><td>' + day(r.asOf) + '</td><td>' + poolLabel(r) + '</td><td><code>' + esc(r.detector) + '</code></td><td><span class="chip na" title="a rule fired on one read; no test yet">' + esc(r.tier) + '</span></td>' +
+        '<td class="val" title="' + esc(r.scoreUnit || '') + '">' + sig(r.score) + '</td><td>' + esc(r.summary) + '</td><td>' + (r.template ? '<code>' + esc(r.template) + '</code>' : '—') +
+        (r.drafts.length ? '<br><span class="note">cited by ' + r.drafts.map(function (d) { return '<code>' + esc(d) + '</code>'; }).join(', ') + '</span>' : '') + '</td></tr>';
+    }).join('');
+    return panel('anoms', 'Anomalies <small>' + n(A.total) + ' detector hits' + (A.total > A.rows.length ? ', newest ' + n(A.rows.length) + ' shown' : '') + '</small>',
+      by + '<div class="scroll"><table class="tbl"><thead><tr><th>Detected</th><th>Pool</th><th>Detector</th><th>Tier</th><th>Score</th><th>What fired</th><th>Proposes</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<p class="note">Every input had available_at at or before the detection time (Store.featuresAsOf); chain features only, since anomaly rows are kept and CoinGecko-derived values are not. ' + esc(A.notBuilt.significant) + ' ' + live('anomalies') + '</p>');
+  }
+  function statusChip2(st) {
+    var c = st === 'supported' ? 'ok' : st === 'rejected' ? 'no' : 'na';
+    return '<span class="chip ' + c + '">' + esc(st || '—') + '</span>';
+  }
+  function lifecyclePanel() {
+    var H = L.hyps, C = H.lifecycle;
+    var t = [
+      { k: 'Proposed', v: C.proposed, s: 'passed the rule checker, waiting for registration' },
+      { k: 'Rejected', v: C.rejected, s: n(C.rejectedByChecker) + ' by the rule checker, ' + n(C.rejectedByTest) + ' by a test' },
+      { k: 'Registered', v: C.registered, s: 'prereg hash written; outcome window not open yet' },
+      { k: 'Testing', v: C.testing, s: 'first outcome window open' },
+      { k: 'Supported', v: C.supported, s: 'gates passed on walk-forward and holdout' },
+      { k: 'Retired', v: C.retired, s: 'drift alarm or superseded' }
+    ];
+    return panel('pipe', 'Research progress <small>hypothesis lifecycle (spec §4.3)</small>', '<div class="tiles">' + t.map(function (x) {
+      return '<div class="tile"><span class="k">' + x.k + '</span><b class="v">' + n(x.v) + '</b><span class="s">' + x.s + '</span>' + live('hypothesis_status') + '</div>';
+    }).join('') + '</div>');
+  }
+  function hypsPanels() {
+    var H = L.hyps, S = L.state;
+    if (!H || !H.available) return notBuilt('hyps', 'Hypotheses', noRegistry('hypothesis registry'));
+    if (!H.drafts.length) return emptyPanel('hyps', 'Hypotheses', ['hypothesis_drafts', 'hypothesis_registry', 'strategies'], 'No hypothesis has been proposed, registered or tested.');
+    var fam = H.families.length
+      ? '<div class="scroll"><table class="tbl"><thead><tr><th>Family</th><th>Trials</th><th>Registered</th><th>Testing</th><th>Supported</th><th>Rejected</th><th>Retired</th><th>Last registration</th></tr></thead><tbody>' +
+        H.families.map(function (f) { return '<tr><td><code>' + esc(f.family) + '</code></td><td><b>' + n(f.trials) + '</b></td><td>' + n(f.registered) + '</td><td>' + n(f.testing) + '</td><td>' + n(f.supported) + '</td><td>' + n(f.rejected) + '</td><td>' + n(f.retired) + '</td><td>' + day(f.last_registered_at) + '</td></tr>'; }).join('') +
+        '</tbody></table></div>'
+      : '<p class="empty-lead">No hypothesis is registered, so every family\u2019s trial counter is 0.</p>';
+    var PR = H.prereg;
+    var pre = kv([
+      ['Registered hypotheses', n(PR.registered), ''],
+      ['Prereg written before the first outcome window', PR.gaps.length ? PR.gaps.map(function (g) { return esc(g.hypothesis + ': ' + g.problem); }).join('; ') : (PR.registered ? 'all ' + n(PR.registered) : 'nothing to check'), PR.gaps.length ? 'warn' : PR.registered ? 'ok' : ''],
+      ['Prereg hash recomputes from the stored document', PR.hashMismatch.length ? 'mismatch: ' + PR.hashMismatch.map(esc).join(', ') : (PR.registered ? 'all ' + n(PR.registered) : '—'), PR.hashMismatch.length ? 'warn' : PR.registered ? 'ok' : '']
+    ]);
+    var cards = H.drafts.map(function (d) {
+      var issues = d.issues.length ? '<ul class="facts">' + d.issues.map(function (i) { return '<li><code>' + esc(i.code) + '</code> ' + esc(i.message) + '</li>'; }).join('') + '</ul>' : '';
+      var reg = d.hypothesis ? '<p><b>' + esc(d.hypothesis) + '</b>, trial ' + n(d.trialNo) + ' of <code>' + esc(d.family) + '</code>. Prereg <code title="' + esc(d.preregHash) + '">' + esc(d.preregHashShort) + '…</code>' +
+        (d.preregHashOk === false ? ' <span class="chip no">✕ hash does not recompute</span>' : '') + ', registered ' + day(d.registeredAt) + '; outcomes from ' + day(d.outcomeFrom) + ', holdout sealed from ' + day(d.holdoutFrom) + '.</p>' : '';
+      return '<li class="card st-' + esc(d.status || '') + '"><div class="card-h"><code>' + esc(d.draft) + '</code>' + statusChip2(d.status) +
+        '<span class="chip ' + (d.verdict === 'pass' ? 'ok' : 'no') + '" title="' + esc('rule checker') + '">' + (d.verdict === 'pass' ? '✓ checker' : '✕ checker') + '</span>' + live('hypothesis_drafts') + '</div>' +
+        '<b>' + esc(d.statement) + '</b><p class="note">' + esc(d.origin) + (d.template ? ', template <code>' + esc(d.template) + '</code>' : '') + (d.anomalies ? ', citing ' + n(d.anomalies) + ' detector hit' + (d.anomalies === 1 ? '' : 's') : '') +
+        '; proposed ' + day(d.proposedAt) + (d.statusReason ? '. ' + esc(d.statusReason) : '') + '</p>' + reg + issues + '</li>';
+    }).join('');
+    return lifecyclePanel() +
+      '<div class="cols2">' + panel('fams', 'Trials per family <small>the counter §8.2 DSR reads</small>', fam + '<p class="note">A trial is a registered hypothesis, whatever happened to it later. ' + live('family_trials') + '</p>') +
+      panel('prereg', 'Pre-registration check <small>spec §13 Phase 5</small>', pre + '<p class="note">' + esc(PR.checked) + '. ' + live('hypothesis_prereg_gaps') + '</p>') + '</div>' +
+      panel('hyps', 'Hypotheses <small>' + n(H.drafts.length) + ' drafts, newest first</small>', '<ul class="cards">' + cards + '</ul>') +
+      '<div class="cols2">' + notBuilt('llm', 'LLM drafting', esc(H.notBuilt.llm)) + notBuilt('verdicts', 'Verdicts', esc(H.notBuilt.verdicts)) + '</div>' +
+      (S.counts.strategies ? '' : emptyPanel('strats', 'Strategies', ['strategies'], 'No strategy rows are tied to a registered hypothesis yet.'));
+  }
+  function researchProgress() {
+    return L.hyps && L.hyps.available && L.hyps.drafts.length ? lifecyclePanel() : emptyPanel('pipe', 'Research progress', ['hypothesis_drafts', 'hypothesis_registry'], 'No hypotheses are registered.');
   }
 
   /* ---------- views ---------- */
@@ -239,13 +329,11 @@
     home: function () {
       return liveTiles() + '<div class="cols"><div class="col-a">' + ebbSays() + quorumPanel(8) + ladderEmpty() + '</div><div class="col-b">' +
         emptyPanel('book', 'Paper book', ['paper_trades'], 'No paper trades yet, so there is no balance and no comparison with the sell-now control.') +
-        emptyPanel('pipe', 'Research progress', ['hypotheses'], 'No hypotheses are registered.') + eventsPanel(6) + '</div></div>';
+        researchProgress() + eventsPanel(6) + '</div></div>';
     },
     rankings: function () { return ladderEmpty() + poolsPanel(); },
-    anomalies: function () {
-      return notBuilt('anoms', 'Anomalies', 'No detector runs yet, so there are no anomalies to list. Detectors and their unusual / significant tiers arrive in <b>' + phaseLine(L.state.roadmap.anomalies) + '</b>. The raw measurements are in Rankings → Pools and features.');
-    },
-    hypotheses: function () { return emptyPanel('hyps', 'Hypotheses', ['hypotheses', 'strategies'], 'No hypothesis has been proposed, registered or tested.'); },
+    anomalies: function () { return ladderEmpty() + anomsPanel(); },
+    hypotheses: function () { return hypsPanels(); },
     experiments: function () { return emptyPanel('exp', 'Experiments and branches', ['experiments', 'opportunities', 'branches'], 'No experiment is registered, so there are no decisions or branches. The Phase 3 simulator is built and calibrated, but nothing calls it until the ledger exists.'); },
     books: function () { return emptyPanel('book', 'Paper books and trades', ['paper_trades', 'evaluations'], 'No paper book exists. Paper only, always: simulated fills, no keys, no signing.'); },
     rejected: function () { return emptyPanel('rej', 'Rejected opportunities', ['rejections', 'opportunities'], 'Nothing has been considered, so nothing has been rejected.'); },
@@ -327,7 +415,7 @@
       return get('/api/state').then(function (s) {
         L.state = s;
         if (!force && s.audit.head === head) { chip(); return; }
-        return Promise.all([get('/api/pools'), get('/api/logs?limit=400')]).then(function (x) { L.pools = x[0]; L.logs = x[1]; L.loadedAt = Date.now(); chip(); rerender(); });
+        return Promise.all([get('/api/pools'), get('/api/logs?limit=400'), get('/api/hypotheses'), get('/api/anomalies?limit=300')]).then(function (x) { L.pools = x[0]; L.logs = x[1]; L.hyps = x[2]; L.anoms = x[3]; L.loadedAt = Date.now(); chip(); rerender(); });
       }).catch(function (e) { L.error = e.message; if (o.chip) { o.chip.textContent = 'LIVE · refresh failed: ' + e.message; o.chip.className = 'livechip off'; } });
     };
   };

@@ -5,7 +5,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Store, cgExpiry } from "../store/db.js";
-import { getHealth, getLogs, getPools, getRuns, getState, handleApi, nextSlot, openReadOnly, tableCounts, withStore, defaultKillFile, defaultVerifyFile, researchMood, slotsBetween, MOODS, VERIFY_FORMAT, RESEARCH_TABLES, PREVIEW_CHARS } from "./api.mjs";
+import { MIGRATIONS } from "../store/migrations.js";
+import { loadFeatures, registerAll } from "../observe/registry.js";
+import { catalogFromStore } from "../hypotheses/catalog.js";
+import { checkDraft } from "../hypotheses/checker.js";
+import { draftFromCandidates, scan } from "../hypotheses/pipeline.js";
+import { proposeDraft, registerHypothesis, startTesting, concludeHypothesis } from "../hypotheses/registry.js";
+import { templateById } from "../hypotheses/templates.js";
+import { getAnomalies, getHypotheses, getHealth, getLogs, getPools, getRuns, getState, handleApi, nextSlot, openReadOnly, tableCounts, withStore, defaultKillFile, defaultVerifyFile, researchMood, slotsBetween, MOODS, VERIFY_FORMAT, RESEARCH_TABLES, PREVIEW_CHARS } from "./api.mjs";
 import type { Health } from "./api.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "undertow-ui-"));
@@ -307,7 +314,7 @@ describe("logs", () => {
 describe("read-only", () => {
   test("the API never changes the store file and refuses writes", () => {
     const before = sha(file);
-    for (const p of ["/api/state", "/api/health", "/api/runs", "/api/logs?limit=5", "/api/pools", "/api/registry"]) expect(handleApi("GET", p, opts()).status).toBe(200);
+    for (const p of ["/api/state", "/api/health", "/api/runs", "/api/logs?limit=5", "/api/pools", "/api/registry", "/api/hypotheses", "/api/anomalies?limit=5"]) expect(handleApi("GET", p, opts()).status).toBe(200);
     expect(sha(file)).toBe(before);
     const db = openReadOnly(file);
     try { expect(() => db.exec("DELETE FROM budget_ledger")).toThrow(); } finally { db.close(); }
@@ -330,5 +337,77 @@ describe("read-only", () => {
     const r = handleApi("GET", "/api/state", { dbFile: path.join(dir, "missing.sqlite") });
     expect(r.status).toBe(503);
     expect(fs.existsSync(path.join(dir, "missing.sqlite"))).toBe(false);
+  });
+});
+
+describe("hypotheses and anomalies (Phase 5)", () => {
+  const MIN = 60_000;
+  const T0 = Date.parse("2026-12-05T00:15:00Z");
+  const iso = (ms: number) => new Date(ms).toISOString();
+
+  test("a store at migration 6 with nothing in it: available, empty, prereg check vacuous", () => {
+    const h = ro(getHypotheses);
+    expect(h).toMatchObject({ available: true, drafts: [], families: [], prereg: { registered: 0, ok: true, gaps: [] } });
+    expect(h.lifecycle).toMatchObject({ proposed: 0, registered: 0, testing: 0, rejectedByChecker: 0 });
+    expect(h.notBuilt.llm).toMatch(/off/);
+    expect(ro((db) => getAnomalies(db))).toMatchObject({ available: true, total: 0, rows: [] });
+  });
+
+  test("a store before migration 6 says so instead of guessing", () => {
+    const f = path.join(dir, "v5.sqlite");
+    new Store(f, { commit: "fixturecommit0001", migrations: MIGRATIONS.filter((m) => m.version <= 5) }).close();
+    const h = withStore(f, getHypotheses), a = withStore(f, (db) => getAnomalies(db));
+    expect(h).toMatchObject({ available: false, schemaVersion: 5, drafts: [], lifecycle: null, prereg: null });
+    expect(a).toMatchObject({ available: false, schemaVersion: 5, rows: [] });
+    expect(withStore(f, (db) => getState(db, { ...opts(), dbFile: f })).counts.anomalies).toBeNull();
+  });
+
+  test("real rows: detector hits with the drafts that cite them, drafts with verdicts and statuses, registrations with their prereg hash, trial counts", async () => {
+    const f = path.join(dir, "research.sqlite");
+    const s = new Store(f, { commit: "fixturecommit0001" });
+    const defs = await loadFeatures();
+    registerAll(s, defs, { source: "test" });
+    const prov = { source: "test" };
+    for (let i = 0; i < 8; i++) {
+      const t = T0 + i * 30 * MIN;
+      const obs = s.insertObservation({ ...prov, kind: "pool-snapshot", pool: A, slot: 2000 + i, observed_at: iso(t), available_at: iso(t), payload: { i }, quality_tier: "research-valid" }).id;
+      for (const [name, params, v] of [["eq.worst1", "eps=0.05", i < 6 ? 100 : 50], ["lp.exited_owners", "", 0], ["eq.depth0", "eps=0.05", 1000]] as const)
+        s.insertFeature({ ...prov, name, version: 1, params_key: params, pool: A, observation_id: obs, value: v, inputs_at: iso(t), available_at: iso(t + 5_000) });
+    }
+    const cat = catalogFromStore(s.db);
+    const d = draftFromCandidates(s, scan(s, { catalog: cat }).candidates, cat, prov);
+    expect(d.map((x) => x.template)).toEqual(["depth-damage-persists@1"]);
+    const bad = { ...templateById("depth-momentum@1")!.make("human"), falsifier: "" };
+    proposeDraft(s, bad, checkDraft(bad, { catalog: cat }), prov);
+    const good = templateById("crunch-clustering@1")!.make("research-note");
+    const gid = proposeDraft(s, good, checkDraft(good, { catalog: cat }), prov).id;
+    const reg = registerHypothesis(s, gid, cat, {}, prov);
+    s.auditBatch("test");
+    s.close();
+
+    const before = sha(f);
+    const a = withStore(f, (db) => getAnomalies(db));
+    expect(a.total).toBe(1);
+    expect(a.rows[0]).toMatchObject({ detector: "depth-crunch@1", pool: A, tier: "unusual", direction: "down", template: "depth-damage-persists@1", drafts: [d[0].proposal!.id] });
+    expect(a.rows[0].score).toBeCloseTo(0.5, 12);
+    expect(a.byDetector).toEqual([{ detector: "depth-crunch@1", n: 1, pools: 1, last: a.rows[0].asOf }]);
+    const h = withStore(f, getHypotheses);
+    expect(h.drafts).toHaveLength(3);
+    expect(h.lifecycle).toMatchObject({ proposed: 1, rejected: 1, registered: 1, rejectedByChecker: 1, rejectedByTest: 0 });
+    const r = h.drafts.find((x) => x.hypothesis === reg.id)!;
+    expect(r).toMatchObject({ status: "registered", verdict: "pass", trialNo: 1, preregHash: reg.preregHash, preregHashOk: true, family: "F2.signals" });
+    expect(h.drafts.find((x) => x.verdict === "fail")!.issues.map((i) => i.code)).toEqual(["no-falsifier"]);
+    expect(h.families).toEqual([expect.objectContaining({ family: "F2.signals", trials: 1, registered: 1 })]);
+    expect(h.prereg).toMatchObject({ registered: 1, ok: true, gaps: [], hashMismatch: [] });
+    expect(sha(f)).toBe(before);
+
+    // Ebb: a registered hypothesis is under evaluation (think); a supported one met a pre-registered criterion (party)
+    const healthyNow = () => withStore(f, (db) => researchMood(db, { ...withStore(file, (db2) => getHealth(db2, opts())), stalePools: [], run: { status: "running" } as any, thisRun: null, audit: { ok: true } as any, retention: { overduePayloads: 0, overdueFeatures: 0 } as any, kill: { present: false } as any, rpc: { deltaChecksFailed: 0 } as any }, Date.now()).mood);
+    expect(healthyNow()).toBe("think");
+    const w = new Store(f, { commit: "fixturecommit0001" });
+    startTesting(w, prov, reg.outcomeFrom);
+    concludeHypothesis(w, reg.id, "supported", "test", { evaluations: ["e-1"] }, prov);
+    w.close();
+    expect(healthyNow()).toBe("party");
   });
 });

@@ -200,8 +200,26 @@ A change to any of these is a new estimand or evaluator version, written here be
 
 ## 9. Later families (not built)
 
-- **F2: signals** (§8.1). The estimand is a rank correlation between a feature at `o` and a later outcome. The unit is the same day unit; the pool × day two-way bootstrap of §8.1 becomes a sensitivity. The purge and embargo equal one outcome horizon.
+- **F2: signals** (§8.1). The estimand is a rank correlation between a feature at `o` and a later outcome. The unit is the same day unit; the pool × day two-way bootstrap of §8.1 becomes a sensitivity. The purge and embargo equal one outcome horizon. Its two estimand ids are defined in §9.1 and §9.2 below, so that Phase 5 hypotheses can name them at registration. The evaluator does not compute them yet.
 - **F3: directional paper strategies** (§8.2). The estimand is P&L against the sell-now (or no-position) control per decision observation, aggregated per day. This family has incomplete feedback: a strategy that trades rarely has no full-information counterfactual for the trades it did not make. It is where the logged propensities, IPS and doubly robust estimators become primary.
+
+### 9.1 `F2.signal.rank-ic@1` (registered 2026-12-05, evaluator not built)
+
+- **Decision observation** `o`: a research-valid read of a watchlist pool. The hypothesis's predictor `X_o` is computed only from feature values available at the decision time (the read's `available_at` plus the registered latency budget).
+- **Outcome** `Y_o`: the registered outcome variable, read from the first research-valid read of the same pool inside the outcome window `(start, end]` after the decision. No such read makes the outcome missing (`outcome-unavailable`), never zero.
+- **Per read cycle** `c`: the Spearman rank correlation `ρ_c` of `X_o` with `Y_o` across the pools of the cycle that have both, when at least 10 pools do.
+- **Estimand:** `θ = mean over UTC days d of [ mean over cycles c on day d of ρ_c ]`, in units of rank correlation.
+- **Unit and inference:** the day unit of §2, with a purge of one outcome horizon at the day's end, the CS of §3 for development windows and the t interval for the sealed holdout. The pool × day two-way bootstrap is a sensitivity only.
+
+### 9.2 `F2.signal.event-contrast@1` (registered 2026-12-05, evaluator not built)
+
+- **Event** `E_o ∈ {0, 1}`: the hypothesis's registered event rule, from feature values available at the decision time.
+- **Outcome** `Y_o`: as in §9.1, in the outcome's own units (a log ratio, an indicator, …).
+- **Per day** `d`: `Δ_d = mean of Y_o over event observations − mean over non-event observations`, both on day `d`. When the hypothesis registers strata (for example Q levels), `Δ_d` is the stratum-size-weighted mean of the within-stratum differences. A day with no event or no non-event observation has no `Δ_d` and does not count as a unit.
+- **Estimand:** `θ = mean over UTC days d of Δ_d`, in the outcome's units.
+- **Unit and inference:** as in §9.1.
+
+Both definitions are fixed here before any hypothesis using them is registered (agent/hypotheses). A change is a new version.
 
 ## 10. Known limitations
 

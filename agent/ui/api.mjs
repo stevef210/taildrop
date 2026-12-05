@@ -7,6 +7,7 @@
 // only tested with existsSync, and the verify-audit record (a small JSON file) is only read. Nothing here writes a
 // file, a row or a lock beyond SQLite's shared read lock.
 import { DatabaseSync } from 'node:sqlite';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,8 +28,10 @@ export const VERIFY_FORMAT = 'undertow-verify-audit/1';
  * The GUI shows these instead of numbers until the table has rows.
  */
 export const ROADMAP = {
-  hypotheses: { phase: 5, name: 'Hypotheses and detectors', fills: 'the hypothesis registry, with a prereg hash written before any outcome window' },
-  anomalies: { phase: 5, name: 'Hypotheses and detectors', fills: 'detectors, which give each pool its unusual / significant tiers' },
+  hypotheses: { phase: 5, name: 'Hypotheses and detectors', fills: 'nothing: migration 1\'s mutable table, superseded by hypothesis_drafts and hypothesis_registry (migration 6)' },
+  anomalies: { phase: 5, name: 'Hypotheses and detectors', fills: 'detector hits over stored features, read point in time (tier: unusual)' },
+  hypothesis_drafts: { phase: 5, name: 'Hypotheses and detectors', fills: 'hypothesis drafts from templates and detectors, each with the rule checker\'s verdict' },
+  hypothesis_registry: { phase: 5, name: 'Hypotheses and detectors', fills: 'pre-registrations: a prereg hash written before the first outcome window, a trial number per family' },
   strategies: { phase: 4, name: 'Experiment ledger', fills: 'strategies under test, each tied to a hypothesis' },
   experiments: { phase: 4, name: 'Experiment ledger', fills: 'decisions, branches, no-trade controls and randomization' },
   opportunities: { phase: 4, name: 'Experiment ledger', fills: 'one decision per (strategy, candidate) every tick' },
@@ -39,7 +42,7 @@ export const ROADMAP = {
   model_versions: { phase: 6, name: 'Independent evaluator and gates', fills: 'detector, ranker and policy versions with their offline gate results' },
   promotions: { phase: 7, name: 'Shadow, drift, rollback', fills: 'champion / challenger promotions and rollbacks (paper only; there is no live stage)' },
 };
-export const RESEARCH_TABLES = ['hypotheses', 'strategies', 'experiments', 'opportunities', 'branches', 'paper_trades', 'rejections', 'evaluations', 'model_versions', 'promotions'];
+export const RESEARCH_TABLES = ['anomalies', 'hypothesis_drafts', 'hypothesis_registry', 'hypotheses', 'strategies', 'experiments', 'opportunities', 'branches', 'paper_trades', 'rejections', 'evaluations', 'model_versions', 'promotions'];
 export const DATA_TABLES = ['runs', 'observations', 'features', 'feature_registry', 'feature_contracts', 'audit_log', 'budget_ledger', 'blobs', 'purges', 'purged_payloads', 'ephemeral_payloads', 'schema_migrations'];
 
 /** Features shown as columns in the pool view (the rest are listed per pool). Params are the store's params_key. */
@@ -335,10 +338,11 @@ export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null
  * Ebb's mood: a research state, never a market or P&L state (agent/ui/mascot/EBB.md, "Moods"). In order:
  *   fail   an experiment rejected (status 'abandoned') or a model invalidated (promoted to 'retired'), last 7 days
  *   warn   insufficient evidence (a hypothesis 'inconclusive') or a data-quality concern in the observer's own record
- *   party  a pre-registered validation criterion met: a hypothesis 'supported' or 'refuted' (its falsifier met), last 7 days
- *   think  a hypothesis under evaluation ('active'), or an experiment registered or running
- *   idle   observing
- * It reads hypotheses, experiments, promotions and the health record. It never reads paper_trades, evaluations or any
+ *   party  a pre-registered validation criterion met, last 7 days: a registered hypothesis 'supported', or 'rejected' after
+ *          testing (its falsifier met); in the legacy table, 'supported' or 'refuted'
+ *   think  a hypothesis under evaluation (registered or testing; legacy 'active'), or an experiment registered or running
+ *   idle   observing (drafts the rule checker rejected, or that wait for registration, do not count)
+ * It reads the hypothesis registry (migration 6), the legacy hypotheses table, experiments, promotions and the health record. It never reads paper_trades, evaluations or any
  * P&L, so simulated profit going up or down cannot move it.
  */
 export const MOODS = {
@@ -373,9 +377,12 @@ export function researchMood(db, health, now = Date.now()) {
   const inconclusive = count('hypotheses', "status = 'inconclusive'");
   if (inconclusive) concerns.push(`${inconclusive} hypothesis${inconclusive > 1 ? 'es are' : ' is'} inconclusive (not enough evidence)`);
   if (concerns.length) return out('warn', concerns[0].charAt(0).toUpperCase() + concerns[0].slice(1) + '.', concerns);
-  const met = count('hypotheses', "status IN ('supported', 'refuted')") ? reached('hypotheses', ['supported', 'refuted']) : 0;
+  const reg = have.has('hypothesis_status');
+  const metReg = reg ? Number(one(db, "SELECT count(DISTINCT hypothesis_id) AS n FROM hypothesis_events WHERE at >= ? AND (to_status = 'supported' OR (to_status = 'rejected' AND from_status = 'testing'))", since).n) : 0;
+  const met = metReg + (count('hypotheses', "status IN ('supported', 'refuted')") ? reached('hypotheses', ['supported', 'refuted']) : 0);
   if (met) return out('party', `${met} hypothesis${met > 1 ? 'es' : ''} met a pre-registered criterion (supported, or refuted by its falsifier) in the last 7 days.`);
-  const active = count('hypotheses', "status = 'active'") + count('experiments', "status IN ('registered', 'running')");
+  const active = (reg ? Number(one(db, "SELECT count(*) AS n FROM hypothesis_status WHERE status IN ('registered', 'testing')").n) : 0)
+    + count('hypotheses', "status = 'active'") + count('experiments', "status IN ('registered', 'running')");
   if (active) return out('think', `${active} hypothes${active > 1 ? 'es and experiments are' : 'is or experiment is'} under evaluation.`);
   return out('idle', 'Observing. Nothing is under evaluation yet.');
 }
@@ -455,7 +462,7 @@ function featureValue(r) {
 
 /**
  * Latest read of every watchlist pool with its quality tier and the feature values computed on that read.
- * No anomaly tiers or edges: detectors and the evaluator are not built yet (ROADMAP.anomalies, ROADMAP.evaluations).
+ * No anomaly tiers or edges here: detector hits are served by getAnomalies, and edges need the evaluator (ROADMAP.evaluations).
  */
 export function getPools(db, { now = Date.now() } = {}) {
   const have = objects(db);
@@ -505,6 +512,86 @@ export function getPools(db, { now = Date.now() } = {}) {
   };
 }
 
+const parseIssues = (s) => (parse(s) || []).map((i) => ({ code: i.code, message: i.message, feature: i.feature ?? null }));
+const schemaOf = (db) => { const m = one(db, 'SELECT max(version) AS v FROM schema_migrations'); return m ? Number(m.v) : null; };
+
+/**
+ * The hypothesis registry (migration 6, agent/hypotheses): every draft with the rule checker's verdict and its current
+ * status (the latest lifecycle event), registrations with their prereg hash, the trial counter per family, and the
+ * Phase 5 prereg check (the hypothesis_prereg_gaps view, plus the hash recomputed from the stored document).
+ * available = false when the store predates migration 6.
+ */
+export const HYPOTHESIS_STATUSES = ['proposed', 'rejected', 'registered', 'testing', 'supported', 'retired'];
+export function getHypotheses(db) {
+  const have = objects(db);
+  const notBuilt = {
+    llm: 'LLM drafting is off: no API key, and the daily LLM token cap is 0 (spec §9). Drafts come from templates and detectors only.',
+    verdicts: 'Supported / rejected-by-test need an evaluator verdict. The F1 evaluator is built (agent/evaluator); the F2 signal estimands are defined (ESTIMANDS.md §9) but not computed yet.',
+  };
+  if (!have.has('hypothesis_status')) return { available: false, schemaVersion: schemaOf(db), drafts: [], lifecycle: null, families: [], prereg: null, notBuilt };
+  const drafts = all(db, `SELECT s.*, (SELECT prereg_json FROM hypothesis_registry r WHERE r.id = s.hypothesis_id) AS prereg_json
+      FROM hypothesis_status s ORDER BY s.proposed_at DESC, s.draft_id`).map((r) => {
+    const ev = parse(r.anomalies_json) || [];
+    return {
+      draft: r.draft_id, hypothesis: r.hypothesis_id, family: r.family, origin: r.origin, template: r.template, statement: r.statement,
+      verdict: r.verdict, issues: parseIssues(r.errors_json), status: r.status, statusAt: r.status_at, statusReason: r.status_reason,
+      trialNo: r.trial_no == null ? null : Number(r.trial_no), preregHash: r.prereg_hash, preregHashShort: short(r.prereg_hash, 12),
+      preregHashOk: r.prereg_json == null ? null : createHash('sha256').update(r.prereg_json).digest('hex') === r.prereg_hash,
+      registeredAt: r.registered_at, outcomeFrom: r.outcome_from, holdoutFrom: r.holdout_from, anomalies: ev.length, proposedAt: r.proposed_at,
+    };
+  });
+  const lifecycle = Object.fromEntries(HYPOTHESIS_STATUSES.map((k) => [k, drafts.filter((d) => d.status === k).length]));
+  lifecycle.rejectedByChecker = drafts.filter((d) => d.status === 'rejected' && d.verdict === 'fail').length;
+  lifecycle.rejectedByTest = drafts.filter((d) => d.status === 'rejected' && d.hypothesis).length;
+  const gaps = all(db, 'SELECT hypothesis_id, problem FROM hypothesis_prereg_gaps').map((r) => ({ hypothesis: r.hypothesis_id, problem: r.problem }));
+  const registered = drafts.filter((d) => d.hypothesis);
+  return {
+    available: true, schemaVersion: schemaOf(db), drafts, lifecycle,
+    families: all(db, 'SELECT * FROM family_trials ORDER BY family').map((r) => ({ ...r })),
+    prereg: {
+      registered: registered.length, gaps, hashMismatch: registered.filter((d) => d.preregHashOk === false).map((d) => d.hypothesis),
+      ok: !gaps.length && registered.every((d) => d.preregHashOk !== false),
+      checked: 'hypothesis_prereg_gaps view and the sha256 of each stored prereg document; the audit-link date is checked by `npx tsx agent/hypotheses/cli.ts check`',
+    },
+    notBuilt,
+  };
+}
+
+/**
+ * Detector hits, newest first (agent/hypotheses/detectors.ts): deterministic rules over stored chain features, read
+ * point in time. Each with its pool, score, the template it proposes and the drafts that cite it. Only the 'unusual'
+ * tier exists: significance needs a registered test.
+ */
+export function getAnomalies(db, { limit = 200 } = {}) {
+  const lim = Math.max(1, Math.min(2000, Number(limit) || 200));
+  const have = objects(db);
+  const notBuilt = {
+    significant: 'No significant tier yet: a hit becomes significant only through a registered hypothesis and an evaluator verdict (the F2 signal estimands are not computed yet).',
+    ladder: 'Actionable and executable tiers come from the evaluator and edges after costs (Phase 6), not from detectors.',
+  };
+  if (!have.has('anomalies')) return { available: false, schemaVersion: schemaOf(db), total: 0, limit: lim, rows: [], byDetector: [], notBuilt };
+  const cites = new Map();
+  if (have.has('hypothesis_drafts')) {
+    for (const r of all(db, 'SELECT d.id AS draft, j.value AS anomaly FROM hypothesis_drafts d, json_each(d.anomalies_json) j')) {
+      const l = cites.get(r.anomaly) || []; l.push(r.draft); cites.set(r.anomaly, l);
+    }
+  }
+  const pairs = new Map();
+  const pairOf = (pool) => { if (!pairs.has(pool)) pairs.set(pool, pairName(db, pool, have)); return pairs.get(pool); };
+  const rows = all(db, 'SELECT id, detector, pool, observation_id, as_of, inputs_at, score, tier, direction, summary, details_json FROM anomalies ORDER BY as_of DESC, id LIMIT ?', lim).map((r) => {
+    const d = parse(r.details_json) || {};
+    return {
+      id: r.id, detector: r.detector, pool: r.pool, pair: pairOf(r.pool), observationId: r.observation_id, asOf: r.as_of, inputsAt: r.inputs_at,
+      score: Number(r.score), scoreUnit: d.unit ?? null, tier: r.tier, direction: r.direction, summary: r.summary, template: d.template ?? null, drafts: cites.get(r.id) || [],
+    };
+  });
+  return {
+    available: true, schemaVersion: schemaOf(db), total: Number(one(db, 'SELECT count(*) AS n FROM anomalies').n), limit: lim, rows,
+    byDetector: all(db, 'SELECT detector, count(*) AS n, count(DISTINCT pool) AS pools, max(as_of) AS last FROM anomalies GROUP BY detector ORDER BY detector').map((r) => ({ detector: r.detector, n: Number(r.n), pools: Number(r.pools), last: r.last })),
+    notBuilt,
+  };
+}
+
 /** Feature definitions, newest version per name, for the pool view's legend. */
 export function getRegistry(db) {
   return all(db, 'SELECT name, version, unit, definition, inputs_json, module FROM feature_registry ORDER BY name, version')
@@ -525,6 +612,8 @@ export function handleApi(method, url, opts) {
     '/api/logs': (db) => getLogs(db, { limit: u.searchParams.get('limit') }),
     '/api/pools': (db) => getPools(db, opts),
     '/api/registry': (db) => ({ features: getRegistry(db) }),
+    '/api/hypotheses': (db) => getHypotheses(db),
+    '/api/anomalies': (db) => getAnomalies(db, { limit: u.searchParams.get('limit') }),
   };
   const fn = routes[u.pathname];
   if (!fn) return { status: 404, body: { error: 'unknown endpoint', endpoints: Object.keys(routes) } };

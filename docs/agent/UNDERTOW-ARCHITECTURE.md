@@ -319,7 +319,7 @@ The full DDL with comments is [undertow-schema.sql](undertow-schema.sql); E2 loa
 | Provenance | `run`, `source_read`, `blob` | Every process run (git commit, config hash, mode), every external read (cost, status, slot), every stored snapshot or delta. |
 | Observations | `observation`, `cg_observation` | One chain observation per pool and time (t_obs, t_avail, slots, model version, quality flags, tier). CoinGecko payloads with `expires_at`. |
 | Features | `feature_def`, `feature_value` | Versioned contracts and values with their own t_avail and, for CoinGecko-derived values, an expiry. |
-| Research | `anomaly`, `hypothesis`, `strategy`, `experiment` | Detector hits; hypotheses with mechanism, prediction and falsifier; strategy specs by content hash; experiments with design, pre-registration hash and holdout start. |
+| Research | `anomaly`, `hypothesis`, `strategy`, `experiment` | Detector hits; hypotheses with mechanism, prediction and falsifier; strategy specs by content hash; experiments with design, pre-registration hash and holdout start. Built as store migration 6 (`anomalies`, `hypothesis_drafts`, `hypothesis_registry`, `hypothesis_events`; `agent/store/SCHEMA.md`). |
 | Decisions | `decision`, `rejection`, `branch`, `paper_fill`, `paper_position` | Every considered opportunity (trade, no-trade, rejected with gate and reason), its propensity and feature hash; the branches it fans into; simulated fills with the simulator version and stress applied; positions with P&L against the sell-now control. |
 | Learning | `model_version`, `promotion`, `evaluation` | Versioned models of every kind, append-only promotion events, evaluations with the hash of the exact row set evaluated and the evaluator's code hash. |
 | Control | `control`, `budget_ledger`, `audit_log` | Kill switch and settings, daily resource use against caps, hash-chained audit log. |
@@ -560,6 +560,19 @@ Dates assume work starts after the Dec 15 hackathon deadline and does not touch 
 | **7. Shadow, drift, rollback** | Champion/challenger in shadow, drift monitors, automatic rollback. | First challenger completes ≥ 21 days of shadow; a fault-injection test (forced negative P&L, forced drift) triggers rollback within one cycle; ADWIN and Page-Hinkley raise ≤ 1 false alarm per week on a replay of a stable week. |
 | **8. Adaptive allocation and off-policy evaluation** | Thompson sampling over research effort; IPS and doubly robust estimates for rules not run. | Every arm keeps a propensity ≥ 0.05; off-policy estimates for at least 3 rules fall inside the shadow-measured confidence interval; human approval for champions can be replaced by the gate only after this criterion holds. |
 | **9. Research extensions** | Symbolic regression and quality-diversity as hypothesis generators, distributionally robust sizing, account-update streaming with `stream-cert.ts`, swap tape, offline RL as a study. | Each extension enters as registered hypotheses whose variants are counted as trials; none reaches champion without passing §8; streaming, if built, agrees with full recomputes on 100 % of a day's updates where both run. |
+
+
+### Phase 5 status (built 2026-12-05, `agent/hypotheses/`)
+
+Built: the registry (store migration 6: append-only drafts, registrations, lifecycle events, anomalies; prereg hash and trial counter enforced by triggers), five templates from the quant note, the rule checker, four deterministic detectors over stored chain features (`depth-crunch@1`, `depth-move@1`, `fee-spike@1`, `quorum-flip@1`), a CLI, and the read-only GUI views (Hypotheses, Anomalies). Two signal estimands for family F2 are defined in ESTIMANDS.md §9.1–9.2; their evaluator is not built. Details and the commands: `agent/hypotheses/README.md`.
+
+| Acceptance criterion | Status |
+|---|---|
+| Every registered hypothesis has a prereg hash written before its first outcome window (checked by query) | **Met.** A trigger refuses a registration whose `ingested_at` is not before `outcome_from`; the `hypothesis_prereg_gaps` view (empty when sound) and `cli.ts check` (also recomputes each prereg hash and checks that the audit link covering it is dated before the window) are the query. Unit tests, and on a VACUUM INTO copy of the first soak store: 2 hypotheses registered, check ok, verify-audit ok. |
+| The rule checker rejects drafts that use unknown features or lack a falsifier (unit tests) | **Met.** `hypotheses.test.ts`; the checker also rejects a missing estimand, outcome window or units, features not available at decision time (lag, latency over the budget), and CoinGecko-derived inputs (I3). |
+| With LLM drafting on, 100 % of drafts are logged with tokens and verdict, and daily token use stays under the cap | **Pending: LLM drafting is off.** No API key, the daily cap is 0 (§9), and the SDK needs the user's yes (§10). Only the interface exists (`agent/hypotheses/llm.ts`); the store already refuses an `llm` draft without its token log, and every draft row carries its checker verdict. |
+
+Also met: the detectors are point in time (every read goes through `featuresAsOf`, and a reader refuses later times) and pass the I2 leakage test (recompute with later rows deleted) on 100 % of read times of both soak-store copies. Not built: significance tiers for anomalies and the F2 verdicts (they need the F2 evaluator, Phase 6 work).
 
 ---
 
