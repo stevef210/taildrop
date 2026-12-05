@@ -27,6 +27,14 @@ const PROV = `
 export const APPEND_ONLY = ["observations", "features", "feature_registry", "rejections", "evaluations", "promotions", "audit_log", "blobs"] as const;
 /** made append-only by migration 4 (experiment ledger) */
 export const APPEND_ONLY_LEDGER = ["ticks", "decisions", "decision_outcomes", "opportunities", "branches"] as const;
+/** made append-only by migration 6 (hypothesis registry, anomalies) */
+export const APPEND_ONLY_RESEARCH = ["anomalies", "hypothesis_drafts", "hypothesis_registry", "hypothesis_events"] as const;
+/** §4.3 hypothesis lifecycle: allowed (from → to) transitions; null = the first event of a draft */
+export const HYPOTHESIS_TRANSITIONS: Array<[string | null, string]> = [
+  [null, "proposed"], ["proposed", "rejected"], ["proposed", "registered"], ["registered", "testing"],
+  ["testing", "rejected"], ["testing", "supported"], ["supported", "retired"],
+];
+const transitionSql = HYPOTHESIS_TRANSITIONS.map(([f, t]) => `(NEW.from_status ${f === null ? "IS NULL" : `= '${f}'`} AND NEW.to_status = '${t}')`).join("\n    OR ");
 
 const guards = (t: string) => `
 CREATE TRIGGER ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only'); END;
@@ -542,6 +550,152 @@ CREATE VIEW ledger_control_gaps AS     -- ledger branch sets without exactly one
   SELECT o.id AS opportunity_id, o.decision_id,
          (SELECT count(*) FROM ledger_branches b WHERE b.opportunity_id = o.id AND b.arm = 'sell-now-control' AND b.is_control = 1) AS controls
   FROM opportunities o WHERE o.decision_id IS NOT NULL AND controls <> 1;
+`,
+  },
+  {
+    version: 6,
+    name: "hypothesis registry, anomalies",
+    sql: `
+-- Undertow Phase 5 (spec §4.3, §13): detector hits, hypothesis drafts with the rule checker's verdict, frozen
+-- pre-registrations and lifecycle events (agent/hypotheses). Everything is append-only and digested by the audit chain.
+-- A hypothesis's status is never a column: it is its latest event (hypothesis_status). Migration 1's mutable
+-- 'hypotheses' table is superseded and left as it is (no code writes it).
+
+-- one row per detector hit: a deterministic detector over stored features, read point in time (Store.featuresAsOf)
+CREATE TABLE anomalies (
+  id             TEXT PRIMARY KEY,         -- 'A-' + hash of (detector, pool, observation or inputs_at)
+  detector       TEXT NOT NULL,            -- name@version
+  detector_hash  TEXT NOT NULL,            -- sha256 of the detector's constants and code
+  pool           TEXT NOT NULL,
+  observation_id INTEGER REFERENCES observations(id),  -- the read the latest input came from
+  as_of          TEXT NOT NULL,            -- detection time: every input had available_at <= as_of
+  inputs_at      TEXT NOT NULL,            -- latest available_at among the feature values used
+  score          REAL NOT NULL,            -- the detector's own statistic (its unit is in details_json)
+  tier           TEXT NOT NULL CHECK (tier IN ('unusual','significant')),
+  direction      TEXT,                     -- up | down | null
+  summary        TEXT NOT NULL,
+  inputs_json    TEXT NOT NULL,            -- feature rows used: id, name@version, params, value, available_at
+  details_json   TEXT NOT NULL,
+  ${PROV},
+  CHECK (inputs_at <= as_of)
+);
+CREATE INDEX anomalies_pool_time ON anomalies(pool, as_of);
+CREATE INDEX anomalies_detector_time ON anomalies(detector, as_of);
+
+-- every proposed hypothesis, with the rule checker's verdict (agent/hypotheses/checker.ts)
+CREATE TABLE hypothesis_drafts (
+  id             TEXT PRIMARY KEY,         -- 'D-' + draft_hash prefix
+  family         TEXT NOT NULL,            -- experiment family whose trials it counts against (F1.seller-execution, F2.signals, …)
+  origin         TEXT NOT NULL CHECK (origin IN ('detector','template','research-note','llm','human')),
+  template       TEXT,                     -- template id@version, when drawn from one
+  anomalies_json TEXT NOT NULL DEFAULT '[]', -- anomaly ids that prompted it
+  statement      TEXT NOT NULL,
+  draft_json     TEXT NOT NULL,            -- the canonical draft
+  draft_hash     TEXT NOT NULL UNIQUE,     -- sha256 of draft_json
+  content_hash   TEXT NOT NULL,            -- sha256 of the testable content only (duplicates share it)
+  proposed_at    TEXT NOT NULL,
+  checker        TEXT NOT NULL,            -- rule checker version
+  verdict        TEXT NOT NULL CHECK (verdict IN ('pass','fail')),
+  errors_json    TEXT NOT NULL,            -- [] when the verdict is pass
+  llm_json       TEXT,                     -- LLM drafts only: model, tokens in and out (drafting is off)
+  ${PROV},
+  CHECK ((verdict = 'pass') = (errors_json = '[]')),
+  CHECK (origin <> 'llm' OR llm_json IS NOT NULL)
+);
+CREATE INDEX hypothesis_drafts_content ON hypothesis_drafts(content_hash);
+
+-- frozen pre-registrations: one per registered hypothesis, written before its first outcome window opens
+CREATE TABLE hypothesis_registry (
+  id             TEXT PRIMARY KEY,         -- H-<family prefix>-<trial_no>
+  draft_id       TEXT NOT NULL UNIQUE REFERENCES hypothesis_drafts(id),
+  family         TEXT NOT NULL,
+  trial_no       INTEGER NOT NULL,         -- 1, 2, … within the family: the trial counter (§8.2 DSR)
+  content_hash   TEXT NOT NULL,
+  prereg_json    TEXT NOT NULL,            -- the frozen registration document (draft + design)
+  prereg_hash    TEXT NOT NULL,            -- sha256 of prereg_json
+  registered_at  TEXT NOT NULL,
+  outcome_from   TEXT NOT NULL,            -- the first outcome window opens here; no outcome before it is used
+  holdout_from   TEXT NOT NULL,            -- sealed holdout starts here
+  ${PROV},
+  UNIQUE (family, trial_no),
+  CHECK (length(prereg_hash) = 64),
+  CHECK (registered_at < outcome_from),
+  CHECK (outcome_from <= holdout_from)
+);
+
+-- lifecycle events (§4.3); the latest one per draft is its status
+CREATE TABLE hypothesis_events (
+  id             INTEGER PRIMARY KEY,
+  draft_id       TEXT NOT NULL REFERENCES hypothesis_drafts(id),
+  hypothesis_id  TEXT REFERENCES hypothesis_registry(id),
+  from_status    TEXT,
+  to_status      TEXT NOT NULL CHECK (to_status IN ('proposed','rejected','registered','testing','supported','retired')),
+  at             TEXT NOT NULL,
+  reason         TEXT NOT NULL,
+  evidence_json  TEXT,
+  ${PROV}
+);
+CREATE INDEX hypothesis_events_draft ON hypothesis_events(draft_id, id);
+
+-- a registration needs a draft that passed the checker and is still 'proposed', the family's next trial number, and the
+-- store's own clock before the first outcome window
+CREATE TRIGGER hypothesis_registry_rules BEFORE INSERT ON hypothesis_registry
+  WHEN NOT EXISTS (SELECT 1 FROM hypothesis_drafts d WHERE d.id = NEW.draft_id AND d.verdict = 'pass' AND d.family = NEW.family AND d.content_hash = NEW.content_hash)
+    OR (SELECT e.to_status FROM hypothesis_events e WHERE e.draft_id = NEW.draft_id ORDER BY e.id DESC LIMIT 1) IS NOT 'proposed'
+    OR NEW.trial_no <> (SELECT count(*) FROM hypothesis_registry r WHERE r.family = NEW.family) + 1
+    OR NEW.ingested_at >= NEW.outcome_from
+  BEGIN SELECT RAISE(ABORT, 'hypothesis_registry: needs a passing proposed draft of the same family and content, the next trial number, and registration before the first outcome window'); END;
+
+CREATE TRIGGER hypothesis_events_transition BEFORE INSERT ON hypothesis_events
+  WHEN NOT (${transitionSql})
+    OR NEW.from_status IS NOT (SELECT e.to_status FROM hypothesis_events e WHERE e.draft_id = NEW.draft_id ORDER BY e.id DESC LIMIT 1)
+  BEGIN SELECT RAISE(ABORT, 'hypothesis_events: not a §4.3 transition from the current status'); END;
+CREATE TRIGGER hypothesis_events_registered BEFORE INSERT ON hypothesis_events
+  WHEN (NEW.to_status IN ('registered','testing','supported','retired') OR NEW.from_status IN ('testing','supported'))
+    AND NOT EXISTS (SELECT 1 FROM hypothesis_registry r WHERE r.draft_id = NEW.draft_id AND r.id IS NEW.hypothesis_id)
+  BEGIN SELECT RAISE(ABORT, 'hypothesis_events: this status needs the hypothesis registration of this draft'); END;
+CREATE TRIGGER hypothesis_events_unregistered BEFORE INSERT ON hypothesis_events
+  WHEN NEW.to_status IN ('proposed','rejected') AND NEW.from_status IS NOT 'testing' AND NEW.hypothesis_id IS NOT NULL
+  BEGIN SELECT RAISE(ABORT, 'hypothesis_events: a draft that was never registered has no hypothesis id'); END;
+CREATE TRIGGER hypothesis_events_checker BEFORE INSERT ON hypothesis_events
+  WHEN NEW.to_status = 'registered' AND (SELECT verdict FROM hypothesis_drafts WHERE id = NEW.draft_id) <> 'pass'
+  BEGIN SELECT RAISE(ABORT, 'hypothesis_events: a draft the rule checker failed cannot be registered'); END;
+CREATE TRIGGER hypothesis_events_window BEFORE INSERT ON hypothesis_events
+  WHEN NEW.to_status = 'testing' AND NEW.at < (SELECT outcome_from FROM hypothesis_registry WHERE id = NEW.hypothesis_id)
+  BEGIN SELECT RAISE(ABORT, 'hypothesis_events: testing starts when the first outcome window opens, not before'); END;
+
+-- every draft with its registration and current status (the latest event)
+CREATE VIEW hypothesis_status AS
+  SELECT d.id AS draft_id, d.family, d.origin, d.template, d.statement, d.verdict, d.errors_json, d.proposed_at, d.anomalies_json, d.content_hash,
+         r.id AS hypothesis_id, r.trial_no, r.prereg_hash, r.registered_at, r.outcome_from, r.holdout_from,
+         e.to_status AS status, e.at AS status_at, e.reason AS status_reason
+  FROM hypothesis_drafts d
+  LEFT JOIN hypothesis_registry r ON r.draft_id = d.id
+  LEFT JOIN hypothesis_events e ON e.id = (SELECT max(x.id) FROM hypothesis_events x WHERE x.draft_id = d.id);
+
+-- Phase 5 acceptance (spec §13): every registered hypothesis has a prereg hash written before its first outcome
+-- window. Should return no rows. Agent/hypotheses/registry.ts preregChecks() adds what SQL cannot (the hash recomputes,
+-- and the audit link covering the registration is dated before the window).
+CREATE VIEW hypothesis_prereg_gaps AS
+  SELECT r.id AS hypothesis_id, 'prereg hash missing or not sha256 hex' AS problem FROM hypothesis_registry r
+    WHERE r.prereg_hash IS NULL OR length(r.prereg_hash) <> 64 OR r.prereg_hash GLOB '*[^0-9a-f]*'
+  UNION ALL SELECT r.id, 'written at or after its first outcome window opened' FROM hypothesis_registry r
+    WHERE r.ingested_at >= r.outcome_from OR r.registered_at >= r.outcome_from
+  UNION ALL SELECT r.id, 'testing began before the first outcome window' FROM hypothesis_registry r
+    JOIN hypothesis_events e ON e.hypothesis_id = r.id AND e.to_status = 'testing' WHERE e.at < r.outcome_from
+  UNION ALL SELECT s.draft_id, 'in an outcome state without a registration' FROM hypothesis_status s
+    WHERE s.status IN ('registered','testing','supported','retired') AND s.hypothesis_id IS NULL;
+
+-- the trial counter per family (§8.2: N for the deflated Sharpe ratio is a ledger query, never typed in)
+CREATE VIEW family_trials AS
+  SELECT r.family, count(*) AS trials, max(r.trial_no) AS last_trial_no,
+         sum(s.status = 'registered') AS registered, sum(s.status = 'testing') AS testing, sum(s.status = 'supported') AS supported,
+         sum(s.status = 'rejected') AS rejected, sum(s.status = 'retired') AS retired,
+         min(r.registered_at) AS first_registered_at, max(r.registered_at) AS last_registered_at
+  FROM hypothesis_registry r JOIN hypothesis_status s ON s.hypothesis_id = r.id
+  GROUP BY r.family;
+
+${APPEND_ONLY_RESEARCH.map(guards).join("\n")}
 `,
   },
 ];

@@ -70,6 +70,32 @@ export interface PoolView {
   snapshot: { id: number; observed_at: string; slot: number | null; tier: string | null; flags: string[]; reasons: string[]; positions: number | null; bins: number | null; limitOrders: number | null; activeId: number | null; storage: string; run_id: string | null } | null;
 }
 export interface Pools { now: string; keyFeatures: KeyFeature[]; staleAfterSec: number; pools: PoolView[]; contracts: string; notBuilt: { anomalies: Phase; edges: Phase } }
+export type HypothesisStatus = "proposed" | "rejected" | "registered" | "testing" | "supported" | "retired";
+export const HYPOTHESIS_STATUSES: HypothesisStatus[];
+export interface CheckerIssue { code: string; message: string; feature: string | null }
+export interface DraftRow {
+  draft: string; hypothesis: string | null; family: string; origin: string; template: string | null; statement: string;
+  verdict: "pass" | "fail"; issues: CheckerIssue[]; status: HypothesisStatus | null; statusAt: string | null; statusReason: string | null;
+  trialNo: number | null; preregHash: string | null; preregHashShort: string | null; preregHashOk: boolean | null;
+  registeredAt: string | null; outcomeFrom: string | null; holdoutFrom: string | null; anomalies: number; proposedAt: string;
+}
+export interface FamilyTrialsRow { family: string; trials: number; last_trial_no: number; registered: number; testing: number; supported: number; rejected: number; retired: number; first_registered_at: string; last_registered_at: string }
+export interface Hypotheses {
+  available: boolean; schemaVersion: number | null; drafts: DraftRow[];
+  lifecycle: (Record<HypothesisStatus, number> & { rejectedByChecker: number; rejectedByTest: number }) | null;
+  families: FamilyTrialsRow[];
+  prereg: { registered: number; gaps: Array<{ hypothesis: string; problem: string }>; hashMismatch: string[]; ok: boolean; checked: string } | null;
+  notBuilt: { llm: string; verdicts: string };
+}
+export interface AnomalyRow {
+  id: string; detector: string; pool: string; pair: string | null; observationId: number | null; asOf: string; inputsAt: string;
+  score: number; scoreUnit: string | null; tier: "unusual" | "significant"; direction: "up" | "down" | null; summary: string; template: string | null; drafts: string[];
+}
+export interface Anomalies {
+  available: boolean; schemaVersion: number | null; total: number; limit: number; rows: AnomalyRow[];
+  byDetector: Array<{ detector: string; n: number; pools: number; last: string }>;
+  notBuilt: { significant: string; ladder: string };
+}
 export interface Opts { now?: number; dbFile?: string | null; killFile?: string | null; verifyFile?: string | null }
 
 export function openReadOnly(file: string): DatabaseSync;
@@ -86,5 +112,7 @@ export function getHealth(db: DatabaseSync, opts?: Opts): Health;
 export function getState(db: DatabaseSync, opts?: Opts): State;
 export function getLogs(db: DatabaseSync, opts?: { limit?: number | string | null }): { lines: LogLine[]; limit: number };
 export function getPools(db: DatabaseSync, opts?: { now?: number }): Pools;
+export function getHypotheses(db: DatabaseSync): Hypotheses;
+export function getAnomalies(db: DatabaseSync, opts?: { limit?: number | string | null }): Anomalies;
 export function getRegistry(db: DatabaseSync): Array<{ name: string; version: number; unit: string; definition: string; inputs: unknown; module: string }>;
 export function handleApi(method: string | undefined, url: string | undefined, opts: Opts & { dbFile: string }): { status: number; body: any };
