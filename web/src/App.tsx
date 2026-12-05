@@ -902,7 +902,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
   return (
     <div className="stack pool-page">
-      <div className="crumbs"><a href="#/">Market scan</a><span aria-hidden>›</span><span className="here">{title}</span></div>
+      <div className="crumbs"><a href="#/">Pools</a><span aria-hidden>›</span><span className="here">{title}</span></div>
       {expired && !recorded && (
         <div className="expired-banner" role="alert">
           <span>{expired.replace(/\.?$/, ".")} The page's read is no longer kept on the server, so nothing new was generated from it.</span>

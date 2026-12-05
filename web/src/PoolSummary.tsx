@@ -9,6 +9,10 @@ import { PoolDiscoveries, RecordedDiscoveriesNote } from "./Discoveries";
 import { PoolTailFacts, loadPanel } from "./TailFacts";
 import { pct, quorumText, usd } from "./format";
 import { panelRank, type PoolTab } from "./pool-page-model";
+import { RANK_VIEWS, type RankView } from "./scan-model";
+
+/** the homepage's name for a ranking (scan-model RANK_VIEWS), so the two always match */
+const view = (k: RankView) => RANK_VIEWS.find((v) => v.key === k)!;
 import "./pool.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -103,16 +107,16 @@ export function PoolRanking({ a, address }: { a: Analysis; address: string }) {
       {head}
       <dl className="rank-list">
         <div>
-          <dt>Most withdrawal-dependent</dt>
+          <dt title={view("exposed").title}>{view("exposed").label}</dt>
           <dd>{q === 0 ? <>Not ranked: in that cycle the pool could not take the sale at all (like {r.cannot - 1} other{r.cannot - 1 === 1 ? "" : "s"}).</>
             : r.exposed ? <><b>#{r.exposed.rank}</b> of {r.exposed.of}. It needed <b>{quorumText(q)}</b> withdrawal{q === 1 ? "" : "s"} there; {r.fewer} pool{r.fewer === 1 ? "" : "s"} needed fewer, and {r.sameSegment - 1} other{r.sameSegment - 1 === 1 ? "" : "s"} sit in the same group ({r.segment === "10+" ? "10 or more" : r.segment === "1" ? "one" : r.segment?.replace("-", "–")} withdrawal{r.segment === "1" ? "" : "s"}). Within a group the deeper pool ranks first; the {r.cannot} pools that can't take the sale at all are listed apart.</> : "—"}</dd>
         </div>
         <div>
-          <dt>Stress test is wrong</dt>
+          <dt title={view("stress").title}>{view("stress").label}</dt>
           <dd>{r.stress ? <><b>#{r.stress.rank}</b> of {r.stress.of} pools where the largest-LP test says the sale survives withdrawals that, in the exact worst case, stop it (largest gap first).</> : <>Not listed: there the largest-LP test {r.row.lpQ === undefined ? "was not recorded for this pool" : "did not give the opposite answer, or stopped at its search limit"}.</>}</dd>
         </div>
         <div>
-          <dt>Reserve vs sellable</dt>
+          <dt title={view("gap").title}>{view("gap").label}</dt>
           <dd>{r.reserveWithheld ? <span className="faint">Reserves withheld: {r.reserveWithheld}</span>
             : r.share ? <><b>{pct(r.share.value, r.share.value < 0.1 ? 2 : 1)}</b> of CoinGecko's reserve was sellable within {pct(panel.eps, 0)}: <b>#{r.share.rank}</b> of {r.share.of}, smallest share first.</> : <span className="faint">No reserve or depth recorded for this pool.</span>}</dd>
         </div>
