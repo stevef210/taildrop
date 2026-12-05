@@ -163,6 +163,43 @@ describe("per-campaign verdicts", () => {
     expect(c2.gaps.missing[0]).toMatchObject({ slots: 3, missingReads: 3 });
     expect(c2.criteria.find((x) => x.id === "capture")!.status).toBe("fail");
     expect(c2.verdict).toBe("FAIL");
+    // the run has no end recorded and wrote nothing for 4 cadences: stalled, not "running"
+    expect(c2.status).toBe("stalled");
+    expect(c2.perRun.at(-1)).toMatchObject({ id: ids[2], status: "stalled", reason: expect.stringMatching(/no end recorded/) });
+    expect(c2.atRisk.join("\n")).toMatch(/stalled: run .* has written nothing since/);
+    // one cadence after the last read it is still running: nothing written since is normal between slots
+    expect(ro((db) => acceptance(db, { asOf })).campaigns[1]).toMatchObject({ status: "running", verdict: "IN PROGRESS" });
+  });
+
+  test("a run with no end recorded that a later campaign followed ends where that campaign started", () => {
+    const f = path.join(dir, "superseded.sqlite");
+    ro((db) => db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`));
+    const w = new DatabaseSync(f);
+    w.prepare("UPDATE runs SET status = 'running', ended_at = NULL, summary_json = NULL WHERE id = ?").run(ids[0]);
+    w.close();
+    const late = new Date(Date.parse(asOf) + 20 * CMS).toISOString();
+    const c1 = ro((db) => acceptance(db, { asOf: late }), f).campaigns[0];
+    expect(c1.status).toBe("ended");
+    expect(c1.dueSlots).toBe(2); // not every slot up to as-of: the next campaign took over
+    expect(c1.perRun[0]).toMatchObject({ status: "stalled" });
+    expect(c1.criteria.find((x) => x.id === "capture")!.status).toBe("pass");
+  });
+
+  test("payloads a run purged long after their expiry (the PC slept) fail the purge criterion", async () => {
+    const f = path.join(dir, "slept.sqlite");
+    const s = new Store(f, { commit: "fixturecommit0001" });
+    let t = slot0 + 60_000, slept = false;
+    // two cycles, then the machine sleeps 30 h while the observer waits for its third slot
+    const clock = { now: () => t, sleep: async (ms: number) => { t += ms; if (!slept && t >= slot0 + CMS + 5 * 60_000) { slept = true; t += 30 * 3_600_000; } } };
+    const series = Array.from({ length: 4 }, (_, k) => later(A, k));
+    await runObserver({ store: s, pools: [DIY8], cadenceSec: C, align: true, features: [], killFile, log: () => {}, dailyCaps: { gpa: 1000 }, onDailyCap: "skip", until: slot0 + 7 * 86_400_000,
+      caps: { maxCycles: 3, maxRunMs: 9 * 86_400_000 }, sources: sources(series, clock.now, 0), ...clock } as any);
+    s.close();
+    const r = ro((db) => acceptance(db, { asOf: new Date(t + 60_000).toISOString() }), f);
+    const purge = r.campaigns[0].criteria.find((x) => x.id === "purge")!;
+    expect(purge.status).toBe("fail");
+    expect(purge.value).toMatch(/2 payloads purged late by this campaign's runs \(up to 6\.\d h after their expiry\)/);
+    expect(r.storeWide.cgOverdue.payloads).toBe(0); // nothing is overdue now: only the history shows it
   });
 
   test("a planned span short of 7 days is flagged at risk, not projected as a result", () => {
@@ -190,6 +227,12 @@ describe("per-campaign verdicts", () => {
     // evidence from another commit than the one the runs used does not count
     const other = ro((db) => acceptance(db, { asOf, tests: [{ ...ev, commit: "someothercommit" }] })).campaigns[1];
     expect(other.criteria.find((x) => x.id === "proxy")!.status).toBe("not-checked");
+    // a test file that did not load at that commit has no assertions: its criteria fail, they are not "not checked"
+    const broken = testsFromVitest({ testResults: [
+      { name: "/x/agent/observe/safety.test.ts", status: "failed", message: "Cannot find module", assertionResults: [] },
+      { name: "/x/agent/store/retention.test.ts", status: "passed", assertionResults: [{ ancestorTitles: ["CoinGecko retention"], title: "purge", status: "passed" }] },
+    ] }, "fixturecommit0001", null);
+    expect(broken).toMatchObject({ signing: "fail", proxy: "fail", purge: "pass" });
   });
 
   test("a delta that no longer rebuilds to its content hash fails the delta criterion", () => {

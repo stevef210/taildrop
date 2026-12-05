@@ -131,7 +131,9 @@ export class Store {
   constructor(readonly file: string, opts: { commit?: string; migrations?: Migration[] } = {}) {
     if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
     this.db = new DatabaseSync(file);
-    this.db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+    // recursive_triggers: SQLite fires DELETE triggers on rows that INSERT OR REPLACE removes only with it on; without
+    // it a REPLACE would silently rewrite an append-only row (audit_log included) past its no-delete guard
+    this.db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA recursive_triggers = ON;");
     if (file !== ":memory:") this.db.exec("PRAGMA journal_mode = WAL;");
     this.commit = opts.commit ?? codeCommit();
     this.migrate(opts.migrations ?? MIGRATIONS);
@@ -309,7 +311,11 @@ export class Store {
     let prev = GENESIS, links = 0, legacy = 0, digests = 0;
     const covered = new Map<string, Set<number>>();
     for (const r of this.db.prepare("SELECT * FROM audit_log ORDER BY id").all() as any[]) {
-      if (r.hash === null) { legacy++; continue; }
+      if (r.hash === null) {
+        // rows from before migration 2 have no hash; one after the chain started would hide a link (e.g. the head)
+        if (links) problems.push(`audit ${r.id}: link without a hash after the chain started`);
+        legacy++; continue;
+      }
       links++;
       if (r.prev_hash !== prev) problems.push(`audit ${r.id}: prev_hash does not match link before it`);
       if (Store.auditHash(r.prev_hash, r) !== r.hash) problems.push(`audit ${r.id}: hash does not recompute (row edited)`);
@@ -453,6 +459,8 @@ export class Store {
    * `all`, for the end of API access, Terms 6.1.4). Leaves a purges row, a tombstone per payload and an audit link.
    */
   purge(opts: { now?: number; all?: boolean; run_id?: string | null } = {}) {
+    // the purge's own time (its `now`): purges.at and the tombstones' purged_at say when it ran, so purge latency
+    // (purged_at - expires_at) reads on one clock in production and in tests that pass a clock
     const cutoff = new Date(opts.now ?? Date.now()).toISOString();
     return this.tx(() => {
       const where = opts.all ? "1 = 1" : "expires_at <= ?";
@@ -460,8 +468,8 @@ export class Store {
       const payloads = (this.db.prepare(`SELECT observation_id FROM ephemeral_payloads WHERE ${where}`).all(...args) as any[]).map((x) => x.observation_id as number);
       const features = Number((this.db.prepare(`SELECT count(*) AS n FROM features WHERE expires_at IS NOT NULL AND ${where}`).get(...args) as any).n);
       const scope = opts.all ? "all-coingecko" : "expired";
-      const p = this.insert("purges", { at: nowIso(), scope, cutoff: opts.all ? null : cutoff, payloads_deleted: payloads.length, features_deleted: features, run_id: opts.run_id ?? null, code_commit: this.commit });
-      const at = nowIso();
+      const p = this.insert("purges", { at: cutoff, scope, cutoff: opts.all ? null : cutoff, payloads_deleted: payloads.length, features_deleted: features, run_id: opts.run_id ?? null, code_commit: this.commit });
+      const at = cutoff;
       for (const id of payloads) {
         this.insert("purged_payloads", { observation_id: id, purge_id: p.rowid, purged_at: at }, undefined, { ignoreDuplicate: true });
         this.db.prepare("DELETE FROM ephemeral_payloads WHERE observation_id = ?").run(id);

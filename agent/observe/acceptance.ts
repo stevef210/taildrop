@@ -44,6 +44,8 @@ import { canonicalJson, REPO_ROOT, sha256 } from "../store/provenance.js";
 export const TARGETS = { captureMin: 0.95, max429Streak: 3, days: 7 } as const;
 const DAY_MS = 86_400_000;
 const CG_GRACE_MS = 15 * 60_000;
+/** a run with no end recorded counts as dead once it has written nothing for two cadences and this grace */
+const STALL_GRACE_MS = 15 * 60_000;
 
 export type Status = "pass" | "fail" | "pending" | "not-checked";
 export interface Criterion { id: string; label: string; status: Status; value: string; detail?: unknown }
@@ -53,6 +55,8 @@ export interface ObserverRun {
   config: any; summary: any;
   /** the run's own reason for ending (summary_json.reason), or what is known when it has none */
   reason: string | null;
+  /** the latest time the run is known to have been alive: its start or its latest observation (data time, not wall clock) */
+  lastActivity: string;
   cycles: number;
   rpc429: { count: number; longestStreak: number; source: string };
 }
@@ -68,7 +72,8 @@ export interface TestEvidence {
 
 export interface CampaignReport {
   id: string; runs: string[]; schedule: string; pools: number; firstSlot: string | null; lastDueSlot: string | null; dueSlots: number;
-  status: "running" | "ended"; verdict: "PASS" | "FAIL" | "IN PROGRESS" | "INCOMPLETE";
+  /** stalled: the last run has no end recorded and has written nothing for two cadences and a grace (its process died) */
+  status: "running" | "stalled" | "ended"; verdict: "PASS" | "FAIL" | "IN PROGRESS" | "STALLED" | "INCOMPLETE";
   criteria: Criterion[];
   /** for a running campaign: criteria it cannot meet as configured (a projection, not a result) */
   atRisk: string[];
@@ -105,6 +110,7 @@ const utcDay = (t: number | string) => (typeof t === "number" ? iso(t) : t).slic
 export function observerRuns(db: DatabaseSync): ObserverRun[] {
   const runs = all(db, "SELECT id, status, started_at, ended_at, code_commit, config_json, summary_json FROM runs WHERE kind = 'observe' ORDER BY started_at, id");
   const batches = all(db, "SELECT run_id, digest_json FROM audit_log WHERE action = 'batch' AND row_key = 'observe-cycle' ORDER BY id");
+  const lastObs = new Map(all(db, "SELECT run_id, max(available_at) AS t FROM observations WHERE run_id IN (SELECT id FROM runs WHERE kind = 'observe') GROUP BY run_id").map((x) => [x.run_id, x.t as string]));
   return runs.map((r) => {
     const summary = parse(r.summary_json);
     let count = 0, streak = 0, cycles = 0, source = "no cycle recorded";
@@ -122,6 +128,7 @@ export function observerRuns(db: DatabaseSync): ObserverRun[] {
     return {
       id: r.id, status: r.status, startedAt: r.started_at, endedAt: r.ended_at, commit: r.code_commit, config: parse(r.config_json) ?? {}, summary,
       reason: summary?.reason ?? null, cycles, rpc429: { count, longestStreak: streak, source },
+      lastActivity: [r.started_at, lastObs.get(r.id)].filter(Boolean).reduce((a: string, b: string) => (Date.parse(b) > Date.parse(a) ? b : a)),
     };
   });
 }
@@ -211,6 +218,13 @@ export function readCorrections(dir: string): ExclusionFile[] {
 /** Map a vitest JSON report onto the three test criteria. */
 export function testsFromVitest(json: any, commit: string, ranAt: string | null): TestEvidence {
   const groups: Record<"signing" | "proxy" | "purge", { passed: number; failed: number }> = { signing: { passed: 0, failed: 0 }, proxy: { passed: 0, failed: 0 }, purge: { passed: 0, failed: 0 } };
+  for (const f of json?.testResults ?? []) {
+    // a file that failed to load (import or syntax error) has no assertions: its criteria fail rather than go unchecked
+    if (f.status === "failed" && !(f.assertionResults ?? []).length) {
+      const name = String(f.name ?? "");
+      for (const g of /safety\.test/.test(name) ? (["signing", "proxy"] as const) : /retention\.test/.test(name) ? (["purge"] as const) : []) groups[g].failed++;
+    }
+  }
   for (const f of json?.testResults ?? []) for (const a of f.assertionResults ?? []) {
     const top = String(a.ancestorTitles?.[0] ?? "");
     const g = top.startsWith("static scan: no signing code") ? "signing" : top === "read-only RPC guard" ? "proxy"
@@ -252,7 +266,13 @@ export function acceptance(db: DatabaseSync, opts: Options = {}): AcceptanceRepo
     const C = c.cadenceSec * 1000, off = (c.offsetSec * 1000) % (C || 1);
     const slotOf = (t: number) => (C ? Math.floor((t - off) / C) * C + off : t);
     const last = c.runs.at(-1)!;
-    const running = last.status === "running";
+    // a run with no end recorded is alive only while it keeps writing. One followed by another campaign died before that
+    // started (it ends there); one that wrote nothing for two cadences and a grace died without closing (reboot, sleep,
+    // crash): its campaign is "stalled", and the slots since keep coming due until --until, as missed ones.
+    const superseded = last.status === "running" && ci + 1 < camps.length;
+    const running = last.status === "running" && !superseded;
+    const stalled = running && asOfMs - Date.parse(last.lastActivity) > 2 * (C || 1_800_000) + STALL_GRACE_MS;
+    const deadRun = (r: ObserverRun) => r.status === "running" && (r !== last || !running || stalled);
     const obs = all(db, `SELECT id, kind, pool, observed_at, key, payload_json, payload_codec, summary_json FROM observations WHERE ${inRuns} AND kind IN ('pool-snapshot', 'pool-skipped', 'pool-read-error', 'schedule-gap') ORDER BY id`, ...runIds);
 
     // the slots due: from the campaign's first slot to the last one that has fully elapsed (running) or started
@@ -399,12 +419,23 @@ export function acceptance(db: DatabaseSync, opts: Options = {}): AcceptanceRepo
     testCrit("purge", "the CoinGecko purge deletes everything older than 24 h", `; store: ${cgOverdue.payloads} payloads and ${cgOverdue.features} values expired before ${cgOverdue.cutoff} (cycle + 15 min grace)`);
     const purge = crit.at(-1)!;
     if (cgOverdue.payloads || cgOverdue.features) purge.status = "fail";
+    // history: payloads this campaign's runs purged later than expiry + one cycle + grace (e.g. after the PC slept)
+    const lateMs = (C || 1_800_000) + CG_GRACE_MS;
+    const late = has(db, "purged_payloads") ? one(db, `SELECT count(*) AS n, max((julianday(p.purged_at) - julianday(o.expires_at)) * 86400000) AS ms
+      FROM purged_payloads p JOIN purges g ON g.id = p.purge_id JOIN observations o ON o.id = p.observation_id
+      WHERE g.${inRuns} AND (julianday(p.purged_at) - julianday(o.expires_at)) * 86400000 > ?`, ...runIds, lateMs) : { n: 0, ms: null };
+    if (Number(late.n)) {
+      purge.status = "fail";
+      purge.value += `; ${late.n} payloads purged late by this campaign's runs (up to ${(Number(late.ms) / 3_600_000).toFixed(1)} h after their expiry)`;
+    }
 
     const atRisk: string[] = [];
+    if (stalled) atRisk.push(`stalled: run ${last.id.slice(-8)} has no end recorded and has written nothing since ${last.lastActivity} (${((asOfMs - Date.parse(last.lastActivity)) / 3_600_000).toFixed(1)} h before ${asOf}); its process likely died (reboot, sleep or crash), and every slot since counts as missed until a restart`);
     if (running && plannedH !== null && plannedH < needH && spanH < needH) atRisk.push(`duration: the slots up to --until ${c.until} span ${fmtH(plannedH)}, ${((needH - plannedH) * 60).toFixed(0)} min short of ${TARGETS.days} d; the campaign fails this criterion unless its end moves to ≥ ${iso(first! + needH * 3_600_000)}`);
 
     // runs, restarts
-    const perRun = c.runs.map((r) => ({ id: r.id, status: r.status, startedAt: r.startedAt, endedAt: r.endedAt, commit: r.commit?.slice(0, 12) ?? null, cycles: r.cycles, rpc429: r.rpc429, reason: r.reason }));
+    const perRun = c.runs.map((r) => ({ id: r.id, status: deadRun(r) ? "stalled" : r.status, startedAt: r.startedAt, endedAt: r.endedAt, commit: r.commit?.slice(0, 12) ?? null, cycles: r.cycles, rpc429: r.rpc429,
+      reason: r.reason ?? (deadRun(r) ? `no end recorded; last written ${r.lastActivity}` : null) }));
     const restarts = c.runs.slice(1).map((r, i) => {
       const p = c.runs[i];
       const cause = p.status === "running" ? "the run before it has no end recorded (the process died without closing it)" : `${p.status}${p.reason ? `: ${p.reason}` : ""}`;
@@ -420,10 +451,10 @@ export function acceptance(db: DatabaseSync, opts: Options = {}): AcceptanceRepo
     const byFeature: Record<string, number> = {};
     for (const x of ex) for (const e of x.ex) byFeature[e.name] = (byFeature[e.name] ?? 0) + 1;
 
-    const verdict: CampaignReport["verdict"] = crit.some((x) => x.status === "fail") ? "FAIL" : crit.every((x) => x.status === "pass") ? "PASS" : running ? "IN PROGRESS" : "INCOMPLETE";
+    const verdict: CampaignReport["verdict"] = crit.some((x) => x.status === "fail") ? "FAIL" : crit.every((x) => x.status === "pass") ? "PASS" : stalled ? "STALLED" : running ? "IN PROGRESS" : "INCOMPLETE";
     return {
       id: c.id, runs: runIds, schedule: describeSchedule(c), pools: pools.size, firstSlot: first !== null ? iso(first) : null, lastDueSlot: due.length ? iso(due.at(-1)!) : null, dueSlots: due.length,
-      status: running ? "running" : "ended", verdict, criteria: crit, atRisk, perRun, perDay,
+      status: stalled ? "stalled" : running ? "running" : "ended", verdict, criteria: crit, atRisk, perRun, perDay,
       gaps: { missing, scheduleGapObservations: gapObs }, restarts, precededBy,
       compression: { blobs: Number(cb.n), rawBytes: Number(cb.raw), storedBytes: Number(cb.gz), ratio: Number(cb.gz) ? Number(cb.raw) / Number(cb.gz) : null, medianFullBytesGz: mF, medianDeltaBytesGz: mD, keyframes, deltas: deltaIds.length },
       exclusions: { files: ex.map((x) => x.f.file), values: ex.reduce((a, x) => a + x.ex.length, 0), byFeature, siblings: ex.reduce((a, x) => a + x.sib.length, 0), generatedAt: ex.map((x) => x.f.generatedAt ?? "?") },
