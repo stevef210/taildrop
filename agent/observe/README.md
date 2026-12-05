@@ -117,10 +117,19 @@ Statuses are pass, fail, pending (a running campaign, not yet decided) or not ch
 (blob raw / stored bytes), gaps, restarts and causes, and the values `agent/corrections/` excludes for the campaign's
 runs. The store is read through a `VACUUM INTO` copy, so the command is safe on the live soak store.
 
-The final Phase 1 report, after the soak ends (2026-12-12 00:30Z), from this checkout:
+**The soak restart.** The first soak ran on store `undertow-soak.sqlite`, as run `observe-20261205T010407Z-ab2a6474`. It stopped when the PC rebooted at 2026-12-05 03:59Z, after its 03:45 cycle. Its watchdog was a plain process, so nothing restarted it, and that campaign has an 11-hour gap.
+
+Restarting on the same store would have continued the same campaign, because the schedule is the same. So the soak restarted on 2026-12-05 14:56Z on a fresh store, `undertow-soak-r2.sqlite`:
+
+- same pinned code (`ca40530`), pools and :15/:45 schedule;
+- `--until 2026-12-12T16:00:00Z`: 7 days of slots plus margin.
+
+The Windows task "Undertow soak" now runs `soak.ps1` at logon and every 30 minutes. It allows one instance at a time, has no time limit, and its triggers end 2026-12-12 16:30Z. A reboot therefore costs only the slots while the PC is down. A sleeping PC still observes nothing.
+
+The final Phase 1 report, after the soak ends (2026-12-12 16:00Z), from this checkout:
 
 ```sh
-npx tsx agent/observe/acceptance.ts --db "C:\exit quorum\.claude\worktrees\undertow-soak\agent\data\undertow-soak.sqlite" --run-tests --md agent/data/acceptance/phase1-final.md --json agent/data/acceptance/phase1-final.json
+npx tsx agent/observe/acceptance.ts --db "C:\exit quorum\.claude\worktrees\undertow-soak\agent\data\undertow-soak-r2.sqlite" --run-tests --md agent/data/acceptance/phase1-final.md --json agent/data/acceptance/phase1-final.json
 ```
 
 `verify-audit-record.ts` runs the full `verifyAudit` (every link hash and batch digest) on a `VACUUM INTO` copy and

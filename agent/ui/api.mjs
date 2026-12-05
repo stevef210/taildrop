@@ -12,7 +12,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The soak store this GUI watches by default (the 7-day Phase 1 run, pinned checkout). */
-export const DEFAULT_DB = 'C:\\exit quorum\\.claude\\worktrees\\undertow-soak\\agent\\data\\undertow-soak.sqlite';
+export const DEFAULT_DB = 'C:\\exit quorum\\.claude\\worktrees\\undertow-soak\\agent\\data\\undertow-soak-r2.sqlite';
 /** The observer's kill file sits at <repo>/agent/data/KILL, which is the store's own folder for both default paths. */
 export const defaultKillFile = (dbFile) => join(dirname(dbFile), 'KILL');
 /**
@@ -105,9 +105,30 @@ export function getRuns(db) {
   return all(db, 'SELECT * FROM runs ORDER BY started_at DESC').map(runRow);
 }
 
-function currentRun(db) {
+function currentRun(db, now = Date.now()) {
   const r = one(db, "SELECT * FROM runs WHERE status = 'running' ORDER BY started_at DESC LIMIT 1") ?? one(db, 'SELECT * FROM runs ORDER BY started_at DESC LIMIT 1');
-  return r ? { row: r, run: runRow(r), config: parse(r.config_json) || {} } : null;
+  if (!r) return null;
+  const cur = { row: r, run: runRow(r), config: parse(r.config_json) || {} };
+  // a process that dies (reboot, power loss) never closes its run: the row says 'running' forever. The store cannot
+  // tell a live process from a dead one, so a 'running' run with no completed cycle for two cadences and 5 min is
+  // shown as 'stalled', with the slots it has missed since its last cycle.
+  if (cur.run.status === 'running') {
+    const lastAt = cycles(db, cur.run.id).at(-1)?.at ?? cur.run.started_at;
+    const quietSec = lastAt ? (now - Date.parse(lastAt)) / 1000 : null;
+    if (quietSec !== null && quietSec > staleAfterSec(cur)) {
+      cur.run.status = 'stalled';
+      cur.run.stalled = { lastActivity: lastAt, quietSec: Math.round(quietSec), missedSlots: slotsBetween(cur.run, Date.parse(lastAt), now) };
+    }
+  }
+  return cur;
+}
+
+/** Aligned schedule slots in (fromMs, toMs], never past the run's --until; null for an unaligned run. */
+export function slotsBetween(run, fromMs, toMs) {
+  if (!run?.align || !run.cadenceSec) return null;
+  const cad = run.cadenceSec * 1000, off = (run.offsetSec || 0) * 1000;
+  const end = run.until ? Math.min(toMs, Date.parse(run.until)) : toMs;
+  return Math.max(0, Math.floor((end - off) / cad) - Math.floor((fromMs - off) / cad));
 }
 
 /** Cycle summaries from the observer's per-cycle audit batches ({ cycle, slot, pools, read, missedSlots, rpc429 }). */
@@ -230,6 +251,8 @@ function runStats(db, cur) {
   const s = cur.run.summary;
   if (s?.rpc429) { count = Math.max(count, Number(s.rpc429.count ?? 0)); longest = Math.max(longest, Number(s.rpc429.longestStreak ?? 0)); }
   const lastAt = cyc.at(-1)?.at ?? null;
+  const missedSinceLast = cur.run.stalled?.missedSlots ?? 0;
+  scheduled += missedSinceLast * Number(cur.run.pools ?? 0);
   const skipped = lastAt ? Number(one(db, "SELECT count(*) AS n FROM observations WHERE run_id = ? AND kind = 'pool-skipped' AND available_at <= ?", cur.run.id, lastAt).n) : 0;
   return {
     runId: cur.run.id, cycles: cyc.length, since: cyc[0]?.slot ?? cyc[0]?.at ?? cur.run.started_at,
@@ -254,7 +277,7 @@ function staleAfterSec(cur) { return cur?.run?.cadenceSec ? cur.run.cadenceSec *
 /** Data health: runs, daily budget against caps, RPC reads and 429s, capture rate, audit head, stale pools, kill switch, retention. */
 export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null, verifyFile = null } = {}) {
   const have = objects(db);
-  const cur = currentRun(db);
+  const cur = currentRun(db, now);
   const today = iso(now).slice(0, 10);
   const days = all(db, 'SELECT day, counter, n, updated_at FROM budget_ledger ORDER BY day DESC');
   const byDay = {};
@@ -337,7 +360,8 @@ export function researchMood(db, health, now = Date.now()) {
   }
   const concerns = [];
   const H = health, T = H.thisRun;
-  if (!H.run || H.run.status !== 'running') concerns.push('no observer run is going');
+  if (H.run?.status === 'stalled') concerns.push(`the observer run has stalled: no cycle since ${utcTime(H.run.stalled.lastActivity)}, and its process is probably gone (reboot, sleep or crash)`);
+  else if (!H.run || H.run.status !== 'running') concerns.push('no observer run is going');
   if (T && T.rpc429.longestStreak > 3) concerns.push(`this run hit ${T.rpc429.longestStreak} consecutive 429s (the Phase 1 limit is 3)`);
   if (T && T.captureRate != null && T.captureRate < 0.95) concerns.push(`this run captured ${(T.captureRate * 100).toFixed(1)} % of its scheduled reads (target 95 %)`);
   if (H.rpc.deltaChecksFailed) concerns.push(`${H.rpc.deltaChecksFailed} delta reconstructions failed today`);
@@ -359,7 +383,7 @@ export function researchMood(db, health, now = Date.now()) {
 /** Everything the status bar and the empty states need, in one call. */
 export function getState(db, opts = {}) {
   const now = opts.now ?? Date.now();
-  const cur = currentRun(db);
+  const cur = currentRun(db, now);
   const cyc = cycles(db, cur?.run?.id);
   const allCycles = cycles(db, null);
   const last = cyc.at(-1) ?? null;
@@ -435,7 +459,7 @@ function featureValue(r) {
  */
 export function getPools(db, { now = Date.now() } = {}) {
   const have = objects(db);
-  const cur = currentRun(db);
+  const cur = currentRun(db, now);
   const fcols = columns(db, 'features');
   const hasFlags = fcols.has('quality_flags');
   const hasTiers = have.has('feature_tiers');

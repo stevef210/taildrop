@@ -156,7 +156,7 @@
   }
   function healthPanel() {
     var S = L.state, H = S.health, R = H.rpc, rows = [];
-    rows.push(['Observer run', S.run ? esc(S.run.status) + ', <code>' + esc(S.run.id) + '</code>' + (S.run.rpc ? ' via ' + esc(S.run.rpc.host) + ' (' + esc(S.run.rpc.profile) + ')' : '') : 'none', S.run && S.run.status === 'running' ? 'ok' : 'warn']);
+    rows.push(['Observer run', S.run ? esc(S.run.status) + (S.run.stalled ? ' (no cycle for ' + Math.round(S.run.stalled.quietSec / 3600 * 10) / 10 + ' h; the run was never closed, so its process probably stopped)' : '') + ', <code>' + esc(S.run.id) + '</code>' + (S.run.rpc ? ' via ' + esc(S.run.rpc.host) + ' (' + esc(S.run.rpc.profile) + ')' : '') : 'none', S.run && S.run.status === 'running' ? 'ok' : 'warn']);
     rows.push(['Last pool read', S.lastRead ? day(S.lastRead) + ' (' + ago(Math.round((Date.now() - Date.parse(S.lastRead)) / 1000)) + ')' : 'never', S.lastRead ? 'ok' : 'warn']);
     rows.push(['Next scheduled read', S.next ? day(S.next) : 'none scheduled', S.next ? 'ok' : 'warn']);
     var T = H.thisRun, AL = S.audit.labels;

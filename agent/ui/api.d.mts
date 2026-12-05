@@ -22,6 +22,8 @@ export interface Run {
   dailyCaps: { gpa?: number; rpcOther?: number; cg?: number } | null;
   rpc: { host: string | null; profile: string | null; readOnlyGuard: boolean | null } | null;
   summary: Record<string, any> | null;
+  /** set when status is 'stalled': a 'running' run with no cycle for two cadences and 5 min (its process probably died) */
+  stalled?: { lastActivity: string; quietSec: number; missedSlots: number | null };
 }
 export interface Verification {
   file: string | null; recorded: boolean; matches: boolean | null; ok: boolean | null; at: string | null; throughId: number | null; throughHead: string | null;
@@ -71,6 +73,7 @@ export function openReadOnly(file: string): DatabaseSync;
 export function withStore<T>(file: string, fn: (db: DatabaseSync) => T): T;
 export function tableCounts(db: DatabaseSync): Record<string, number | null>;
 export function getRuns(db: DatabaseSync): Run[];
+export function slotsBetween(run: Pick<Run, "cadenceSec" | "offsetSec" | "align" | "until"> | null | undefined, fromMs: number, toMs: number): number | null;
 export function nextSlot(run: Pick<Run, "status" | "cadenceSec" | "offsetSec" | "align" | "until"> | null | undefined, now: number): string | null;
 export function auditInfo(db: DatabaseSync): AuditInfo;
 export function readVerification(db: DatabaseSync, file: string | null | undefined): Verification;

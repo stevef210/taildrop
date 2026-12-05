@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Store, cgExpiry } from "../store/db.js";
-import { getHealth, getLogs, getPools, getRuns, getState, handleApi, nextSlot, openReadOnly, tableCounts, withStore, defaultKillFile, defaultVerifyFile, researchMood, MOODS, VERIFY_FORMAT, RESEARCH_TABLES, PREVIEW_CHARS } from "./api.mjs";
+import { getHealth, getLogs, getPools, getRuns, getState, handleApi, nextSlot, openReadOnly, tableCounts, withStore, defaultKillFile, defaultVerifyFile, researchMood, slotsBetween, MOODS, VERIFY_FORMAT, RESEARCH_TABLES, PREVIEW_CHARS } from "./api.mjs";
 import type { Health } from "./api.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "undertow-ui-"));
@@ -109,6 +109,31 @@ describe("state", () => {
     expect(nextSlot(run, NOW)).toBeNull();
     expect(nextSlot({ ...run, status: "killed", until: null }, NOW)).toBeNull();
     expect(nextSlot({ ...run, until: null }, Date.parse("2026-12-05T12:44:59Z"))).toBe("2026-12-05T12:45:00.000Z");
+  });
+});
+
+describe("a run whose process died (reboot): never closed, so the row still says running", () => {
+  test("stalled after two cadences and 5 min without a cycle; missed slots count against capture; no next slot", () => {
+    const lastAt = ro((db) => getState(db, opts())).cycle!.at;
+    const later = Date.parse(lastAt) + 11 * 3_600_000;
+    const s = ro((db) => getState(db, { ...opts(), now: later }));
+    const missed = slotsBetween({ align: true, cadenceSec: 1800, offsetSec: 900, until: "2026-12-12T00:30:00.000Z" }, Date.parse(lastAt), later)!;
+    expect(missed).toBeGreaterThanOrEqual(21);
+    expect(s.run?.status).toBe("stalled");
+    expect(s.run?.stalled).toMatchObject({ lastActivity: lastAt, missedSlots: missed });
+    expect(s.next).toBeNull();
+    expect(s.health.thisRun).toMatchObject({ scheduled: 3 + 3 * missed, captured: 2 });
+    expect(s.health.thisRun!.captureRate).toBeLessThan(0.95);
+    expect(s.ebb.mood).toBe("warn");
+    expect(s.ebb.reason).toMatch(/stalled/);
+    // inside two cadences and 5 min it is still running
+    expect(ro((db) => getState(db, { ...opts(), now: Date.parse(lastAt) + 60 * 60_000 })).run?.status).toBe("running");
+  });
+  test("slotsBetween counts aligned slots in (from, to], never past --until", () => {
+    const run = { align: true, cadenceSec: 1800, offsetSec: 900, until: "2026-12-05T14:00:00Z" };
+    expect(slotsBetween(run, Date.parse("2026-12-05T12:15:20Z"), Date.parse("2026-12-05T12:45:00Z"))).toBe(1);
+    expect(slotsBetween(run, Date.parse("2026-12-05T12:15:20Z"), Date.parse("2026-12-05T23:00:00Z"))).toBe(3); // 12:45, 13:15, 13:45
+    expect(slotsBetween({ ...run, align: false }, 0, 1)).toBeNull();
   });
 });
 
