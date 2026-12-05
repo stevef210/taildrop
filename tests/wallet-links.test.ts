@@ -47,12 +47,13 @@ describe("otherPools", () => {
 });
 
 describe("accountKind", () => {
-  it("tells a system account from a program-owned one, and says when there is none", () => {
+  it("tells an on-curve system account from an off-curve or program-owned one, and says when there is none", () => {
     expect(accountKind("11111111111111111111111111111111")?.kind).toBe("wallet");
     expect(accountKind("LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo")?.kind).toBe("program");
     expect(accountKind(null)?.kind).toBe("none");
     expect(accountKind(undefined)).toBeNull();
-    // an off-curve (program-derived) address is program-controlled even when the system program owns its account
+    // an off-curve address (no private key) is kind "program" even when the system program owns its account;
+    // that does not say which program, if any, can authorize a withdrawal
     expect(accountKind("11111111111111111111111111111111", false)?.kind).toBe("program");
     expect(accountKind("11111111111111111111111111111111", true)?.kind).toBe("wallet");
   });

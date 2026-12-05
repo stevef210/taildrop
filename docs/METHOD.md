@@ -342,17 +342,18 @@ Greedy removal (each step removes the controller whose exit lowers depth most) m
 - **in-band capacity** (`inBandCapacityCurve`): tokens held in bins at or above τ;
 - **solo impact** (`soloImpactCurve`): the depth each wallet's exit alone removes.
 
-On the KLED/SOL recording (Dec 4, 17:39 UTC; $2,000 within 5 %), after 8 withdrawals: largest-LP leaves $4,059.53 (its Q is 19); in-band value $1,864; in-band capacity and solo impact $1,821.93, the same as the exact worst case (Q 8). An independent audit on Dec 4 found the same numbers, and `tests/baselines.test.ts` reproduces them. On all four recordings in-band capacity and solo impact find the exact Q, and every Discovery's counterfactual shows them next to the largest-LP test, greedy and exact. In-band capacity was also run on the 40-pool audit cohort (`docs/AUDIT.md` §3.5, X8): same depth as the exact worst case at k = 1 in 55 of 59 cases, but a different Q in 45 of 236 and k = 2 depth overstated by up to 62 %. None of these rankings has been run on the collector panel.
+On the KLED/SOL recording (Dec 4, 17:39 UTC; $2,000 within 5 %), after 8 withdrawals: largest-LP leaves $4,059.53 (its Q is 19); in-band value $1,864; in-band capacity and solo impact $1,821.93, the same as the exact worst case (Q 8). An independent audit on Dec 4 found the same numbers, and `tests/baselines.test.ts` reproduces them. On all four recordings in-band capacity and solo impact find the exact Q, and every Discovery's counterfactual shows them next to the largest-LP test, greedy and exact. In-band capacity was also run on the 40-pool audit cohort (`docs/AUDIT.md` §3.5, X8): same depth as the exact worst case at k = 1 in 55 of 59 cases, but a different Q in 45 of 236 and k = 2 depth overstated by up to 62 %. On the collector panel (`reports/panel-study.md`), among the 120 pools with Q from 1 to 10 at $2,000 within 5 %, the exact Q was found by greedy in 120, in-band capacity in 119 and solo impact in 116; the largest-LP test found it in 76.
 
-So the claim is narrow: **ranking by aggregate inventory misses execution-critical positions; price-aware heuristics can recover the answer in some markets, and fail in others.** TailDrop does not claim that only the exact computation finds the worst set.
+So the claim is narrow: **the largest-LP stress test, which ranks by aggregate inventory, is often wrong; simple price-aware heuristics usually agree with the exact Q.** TailDrop does not claim that only the exact computation finds Q or the worst set.
 
-**What exactness adds over greedy and the price-aware rankings**, since they often find the same Q:
+**What only the exact engine gives is certification**, since greedy and the price-aware rankings usually find the same Q:
 
-- **Proof, not a search.** No heuristic says whether a worse set exists. Greedy can miss it (the three-bin example above); the one-shot rankings can too (the audit cohort above).
+- **A proven minimum.** No heuristic says whether a worse set exists. Greedy can miss it (the three-bin example above); the one-shot rankings can too (the audit cohort above).
 - **A witness anyone can re-check.** The certificate names Q wallets whose removal stops the sale and proves `R_{Q−1} ≥ q`. The offline verifier re-derives both.
 - **Every sale size and tolerance from one precomputation.** The exact curve comes from a dual that does not depend on τ (`src/engine/envelope.ts`). Greedy's removal order changes with τ, so it is rerun per tolerance.
 - **Worst-case proceeds** for the sale itself.
-- **The inverse.** Strengthen (§4c) is a linear program over the same dual. A heuristic gives nothing to build it on.
+- **The structure of failure.** Exit Anatomy counts the failing coalitions of each size, names the wallets every failure needs, and gives the minimum number of the largest-LP test's wallets that must be swapped before it finds a failure (`docs/research/FAILURE-ANATOMY.md`). A heuristic names one set and says nothing about the others.
+- **The inverse.** Strengthen (§4c) is a linear program over the same dual, and protection is optimized over the exact failure conditions. A heuristic gives nothing to build either on.
 
 Where greedy and exact differ in the recordings: all four have the same Q, but on wNEAR/USDC greedy's depth curve runs up to 8.7 % above the exact one at some k (`examples/wnear-usdc/pool.json`, `greedyCheck`).
 

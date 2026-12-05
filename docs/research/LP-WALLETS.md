@@ -16,8 +16,8 @@ Terms used throughout:
 3. **Pool value and exit moved in opposite directions on BTC / SOL.** Pool value went from 1,607 to 3,046 SOL (×1.90). Sale-side value went from 459 to 468 SOL (+2 %), and Q fell from 4 to 1. *Verified.* This works as a TailFact.
 4. **The critical wallet is usually not the one moving.** In the 29-minute panel window, 155 pools had an owner holding ≥ 25 % of the depth. 77 of those pools had some owner change, but in only 7 was the critical owner the top change. Four of the 7 left Q unchanged (three rebalances, one addition), Q rose in two (ZEC / USDC 16 → 20 after its 66 % owner exited, HYPE / SOL 3 → 4), and one pool had Q = 0 before and after. *Verified, with a limit:* change-study keeps only the top changed owner per pool.
 5. **A third of LP owners do not touch the sale.** 154 of 470 owner rows in the baselines have M = 0. They hold 4.2 % of owner value. 94 of them hold only ask-side (base-token) liquidity, and 34 hold bid-side liquidity priced below the 5 % line. On KLED, 20 of 52 owners changed positions between two reads 8 hours apart, and 14 of those 20 had M < 0.5 % at both reads. In change-study, 23 of 104 "top changes" had an effect under $1 at k = 1, 17 of them "rebalanced". *Verified.*
-6. **Programs own real exits.** 23 owner addresses in the baselines are off the ed25519 curve, which means a program controls them. Most are tiny. Two are exceptions: wNEAR / USDC's largest wallet `3HX9…t31t` (M 87 %, 19 positions) and `GB6k…9VZu` are program-owned, and both are among the 4 common wallets of wNEAR's single failing coalition. On BTC / SOL, `5AUT…vAfK` (M 8.4 %, in the witness) is program-owned too. *Verified* that the addresses are off-curve. *Not established* what program controls them or who can withdraw.
-7. **Nine pools have one controller, and three addresses each hold ≥ 99 % of two or three pools.** Of the 191 panel pools, 9 have exactly one controller and Q = 1, with reserves of $27K–$678K. Another 28 have HHI ≥ 9,000. The three addresses are `DJqf…TWee` (three ORE pools, program-owned), `79tb…iBh3` (tKalshi, tOpenAI and tSpaceX) and `8cw9…dMRp` (GT / USDC and GT / SOL). *Verified.*
+6. **Off-curve addresses hold real exits.** 23 owner addresses in the baselines are off the ed25519 curve. Such an address has no private key, so it cannot sign as an ordinary keypair. That alone does not say which program, if any, can authorize a withdrawal for it. Most are tiny. Two are exceptions: wNEAR / USDC's largest wallet `3HX9…t31t` (M 87 %, 19 positions) and `GB6k…9VZu` are off-curve, and both are among the 4 common wallets of wNEAR's single failing coalition. On BTC / SOL, `5AUT…vAfK` (M 8.4 %, in the witness) is off-curve too. *Verified* that the addresses are off-curve. In the wNEAR recording's wallet links (`examples/wnear-usdc/wallets.json`), `3HX9…t31t`'s account is owned by the system program and `GB6k…9VZu`'s by `FqGg…Jb3P`. *Not established:* whether either is a valid PDA of a specific program (program and seeds), what that program's instructions authorize, whether a withdrawal is possible, or who the beneficial owner is.
+7. **Nine pools have one controller, and three addresses each hold ≥ 99 % of two or three pools.** Of the 191 panel pools, 9 have exactly one controller and Q = 1, with reserves of $27K–$678K. Another 28 have HHI ≥ 9,000. The three addresses are `DJqf…TWee` (three ORE pools, off-curve), `79tb…iBh3` (tKalshi, tOpenAI and tSpaceX) and `8cw9…dMRp` (GT / USDC and GT / SOL). *Verified.*
 8. **Several fields are always empty in this data.** Across all 726 positions, operator, fee owner and lock are default or unset: no delegated operators and no locked liquidity. 83 positions (11 %) hold nothing at all, and 38 of them belong to two owners in wNEAR / USDC. One of those two, `FtJH…c4X1`, is a Nexus owner touching 21 pools. *Verified.*
 
 Follow-up: whether some of these wallets earn more than others, and whether it persists, is in [LP-PROFIT.md](LP-PROFIT.md).
@@ -202,16 +202,24 @@ From 726 positions (latest read per pool):
 
 - **Concentration.** 28 more pools have HHI ≥ 9,000. Q across the panel: 0 → 49 pools, 1 → 52, 2 → 21, 3 → 9, 4 → 6, 5 → 3, 6+ → 51.
 - **Shared sole owners.**
-  - `DJqf…TWee`: USDv / ORE, ORE / SOL, ORE / GLDx. Program-owned.
+  - `DJqf…TWee`: USDv / ORE, ORE / SOL, ORE / GLDx. Off-curve.
   - `79tb…iBh3`: tKalshi, tOpenAI, tSpaceX. In the tOpenAI baseline its 6 positions are 5–73 bins wide, M 100 %.
   - `8cw9…dMRp`: GT / USDC and GT / SOL.
 - **BMT / USDC** has 2 owners in the baseline, but only `6zvg…eNZM` holds sale-side liquidity.
 
 *Product.* These pools need no census. The useful statement is "one address controls this exit; it also controls N other pools' exits". This could be a filter on the homepage list.
 
-### 3.7 Program-owned liquidity
+### 3.7 Off-curve owners
 
-23 owner addresses (24 rows) are off-curve:
+23 owner addresses (24 rows) are off the ed25519 curve. An off-curve address has no private key, so it cannot sign as an ordinary keypair. The evidence levels are separate, and this section establishes only the first:
+
+1. off-curve: no private key;
+2. the account at the address is owned by program X;
+3. a verified PDA derivation (program and seeds);
+4. what that program's instructions authorize;
+5. the beneficial owner.
+
+By pool:
 
 - BTC: 4
 - FLOAT: 9
@@ -230,16 +238,16 @@ The ones that matter:
 | `5AUT…vAfK` | BTC | 8.4 % | witness |
 | `9A5S…71zY` | FLOAT | 1.2 % | witness |
 
-So half of wNEAR's single failing 4-wallet coalition is program-owned. The single-position program owners with tiny M across the SOL pools look like many small accounts managed by one or more strategy programs. That is inference: the controlling program and its withdrawal rules are not read.
+So half of wNEAR's single failing 4-wallet coalition is off-curve. The wallet links recorded for wNEAR read level 2 for its two: `3HX9…t31t`'s account is owned by the system program, `GB6k…9VZu`'s by `FqGg…Jb3P`. Neither result says which program can authorize a withdrawal. The single-position off-curve owners with tiny M across the SOL pools look like many small accounts managed by one or more strategy programs. That is inference: no PDA derivation is verified, and no program's withdrawal rules are read.
 
-*Product.* For a program-owned common wallet, the honest label is "program-controlled; who can withdraw depends on that program". A next step is to read the owning program of each PDA (one `getAccountInfo` per address, done once) and group addresses by program. That would show whether several "different" wallets in one failing coalition are the same vault.
+*Product.* For an off-curve common wallet, the honest label is "off-curve: no private key; who can withdraw is not established". A next step is to read each address's account owner (one `getAccountInfo` per address, done once), verify the PDA derivation where the seeds are known, and group addresses by program. That could show whether several "different" wallets in one failing coalition are the same vault.
 
 ## 4. Data we fetch or have but do not use
 
 1. **Position accounts.** `lastUpdatedAt` is now kept: `RawPosition.lastUpdatedAt` (unix seconds, the account's own field) is set by `decodePosition` in `src/data/meteora.ts` on every new read. It is absent in snapshots stored earlier, including every baseline and recording used in this note. A live read of BMT / USDC on 2026-12-04 shows its sole sale-side holder `6zvg…eNZM` last updated its position 39.5 days earlier. Total claimed fees and unclaimed fees are still dropped.
 2. **Owner joins.** Done: `reports/nexus-owners.json` (404 KB) holds all 1,001 owners and their pools, and `scripts/reinforcement-study.ts` now writes it on every run. "What else they hold" is a lookup.
 3. **change-study.** It measures each changed owner alone (`attributeChange` returns up to 15), but the report keeps one per pool.
-4. **Program-owned flag.** It is computed for every controller (`programOwned` in `src/model/build.ts`), but the UI does not show it next to wallets in the anatomy.
+4. **Off-curve flag.** It is computed for every controller (`programOwned` in `src/model/build.ts`; despite the name it tests only that the address is off the ed25519 curve), but the UI does not show it next to wallets in the anatomy.
 5. **Empty positions.** 83 of 726 positions hold nothing. They inflate the position counts the product shows.
 
 ## 5. What the feature "who this exit depends on" would need
@@ -252,7 +260,7 @@ For each common or witness wallet of the current anatomy, show:
 | Since when (first read we saw it, last read it changed, last time it touched its position) | history reads (`data/history`), recorded `changes.json`, `RawPosition.lastUpdatedAt` on reads made with this change | our own first-seen is bounded by our earliest read; older stored reads have no `lastUpdatedAt` |
 | What changed for it (kind, effect on R_k) | `attributeChange` (with the `left-sale-side` kind, §3.2) | keep every changed owner, not the top 8 |
 | Strategy tags (width, side, distance to price, empty positions, re-centred) | `RawPosition` | nothing (`research/lp-wallets/wallets.ts` computes them) |
-| Program-owned, and by which program | `PublicKey.isOnCurve` | one account read per address for the owning program |
+| Off-curve; account owner; PDA derivation; withdrawal authority | `PublicKey.isOnCurve` (off-curve only); wallet links read the account owner | the seeds to verify a PDA derivation, and the owning program's withdrawal rules |
 | What else it holds up (pools, M in each) | `reports/nexus-owners.json` | a panel read on the same day as the pool's read, so the numbers line up |
 
 A prototype of this join for the four recorded pools is `research/lp-wallets/dossier.ts`, written to `out/dossier.json`. For KLED it prints:

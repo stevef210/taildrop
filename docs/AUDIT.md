@@ -88,7 +88,7 @@ Priority = information gain × hackathon impact ÷ effort. "Done" items were exe
 |---|---|---|
 | Largest sell-side liquidity removal (dashboard-style "largest LPs"; ranks by capacity on the sale's side at bin prices, not total position value) | X1 | Overstates resilience in 51 % of cases (this cohort); panel: 38 of 117 pools at $2,000 / 5 %, 18:30 UTC Dec 3 (`reports/panel-study.md`) |
 | Greedy marginal removal | X2 | Matches 97 % (this cohort); panel: 116 of 117 pools, same cycle. No guarantee; cheap. **Ship as cross-check, keep dual as certificate** |
-| In-range capacity ranking | X8 | Differs in 19 % of quorums (this cohort only; not run on the panel) |
+| In-range capacity ranking | X8 | Differs in 19 % of quorums on this cohort; on the panel (`reports/panel-study.md`, 120 pools with Q 1–10 at $2,000 within 5 %) it matched the exact Q in 119 |
 | HHI / top-LP share screens | X1c | Strong rank correlation; misses 34 % of Q=1 cases |
 | Shapley / Banzhaf LP contribution | not run | Answers a different question (attribution, not failure sets) |
 | Kaiko / Birdeye depth-at-x% | not run | Equivalent to R₀; no withdrawal dimension |
@@ -244,7 +244,7 @@ Added after §12: TailDrop Architect (least locked liquidity so a sale survives 
 5. **Static world.** As for Exit Quorum: no re-entry, arbitrage or new orders during the sale; existing LPs stay unless they are among the k who withdraw.
 6. **Lock dates are approximate** for slot-based pools (0.4 s per slot), and everything except the lock state is held at the snapshot.
 7. **Market run** uses CoinGecko market cap (or FDV) to estimate circulating supply, and covers this pool only; it is a ratio, not a forecast of a run.
-8. **Nexus** uses address-level owners and each owner's *solo* withdrawal (M = 1 − E({i})/E(∅)); owners acting together, or one entity behind several addresses, would make it worse. Program-owned addresses are flagged: they act for many depositors.
+8. **Nexus** uses address-level owners and each owner's *solo* withdrawal (M = 1 − E({i})/E(∅)); owners acting together, or one entity behind several addresses, would make it worse. Off-curve addresses are flagged: they have no private key and may be program vaults acting for many depositors; which program, if any, can withdraw for them is not checked.
 
 ### Not established
 

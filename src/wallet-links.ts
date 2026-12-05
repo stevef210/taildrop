@@ -11,8 +11,10 @@
  *   This lists where it is, not how much: sizing each would mean reading each pool.
  * - **In the Nexus study:** the pools where withdrawing the wallet alone removed the largest share of
  *   the 5% depth (`reports/nexus-owners.json`: 189 pools, one read, every owner at ≥ 1% somewhere).
- * - **Account kind:** a plain system account (a wallet) or an account owned by a program (a vault or
- *   strategy that may act for many depositors).
+ * - **Account kind:** an on-curve address whose account the system program owns (a wallet), or an
+ *   address that is off the ed25519 curve or whose account another program owns. Off-curve means no
+ *   private key can sign for it as an ordinary keypair; it does not say which program, if any, can
+ *   authorize a withdrawal (see accountKind).
  *
  * The same address in several pools means one decision could move several exits at once. Whether
  * one party controls the address is not established here.
@@ -46,7 +48,11 @@ export interface OtherPool { pool: string; name: string | null; positions: numbe
 export interface NexusEntry { poolsTouched: number; poolsAbove25: number; poolsAbove50: number; programOwned: boolean; largest: Array<{ pool: string; name: string; share: number }> }
 export interface WalletLink {
   id: string;
-  /** "wallet": an on-curve address owned by the system program; "program": off-curve (program-derived) or owned by another program (vault, strategy); null: unknown */
+  /**
+   * "wallet": an on-curve address whose account the system program owns; "program": the address is off-curve (no
+   * private key) or its account is owned by another program; "none": no account; null: not read. "program" is
+   * not a verified PDA derivation and says nothing about which program can authorize a withdrawal (see accountKind).
+   */
   account: { kind: "wallet" | "program" | "none"; owner: string | null } | null;
   here: WalletInRead[];
   /** first kept read the wallet is present in, or null */
@@ -70,6 +76,7 @@ export const LINK_NOTES = [
   "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",
   "Other pools are listed from the wallet's Meteora DLMM positions and limit orders now; how much it holds in each is not read.",
   "One address in several pools means one decision could move several exits at once. Whether one party controls it is not established: an address can be a program's vault acting for many depositors.",
+  "Account kind \"program\" means the address is off the ed25519 curve (no private key, so it cannot sign as an ordinary wallet) or its account is owned by a program other than the system program. Neither says which program can authorize a withdrawal, that the address is a valid PDA of a given program, that a withdrawal is possible, or who the beneficial owner is.",
 ];
 
 /** A wallet's footprint in one snapshot: positions with shares, limit orders, bin range, and a fingerprint to compare reads. */
@@ -115,9 +122,17 @@ export function otherPools(accounts: Array<{ pool: string; kind: "position" | "l
 }
 
 /**
- * A plain wallet is an on-curve address (it has a private key) whose account the system program owns.
- * An off-curve address is program-derived (a PDA): only a program can sign for it, even when the
- * system program owns its account. `onCurve` undefined = not checked.
+ * A plain wallet is an on-curve address (it can have a private key) whose account the system program owns.
+ * Everything else is kind "program": an off-curve address (even when the system program owns its account),
+ * or an account owned by another program. `onCurve` undefined = not checked.
+ *
+ * The evidence levels are separate, and this uses only the first two:
+ *   1. off-curve: no private key, so the address cannot sign as an ordinary keypair;
+ *   2. the account at the address is owned by program X (`owner`);
+ *   3. a verified PDA derivation (program and seeds): not checked;
+ *   4. what that program's instructions authorize, e.g. a withdrawal: not checked;
+ *   5. the beneficial owner: not checked.
+ * So "program" does not say which program can authorize a withdrawal, or that one is possible.
  */
 export const accountKind = (owner: string | null | undefined, onCurve?: boolean): WalletLink["account"] =>
   owner === undefined && onCurve === undefined ? null
