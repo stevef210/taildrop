@@ -20,6 +20,8 @@ Terms used throughout:
 7. **Nine pools have one controller, and three addresses each hold ≥ 99 % of two or three pools.** Of the 191 panel pools, 9 have exactly one controller and Q = 1, with reserves of $27K–$678K. Another 28 have HHI ≥ 9,000. The three addresses are `DJqf…TWee` (three ORE pools, program-owned), `79tb…iBh3` (tKalshi, tOpenAI and tSpaceX) and `8cw9…dMRp` (GT / USDC and GT / SOL). *Verified.*
 8. **Several fields are always empty in this data.** Across all 726 positions, operator, fee owner and lock are default or unset: no delegated operators and no locked liquidity. 83 positions (11 %) hold nothing at all, and 38 of them belong to two owners in wNEAR / USDC. One of those two, `FtJH…c4X1`, is a Nexus owner touching 21 pools. *Verified.*
 
+Follow-up: whether some of these wallets earn more than others, and whether it persists, is in [LP-PROFIT.md](LP-PROFIT.md).
+
 ## 1. Data and method
 
 | Source | What it has | Limit |

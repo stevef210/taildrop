@@ -77,7 +77,12 @@ Who the exits depend on: positions, strategies, program-owned owners, wallets ac
 | `strategies.ts` | Width, side and shape counts, M = 0 owners, ladders, program-owned owners, limit orders, KLED churn between its two baseline reads. |
 | `dossier.ts` | Per recording: Exit Anatomy common wallets and participants, joined to their M over time, What changed, Nexus and other pools. |
 | `out/summary.txt` | The printed output of the run used for the note. |
+| `profit-fetch.ts` | Each LP wallet's closed and open DLMM positions (deposits, withdrawals, claimed fees, PnL) from Meteora's public data API. Writes `out/profit-raw/` (not committed, ~211 MB; resumable). |
+| `profit.ts` | Edge over holding per (wallet, pool), whether it persists from a wallet's earlier pools to its later ones, a shrunken ranking, and the link to Nexus and the change study. Writes `out/profit.json`; findings in [`docs/research/LP-PROFIT.md`](../docs/research/LP-PROFIT.md). |
+| `out/profit-summary.txt` | The printed output of the `profit.ts` run used for that note. |
 
 ```
 npx tsx research/lp-wallets/wallets.ts && npx tsx research/lp-wallets/crosspool.ts && npx tsx research/lp-wallets/strategies.ts && npx tsx research/lp-wallets/dossier.ts
 ```
+
+The profit study (`profit-fetch.ts`, then `profit.ts`) also reads Meteora's data API, so unlike the rest of this folder it does not use committed data only.

@@ -1,0 +1,51 @@
+wallets 1169 (errors 0, truncated 179); closed (wallet,pool) records ≥ $100: 114389, with an edge: 114176 (no exit price 213); wallets with records 1094, with ≥5 pools 879
+edge over holding: median 0.3% [p10 -2.5%, p90 4.8%], positive 71.7%; raw PnL% median 0.2%, positive 59.8%; fee yield median 1.4%
+  edgeTime      ρ=0.412 p=0.0002 n=914
+  edgeRandom    ρ=0.461 p=0.0002 n=914
+  relTime       ρ=0.440 p=0.0002 n=903
+  relRandom     ρ=0.459 p=0.0002 n=903
+  feeYieldTime  ρ=0.750 p=0.0002 n=914
+  pnlPctTime    ρ=0.233 p=0.0002 n=914
+  edgeTime8     ρ=0.467 p=0.0002 n=798
+  pricePartTime ρ=0.433 p=0.0002 n=914
+  pricePartRandom ρ=0.480 p=0.0002 n=914
+  edgeTimeStableQuote ρ=0.232 p=0.0002 n=438
+  edgeTimeSolQuote ρ=0.428 p=0.0002 n=794
+  cleanTime     ρ=0.214 p=0.0002 n=558
+  cleanRandom   ρ=0.245 p=0.0002 n=558
+  cleanPricePartTime ρ=0.643 p=0.0002 n=558
+  edgeTimeCleanRecords ρ=0.196 p=0.0002 n=558
+  edgeTimeOtherRecords ρ=0.443 p=0.0002 n=792
+  edgeTimeLarge ρ=0.448 p=0.0002 n=457
+  edgeTimeSmall ρ=0.391 p=0.0002 n=457
+clean subset: {"records":70600,"cleanMedian":0.00261,"edgeMedian":0.00261,"medianAbsDiff":0.000152,"spearman":0.973,"pricePartCleanMedian":-0.00356,"pricePartEdgeMedian":-0.00351}
+quintiles of earlier-half edge → later-half edge:
+  exact Q1 n=111 before -0.6% → after 0.2%, after > 0 in 70.3%
+  exact Q2 n=112 before 0.1% → after 0.2%, after > 0 in 83.0%
+  exact Q3 n=111 before 0.3% → after 0.2%, after > 0 in 91.0%
+  exact Q4 n=112 before 0.5% → after 0.4%, after > 0 in 85.7%
+  exact Q5 n=112 before 1.6% → after 0.8%, after > 0 in 84.8%
+  Q1 n=182 before -0.4% → after 0.3%, after > 0 in 70.3%
+  Q2 n=183 before 0.1% → after 0.2%, after > 0 in 89.1%
+  Q3 n=183 before 0.5% → after 0.4%, after > 0 in 91.3%
+  Q4 n=183 before 1.4% → after 1.1%, after > 0 in 89.1%
+  Q5 n=183 before 4.6% → after 3.1%, after > 0 in 87.4%
+shrinkage: prior 0.4%, k=7.3 pools
+top 10:
+  BZrG…VL9V score 12.9% edge med 14.0% pools 79 wins 73.4% fee 26.5% pnl 5.4% dep $28315 exact 0.0%
+  6QRb…BQZU score 9.5% edge med 9.9% pools 178 wins 76.4% fee 28.7% pnl 8.4% dep $49934 exact 47.8%
+  AM1a…o4MQ score 9.0% edge med 12.4% pools 18 wins 88.9% fee 22.7% pnl 17.4% dep $4533 exact 38.9%
+  B9U4…DJLU score 8.9% edge med 13.6% pools 13 wins 92.3% fee 24.9% pnl 16.6% dep $38341 exact 0.0%
+  EpeM…sgWc score 7.5% edge med 11.2% pools 14 wins 71.4% fee 17.8% pnl -10.0% dep $112848 exact 14.3%
+  FgEW…N9JE score 7.1% edge med 10.9% pools 13 wins 92.3% fee 15.7% pnl 11.5% dep $13024 exact 0.0%
+  7AvN…S17z score 7.1% edge med 9.0% pools 26 wins 73.1% fee 14.3% pnl 2.9% dep $58325 exact 0.0%
+  7Nh7…7oRw score 7.0% edge med 7.3% pools 143 wins 87.4% fee 0.9% pnl -0.3% dep $1725066 exact 0.0%
+  8HiG…fLxm score 6.8% edge med 9.1% pools 20 wins 75.0% fee 19.1% pnl -3.4% dep $5383 exact 0.0%
+  9GPe…h9bL score 6.0% edge med 6.6% pools 73 wins 79.5% fee 11.8% pnl 1.4% dep $24814 exact 2.7%
+bottom 5:
+  9WR3…uDS6 score -0.4% edge med -1.3% pools 6 wins 50.0%
+  3pu2…Nsc1 score -1.2% edge med -3.0% pools 6 wins 33.3%
+  A5VL…DSjc score -1.4% edge med -2.0% pools 23 wins 47.8%
+  BZsa…YkQF score -1.5% edge med -4.2% pools 5 wins 20.0%
+  GkqT…vow5 score -1.7% edge med -3.1% pools 10 wins 30.0%
+TailDrop link: {"critical":{"wallets":103,"edgeMedian":0.00413,"pnlPctMedian":0.000172,"feeYieldMedian":0.0165,"winsMedian":0.727},"other":{"wallets":859,"edgeMedian":0.00407,"pnlPctMedian":0.000813,"feeYieldMedian":0.018,"winsMedian":0.716},"changeLeft":{"wallets":23,"edgeMedian":0.0026,"pnlPctMedian":0.000507,"feeYieldMedian":0.00804,"winsMedian":0.737},"changeAdded":{"wallets":18,"edgeMedian":0.00203,"pnlPctMedian":0.00033,"feeYieldMedian":0.00593,"winsMedian":0.73}}
