@@ -1,11 +1,12 @@
 # Do some LP wallets earn more than others, and does it last?
 
-Research note, 2026-12-04. Scripts: `research/lp-wallets/profit-fetch.ts` and `research/lp-wallets/profit.ts`. Output: `research/lp-wallets/out/profit.json` and `out/profit-summary.txt`. This follows [LP-WALLETS.md](LP-WALLETS.md).
+Research note, 2026-12-04. Scripts: `research/lp-wallets/profit-fetch.ts` and `research/lp-wallets/profit.ts`. Output: `research/lp-wallets/out/profit.json` and `out/profit-summary.txt`. The per-position check (§4a) is `research/lp-wallets/profit-verify.ts`, with output in `out/profit-verify.json` and `out/profit-verify-summary.txt`. This follows [LP-WALLETS.md](LP-WALLETS.md).
 
 **Short answer: yes, a little.** How well a wallet did as an LP in its earlier pools predicts how well it does in its later pools.
 
 - On the cleanest measure the effect is small. The wallets in the top fifth by their earlier pools beat holding by a median of 0.8 % per pool afterwards. The bottom three fifths beat it by 0.2 %.
-- On the full measure the gap is wider: 3.1 % against 0.3 %. Part of that measure is an estimate that cannot be checked exactly.
+- On the full measure the gap is wider: 3.1 % against 0.3 %. Part of that measure is an estimate. A per-position check on a sample (§4a) finds that estimate somewhat too high: by 2.6 points per pool for the top 25 wallets, and 0.1 points for random wallets. So read 3.1 % as an upper bound.
+- The best wallets still beat holding when each position is valued on its own: 23 of the top 25 do, with a median of 7.2 % per pool, mostly from fees.
 - This ranks past behaviour. It does not say what any wallet will do next. Addresses are public on-chain data, and this note makes no attempt to identify who controls them.
 
 ## 1. Data
@@ -106,7 +107,46 @@ The top of the ranking needs care:
 - **It is dominated by small, high-fee wallets.** The median of the top 25 is $27K in deposits, with fee yields of 15–29 % in volatile SOL pairs.
   - `BZrG…VL9V`: 79 pools, median edge 14.0 %, wins 73 %.
   - `6QRb…BQZU`: 178 pools, 9.9 %, wins 76 %, about half of its records exact.
-- **Large wallets with a positive price part are suspect.** `7Nh7…7oRw` ($1.7M deposited, 143 pools) has a median edge of 7.3 % but a fee yield of only 0.9 %, so the rest of its edge is the estimated "price part". A static position cannot beat holding on price alone. That would need timing, or it is an artefact of the averaged exit value. This should be checked against the API's per-position event history (`/positions/{address}/historical`) before anyone relies on it.
+- **The one wallet that looked suspect checks out.** `7Nh7…7oRw` ($1.7M deposited, 143 pools) showed a median edge of 7.3 % but a fee yield of only 0.9 %. The two numbers do not measure the same thing:
+  - The 0.9 % is fees over *all* its deposits, dominated by $1.5M of turnover through short SOL / USDC positions (about 30 SOL each, held for a couple of hours, 381 positions).
+  - The 7.3 % is the median over its pools.
+  - Valued position by position (§4a), its sampled pools give an edge of 7.9 % on a fee yield of 10.1 %. That is an ordinary loss to price moves, not an unexplained gain.
+
+## 4a. Per-position check of the estimate
+
+**What was checked.** The edge in §2 values a (wallet, pool) record's deposited tokens at the average price of all its withdrawals. A wallet that cycles capital through many positions in a pool is valued at one average exit price for all of them. `profit-verify.ts` values each position on its own instead:
+
+> HODL = deposited X · price of X at the position's close + deposited Y · price of Y at the close
+
+- **Prices** come from the closing transaction's own events (remove and fee claim, within 120 s of the last remove).
+- **Positions that closed entirely in one token** have only that token priced. For them the other price comes from the pool's own price at the close: the nearest 5-minute OHLCV candle (median gap 72 s, largest 29 min).
+- **Source:** Meteora's data API, `GET /positions/{pool}/pnl` and `GET /positions/{address}/historical`, 1,713 calls.
+
+**The sample.** The top 25 wallets of the ranking, and 25 seeded random control wallets with ≥ 5 records. For each wallet, up to 6 random records; for each record, up to 12 random closed positions. That gives 298 records and 1,265 positions valued. 16 positions had no price for a deposited token even from candles, and 7 had no remove event. Those are left out.
+
+**The method checks out.** On the 79 sampled records where the edge in §2 is exact (quote-only deposits), the per-position edge agrees with it to a median of 0.01 points.
+
+| | records | pool-level estimate (median) | per position (median) | median difference |
+|---|---|---|---|---|
+| Top 25 wallets | 148 | 8.7 % | 6.1 % | 1.4 points |
+| – two-sided deposits only | 115 | 10.2 % | 7.5 % | 2.7 points |
+| Control wallets | 150 | 0.14 % | 0.04 % | 0.16 points |
+| – two-sided deposits only | 83 | 0.15 % | −0.10 % | 0.66 points |
+
+| Per wallet (median of its sampled records) | pool-level estimate | per position |
+|---|---|---|
+| Top 25 wallets, median | 8.4 % | 7.2 % |
+| Top 25 wallets with a positive edge | 25 | 23 |
+| Control wallets, median | 0.18 % | 0.07 % |
+| Control wallets with a positive edge | 18 of 25 | 15 of 25 |
+
+What this means:
+
+1. **The pool-level estimate is biased upward, mostly on two-sided records.** That is the kind of record §3 could not check. The estimate is higher than the per-position edge in 54 % of records, so the bias is modest and not universal.
+2. **The top wallets' advantage is real.** Per position it shrinks by about a sixth at the wallet median (8.4 % → 7.2 %), but the top 25 stay far above random wallets (0.07 %), and 23 of 25 stay positive.
+   - The per-position edge sits below the per-position fee yield: a median of 7.2 % against roughly 10 %. So these wallets lose to price moves like any LP. **Their advantage is fees**, from volatile, high-fee SOL pairs, not beating the price.
+3. **Single wallets move a lot, so do not quote one wallet's number.** `9BgW…RmNv` falls from 14.2 % to 0.3 %, and `8LoP…hrt5` from 8.4 % to −5.6 %. `4UEE…3tBd` rises from 8.0 % to 32.6 %. These figures come from 6 records and up to 12 positions each. A track record shown to users would need every position, not a sample.
+4. **The §3 figures stand, read as bounds.** Persistence on the exact edge (ρ 0.21) is untouched by this check. The all-records persistence (ρ 0.41) and the 3.1 % top-fifth figure rest partly on the biased estimate, so treat them as upper bounds.
 
 ## 5. Link to TailDrop's exits
 
@@ -128,7 +168,7 @@ What it could add to the product (not built):
   - A wallet that holds longer collects more fees.
   - Part of the persisting fee yield may simply be persisting holding times.
 - **Window.** The API covers closes in the last 365 days, and the most recent 400 pools for the 179 most active wallets. A record aggregates all closed positions of a wallet in a pool, so the two halves can overlap in time.
-- **Exit value.** For two-sided and base-token deposits, the exit value of the deposited tokens uses average withdrawal prices (§2). This is the main reason to trust the exact figures over the full ones.
+- **Exit value.** For two-sided and base-token deposits, the exit value of the deposited tokens uses average withdrawal prices (§2). On a sample this reads about 2.7 points too high per pool for the top wallets (§4a). This is the main reason to trust the exact figures over the full ones.
 - **Third-party data.** All profit numbers come from Meteora's data API, not from TailDrop's own reads, and were not re-derived on-chain. A wallet's DLMM positions in other venues or through other programs are not included.
 - **Open positions** (`/portfolio/open`) were fetched but not used. Unrealised PnL would add the most recent behaviour.
 
@@ -138,6 +178,9 @@ What it could add to the product (not built):
 npx tsx research/lp-wallets/wallets.ts
 npx tsx research/lp-wallets/profit-fetch.ts     # ~14 min, Meteora data API, resumable; out/profit-raw/ (gitignored)
 npx tsx research/lp-wallets/profit.ts           # out/profit.json; the printed output is out/profit-summary.txt
+npx tsx research/lp-wallets/profit-verify.ts fetch     # ~3 min; per-position pnl and events → out/profit-verify-raw/ (gitignored)
+npx tsx research/lp-wallets/profit-verify.ts candles   # pool prices for positions that closed in one token
+npx tsx research/lp-wallets/profit-verify.ts           # out/profit-verify.json; the printed output is out/profit-verify-summary.txt
 ```
 
 The permutation tests use a fixed seed. A new fetch will differ, because the API returns the last 365 days as of the fetch and open positions keep closing.
