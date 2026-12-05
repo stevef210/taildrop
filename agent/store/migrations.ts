@@ -25,6 +25,8 @@ const PROV = `
 
 /** Tables whose rows are facts: never updated or deleted once written. */
 export const APPEND_ONLY = ["observations", "features", "feature_registry", "rejections", "evaluations", "promotions", "audit_log", "blobs"] as const;
+/** made append-only by migration 4 (experiment ledger) */
+export const APPEND_ONLY_LEDGER = ["ticks", "decisions", "decision_outcomes", "opportunities", "branches"] as const;
 
 const guards = (t: string) => `
 CREATE TRIGGER ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} is append-only'); END;
@@ -410,6 +412,103 @@ CREATE VIEW feature_tiers AS
   LEFT JOIN observations o ON o.id = f.observation_id
   LEFT JOIN feature_contracts c ON c.name = f.name AND c.version = f.version;
 ${guards("feature_contracts")}
+`,
+  },
+  {
+    version: 4,
+    name: "experiment ledger: ticks, decisions, gated rejections, outcomes",
+    sql: `
+-- Undertow experiment runner (agent/runner, spec §7). A tick decides once for every (strategy, candidate): taken, or
+-- rejected by the first failing §7.3 gate. The marker later writes the outcome: a branch set (taken decisions and a
+-- seeded sample of rejected ones, "would-have") or "unavailable". Paper only. Everything here is append-only and
+-- covered by the audit chain; paper_trades stay mutable through Store.update (audited).
+CREATE TABLE ticks (
+  id              TEXT PRIMARY KEY,
+  tick_at         TEXT NOT NULL,
+  candidates_json TEXT NOT NULL,           -- candidate keys, in order
+  strategies_json TEXT NOT NULL,           -- strategy ids as id@version, in order
+  kill_switch     INTEGER NOT NULL CHECK (kill_switch IN (0,1)),
+  ${PROV},
+  CHECK (run_id IS NOT NULL)
+);
+CREATE INDEX ticks_at ON ticks(tick_at);
+
+CREATE TABLE decisions (
+  id              TEXT PRIMARY KEY,
+  tick_id         TEXT NOT NULL REFERENCES ticks(id),
+  experiment_id   TEXT REFERENCES experiments(id),
+  strategy        TEXT NOT NULL,           -- id@version
+  candidate_key   TEXT NOT NULL,
+  pool            TEXT NOT NULL,
+  decided_at      TEXT NOT NULL,
+  observation_id  INTEGER REFERENCES observations(id),  -- the observation the inputs came from (null: none usable)
+  action          TEXT NOT NULL CHECK (action IN ('taken','rejected')),
+  policy_rule     TEXT,                    -- exit rule the policy chose (null when rejected before it ran)
+  logged_rule     TEXT,                    -- exit rule logged: the policy's, or the randomized draw's
+  randomized      INTEGER NOT NULL CHECK (randomized IN (0,1)),
+  propensity      REAL,                    -- P(logging policy picks logged_rule); every taken decision has one
+  seed            TEXT NOT NULL,
+  inputs_json     TEXT NOT NULL,
+  input_hash      TEXT NOT NULL,
+  ${PROV},
+  UNIQUE (tick_id, strategy, candidate_key),
+  CHECK (action = 'rejected' OR (propensity IS NOT NULL AND propensity > 0 AND propensity <= 1 AND logged_rule IS NOT NULL)),
+  CHECK (propensity IS NULL OR (propensity > 0 AND propensity <= 1)),
+  CHECK (randomized = 0 OR (propensity IS NOT NULL AND propensity < 1))
+);
+CREATE INDEX decisions_last ON decisions(strategy, candidate_key, decided_at);
+CREATE INDEX decisions_day ON decisions(strategy, pool, decided_at);
+
+-- a rejected decision's gate (old rows keep NULL; Store.addDecision requires all of them for new ones)
+ALTER TABLE rejections ADD COLUMN decision_id TEXT REFERENCES decisions(id);
+ALTER TABLE rejections ADD COLUMN gate TEXT CHECK (gate IS NULL OR gate IN ('kill-switch','data-quality','duplicate','holdout-seal','budget','risk-limit','liquidity','exit-quorum'));
+ALTER TABLE rejections ADD COLUMN failing_json TEXT;   -- every gate that would have failed, in check order
+ALTER TABLE rejections ADD COLUMN marked INTEGER CHECK (marked IS NULL OR marked IN (0,1));  -- gets a would-have branch set
+CREATE UNIQUE INDEX rejections_decision ON rejections(decision_id) WHERE decision_id IS NOT NULL;
+
+ALTER TABLE opportunities ADD COLUMN decision_id TEXT REFERENCES decisions(id);
+ALTER TABLE opportunities ADD COLUMN would_have INTEGER CHECK (would_have IS NULL OR would_have IN (0,1));
+CREATE UNIQUE INDEX opportunities_decision ON opportunities(decision_id) WHERE decision_id IS NOT NULL;
+
+-- the §7.2 kind next to the older coarse kind, and its variant (e.g. "0.5x")
+ALTER TABLE branches ADD COLUMN branch_kind TEXT CHECK (branch_kind IS NULL OR branch_kind IN ('taken','no-trade-control','cf-size','cf-delay','cf-exit-rule','cf-worst-k'));
+ALTER TABLE branches ADD COLUMN variant TEXT;
+CREATE INDEX branches_opportunity ON branches(opportunity_id);
+-- a no-trade-control branch is always the control
+CREATE TRIGGER branches_control_kind BEFORE INSERT ON branches
+  WHEN NEW.branch_kind = 'no-trade-control' AND NEW.is_control <> 1
+  BEGIN SELECT RAISE(ABORT, 'a no-trade-control branch must have is_control = 1'); END;
+
+-- one outcome per decision: a branch set ("filled") or "unavailable", written by the marker
+CREATE TABLE decision_outcomes (
+  decision_id        TEXT PRIMARY KEY REFERENCES decisions(id),
+  status             TEXT NOT NULL CHECK (status IN ('filled','unavailable')),
+  would_have         INTEGER NOT NULL CHECK (would_have IN (0,1)),
+  marked_at          TEXT NOT NULL,
+  reason             TEXT,
+  following_obs_json TEXT NOT NULL,
+  opportunity_id     TEXT REFERENCES opportunities(id),
+  quorum_json        TEXT,
+  ${PROV},
+  CHECK ((status = 'filled') = (opportunity_id IS NOT NULL))
+);
+
+-- acceptance views (spec §13, Phase 4): each should return no rows
+CREATE VIEW ledger_tick_gaps AS        -- ticks without exactly |strategies| × |candidates| decisions
+  SELECT t.id, t.tick_at, json_array_length(t.strategies_json) * json_array_length(t.candidates_json) AS expected,
+         (SELECT count(*) FROM decisions d WHERE d.tick_id = t.id) AS written
+  FROM ticks t WHERE expected <> written;
+CREATE VIEW ledger_control_gaps AS     -- ledger branch sets without exactly one no-trade-control control
+  SELECT o.id AS opportunity_id, o.decision_id,
+         (SELECT count(*) FROM branches b WHERE b.opportunity_id = o.id AND b.branch_kind = 'no-trade-control' AND b.is_control = 1) AS controls
+  FROM opportunities o WHERE o.decision_id IS NOT NULL AND controls <> 1;
+CREATE VIEW ledger_rejection_gaps AS   -- rejected decisions without a gated rejection row
+  SELECT d.id, d.decided_at FROM decisions d LEFT JOIN rejections r ON r.decision_id = d.id
+  WHERE d.action = 'rejected' AND (r.id IS NULL OR r.gate IS NULL);
+CREATE VIEW ledger_propensity_gaps AS  -- taken decisions without a propensity
+  SELECT d.id, d.decided_at FROM decisions d WHERE d.action = 'taken' AND d.propensity IS NULL;
+
+${APPEND_ONLY_LEDGER.map(guards).join("\n")}
 `,
   },
 ];

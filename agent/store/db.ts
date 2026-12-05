@@ -19,6 +19,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { MIGRATIONS, type Migration } from "./migrations.js";
 import { canonicalJson, codeCommit, newRunId, REPO_ROOT, sha256 } from "./provenance.js";
 import { applyDelta, DELTA_CODEC, type SnapshotDelta } from "./snapshot-codec.js";
+import { BRANCH_KINDS, GATES, type BranchKind, type LedgerDecision, type LedgerOutcome, type LedgerRejection, type LedgerTick } from "./ledger.js";
 
 export const DEFAULT_DB = path.join(REPO_ROOT, "agent", "data", "undertow.sqlite");
 export const defaultDbPath = () => process.env.UNDERTOW_DB ?? DEFAULT_DB;
@@ -91,7 +92,10 @@ const MUTABLE: Record<string, string[]> = {
   runs: ["id"], hypotheses: ["id", "version"], strategies: ["id", "version"], experiments: ["id"], paper_trades: ["id"],
 };
 /** Append-only tables whose new rows are covered by an audit batch digest. */
-export const DIGESTED = ["observations", "features", "feature_registry", "feature_contracts", "rejections", "evaluations", "promotions"] as const;
+export const DIGESTED = ["observations", "features", "feature_registry", "feature_contracts", "rejections", "evaluations", "promotions",
+  "ticks", "decisions", "decision_outcomes", "opportunities", "branches"] as const;
+/** rows written before the migration that put a table under the audit chain: adopted by one batch at that migration */
+const ADOPT_AT: Record<number, readonly string[]> = { 2: DIGESTED, 4: ["opportunities", "branches"] };
 
 const INLINE_MAX = 16_384;
 const nowIso = () => new Date().toISOString();
@@ -122,13 +126,14 @@ export class Store {
   /** rowids of append-only rows written since the last audit batch */
   private pending = new Map<string, number[]>();
 
-  constructor(readonly file: string, opts: { commit?: string } = {}) {
+  /** `migrations` is for tests that need an older schema (default: all of them) */
+  constructor(readonly file: string, opts: { commit?: string; migrations?: Migration[] } = {}) {
     if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
     this.db = new DatabaseSync(file);
     this.db.exec("PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
     if (file !== ":memory:") this.db.exec("PRAGMA journal_mode = WAL;");
     this.commit = opts.commit ?? codeCommit();
-    this.migrate(MIGRATIONS);
+    this.migrate(opts.migrations ?? MIGRATIONS);
   }
 
   close() { this.db.close(); }
@@ -147,15 +152,17 @@ export class Store {
       this.tx(() => {
         this.db.exec(m.sql);
         this.db.prepare("INSERT INTO schema_migrations VALUES (?, ?, ?, ?, ?)").run(m.version, m.name, sum, nowIso(), this.commit);
-        if (m.version === 2) {
-          // the audit chain starts here: its first link covers every append-only row written before it
+        if (ADOPT_AT[m.version]) {
+          // 2: the audit chain starts here, its first link covers every append-only row written before it.
+          // 4: opportunities and branches become append-only and digested; their earlier rows are adopted.
           this.cols.clear();
-          for (const t of DIGESTED) {
+          for (const t of ADOPT_AT[m.version]) {
             if (!this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t)) continue; // added by a later migration
+            if (m.version === 2 && ADOPT_AT[4].includes(t)) continue; // digested from migration 4 on
             const ids = (this.db.prepare(`SELECT rowid AS id FROM ${t}`).all() as any[]).map((x) => x.id as number);
             if (ids.length) this.pending.set(t, ids);
           }
-          if (this.pending.size) this.auditBatch("migration-2-adopt", { reason: "rows written before the audit chain existed" });
+          if (this.pending.size) this.auditBatch(`migration-${m.version}-adopt`, { reason: m.version === 2 ? "rows written before the audit chain existed" : "rows written before these tables were digested" });
         }
       });
     }
@@ -543,6 +550,142 @@ export class Store {
     });
   }
 
+  /* ---------------- experiment ledger (migration 4) ---------------- */
+
+  /**
+   * Pre-register an experiment (idempotent). The same id with a different design is refused: a design changes by a
+   * new experiment id, never in place.
+   */
+  registerExperiment(e: { id: string; design: unknown; hypothesis_id?: string | null; hypothesis_version?: number | null; strategy_id?: string | null; strategy_version?: number | null }, prov: Prov) {
+    const hash = sha256(canonicalJson(e.design));
+    const ex = this.db.prepare("SELECT design_hash FROM experiments WHERE id = ?").get(e.id) as any;
+    if (ex) { if (ex.design_hash !== hash) throw new Error(`experiment ${e.id} is registered with a different design`); return { inserted: false }; }
+    this.insert("experiments", {
+      id: e.id, hypothesis_id: e.hypothesis_id ?? null, hypothesis_version: e.hypothesis_version ?? null, strategy_id: e.strategy_id ?? null, strategy_version: e.strategy_version ?? null,
+      design_json: canonicalJson(e.design), design_hash: hash, status: "registered", registered_at: nowIso(),
+    }, prov);
+    return { inserted: true };
+  }
+
+  /** One runner tick: the ordered candidates and strategies it decides for. */
+  addTick(t: LedgerTick, prov: Prov) {
+    if (!t.run_id) throw new Error(`tick ${t.id}: run_id is required`);
+    this.insert("ticks", { id: t.id, tick_at: t.tick_at, candidates_json: canonicalJson(t.candidates), strategies_json: canonicalJson(t.strategies), kill_switch: t.kill_switch }, { ...prov, run_id: t.run_id });
+  }
+
+  /**
+   * One decision, in one transaction with its rejection (rejected decisions only, gate = failing[0]) and, optionally,
+   * its outcome. The (tick, strategy, candidate) is decided once: a second decision is refused by the store.
+   */
+  addDecision(d: LedgerDecision, extra: { rejection?: LedgerRejection | null; outcome?: LedgerOutcome | null } = {}, prov: Prov) {
+    const r = extra.rejection ?? null;
+    if ((d.action === "rejected") !== (r !== null)) throw new Error(`decision ${d.id}: a rejection row goes with, and only with, a rejected decision`);
+    if (r) {
+      if (r.decision_id !== d.id) throw new Error(`decision ${d.id}: rejection is for ${r.decision_id}`);
+      if (!r.failing.length || r.failing.some((g) => !(GATES as readonly string[]).includes(g))) throw new Error(`decision ${d.id}: failing gates must be §7.3 gates, at least one`);
+      if (r.gate !== r.failing[0]) throw new Error(`decision ${d.id}: gate ${r.gate} is not the first failing gate ${r.failing[0]}`);
+    }
+    if (d.action === "taken" && !(d.propensity !== null && d.propensity > 0 && d.propensity <= 1)) throw new Error(`decision ${d.id}: a taken decision needs a propensity in (0, 1]`);
+    const [sid, sver] = splitStrategy(d.strategy);
+    return this.tx(() => {
+      this.insert("decisions", {
+        id: d.id, tick_id: d.tick_id, experiment_id: d.experiment_id ?? null, strategy: d.strategy, candidate_key: d.candidate_key, pool: d.pool,
+        decided_at: d.decided_at, observation_id: d.inputs?.observationId ?? null, action: d.action, policy_rule: d.policy_rule, logged_rule: d.logged_rule,
+        randomized: d.randomized, propensity: d.propensity, seed: d.seed, inputs_json: canonicalJson(d.inputs), input_hash: d.input_hash,
+      }, prov);
+      if (r) {
+        this.insert("rejections", {
+          experiment_id: d.experiment_id ?? null, strategy_id: sid, strategy_version: sver, pool: d.pool, seen_at: d.decided_at,
+          reason_code: r.gate, reason_detail: r.detail, features_json: canonicalJson({ inputHash: d.input_hash }),
+          decision_id: d.id, gate: r.gate, failing_json: canonicalJson(r.failing), marked: r.marked,
+        }, prov);
+      }
+      if (extra.outcome) this.addOutcome(extra.outcome, prov);
+      return { decision: d.id };
+    });
+  }
+
+  /**
+   * The marker's outcome for one decision, in one transaction: "filled" (opportunity, branches with exactly one
+   * no-trade-control control, paper trades of those branches) or "unavailable" (nothing else). A second outcome for
+   * the same decision is refused, and so is an outcome for a rejection the marker did not sample.
+   */
+  addOutcome(o: LedgerOutcome, prov: Prov) {
+    const d = this.db.prepare("SELECT d.action, d.pool, d.experiment_id, r.marked FROM decisions d LEFT JOIN rejections r ON r.decision_id = d.id WHERE d.id = ?").get(o.decision_id) as any;
+    if (!d) throw new Error(`outcome: no decision ${o.decision_id}`);
+    if (d.action === "rejected" && d.marked !== 1) throw new Error(`outcome: decision ${o.decision_id} is a rejection the marker did not sample`);
+    if (o.would_have !== (d.action === "rejected")) throw new Error(`outcome: would_have must be ${d.action === "rejected"} for a ${d.action} decision`);
+    if (this.db.prepare("SELECT 1 FROM decision_outcomes WHERE decision_id = ?").get(o.decision_id)) throw new Error(`outcome: decision ${o.decision_id} already has one`);
+    const kindOf = (b: LedgerOutcome["branches"][number]): BranchKind | undefined => b.branch_kind ?? b.params?.kind;
+    if (o.status === "unavailable") {
+      if (o.opportunity || o.branches.length || o.paperTrades.length) throw new Error(`outcome ${o.decision_id}: "unavailable" carries no branch set`);
+    } else {
+      if (!o.opportunity) throw new Error(`outcome ${o.decision_id}: "filled" needs an opportunity`);
+      if (o.opportunity.pool !== d.pool) throw new Error(`outcome ${o.decision_id}: opportunity pool ${o.opportunity.pool} is not the decision's ${d.pool}`);
+      for (const b of o.branches) if (!(BRANCH_KINDS as readonly string[]).includes(kindOf(b) as string)) throw new Error(`outcome ${o.decision_id}: branch ${b.id} has no §7.2 kind`);
+      const controls = o.branches.filter((b) => kindOf(b) === "no-trade-control");
+      if (controls.length !== 1 || !controls[0].is_control || o.branches.some((b) => b.is_control && kindOf(b) !== "no-trade-control"))
+        throw new Error(`outcome ${o.decision_id}: a branch set needs exactly one no-trade-control branch, and it is the only control`);
+      const ids = new Set(o.branches.map((b) => b.id));
+      for (const t of o.paperTrades) if (!ids.has(t.branch_id)) throw new Error(`outcome ${o.decision_id}: paper trade ${t.id} is not on one of its branches`);
+    }
+    return this.tx(() => {
+      if (o.opportunity) {
+        const op = o.opportunity;
+        this.insert("opportunities", { id: op.id, experiment_id: op.experiment_id ?? null, pool: op.pool, decided_at: op.decided_at, features_json: op.features, decision_id: o.decision_id, would_have: o.would_have }, prov);
+        for (const b of o.branches) {
+          this.insert("branches", {
+            id: b.id, opportunity_id: op.id, dependence_group: op.dependence_group ?? op.id, kind: b.kind, is_control: b.is_control, params_json: b.params,
+            branch_kind: kindOf(b), variant: b.variant ?? b.params?.variant ?? "",
+          }, prov);
+        }
+        for (const t of o.paperTrades) this.insert("paper_trades", { ...t }, prov);
+      }
+      this.insert("decision_outcomes", {
+        decision_id: o.decision_id, status: o.status, would_have: o.would_have, marked_at: o.marked_at, reason: o.reason,
+        following_obs_json: canonicalJson(o.following_observation_ids), opportunity_id: o.opportunity?.id ?? null, quorum_json: o.quorum === null || o.quorum === undefined ? null : canonicalJson(o.quorum),
+      }, prov);
+      return { decision: o.decision_id, status: o.status, branches: o.branches.length, paperTrades: o.paperTrades.length };
+    });
+  }
+
+  private decisionRow(r: any): LedgerDecision | null {
+    if (!r) return null;
+    return {
+      id: r.id, tick_id: r.tick_id, experiment_id: r.experiment_id, strategy: r.strategy, candidate_key: r.candidate_key, pool: r.pool, decided_at: r.decided_at,
+      action: r.action, policy_rule: r.policy_rule, logged_rule: r.logged_rule, randomized: r.randomized === 1, propensity: r.propensity, seed: r.seed,
+      inputs: JSON.parse(r.inputs_json), input_hash: r.input_hash,
+    };
+  }
+
+  /** The latest decision of this strategy for this candidate (the runner asks before it writes the current tick). */
+  lastDecision(strategy: string, candidateKey: string): LedgerDecision | null {
+    return this.decisionRow(this.db.prepare("SELECT * FROM decisions WHERE strategy = ? AND candidate_key = ? ORDER BY decided_at DESC, rowid DESC LIMIT 1").get(strategy, candidateKey));
+  }
+
+  /** Taken decisions of this strategy on this pool on this UTC day (YYYY-MM-DD). */
+  takenOnDay(strategy: string, pool: string, day: string): number {
+    return (this.db.prepare("SELECT count(*) AS n FROM decisions WHERE strategy = ? AND pool = ? AND action = 'taken' AND decided_at >= ? AND decided_at < ?")
+      .get(strategy, pool, `${day}T00:00:00.000Z`, `${day}T99`) as any).n;
+  }
+
+  /** Decisions waiting for the marker: taken ones and sampled rejections without an outcome, oldest first. */
+  pendingOutcomes(): LedgerDecision[] {
+    return (this.db.prepare(`SELECT d.* FROM decisions d LEFT JOIN rejections r ON r.decision_id = d.id
+      WHERE NOT EXISTS (SELECT 1 FROM decision_outcomes o WHERE o.decision_id = d.id) AND (d.action = 'taken' OR r.marked = 1)
+      ORDER BY d.decided_at, d.rowid`).all() as any[]).map((r) => this.decisionRow(r)!);
+  }
+
+  /** The Phase 4 acceptance views (each should be empty) and counts. */
+  ledgerChecks() {
+    const n = (sql: string) => (this.db.prepare(sql).get() as any).n as number;
+    return {
+      ticks: n("SELECT count(*) AS n FROM ticks"), decisions: n("SELECT count(*) AS n FROM decisions"), outcomes: n("SELECT count(*) AS n FROM decision_outcomes"),
+      tickGaps: n("SELECT count(*) AS n FROM ledger_tick_gaps"), controlGaps: n("SELECT count(*) AS n FROM ledger_control_gaps"),
+      rejectionGaps: n("SELECT count(*) AS n FROM ledger_rejection_gaps"), propensityGaps: n("SELECT count(*) AS n FROM ledger_propensity_gaps"),
+    };
+  }
+
   /** Sample size of an experiment: independent dependence groups, and the dependent branches behind them. */
   sampleSize(experimentId: string): { groups: number; branches: number } {
     const r = this.db.prepare("SELECT count(*) AS groups, ifnull(sum(branches), 0) AS branches FROM branch_groups WHERE experiment_id = ?").get(experimentId) as any;
@@ -562,3 +705,11 @@ export class Store {
 }
 
 export const openStore = (file = defaultDbPath(), opts: { commit?: string } = {}) => new Store(file, opts);
+
+/** "id@version" → [id, version] (version null when absent or not an integer) */
+function splitStrategy(s: string): [string, number | null] {
+  const i = s.lastIndexOf("@");
+  if (i < 0) return [s, null];
+  const v = Number(s.slice(i + 1));
+  return Number.isInteger(v) ? [s.slice(0, i), v] : [s, null];
+}
