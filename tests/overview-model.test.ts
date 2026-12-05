@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { analyzeSnapshot } from "../src/analysis.js";
-import { curveInvariants, depthTakeaway, methodBenchmark, methodQ, quorumOf, stressTestDisagrees, thresholdWindow, type CurveInput } from "../web/src/overview-model.js";
+import { articleFor, curveInvariants, depthTakeaway, methodBenchmark, methodQ, parseSaleSize, quorumOf, stressGapNote, stressTestDisagrees, thresholdWindow, type CurveInput } from "../web/src/overview-model.js";
 import { fixtures } from "./load-fixtures.js";
 
 describe("depth-curve invariants hold on every captured pool", () => {
@@ -112,5 +112,32 @@ describe("stressTestDisagrees (orders the Overview: wrong answer, boundary, fix)
     expect(stressTestDisagrees(mk(null, 100, [300, 200], [300, 200]))).toBe(false);
     expect(stressTestDisagrees(mk(1, null, [300, 200], [300, 50]))).toBe(false);
     expect(stressTestDisagrees(mk(5, 100, [300, 200], [300, 150]))).toBe(false);
+  });
+});
+
+// review Dec 5 (Overview / Sensitivity / Verification)
+describe("side column and scenario form helpers", () => {
+  it("never says the usual test matches when the worst single withdrawal leaves nothing", () => {
+    // before: exact1 = 0 with naive1 > 0 fell through to "matches exact"
+    expect(stressGapNote(500, 0)).toBe("overstates: the worst single withdrawal leaves no depth");
+    expect(stressGapNote(0, 0)).toBe("matches exact");
+    expect(stressGapNote(755052.14, 560838.95)).toBe("overstates by 34.6%"); // recorded KLED
+    expect(stressGapNote(100, 100.000001)).toBe("matches exact");
+    expect(stressGapNote(undefined, 10)).toBe("");
+  });
+  it("keeps a cleared or partial sale size as text instead of snapping it to $1", () => {
+    expect(parseSaleSize("")).toBeNull();
+    expect(parseSaleSize("  ")).toBeNull();
+    expect(parseSaleSize("0")).toBeNull();
+    expect(parseSaleSize("0.5")).toBeNull();
+    expect(parseSaleSize("-3")).toBeNull();
+    expect(parseSaleSize("abc")).toBeNull();
+    expect(parseSaleSize("5000")).toBe(5000);
+    expect(parseSaleSize("1")).toBe(1);
+    expect(parseSaleSize("2500.75")).toBe(2500.75);
+  });
+  it("reads percentages with the right article", () => {
+    for (const t of ["8.0%", "82.4%", "11.5%", "18.0%", "800.0%", "11%"]) expect(articleFor(t), t).toBe("an");
+    for (const t of ["5.1%", "1.1%", "110.0%", "180.0%", "0.8%", "28.0%"]) expect(articleFor(t), t).toBe("a");
   });
 });

@@ -161,6 +161,35 @@ export function depthTakeaway(q: number | null, sale: string | null): string {
 }
 
 /**
+ * The side column's note under "Largest sell-side liquidity removed" (k = 1): how much the usual stress
+ * test overstates the exact worst single withdrawal. When the worst withdrawal leaves nothing and the
+ * usual test leaves depth, that is the largest overstatement there is, not a match.
+ */
+export function stressGapNote(naive1: number | undefined, exact1: number | undefined): string {
+  if (naive1 === undefined || exact1 === undefined) return "";
+  const tol = 1e-4 * Math.max(Math.abs(naive1), Math.abs(exact1), 1e-12);
+  if (naive1 <= exact1 + tol) return "matches exact";
+  if (!(exact1 > 0)) return "overstates: the worst single withdrawal leaves no depth";
+  const r = naive1 / exact1 - 1;
+  return `overstates by ${(r * 100).toFixed(1)}%`;
+}
+
+/**
+ * Whether a sale size typed into the scenario form is usable: a finite number of at least $1 (the form's
+ * minimum). An empty or partial entry is null, so the form keeps the text and does not recompute yet.
+ */
+export function parseSaleSize(text: string): number | null {
+  if (!text.trim()) return null;
+  const v = Number(text);
+  return Number.isFinite(v) && v >= 1 ? v : null;
+}
+
+/** "a" or "an" before a percentage read aloud: an 8%, an 11.5%, an 82.4%; a 1.1%, a 110%. */
+export function articleFor(pctText: string): "a" | "an" {
+  return /^(8|1[18](?![\d,]))/.test(pctText) ? "an" : "a";
+}
+
+/**
  * True when the usual stress test (remove the wallets with the largest sell-side liquidity) leaves the
  * sale fitting at k = Q, where the exact worst case does not: the Overview's "opposite answer" box.
  */

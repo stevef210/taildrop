@@ -213,6 +213,24 @@ describe("certificate store (digest links)", () => {
     s.put("e".repeat(64), POOL, "x".repeat(101)); // larger than the whole store: not kept
     expect(s.get(POOL, "e".repeat(64))).toBeNull();
   });
+
+  // review Dec 5: the page's "Download Exit Certificate" and its passport each generated a certificate for the
+  // same read; they differed only in generatedAt, so the passport named a digest the downloaded file did not have
+  it("serves one certificate per read and scenario, so a passport's digest matches the downloaded file", () => {
+    const s = new CertificateStore();
+    const cert = (at: string, q: number) => ({ q, generatedAt: at, digest: `${at}|${q}`.padEnd(64, "0") });
+    const first = s.settle("read1|2000|0.05", POOL, cert("2026-12-05T15:22:05.544Z", 4));
+    const again = s.settle("read1|2000|0.05", POOL, cert("2026-12-05T15:22:17.913Z", 4));
+    expect(again.cert.digest).toBe(first.cert.digest);
+    expect(again.json).toBe(first.json);
+    expect(s.get(POOL, first.cert.digest)).toBe(first.json);
+    // different content for the same key (never expected on one read): the new certificate, not the old file
+    const changed = s.settle("read1|2000|0.05", POOL, cert("2026-12-05T15:23:00.000Z", 5));
+    expect(changed.cert.q).toBe(5);
+    expect(changed.cert.digest).not.toBe(first.cert.digest);
+    // another scenario on the same read: its own certificate
+    expect(s.settle("read1|5000|0.05", POOL, cert("2026-12-05T15:24:00.000Z", 2)).cert.q).toBe(2);
+  });
 });
 
 describe("CoinGecko observation times", () => {

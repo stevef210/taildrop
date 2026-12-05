@@ -6,6 +6,7 @@ import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, readSpan, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { routeVerdicts } from "./route-model";
+import { articleFor, parseSaleSize, stressGapNote } from "./overview-model";
 import { referenceSwing, refShiftText } from "./sensitivity-model";
 import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
@@ -905,7 +906,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                 </select>
               </label>
             )}
-            <label className="field">Sale size (USD)<input type="number" value={sizeUsd} min={1} onChange={(e) => setSizeUsd(Math.max(1, +e.target.value))} /></label>
+            <SaleSizeField value={sizeUsd} onCommit={setSizeUsd} />
             <label className="field">
               <span className="slider-head"><span>Max average discount</span><span className="val">{pct(eps, 1)}</span></span>
               <input type="range" min={0.005} max={0.3} step={0.005} value={eps} onChange={(e) => setEps(+e.target.value)} />
@@ -934,8 +935,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
               <>
                 <div><dt>Executable depth now</dt><dd>{usd(toUsd(a.baselineDepth))}<small>{num(a.baselineDepth)} {sym}</small></dd></div>
                 <div><dt>After worst single-wallet withdrawal</dt><dd>{usd(toUsd(exact1 ?? 0))}<small>{a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""}</small></dd></div>
-                <div title="The usual stress test: remove the LP with the most sell-side liquidity at bin prices (formerly 'conventional estimate')."><dt>Largest sell-side liquidity removed</dt><dd>{usd(toUsd(naive1 ?? 0))}<small>{naive1 !== undefined && exact1 !== undefined && exact1 > 0 && naive1 > exact1 * 1.0001 ? `overstates by ${pct(naive1 / exact1 - 1)}` : "matches exact"}</small></dd></div>
-                <div title="Addresses that can withdraw liquidity (an LP wallet, or a program for vaults). Not a claim about identity."><dt>Liquidity providers (by wallet)</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
+                <div title="The usual stress test: remove the LP with the most sell-side liquidity at bin prices."><dt>Largest sell-side liquidity removed</dt><dd>{usd(toUsd(naive1 ?? 0))}<small>{stressGapNote(naive1, exact1)}</small></dd></div>
+                <div title="Owner addresses that can withdraw liquidity: an ordinary wallet, or an off-curve address such as a vault. Not a claim about identity."><dt>Liquidity providers (by wallet)</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
               </>
             )}
           </dl>
@@ -1051,7 +1052,7 @@ function VerificationBadges({ a, certUrl, onOpen }: { a: Analysis; certUrl: stri
     <div className="ov-line">
       <span className="ov-label">Verification</span>
       <ul className="vbadges">
-        {items.map(([label, ok, tip]) => <li key={label} className={ok ? "ok" : ok === false ? "no" : "na"} title={tip}><span aria-hidden>{ok ? "✓" : ok === false ? "✕" : "–"}</span> {label}</li>)}
+        {items.map(([label, ok, tip]) => <li key={label} className={ok ? "ok" : ok === false ? "no" : "na"} title={tip}><span aria-hidden>{ok ? "✓" : ok === false ? "✕" : "–"}</span><span className="sr-only">{ok ? "Passed: " : ok === false ? "Not passed: " : "Not run: "}</span> {label}</li>)}
         <li className="ok"><EvidenceLink href={certUrl} name="exit-certificate.json" title="Exit Certificate: re-derive every number offline">Certificate ↓</EvidenceLink></li>
       </ul>
       <button className="link-btn" onClick={onOpen}>Details →</button>
@@ -1105,6 +1106,30 @@ function Downloads({ certUrl, passportUrl, long }: { certUrl: string; passportUr
   );
 }
 
+/** The snapshot's slot, as the header, the certificate and every other tab name it: the pair account's read. */
+const snapshotSlot = (a: Analysis) => a.slots.pair ?? a.slots.binArrays;
+const readSlotsTitle = (a: Analysis) => `Read slots: ${Object.entries(a.slots).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k} ${(v as number).toLocaleString()}`).join(", ")}`;
+
+/**
+ * The scenario form's sale size. The typed text is kept as typed, and the page recomputes only for a usable
+ * size (at least $1): clearing the field to type a new size no longer snaps it to $1 and starts a read.
+ */
+function SaleSizeField({ value, onCommit }: { value: number; onCommit: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  // follow a size set elsewhere (the URL, the map, the compact bar), not the echo of what was typed
+  useEffect(() => { setText((t) => (parseSaleSize(t) === value ? t : String(value))); }, [value]);
+  // (a size below $1 that came from a link is shown as it is, not flagged)
+  const bad = parseSaleSize(text) === null && Number(text) !== value;
+  return (
+    <label className="field">Sale size (USD)
+      <input type="number" inputMode="decimal" min={1} value={text} aria-invalid={bad || undefined}
+        onChange={(e) => { setText(e.target.value); const v = parseSaleSize(e.target.value); if (v !== null && v !== value) onCommit(v); }}
+        onBlur={() => { if (bad) setText(String(value)); }} />
+      {bad && <small className="faint">At least $1. The analysis keeps {usd(value)} until then.</small>}
+    </label>
+  );
+}
+
 /** Identifiers and pool parameters (moved from the old left column). */
 function PoolFacts({ a, address }: { a: Analysis; address: string }) {
   const sym = a.tokens.sold.symbol ?? "token", qsym = a.tokens.quote.symbol ?? "quote";
@@ -1117,7 +1142,7 @@ function PoolFacts({ a, address }: { a: Analysis; address: string }) {
           <tr><td>Pool</td><td className="r"><a className="chip-link mono" href={`https://solscan.io/account/${address}`} target="_blank" rel="noreferrer">{short(address, 5)} ↗</a></td></tr>
           <tr><td>{sym} mint</td><td className="r"><a className="chip-link mono" href={`https://solscan.io/token/${a.tokens.sold.mint}`} target="_blank" rel="noreferrer">{short(a.tokens.sold.mint, 5)} ↗</a></td></tr>
           <tr><td>{qsym} mint</td><td className="r"><a className="chip-link mono" href={`https://solscan.io/token/${a.tokens.quote.mint}`} target="_blank" rel="noreferrer">{short(a.tokens.quote.mint, 5)} ↗</a></td></tr>
-          <tr><td>Snapshot slot</td><td className="r">{a.slots.binArrays?.toLocaleString() ?? "—"}</td></tr>
+          <tr><td>Snapshot slot</td><td className="r" title={readSlotsTitle(a)}>{snapshotSlot(a)?.toLocaleString() ?? "—"}</td></tr>
           <tr><td>Pool fee at active bin</td><td className="r">{pct(a.params.activeFee, 2)} <span className="faint">({a.market.referenceUsed === "market" ? "CoinGecko" : "pool"} reference)</span></td></tr>
           <tr><td>Bins on this side</td><td className="r">{a.binCount.toLocaleString()} <span className="faint">price levels a seller can hit</span></td></tr>
           <tr><td>Bin step</td><td className="r">{a.pair.binStep} bps</td></tr>
@@ -1423,7 +1448,7 @@ function Robustness({ a, toUsd }: { a: Analysis; toUsd: (x: number) => number | 
     <dl className="robust">
       <div title="Q = min{k : worst depth after k exits < sale}; it stays the same while the sale size stays between the two bracketing worst-case depths.">
         <dt>Same quorum for</dt>
-        <dd>{range}{r.margin !== null && <small className={fragile ? "warn-text" : undefined}>{fragile ? "⚠ " : ""}A {pct(r.margin, 1)} change in the sale size reaches the nearest quorum boundary, holding the model fixed.</small>}</dd>
+        <dd>{range}{r.margin !== null && <small className={fragile ? "warn-text" : undefined}>{fragile ? "⚠ " : ""}{articleFor(pct(r.margin, 1)) === "an" ? "An" : "A"} {pct(r.margin, 1)} change in the sale size reaches the nearest quorum boundary, holding the model fixed.</small>}</dd>
       </div>
       <div title="Exit Quorum one percentage point of tolerance either side">
         <dt>At {pct(r.epsDown, 1)} / {pct(r.epsUp, 1)}</dt>
@@ -1519,7 +1544,7 @@ function Coverage({ a }: { a: Analysis }) {
     ["Attributed to limit orders", `${num(c.attributedLimitOrders)} ${qsym}`, true],
     ["Locked (cannot withdraw now)", `${num(c.locked)} ${qsym}`, true],
     ["Unattributed", `${num(c.unattributed)} ${qsym} (${pct(c.quoteTotal ? c.unattributed / c.quoteTotal : 0, 3)})`, c.unattributed / Math.max(c.quoteTotal, 1e-18) < 0.01],
-    ["Snapshot consistency", `reads within ${c.slotSpread} slots`, c.slotSpread < 50],
+    ["Snapshot consistency", `reads within ${c.slotSpread} slot${c.slotSpread === 1 ? "" : "s"}`, c.slotSpread < 50],
     ["Swap order = price order", c.traversalViolations === undefined ? "—" : c.traversalViolations === 0 ? "net price never rises along the swap path, so the optimal fill is the sequential fill" : `${c.traversalViolations} bins break price order: depth is an optimistic bound`, !c.traversalViolations],
     ["Token-2022 transfer fee", c.transferFee ? "present — modeled in prices (cap ignored, conservative)" : c.token2022 ? "Token-2022, no transfer fee" : "none", !c.transferFee],
     ["Pool vs CoinGecko price", a.market.poolVsMarket === null ? "—" : `${a.market.poolVsMarket >= 0 ? "+" : ""}${pct(a.market.poolVsMarket, 2)}`, a.market.poolVsMarket === null || Math.abs(a.market.poolVsMarket) < 0.02],
@@ -1527,7 +1552,7 @@ function Coverage({ a }: { a: Analysis }) {
   return (
     <section className="panel">
       <h2>Data coverage</h2>
-      <p className="sub">Every result is scoped to what was actually read and reconciled at slot {a.slots.binArrays?.toLocaleString()}.</p>
+      <p className="sub" title={readSlotsTitle(a)}>Every result is scoped to what was actually read and reconciled in the snapshot at slot {snapshotSlot(a)?.toLocaleString() ?? "—"} (every account within {c.slotSpread} slot{c.slotSpread === 1 ? "" : "s"} of it).</p>
       <div className="table-card">
         <table className="kvtable"><tbody>
           {rows.map(([k, v, ok]) => <tr key={k}><td>{k}</td><td className="r">{v}</td><td className={ok ? "ok" : "bad"} aria-label={ok ? "ok" : "check"}>{ok ? "✓" : "⚠"}</td></tr>)}
@@ -1607,7 +1632,7 @@ function Verification({ a, sym, qsym }: { a: Analysis; sym: string; qsym: string
 /** compact label for a quote that was not compared (full text in the cell's tooltip) */
 const shortNote = (n: string) => (/capacity edge/i.test(n) ? "edge, within rounding" : /insufficient liquidity/i.test(n) ? (n.startsWith("both") ? "neither fills" : "no fill") : n.startsWith("SDK:") ? "SDK error" : /partial fill/i.test(n) ? "SDK partial" : n);
 function VRow({ label, c }: { label: string; c: QuoteCheck }) {
-  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r" title={c.resolvable === false ? `dust-sized: integer-rounding allowance ${c.allowance?.toExponential(1)}` : c.note}>{c.relError === null ? (c.note ? shortNote(c.note) : "—") : c.relError.toExponential(1)}{c.resolvable === false && <small className="faint"> dust{c.withinTolerance ? ", within rounding" : ""}</small>}{(c.verdict === "disagree" || c.verdict === "error") && <small className="faint"> ✕ not verified</small>}</td></tr>;
+  return <tr><td>{label}</td><td className="r">{num(c.amountIn)}</td><td className="r">{num(c.sdkOut)}</td><td className="r">{num(c.engineOut)}</td><td className="r" title={c.resolvable === false ? `dust-sized: integer-rounding allowance ${c.allowance?.toExponential(1)}` : c.note}>{c.relError === null || (c.note && c.engineOut === null) ? (c.note ? shortNote(c.note) : "—") : c.relError.toExponential(1)}{c.resolvable === false && <small className="faint"> dust{c.withinTolerance ? ", within rounding" : ""}</small>}{(c.verdict === "disagree" || c.verdict === "error") && <small className="faint"> ✕ not verified</small>}</td></tr>;
 }
 
 const fmtQ = (q: number | null | undefined) => (q === undefined ? "–" : q === null ? "∞" : String(q));

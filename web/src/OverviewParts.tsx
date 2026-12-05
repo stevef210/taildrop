@@ -466,7 +466,12 @@ export function WorstExecution({ a, toUsd, qsym }: { a: Analysis; toUsd: ToUsd; 
           </tbody>
         </table>
       </div>
-      {Q !== null && Q >= 1 && Q <= last && <p className="faint small">From k = {Q}, the sale cannot complete within the specified average discount. "Cannot fill": some coalition leaves too little liquidity for the whole sale at any price.</p>}
+      {((Q !== null && Q >= 1 && Q <= last) || rows.some((r) => r.quote === null)) && (
+        <p className="faint small">
+          {Q !== null && Q >= 1 && Q <= last && <>From k = {Q}, the sale cannot complete within the specified average discount. </>}
+          {rows.some((r) => r.quote === null) && <>"Cannot fill": {rows[0].quote === null ? "even with every wallet present, the pool holds" : "some coalition leaves"} too little liquidity for the whole sale at any price.</>}
+        </p>
+      )}
       <p className="faint small">Proceeds are the {qs} received; the marked value prices them at the recorded {qs} USD price. The discount is the average execution price against the selected reference{a.params.epsBasis === "impact" ? ", net of the active bin's fees" : ""}.</p>
     </div>
   );

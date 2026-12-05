@@ -29,6 +29,32 @@ export class CertificateStore {
 
   size() { return { entries: this.byDigest.size, bytes: this.bytes }; }
 
+  /** request key (pool, read, scenario) → digest of the certificate last served for it */
+  private byRequest = new Map<string, string>();
+
+  /**
+   * The certificate to serve for one request on one chain read. Two requests for the same read and
+   * scenario (the page's certificate download, and the certificate its passport names) produce
+   * certificates that differ only in `generatedAt`, and so in `digest`: the passport would name a file
+   * the reader never downloaded. When a kept certificate for `key` has identical content apart from
+   * those two fields, that one is served; otherwise `cert` is stored and served. Content is compared,
+   * not assumed, so a changed result is never replaced by an older file.
+   */
+  settle<C extends { digest: string; generatedAt: string }>(key: string, pool: string, cert: C): { cert: C; json: string } {
+    const prev = this.byRequest.get(key);
+    const kept = prev ? this.get(pool, prev) : null;
+    if (kept) {
+      const old = JSON.parse(kept) as C;
+      if (sameContent(old, cert)) return { cert: old, json: kept };
+    }
+    const json = JSON.stringify(cert);
+    this.put(cert.digest, pool, json);
+    this.byRequest.delete(key);
+    this.byRequest.set(key, cert.digest);
+    while (this.byRequest.size > this.maxEntries * 4) this.byRequest.delete(this.byRequest.keys().next().value!);
+    return { cert, json };
+  }
+
   private drop(digest: string) {
     const e = this.byDigest.get(digest);
     if (!e) return;
@@ -36,3 +62,7 @@ export class CertificateStore {
     this.byDigest.delete(digest);
   }
 }
+
+/** equal apart from the generation stamp and the digest that covers it */
+const sameContent = (a: { digest: string; generatedAt: string }, b: { digest: string; generatedAt: string }) =>
+  JSON.stringify({ ...a, generatedAt: "", digest: "" }) === JSON.stringify({ ...b, generatedAt: "", digest: "" });

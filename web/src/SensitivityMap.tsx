@@ -144,6 +144,9 @@ export function QuorumMapPanel({ a, toUsd, sym, loading, onSelect }: {
   }
   // the map's takeaway: along your tolerance's row, the run of sale sizes sharing your cell's Q
   const takeaway = (() => {
+    // an analysis made before the map carried the selected scenario (an older recording): say so rather than
+    // leave the reader to find their sale between two grid columns
+    if (selColIdx < 0 && a.params.size !== null) return `Your ${sizeLabel(a.params.size)} sale is not a column of this map: this analysis predates the map's own column for your scenario, so every cell is a grid size. The headline Q = ${quorumText(a.quorum)} is computed for your sale exactly.`;
     if (selRowIdx < 0 || selColIdx < 0) return null;
     const cells = rows[selRowIdx].cells, q = cells[selColIdx].q;
     let lo = selColIdx, hi = selColIdx;
@@ -190,7 +193,7 @@ export function QuorumMapPanel({ a, toUsd, sym, loading, onSelect }: {
         <span className="legend-item"><span className="qkey q-b6" />&gt;10</span>
         <span className="legend-item"><span className="qkey q-inf">∞</span>No modeled withdrawal set breaks the sale</span>
         {!exhaustive && <span className="legend-item"><span className="qkey q-open">&gt;k</span>Not evaluated past k</span>}
-        <span className="legend-item"><span className="qkey qkey-sel" />Your scenario</span>
+        {selColIdx >= 0 && selRowIdx >= 0 && <span className="legend-item"><span className="qkey qkey-sel" />Your scenario</span>}
       </div>
 
       <div className="qmap-scroll" ref={scrollRef}>
