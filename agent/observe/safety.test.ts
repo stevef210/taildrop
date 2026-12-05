@@ -297,3 +297,15 @@ describe("long runs: alignment, missed slots, budget skips, end time", () => {
     expect(day.gpa).toBeLessThanOrEqual(10);
   });
 });
+
+test("aligned slots can be offset from the cadence multiples (:15/:45)", async () => {
+  const C = 1800;
+  const s = mem();
+  let t = Math.floor(Date.parse(A.fetchedAt) / (C * 1000)) * C * 1000 + 20 * 60_000; // :20 (or :50)
+  const clock = { now: () => t, sleep: async (ms: number) => { t += ms; } };
+  const r = await runObserver({ store: s, pools: [DIY8], cadenceSec: C, align: true, offsetSec: 900, caps: { maxCycles: 3, maxRunMs: 10 * C * 1000 }, sources: sources({ [DIY8]: [0, 1, 2].map((i) => later(A, i)) }, clock.now), features: [], killFile: kill(), log: () => {}, ...clock });
+  expect(r.cycles).toBe(3);
+  const slots = (s.db.prepare("SELECT digest_json FROM audit_log WHERE row_key = 'observe-cycle' ORDER BY id").all() as any[]).map((x) => Date.parse(JSON.parse(x.digest_json).summary.slot));
+  for (const x of slots) expect((x / 60_000) % 30).toBe(15);
+  expect(r.missedSlots).toBe(0);
+});

@@ -116,6 +116,8 @@ export interface ObserverOptions {
   keepSnapshots?: boolean;
   /** start cycles on multiples of the cadence (UTC) and record missed slots */
   align?: boolean;
+  /** aligned runs: slots start this many seconds after each multiple of the cadence (900 with 1800 s: :15 and :45) */
+  offsetSec?: number;
   /** end the run (status ok) at this time, epoch ms */
   until?: number;
   /** at a per-day cap: stop the run (default) or skip pools until the day's budget allows reads again */
@@ -260,7 +262,7 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
 
   const C = o.cadenceSec * 1000;
   const onDaily = o.onDailyCap ?? "stop";
-  const runId = store.beginRun("observe", { pools: o.pools ?? null, discover: o.discover ?? null, cadenceSec: o.cadenceSec, align: !!o.align, until: o.until ? new Date(o.until).toISOString() : null, onDailyCap: onDaily, caps, dailyCaps: daily, keepSnapshots: keep, sources: src.describe() });
+  const runId = store.beginRun("observe", { pools: o.pools ?? null, discover: o.discover ?? null, cadenceSec: o.cadenceSec, align: !!o.align, offsetSec: o.offsetSec ?? 0, until: o.until ? new Date(o.until).toISOString() : null, onDailyCap: onDaily, caps, dailyCaps: daily, keepSnapshots: keep, sources: src.describe() });
   const prov = { source: "observer", run_id: runId };
   registerAll(store, defs, prov);
   store.auditBatch("observe-start", { run_id: runId });
@@ -327,7 +329,9 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
     return null;
   };
   /** aligned runs: the last scheduled slot this observer filled (from the store, so restarts continue the schedule) */
-  const slotOf = (t: number) => Math.floor(t / C) * C;
+  const off = ((o.offsetSec ?? 0) * 1000) % C;
+  if (off < 0) throw new Error("offsetSec must be ≥ 0");
+  const slotOf = (t: number) => Math.floor((t - off) / C) * C + off;
   let lastSlot: number | null = null;
 
   try {

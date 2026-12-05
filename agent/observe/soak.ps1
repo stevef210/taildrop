@@ -19,6 +19,8 @@ param(
   [Parameter(Mandatory = $true)][string]$Until,
   [string]$Store = "",
   [int]$Cadence = 1800,
+  # seconds after each multiple of the cadence: 900 puts slots at :15 and :45, clear of the TailDrop collector's :00/:30
+  [int]$Offset = 0,
   [int]$DayGpa = 10000,
   [string]$Node = "",
   [string]$EnvFile = ""
@@ -52,7 +54,7 @@ if ($EnvFile) {
   }
 }
 $runMinutes = [int][Math]::Ceiling(($untilUtc - (Get-Date).ToUniversalTime()).TotalMinutes) + 60
-$argList = @(('"' + $tsx + '"'), "agent/observe/cli.ts", "--pools-file", ('"' + $PoolsFile + '"'), "--align", "--cadence", "$Cadence",
+$argList = @(('"' + $tsx + '"'), "agent/observe/cli.ts", "--pools-file", ('"' + $PoolsFile + '"'), "--align", "--cadence", "$Cadence", "--offset", "$Offset",
   "--until", $untilUtc.ToString("yyyy-MM-ddTHH:mm:ssZ"), "--on-day-cap", "skip", "--cycles", "500", "--max-pools", "25",
   "--max-minutes", "$runMinutes", "--max-rpc", "300000", "--max-cg", "3000", "--day-gpa", "$DayGpa")
 if ($Store) { $argList += @("--db", ('"' + $Store + '"')) }

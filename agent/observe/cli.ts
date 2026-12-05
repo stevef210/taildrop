@@ -11,7 +11,8 @@
  * --no-keep (do not keep snapshots), --kill-file <path>.
  * Per-UTC-day caps, shared by every run on the same store: --day-gpa <n> (10000 getProgramAccounts),
  * --day-rpc <n> (50000 other RPC requests), --day-cg <n> (5000 CoinGecko calls); --on-day-cap stop|skip (stop).
- * Long runs: --align (cycles on multiples of the cadence, UTC; missed slots recorded), --until <iso> (end time).
+ * Long runs: --align (cycles on multiples of the cadence, UTC; missed slots recorded), --offset <sec> (aligned slots
+ * start this long after each multiple, e.g. 900 for :15/:45 with --cadence 1800), --until <iso> (end time).
  * Stop it: Ctrl-C, or create the kill file (default agent/data/KILL), or set UNDERTOW_KILL=1.
  * RPC_URL and COINGECKO_API_KEY come from the environment / .env (never printed).
  *
@@ -74,6 +75,7 @@ const summary = await runObserver({
   dailyCaps: { gpa: num("day-gpa", DEFAULT_DAILY_CAPS.gpa), rpcOther: num("day-rpc", DEFAULT_DAILY_CAPS.rpcOther), cg: num("day-cg", DEFAULT_DAILY_CAPS.cg) },
   onDailyCap: onDay,
   align: args.includes("--align"),
+  offsetSec: num("offset", 0),
   until,
   keepSnapshots: !args.includes("--no-keep"),
   killFile: val("kill-file"),

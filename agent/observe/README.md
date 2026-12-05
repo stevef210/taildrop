@@ -75,7 +75,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File agent\observe\soak.ps1 -Pool
 ```
 
 - `--discover-to` writes pool addresses only, with the time, code commit and selection rule, and never overwrites a file. Every later run reads the same file (`--pools-file`), so later data cannot change the selection.
-- `--align` starts cycles on multiples of the cadence (UTC: :00 and :30 for 30 min). A cycle that finds earlier slots unfilled (host asleep, process down) records them as one `schedule-gap` observation. A restarted run waits for the next slot instead of reading the same slot twice.
+- `--align` starts cycles on multiples of the cadence (UTC: :00 and :30 for 30 min); `--offset <sec>` shifts the slots (900: :15 and :45, clear of the TailDrop collector, which reads at :00 and :30 from the same IP). A cycle that finds earlier slots unfilled (host asleep, process down) records them as one `schedule-gap` observation. A restarted run waits for the next slot instead of reading the same slot twice.
 - `--until` ends the run at a fixed time, so restarts keep the same end.
 - `--on-day-cap skip` records each read a per-day cap prevents as `pool-skipped` (key `budget`) and keeps running; the next UTC day reads again.
 - Every stored delta is rebuilt from the store, through its chain back to the keyframe, and compared with the full snapshot byte for byte.
