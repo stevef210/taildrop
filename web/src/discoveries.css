@@ -89,3 +89,32 @@
   .dx-level { margin-left: 0; }
   .dx-status > div { grid-template-columns: 1fr; }
 }
+
+/* ---------- a pool's discoveries on its own page (PoolDiscoveries) ---------- */
+.dx-pool-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.dx-item { padding: 14px 0 14px 14px; border-left: 3px solid var(--border); scroll-margin-top: 120px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dx-item + .dx-item { margin-top: 10px; }
+.dx-item.is-target { border-left-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, transparent); }
+.dx-item-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.dx-item-head h3 { margin: 0; font-size: 15.5px; line-height: 1.3; }
+.dx-item-plain { margin: 0; font-size: 14px; line-height: 1.5; max-width: 75ch; }
+.dx-item .dx-vs { max-width: 520px; }
+.dx-more > summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--link); }
+.dx-more[open] > summary { margin-bottom: 10px; }
+.dx-evidence { display: flex; flex-direction: column; gap: 4px; }
+.dx-evidence > .dx-nums { margin: 6px 0; }
+.dx-sub-block { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); min-width: 0; }
+.dx-sub-block h4 { margin: 0 0 6px; font-size: 14px; }
+.dx-sub-block p { margin: 4px 0; }
+.dx-limits { margin: 4px 0; padding-left: 20px; font-size: 13.5px; line-height: 1.55; }
+.dx-cmd { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.dx-links { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.dx-pool-foot { margin: 10px 0 0; }
+.dx-live-note { margin: 12px 0 0; line-height: 1.5; color: var(--text-secondary); }
+.dx-live-note b { color: var(--text-primary); }
+.dx-index-pools { display: flex; flex-direction: column; gap: 12px; }
+.dx-index-name { margin: 0; font-size: 17px; }
+.dx-index li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--border); }
+@media (max-width: 720px) {
+  .dx-item { padding-left: 10px; }
+}
