@@ -1,5 +1,5 @@
 /** The GUI's read-only API against a small fixture store built with agent/store. */
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -24,6 +24,11 @@ function reg(s: Store, name: string, unit: string, inputs: string[], params: unk
 }
 
 beforeAll(() => {
+  // the store stamps audit links, runs and purges with the wall clock: pin it to the fixture clock, so tests that
+  // compare a cycle time with --until (2026-12-12) or the ledger day do not change with the date they run on
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+  try {
   const s = new Store(file, { commit: "fixturecommit0001" });
   // an older run that the kill switch stopped
   const old = s.beginRun("observe", { cadenceSec: 1800, align: true, pools: [A] }, "observe-OLD");
@@ -68,6 +73,7 @@ beforeAll(() => {
   for (const [c, n] of [["gpa", 12], ["rpc-other", 40], ["coingecko", 3], ["scheduled-pool-slots", 6], ["pool-reads", 5], ["rpc-429", 5], ["delta-checks-ok", 3]] as const) s.ledgerAdd(DAY, c, n);
   s.ledgerMax(DAY, "rpc-429-longest-streak", 2);
   s.close();
+  } finally { vi.useRealTimers(); }
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -235,6 +241,9 @@ describe("whose run, whose gap, whose pools", () => {
   const T = Date.parse("2026-12-05T12:25:00Z");
   const X = "PoolXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
   beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T);
+    try {
     const s = new Store(f, { commit: "fixturecommit0001" });
     const started = (id: string, t: string) => s.db.prepare("UPDATE runs SET started_at = ? WHERE id = ?").run(t, id);
     const old = s.beginRun("observe", { align: true, cadenceSec: 1800, offsetSec: 900, pools: [X] }, "observe-OLD");
@@ -252,6 +261,7 @@ describe("whose run, whose gap, whose pools", () => {
     const runner = s.beginRun("runner", { experiment: "exp-1" }, "runner-REPLAY");
     started(runner, "2026-12-05T12:20:00.000Z"); // still running: a replay in progress
     s.close();
+    } finally { vi.useRealTimers(); }
   });
   const st = () => withStore(f, (db) => getState(db, { dbFile: f, killFile: path.join(dir, "KILL"), verifyFile: path.join(dir, "verify.json"), now: T }));
 
