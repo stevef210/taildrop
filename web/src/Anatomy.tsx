@@ -15,6 +15,7 @@ import { api, type Anatomy, type AnatomyLevel, type AnatomyWallet, type WalletLi
 import { linkWallets } from "../../src/wallet-pick";
 import { SnapshotStamp } from "./SnapshotStamp";
 import { pct, quorumText, short, touchedBefore, usd } from "./format";
+import { fractionText, linkedOf } from "./anatomy-model";
 import "./anatomy.css";
 
 type Req = Record<string, string | number | undefined>;
@@ -22,15 +23,8 @@ type Req = Record<string, string | number | undefined>;
 const big = (s: string) => BigInt(s).toLocaleString("en-US");
 const wallets = (k: number) => `${k} wallet${k === 1 ? "" : "s"}`;
 
-/** "1 in 88 million" for a fraction of modeled coalitions (never a probability) */
-function oneIn(level: AnatomyLevel): string | null {
-  if (level.failing === null || level.failing === "0") return null;
-  const r = Number(BigInt(level.total)) / Number(BigInt(level.failing));
-  if (r < 1.5) return "all of them";
-  const words: Array<[number, string]> = [[1e12, "trillion"], [1e9, "billion"], [1e6, "million"]];
-  for (const [v, w] of words) if (r >= v) return `1 in ${(r / v).toLocaleString("en-US", { maximumSignificantDigits: 3 })} ${w}`;
-  return `1 in ${Math.round(r).toLocaleString("en-US")}`;
-}
+/** "1 in 88 million", "73%" or "all of them" for a fraction of modeled coalitions (never a probability) */
+const oneIn = (level: AnatomyLevel): string | null => fractionText(level.failing, level.total);
 
 /** "2.56 billion" for a big count (exact digits below a million) */
 function compact(x: string): string {
@@ -148,7 +142,7 @@ function Substitution({ r }: { r: Anatomy }) {
     <div className="ax-sub">
       <h3 className="subhead">How far is the largest-LP stress test from a failure?</h3>
       {d.D === null ? <p>No coalition of {wallets(k)} stops this sale.</p>
-        : d.heuristicFails ? <p>The {k} wallets with the most sell-side liquidity already stop this sale: here the usual stress test finds a failing coalition (D = 0).</p>
+        : d.heuristicFails ? <p>{k === 1 ? "The wallet with the most sell-side liquidity already stops" : `The ${k} wallets with the most sell-side liquidity already stop`} this sale: here the usual stress test finds a failing coalition (D = 0).</p>
         : (
           <>
             <p className="ax-big">Replace at least <b>{d.D}</b> of the {k} largest LPs</p>
@@ -183,8 +177,8 @@ function Lead({ r }: { r: Anatomy }) {
           <div className="stat-label">Failing combinations</div>
           <div className="ax-lead-value">{lq ? (exact ? <><b>{big(lq.failing!)}</b> of {compact(lq.total)}</> : <>between <b>{compact(lq.lower)}</b> and <b>{compact(lq.upper)}</b> of {compact(lq.total)}</>) : "—"}</div>
           <div className="faint small">
-            {exact ? `${oneIn(lq!) ?? "none"} of all ${Q}-wallet combinations` : lq ? "not resolved within the budget; proven bounds" : ""}
-            {rel && <><br /><span title={rel.note}><b>{rel.relevant} of {rel.of}</b> controllers can matter at Q{exact && rel.reducedFraction !== null && rel.relevant < rel.of ? <>: among their {compact(rel.reducedTotal)} combinations, {rel.reducedFraction >= 1 / 1.5 ? "all of them" : `1 in ${compact(String(Math.round(1 / rel.reducedFraction)))}`}</> : null}</span></>}
+            {exact ? (all ? `every ${Q}-wallet combination` : `${oneIn(lq!) ?? "none"} of all ${Q}-wallet combinations`) : lq ? "not resolved within the budget; proven bounds" : ""}
+            {rel && <><br /><span title={rel.note}><b>{rel.relevant} of {rel.of}</b> controllers can matter at Q{exact && rel.relevant < rel.of && fractionText(lq!.failing, rel.reducedTotal) ? <>: among their {compact(rel.reducedTotal)} combinations, {fractionText(lq!.failing, rel.reducedTotal)} fail</> : null}</span></>}
           </div>
         </div>
         <div>
@@ -312,10 +306,14 @@ function WalletLinksTable({ r }: { r: Anatomy }) {
   const lq = r.census?.levels.find((l) => l.k === r.quorum.Q);
   const allNeed = !!lq?.common?.length;
   const shared = v ? v.wallets.filter((w) => (w.elsewhere?.pools.length ?? 0) > 0).length : 0;
+  // a recording's links were read once, after the recording: "now" would be the wrong time
+  const recordedLinks = v?.source === "recorded";
+  // how many wallets the heading speaks of: every common wallet, or (Q = 1) every wallet that stops the sale alone
+  const named = allNeed ? lq!.common!.length : r.quorum.Q === 1 && lq?.status === "exact" && lq.failing !== null ? Number(lq.failing) : null;
   return (
     <div className="ax-links">
-      <h3 className="subhead">Who {allNeed ? "these wallets are" : r.quorum.Q === 1 ? `the wallets that stop the sale alone are${(lq?.participants?.length ?? 0) > ids.length ? ` (${ids.length} of ${lq!.participants!.length})` : ""}` : `the wallets in the most failing ${r.quorum.Q}-wallet coalitions are`}</h3>
-      <p className="sub">{v ? <>{shared} of {v.wallets.length} also hold liquidity in other Meteora pools right now.{" "}</> : null}An address that holds up several exits is one decision away from moving all of them. Whether one party controls an address is not established: it can be a program's vault acting for many depositors.</p>
+      <h3 className="subhead">Who {allNeed ? "these wallets are" : r.quorum.Q === 1 ? "the wallets that stop the sale alone are" : `the wallets in the most failing ${r.quorum.Q}-wallet coalitions are`}{linkedOf(ids.length, named)}</h3>
+      <p className="sub">{v ? <>{shared} of {v.wallets.length} also {recordedLinks ? "held" : "hold"} liquidity in other Meteora pools {recordedLinks ? "when they were read" : "right now"}.{" "}</> : null}An address that holds up several exits is one decision away from moving all of them. Whether one party controls an address is not established: it can be a program's vault acting for many depositors.</p>
       {st.key === key && st.err && <p className="note">Could not read these wallets: {st.err}</p>}
       {!v && !(st.key === key && st.err) && <div className="busy"><span className="spinner" />Reading these wallets' other positions…</div>}
       {v && (
@@ -325,7 +323,7 @@ function WalletLinksTable({ r }: { r: Anatomy }) {
               <th>Wallet</th>
               <th title="A plain wallet (system account), an address off the ed25519 curve (no private key), or an account owned by a program. None of these shows which program controls withdrawal.">Account</th>
               <th title="This pool's kept reads: the committed baselines, the server's own history and the current read">In this pool, by our reads</th>
-              <th title="Every other Meteora DLMM pool the address holds a position or limit order in now (how much is not read)">Other Meteora pools now</th>
+              <th title={`Every other Meteora DLMM pool the address holds a position or limit order in ${recordedLinks ? "at the time stamped below the table" : "now"} (how much is not read)`}>Other Meteora pools {recordedLinks ? "(see time below)" : "now"}</th>
               <th title={v.nexusStudy ? `Nexus study (${v.nexusStudy.pools ?? "?"} pools, ${v.nexusStudy.at ? when(v.nexusStudy.at) : "one read"}): the pools where this owner, withdrawing alone, removes at least ${pct(v.nexusStudy.minShare ?? 0.01, 0)} of the 5% depth; ${v.nexusStudy.listed.toLocaleString("en-US")} owners listed` : "Nexus study"}>Nexus study</th>
             </tr></thead>
             <tbody>{v.wallets.map((w) => {
