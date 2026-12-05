@@ -13,6 +13,10 @@ export interface LedgerRead {
   tasks: Task[];
   /** latest tick time in the ledger: the default as-of time (no wall clock) */
   lastTickAt: string | null;
+  /** the cutoff applied: nothing decided or marked after it was read (canonical ISO; null: the ledger has no ticks and none was given) */
+  asOf: string | null;
+  /** rows the cutoff hid: decisions after it, and outcomes marked after it (their tasks read as pending) */
+  afterAsOf: { decisions: number; outcomes: number };
   strategies: string[];
   experiments: string[];
   /** decisions with no usable observation (data-quality before a state existed): not tasks */
@@ -37,17 +41,43 @@ function outcomeOf(branchId: string, params: any): RuleOutcome {
   return { status, proceeds: status === "filled" && received !== null ? received - net : null, branchId };
 }
 
-export function readLedger(db: DatabaseSync, opts: { experimentId?: string } = {}): LedgerRead {
-  const decisions = db.prepare(`
+/** Canonical ISO time (toISOString), so every comparison is between one format. Throws on an unparseable time. */
+export function isoTime(s: string, what = "time"): string {
+  const ms = Date.parse(s);
+  if (!Number.isFinite(ms)) throw new Error(`${what} is not a time: ${s}`);
+  return new Date(ms).toISOString();
+}
+
+/**
+ * `asOf` is the evaluator's cutoff (default: the ledger's last tick). The evaluator may know only what the runner had
+ * written by then: decisions made after it are not read, and an outcome marked after it is treated as not yet marked
+ * (its task is pending). Without this, an evaluation "as of" an earlier time saw later outcomes and later days.
+ */
+export function readLedger(db: DatabaseSync, opts: { experimentId?: string; asOf?: string } = {}): LedgerRead {
+  const lastTickAt = (db.prepare("SELECT max(tick_at) AS t FROM ticks").get() as any)?.t ?? null;
+  const cutoff = opts.asOf ?? lastTickAt;
+  const asOf = cutoff == null ? null : isoTime(cutoff, "as-of");
+  const asOfMs = asOf == null ? Infinity : Date.parse(asOf);
+  const after = (t: string | null | undefined) => t != null && Number.isFinite(Date.parse(t)) && Date.parse(t) > asOfMs;
+  const afterAsOf = { decisions: 0, outcomes: 0 };
+  const decisionsAll = db.prepare(`
     SELECT d.id, d.experiment_id, d.strategy, d.candidate_key, d.pool, d.decided_at, d.observation_id, d.action,
            d.policy_rule, d.logged_rule, d.randomized, d.propensity,
            r.gate, r.failing_json,
-           o.status AS out_status, o.reason AS out_reason, o.following_obs_json, o.opportunity_id
+           o.status AS out_status, o.reason AS out_reason, o.following_obs_json, o.opportunity_id, o.marked_at
     FROM decisions d
     LEFT JOIN rejections r ON r.decision_id = d.id
     LEFT JOIN decision_outcomes o ON o.decision_id = d.id
     ${opts.experimentId ? "WHERE d.experiment_id = ?" : ""}
     ORDER BY d.decided_at, d.id`).all(...(opts.experimentId ? [opts.experimentId] : [])) as any[];
+  const decisions: any[] = [];
+  for (const d of decisionsAll) {
+    if (after(d.decided_at)) { afterAsOf.decisions++; continue; }
+    if (d.out_status && after(d.marked_at)) {
+      afterAsOf.outcomes++;
+      decisions.push({ ...d, out_status: null, out_reason: null, following_obs_json: null, opportunity_id: null, marked_at: null });
+    } else decisions.push(d);
+  }
 
   const kinds = ["taken", "cf-exit-rule", ...CONTROL_BRANCH_KINDS];
   // since store migration 5 a new row names its §7.2 kind in `arm` and leaves branch_kind NULL; older rows keep branch_kind
@@ -64,8 +94,6 @@ export function readLedger(db: DatabaseSync, opts: { experimentId?: string } = {
     for (const m of db.prepare(`SELECT pool, sold_mint, json_extract(sim_json, '$.fill.quote.mint') AS quote_mint FROM paper_trades GROUP BY pool`).all() as any[])
       mints.set(m.pool, { sold: m.sold_mint ?? null, quote: m.quote_mint ?? null });
   } catch { /* no paper_trades table: token groups fall back to pools */ }
-
-  const lastTickAt = (db.prepare("SELECT max(tick_at) AS t FROM ticks").get() as any)?.t ?? null;
 
   // group decisions into tasks: (observation, candidate) at the first tick that decided on it
   const byTask = new Map<string, any[]>();
@@ -123,13 +151,16 @@ export function readLedger(db: DatabaseSync, opts: { experimentId?: string } = {
       for (const s of sets.slice(1)) {
         if (s.n !== sets[0].n) continue;
         const o = read(s.bs);
+        // comparable when both sets carry the arm; then they must agree on the status AND the proceeds
+        // (an earlier version counted a status disagreement as agreement)
         const same = (x: RuleOutcome | null | undefined, y: RuleOutcome | null | undefined) =>
-          !x || !y || x.status !== y.status || x.proceeds === y.proceeds || (x.proceeds !== null && y.proceeds !== null && Math.abs(x.proceeds - y.proceeds) <= 1e-9 * Math.max(1, Math.abs(x.proceeds)));
+          !x || !y || (x.status === y.status && (x.proceeds === y.proceeds || (x.proceeds !== null && y.proceeds !== null && Math.abs(x.proceeds - y.proceeds) <= 1e-9 * Math.max(1, Math.abs(x.proceeds)))));
         if (!same(o.c, control) || Object.keys(o.r).some((k) => !same(o.r[k], rules[k]))) inconsistent++;
       }
     }
     // the control's rule is also a full-information arm; if no branch carried it, the control is that arm
-    if (!rules[CONTROL_RULE] && control) rules[CONTROL_RULE] = { ...control };
+    const copied = !rules[CONTROL_RULE] && !!control;
+    if (copied) rules[CONTROL_RULE] = { ...control! };
     const unavailable = at.find((d) => d.out_status === "unavailable");
     const anyMarked = at.some((d) => d.out_status);
     const m = mints.get(d0.pool);
@@ -140,12 +171,12 @@ export function readLedger(db: DatabaseSync, opts: { experimentId?: string } = {
       outcomeState: sets.length ? "complete" : unavailable ? "unavailable" : anyMarked ? "unavailable" : "pending",
       outcomeReason: sets.length ? null : unavailable?.out_reason ?? null,
       control, rules, decisions: decisionsBy, followingObs: sets[0]?.n ?? 0, inconsistentSets: inconsistent,
-      networkFeesIncluded: networkIncluded, rowIds: rowIds.sort(),
+      networkFeesIncluded: networkIncluded, rowIds: rowIds.sort(), ...(copied ? { controlRuleFromControl: true } : {}),
     });
   }
   tasks.sort((a, b) => (a.decidedAt < b.decidedAt ? -1 : a.decidedAt > b.decidedAt ? 1 : a.taskId < b.taskId ? -1 : 1));
   return {
-    tasks, lastTickAt,
+    tasks, lastTickAt, asOf, afterAsOf,
     strategies: [...new Set(decisions.map((d) => d.strategy as string))].sort(),
     experiments: [...new Set(decisions.map((d) => (d.experiment_id ?? "") as string))].sort(),
     decisionsWithoutObservation: withoutObs,

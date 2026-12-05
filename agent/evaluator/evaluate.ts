@@ -79,7 +79,7 @@ export interface EvaluationRecord {
   window: Window;
   asOf: string;
   /** complete: units with at least one outcome (the sample size); withoutOutcome: complete units where every task is missing */
-  units: { kind: UnitKind; complete: number; provisional: number; withoutOutcome: number; purgedTasks: number; observations: number; tasks: number; ledgerRows: number };
+  units: { kind: UnitKind; complete: number; provisional: number; withoutOutcome: number; purgedTasks: number; observations: number; tasks: number; ledgerRows: number; afterAsOf: number };
   /** the complete units in CS order, with their values (bps): what the inference saw, for audit and re-computation */
   unitSeries: Array<{ key: string; day: string; value: number; observations: number }>;
   estimate: {
@@ -124,13 +124,16 @@ export interface EvaluationRecord {
     ineligibleByGate: Record<string, number>;
     abstained: number;
     boundsBps: { pessimistic: number; optimistic: number } | null;
-    sensitivityImputation: { rule: string; cs: CsResult } | null;
+    /** cs: what a development verdict must also survive; fixedN: the same for a holdout (read once, judged by the t interval) */
+    sensitivityImputation: { rule: string; cs: CsResult; fixedN: TTest | null } | null;
     networkFeesIncluded: boolean;
     inconsistentBranchSets: number;
   };
   negativeControls: {
     relabel: { reps: number; rejectRate: number; threshold: number; pass: boolean; permutationP: number } | null;
-    controlVsControl: { pass: boolean; maxAbsBps: number; tasks: number } | null;
+    /** statusMismatch: tasks where the control and its own-rule arm disagree on filling; vacuous: tasks with no own-rule
+     *  branch, whose arm read-ledger copied from the control (checked trivially) */
+    controlVsControl: { pass: boolean; maxAbsBps: number; tasks: number; statusMismatch?: number; vacuous?: number } | null;
   };
   alpha: { family: number; perPolicy: number; familySize: number };
   verdict: Verdict;
@@ -201,9 +204,12 @@ export function dayLooks(days: string[]): Set<number> {
 const DAY_UNITS: ReadonlySet<UnitKind> = new Set(["day", "token-group-day", "pool-day"]);
 const dayEndSec = (day: string) => Date.parse(`${day}T00:00:00.000Z`) / 1000 + 86400;
 
+/** Times are compared as instants, never as strings: "…T00:30Z" and "…T00:30:00.000Z" are the same time. */
+const ms = (iso: string) => Date.parse(iso);
 function inWindow(t: Task, w: Window, holdouts: SealedHoldout[]) {
-  if (t.decidedAt < w.start || t.decidedAt >= w.end) return false;
-  if (w.kind === "development") for (const h of holdouts) if (h.experimentId === t.experimentId && t.decidedAt >= h.start && t.decidedAt < h.end) return false;
+  const at = ms(t.decidedAt);
+  if (!(at >= ms(w.start) && at < ms(w.end))) return false;
+  if (w.kind === "development") for (const h of holdouts) if (h.experimentId === t.experimentId && at >= ms(h.start) && at < ms(h.end)) return false;
   return true;
 }
 
@@ -298,8 +304,12 @@ export function evaluatePolicy(policy: Policy, w: Window, cfg: EvalConfig, ctx: 
   const rowIds = new Set<string>();
   let complete = 0, abstained = 0, inconsistent = 0, networkIncluded = true;
   const cells: Cell[] = [];
+  const asOfMs = ms(cfg.asOf);
+  let afterAsOf = 0;
   for (const t of ctx.tasks) {
     if (t.experimentId !== cfg.experimentId || !inWindow(t, w, cfg.holdouts)) continue;
+    // the evaluator may not know a decision made after its as-of time (read-ledger also cuts there)
+    if (ms(t.decidedAt) > asOfMs) { afterAsOf++; continue; }
     if (t.ineligibleGate) { ineligibleByGate[t.ineligibleGate] = (ineligibleByGate[t.ineligibleGate] ?? 0) + 1; continue; }
     const v = taskValue(policy, t, cfg);
     if (v.state === "pending") { cells.push({ task: t, state: "pending", bps: null, sensitivityBps: 0, reason: null, ips: null }); continue; }
@@ -365,7 +375,8 @@ export function evaluatePolicy(policy: Policy, w: Window, cfg: EvalConfig, ctx: 
     const hi = aggregate(cells, cfg.unitKind, ctx.groups, cfg, (c) => (c.state === "complete" ? c.bps : cfg.clipBps)).points.map((p) => p.value);
     bounds = { pessimistic: mean(lo), optimistic: mean(hi) };
     const sa = aggregate(cells, cfg.unitKind, ctx.groups, cfg, (c) => c.sensitivityBps);
-    sens = { rule: "missing → 0 bps (no advantage); fill-failed → −clip", cs: asymptoticCS(sa.points.map((p) => p.value), { ...csOpts, looks: sa.looks }) };
+    const sv = sa.points.map((p) => p.value);
+    sens = { rule: "missing → 0 bps (no advantage); fill-failed → −clip", cs: asymptoticCS(sv, { ...csOpts, looks: sa.looks }), fixedN: sv.length >= 2 ? tTest(sv, alphaPer) : null };
   }
 
   // negative control: random sign relabelling of whole units (exactly mean-zero by construction)
@@ -396,9 +407,15 @@ export function evaluatePolicy(policy: Policy, w: Window, cfg: EvalConfig, ctx: 
     // runs liberal at 20–30 units (calibration.ts). Development windows are looked at repeatedly: the CS.
     const lo = holdout ? fixedN!.lo : cs!.lo, hi = holdout ? fixedN!.hi : cs!.hi;
     const which = holdout ? "fixed-n t interval (holdout, read once)" : "confidence sequence";
-    if (lo > 0 || hi < 0) {
+    // the imputed series is judged by the same interval as the verdict (an earlier version used the CS for both)
+    const sensIv = sens ? (holdout ? sens.fixedN : sens.cs) : null;
+    if (lo > hi) {
+      // the running intersection is empty: no constant mean fits every look (probability ≤ α if the model holds).
+      // Reading it as a one-sided exclusion of 0 would turn a broken assumption into a verdict.
+      reasons.push(`${which} is empty (lower ${lo.toFixed(3)} > upper ${hi.toFixed(3)} bps): the unit values contradict a constant mean, so no verdict`);
+    } else if (lo > 0 || hi < 0) {
       const covOk = coverage !== null && coverage >= cfg.minCoverage;
-      const sensOk = !sens || (lo > 0 ? sens.cs.lo > 0 : sens.cs.hi < 0);
+      const sensOk = !sens || (!!sensIv && sensIv.lo <= sensIv.hi && (lo > 0 ? sensIv.lo > 0 : sensIv.hi < 0));
       if (covOk && sensOk) {
         verdict = lo > 0 ? "evidence-of-advantage" : "evidence-of-disadvantage";
         reasons.push(lo > 0 ? `${which} lower bound ${lo.toFixed(3)} bps > 0` : `${which} upper bound ${hi.toFixed(3)} bps < 0`);
@@ -414,7 +431,7 @@ export function evaluatePolicy(policy: Policy, w: Window, cfg: EvalConfig, ctx: 
   const body: Omit<EvaluationRecord, "id"> = {
     schema: RECORD_SCHEMA, experimentId: cfg.experimentId, estimand: ESTIMAND_ID, policy: policy.id, placebo: policy.placebo, comparator: COMPARATOR,
     window: w, asOf: cfg.asOf,
-    units: { kind: cfg.unitKind, complete: n, provisional: agg.provisional, withoutOutcome: agg.empty, purgedTasks: agg.purged, observations: nObs, tasks: complete, ledgerRows: rowIds.size },
+    units: { kind: cfg.unitKind, complete: n, provisional: agg.provisional, withoutOutcome: agg.empty, purgedTasks: agg.purged, observations: nObs, tasks: complete, ledgerRows: rowIds.size, afterAsOf },
     unitSeries: agg.points.map((p) => ({ key: p.key, day: p.day, value: p.value, observations: p.nObs })),
     estimate: {
       unitWeightedBps: n ? mean(values) : null,
@@ -444,14 +461,20 @@ export function evaluatePolicy(policy: Policy, w: Window, cfg: EvalConfig, ctx: 
 
 /** The control against itself on every complete task: must be exactly 0 (two sim calls with identical inputs). */
 export function controlVsControlCheck(w: Window, cfg: EvalConfig, tasks: Task[]): NonNullable<EvaluationRecord["negativeControls"]["controlVsControl"]> {
-  let maxAbs = 0, nTasks = 0;
+  let maxAbs = 0, nTasks = 0, statusMismatch = 0, copied = 0;
+  const asOfMs = ms(cfg.asOf);
   for (const t of tasks) {
-    if (t.experimentId !== cfg.experimentId || !inWindow(t, w, cfg.holdouts) || t.ineligibleGate) continue;
+    if (t.experimentId !== cfg.experimentId || !inWindow(t, w, cfg.holdouts) || t.ineligibleGate || ms(t.decidedAt) > asOfMs) continue;
+    // the same two simulator calls must also agree on whether the sale filled (a filled control beside a failed
+    // own-rule arm, or the reverse, is a broken pipeline that a bps difference alone never sees)
+    const c = t.control, y = t.rules[CONTROL_RULE];
+    if (t.outcomeState === "complete" && c && y && y.status !== "unavailable" && c.status !== y.status) statusMismatch++;
     const v = taskValue(controlVsControl, t, cfg);
     if (v.state !== "complete") continue;
     nTasks++; maxAbs = Math.max(maxAbs, Math.abs(v.bps));
+    if (t.controlRuleFromControl) copied++;
   }
-  return { pass: maxAbs <= 1e-9, maxAbsBps: maxAbs, tasks: nTasks };
+  return { pass: maxAbs <= 1e-9 && statusMismatch === 0, maxAbsBps: maxAbs, tasks: nTasks, statusMismatch, vacuous: copied };
 }
 
 /** Every strategy of the experiment, plus the placebo, in one window. One record per (policy, window). */

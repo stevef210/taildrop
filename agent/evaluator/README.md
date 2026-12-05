@@ -21,6 +21,7 @@ Paper only. Every outcome is simulated, and no verdict here is evidence of real 
 | `synthetic.ts`, `calibration.ts` | Data with a known answer, and the calibration and power study |
 | `cli.ts` | Runs the evaluator on a ledger copy |
 | `evaluator.test.ts` | 19 tests (below) |
+| `audit.test.ts` | 11 regression tests from the statistics audit of 2026-12-05: t quantiles, branch-set consistency, the as-of cutoff, the migration-5 `arm` column, crash-safe holdout reads, time formats, empty CSs, the holdout's sensitivity interval, control-vs-control on fill status |
 
 **Independence (§8.4).** The evaluator imports nothing outside `agent/evaluator/` except `node:` modules (a test scans every import). It has its own canonical JSON and its own seeded generator. It sees a strategy only through the `policy_rule` its decisions recorded.
 
@@ -42,7 +43,8 @@ npx tsx agent/evaluator/calibration.ts
 - `--seal id,start,end` registers a holdout window; it must start after the as-of time.
 - `--read-holdout id` reads a sealed holdout once, after it has ended.
 - `--unit` changes the unit, for sensitivity runs only.
-- The as-of time defaults to the ledger's last tick. The evaluator never reads the wall clock into a record.
+- The as-of time defaults to the ledger's last tick. The evaluator never reads the wall clock into a record. It is also a cutoff: decisions after it are not read, and outcomes marked after it (`decision_outcomes.marked_at`) read as pending.
+- `--from`, `--to`, `--as-of` and seal times may be written in any ISO form (`…T00:30Z`); they are compared as instants.
 
 ## Calibration (`calibration.ts`, seeded; ± is one Monte Carlo standard error)
 
@@ -79,6 +81,30 @@ Day = the primary unit (all pools on one UTC day). Rows with a planted edge repo
 - The day fixed-n t is calibrated for one look (5.5–6 %). Looked at daily, it drifts up: 10–12 % over 30 days, 20.5 % over 60. The go/no-go confidence sequence stays at 1–3.25 %.
 - The percentile cluster bootstrap with 30 units runs slightly liberal (7–8.5 %). That is why a holdout's single-read verdict uses the t interval.
 - The price of anytime validity is power: 73 % against the single-look t's 91 % at a 3 bps edge, the same (100 %) from 6 bps.
+
+**Stress study (statistics audit, 2026-12-05).** 400 datasets per row, 25 pools, 30 days unless noted, policy split-3@1, go/no-go verdict (day CS, daily looks). The calibration above was rerun on the audited code and is unchanged. The script is in the session notes (`evaluator-stats-audit/cal2.mts`); it is not part of the suite.
+
+| Scenario | α per policy | Verdict rate | CS covers the true θ |
+|---|---|---|---|
+| Planted edge 3 bps | 5 % | 71.5 % ± 2.3 (power) | 99.75 % ± 0.25 |
+| Planted edge 6 bps | 5 % | 100 % (power) | 99.0 % ± 0.5 |
+| Edge 3 bps at the real Bonferroni level (k = 7) | 0.71 % | 50.3 % ± 2.5 (power) | 99.75 % ± 0.25 |
+| Edge 3 bps, k = 7, 60 days | 0.71 % | 92.5 % ± 1.3 (power) | 99.5 % ± 0.35 |
+| Edge 6 bps, k = 7, 20 days | 0.71 % | 96.8 % ± 0.9 (power) | 100 % |
+| Null, verdict at exactly 20 days | 5 % | 0.75 % ± 0.43 | 99.25 % |
+| Null, skewed (lognormal) day shock, sd 10 bps | 5 % | 3.75 % ± 0.95 | 96.25 % |
+| Null, t3 day shock, sd 10 bps, 20 days | 5 % | 0 % | 100 % |
+| **Null, AR(1) day shock φ = 0.3** (sd 10 bps) | 5 % | **6.0 % ± 1.2** | 94.0 % |
+| **Null, AR(1) day shock φ = 0.6** | 5 % | **20.3 % ± 2.0** | 79.8 % |
+| **Null, AR(1) day shock φ = 0.6, 60 days** | 5 % | **29.0 % ± 2.3** | 70.8 % |
+| **Null, rare −200 bps day jumps** (p = 5 %, mean-centred) | 5 % | **33.0 % ± 2.4** | 67.0 % |
+| **Null, uneven days** (half the pools absent on odd days) | 5 % | **8.5 % ± 1.4** | 91.5 % |
+
+What the bold rows mean:
+
+- **Day units assume independent days.** Multi-day regimes (φ ≥ 0.3) break that. The record's `diagnostics.lag1Autocorrelation` is only descriptive today. Gating a verdict on it, or using a batch-means (weekly) variance in the CS, needs a pre-registered amendment to ESTIMANDS.md.
+- **Rare large losses.** In a 30-day window, a rare large loss often never happens. The asymptotic CS then sees only the shifted mean, which is the peso problem. This is the realistic failure mode for waiting and splitting rules (a rug pull during the wait). The empirical-Bernstein CS is non-asymptotic for values bounded by the clip and does not have this failure, but it is reported only.
+- **Uneven days** (observer outages, watchlist changes) run slightly liberal at 30 units.
 
 **IPS against full information.** At the day level, the IPS standard error is about 1.45 × the full-information one in every scenario (mean over datasets). The gap is smaller than the audit's per-observation 5.6× because each day averages hundreds of tasks. Full information is still never worse, and it needs no propensities.
 

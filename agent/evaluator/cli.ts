@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_CONFIG, DISCLAIMER, evaluateWindow, type EvalConfig, type EvaluationRecord, type Window } from "./evaluate.js";
 import { evaluatorCodeHash } from "./hash.js";
-import { openLedgerReadOnly, readLedger } from "./read-ledger.js";
+import { isoTime, openLedgerReadOnly, readLedger } from "./read-ledger.js";
 import { RecordStore } from "./record-store.js";
 import type { UnitKind } from "./tasks.js";
 
@@ -30,17 +30,18 @@ if (path.resolve(ledgerPath) === path.resolve(recordsPath)) throw new Error("--r
 const before = fileHash(ledgerPath);
 const db = openLedgerReadOnly(ledgerPath);
 const experimentId = arg("--experiment", "exp-seller-execution-1")!;
-const read = readLedger(db, { experimentId });
+// the cutoff is applied while reading: nothing decided or marked after it reaches the evaluation
+const read = readLedger(db, { experimentId, asOf: arg("--as-of") });
 db.close();
 
-const asOf = arg("--as-of", read.lastTickAt ?? undefined);
+const asOf = read.asOf;
 if (!asOf) throw new Error("the ledger has no ticks; pass --as-of");
 const codeHash = evaluatorCodeHash();
 const store = new RecordStore(recordsPath);
 const seal = arg("--seal");
 if (seal) {
   const [id, start, end] = seal.split(",");
-  store.seal({ id, experimentId, start, end }, asOf);
+  store.seal({ id, experimentId, start: isoTime(start, "holdout start"), end: isoTime(end, "holdout end") }, asOf);
   console.log(`sealed holdout ${id} [${start}, ${end}) at ${asOf}`);
 }
 const cfg: EvalConfig = {
@@ -55,7 +56,7 @@ if (holdoutId) {
   records = store.readHoldoutOnce(holdoutId, asOf, codeHash, (h) => evaluateWindow(read.tasks, strategies, { kind: "holdout", id: h.id, start: h.start, end: h.end }, cfg, codeHash));
 } else {
   const dayAfter = new Date(Date.parse(`${asOf.slice(0, 10)}T00:00:00.000Z`) + 86400_000).toISOString();
-  const w: Window = { kind: "development", id: "dev", start: arg("--from", `${first.slice(0, 10)}T00:00:00.000Z`)!, end: arg("--to", dayAfter)! };
+  const w: Window = { kind: "development", id: "dev", start: isoTime(arg("--from", `${first.slice(0, 10)}T00:00:00.000Z`)!, "--from"), end: isoTime(arg("--to", dayAfter)!, "--to") };
   records = evaluateWindow(read.tasks, strategies, w, cfg, codeHash);
 }
 let written = 0;
@@ -70,6 +71,7 @@ if (out) fs.writeFileSync(out, JSON.stringify({ ledger: path.basename(ledgerPath
 const f = (x: number | null | undefined, d = 2) => (x === null || x === undefined ? "–" : Number.isFinite(x) ? x.toFixed(d) : String(x));
 console.log(`ledger ${path.basename(ledgerPath)} (sha256 ${before.slice(0, 12)}…, unchanged), as of ${asOf}, evaluator ${codeHash.slice(0, 12)}…`);
 console.log(`${read.rows.decisions} decisions, ${read.rows.outcomes} marked, ${read.rows.branches} branches read → ${read.tasks.length} tasks; ${written} new record(s) in ${path.basename(recordsPath)}`);
+if (read.afterAsOf.decisions || read.afterAsOf.outcomes) console.log(`after the as-of time (not read): ${read.afterAsOf.decisions} decision(s); ${read.afterAsOf.outcomes} outcome(s) marked later, read as pending`);
 console.log("| policy | unit | complete units | provisional | complete tasks | pending | coverage | estimate bps | CS | descriptive task mean bps | verdict |");
 console.log("|---|---|---|---|---|---|---|---|---|---|---|");
 for (const r of records) console.log(`| ${r.policy} | ${r.units.kind} | ${r.units.complete} | ${r.units.provisional} | ${r.units.tasks} | ${r.missing.pending} | ${r.missing.coverage === null ? "–" : (100 * r.missing.coverage).toFixed(1) + " %"} | ${f(r.estimate.unitWeightedBps)} | [${f(r.intervals.cs?.lo)}, ${f(r.intervals.cs?.hi)}] | ${f(r.estimate.descriptiveTaskMeanBps)} | ${r.verdict} |`);
