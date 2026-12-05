@@ -26,15 +26,17 @@ const only = process.argv[2];
 const isLive = only === 'live';
 // live views: [page, hash, desktop height] (long views get a taller window)
 const livePages = [['d-shareware-lab', '', 1300], ['d-shareware-lab', 'rankings', 2600], ['d-shareware-lab', 'health', 2300], ['d-shareware-lab', 'logs', 1300],
-  ['d-shareware-lab', 'hypotheses', 900], ['d-shareware-lab', 'books', 900], ['d-shareware-lab', 'models', 900]];
-for (const [page, hash, h] of isLive ? livePages : pages) {
+  ['d-shareware-lab', 'hypotheses', 900], ['d-shareware-lab', 'books', 900], ['d-shareware-lab', 'models', 900],
+  // the Decora skin (View → Skin) over the same live data
+  ['d-shareware-lab', '', 1400, 'decora'], ['d-shareware-lab', 'rankings', 1400, 'decora'], ['d-shareware-lab', 'health', 2400, 'decora'], ['d-shareware-lab', 'logs', 1300, 'decora']];
+for (const [page, hash, h, skin] of isLive ? livePages : pages) {
   if (only && !isLive && !page.includes(only)) continue;
   for (const [sz, win0] of sizes) for (const theme of ['light', 'dark']) {
     if (page === 'about-undertow' && theme === 'light') continue; // the About window is dark by design
     if (isLive && sz === 'phone' && hash && hash !== 'health') continue; // phones: home and health only
     const win = isLive && sz === 'desktop' && h ? `1440,${h}` : win0;
-    const name = `${isLive ? 'd-live' : page}${hash ? '-' + hash : ''}-${sz}-${theme}.png`;
-    const url = `${base}${page}.html?theme=${theme}${hash ? '#' + hash : ''}`;
+    const name = `${isLive ? 'd-live' + (skin ? '-' + skin : '') : page}${hash ? '-' + hash : ''}-${sz}-${theme}.png`;
+    const url = `${base}${page}.html?theme=${theme}${isLive ? '&skin=' + (skin || 'lab') : ''}${hash ? '#' + hash : ''}`;
     // phones: headless windows cannot be 390px wide, so frame the page in a 390px iframe
     const target = sz === 'phone' ? `${base}screens/phone-frame.html?src=${encodeURIComponent(url)}` : url;
     execFileSync(browser, [

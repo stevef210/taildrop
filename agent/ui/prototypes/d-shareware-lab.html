@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* skin before first paint: ?skin=decora|lab (not saved) or the saved choice; Shareware Lab is the default */
+(function () {
+  var q = (location.search.match(/[?&]skin=(decora|lab)\b/) || [])[1], s = null;
+  try { s = localStorage.getItem('undertow-skin'); } catch (e) {}
+  if ((q || s) === 'decora') document.documentElement.setAttribute('data-skin', 'decora');
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Undertow Shareware Lab</title>
 <meta name="description" content="Undertow control centre, direction D: calm research instrument in 2000-era utility chrome. Served by agent/ui/serve.mjs it reads an Undertow store (read-only); opened as a file it shows the design mock, stamped MOCK.">
@@ -182,14 +190,95 @@ details.pool[open]>summary{border-bottom:1px solid var(--rule)}
 details.pool .tbl{font-size:.85em}
 .tbl td.val code{word-break:break-all;font-size:.85em}
 .tbl tr.stale td{color:var(--warn)}
+/* ---- Decora skin (direction E, agent/ui/prototypes/e-decora-deck.html) on this page's chrome ----
+   Switch: View → Skin, stored in localStorage "undertow-skin", or ?skin=decora|lab. Scoped under [data-skin="decora"],
+   so light/dark (data-theme) still works on its own. Decoration on chrome only: numbers, tables, logs and the
+   disclaimer stay on plain --panel surfaces. E's tokens: muted 7.8:1 (light), 8.9:1 (dark); dark ink on butter 15:1. */
+.deco-only{display:none}
+:root[data-skin="decora"]{
+  --bg:#f6ecff; --ink:#24132f; --muted:#5e4a6e; --panel:#ffffff; --rule:#ead9f5; --edge:#24132f; --hi:#ffffff; --lo:#c9a9dd; --dk:#24132f; --face:#fbf4ff;
+  --pink:#ff8fd0; --mint:#7fe3c4; --lilac:#b98cff; --butter:#fff27a; --sky:#8fd8ff;
+  --accent:#a2238a; --ok:#11703a; --ok-bg:#e3f9ee; --no:#b01e4e; --no-bg:#ffe8f0; --warn:#8a5300; --focus:#7a3cff;
+  --body-font:ui-rounded,"Segoe UI","Hiragino Maru Gothic ProN",system-ui,sans-serif; --body-size:14px; --bar:#ff8fd0; --bar-bg:#f3e3fb; --link:#7a2bd0;
+}
+@media (prefers-color-scheme:dark){:root[data-skin="decora"]:not([data-theme="light"]){
+  --bg:#140b1c; --ink:#f6e9ff; --muted:#c7b1d8; --panel:#21142d; --rule:#3d2850; --edge:#000; --hi:#3d2850; --lo:#07030a; --dk:#000; --face:#1a1024;
+  --accent:#ff8fd0; --ok:#7fe3c4; --ok-bg:#0f2b24; --no:#ff8fb1; --no-bg:#3a1222; --warn:#ffe27a; --focus:#fff27a; --bar-bg:#2e1d3d; --link:#d2b3ff;
+}}
+:root[data-skin="decora"][data-theme="dark"]{
+  --bg:#140b1c; --ink:#f6e9ff; --muted:#c7b1d8; --panel:#21142d; --rule:#3d2850; --edge:#000; --hi:#3d2850; --lo:#07030a; --dk:#000; --face:#1a1024;
+  --accent:#ff8fd0; --ok:#7fe3c4; --ok-bg:#0f2b24; --no:#ff8fb1; --no-bg:#3a1222; --warn:#ffe27a; --focus:#fff27a; --bar-bg:#2e1d3d; --link:#d2b3ff;
+}
+[data-skin="decora"] body{background:radial-gradient(var(--rule) 1.5px,transparent 2px) 0 0/18px 18px,linear-gradient(160deg,#ffe3f4,#efe3ff 40%,#dcfaf0) fixed}
+:root[data-skin="decora"][data-theme="dark"] body{background:radial-gradient(#3d2850 1.5px,transparent 2px) 0 0/18px 18px,linear-gradient(160deg,#1f0f26,#140b1c 50%,#0c1a1a) fixed}
+@media (prefers-color-scheme:dark){:root[data-skin="decora"]:not([data-theme="light"]) body{background:radial-gradient(#3d2850 1.5px,transparent 2px) 0 0/18px 18px,linear-gradient(160deg,#1f0f26,#140b1c 50%,#0c1a1a) fixed}}
+[data-skin="decora"] .deco-only{display:inline-block}
+[data-skin="decora"] .lab-only{display:none}
+/* chrome: the window becomes a deck */
+[data-skin="decora"] .app{background:none;border:0;box-shadow:none}
+[data-skin="decora"] .titlebar{position:relative;flex-wrap:wrap;gap:10px 16px;padding:14px 18px;color:var(--ink);background:var(--panel);border:3px solid var(--edge);border-radius:18px;box-shadow:6px 6px 0 var(--lilac);font-size:15px}
+[data-skin="decora"] .titlebar small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+[data-skin="decora"] .clip{position:absolute;width:30px;height:12px;border:2px solid var(--edge);border-radius:6px;transform:rotate(-24deg)}
+[data-skin="decora"] .clip.a{top:-8px;left:22px;background:var(--pink)}
+[data-skin="decora"] .clip.b{top:-6px;left:52px;background:var(--butter);transform:rotate(14deg)}
+[data-skin="decora"] .clip.c{top:-8px;right:26px;background:var(--mint);transform:rotate(20deg)}
+[data-skin="decora"] .star{position:absolute;width:18px;height:18px;background:var(--butter);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+[data-skin="decora"] .sticker{font:800 12px/1 var(--mono);padding:6px 9px;border:2px solid var(--edge);border-radius:999px;background:var(--butter);color:#24132f;transform:rotate(-3deg);box-shadow:2px 2px 0 var(--edge)}
+[data-skin="decora"] .sticker.p{background:var(--pink);transform:rotate(2deg)}
+[data-skin="decora"] .sticker.m{background:var(--mint);transform:rotate(-1deg)}
+[data-skin="decora"] .menubar{border:0;margin:10px 0 0;gap:6px}
+[data-skin="decora"] .menu summary{border-radius:999px;font-weight:700}
+[data-skin="decora"] .menu[open] summary{border:2px solid var(--edge);background:var(--panel)}
+[data-skin="decora"] .menu .pop{border:2px solid var(--edge);border-radius:12px;background:var(--panel);box-shadow:3px 3px 0 var(--lilac);padding:6px}
+[data-skin="decora"] .menu .pop a:hover,[data-skin="decora"] .menu .pop button:hover,[data-skin="decora"] .menu .pop a:focus,[data-skin="decora"] .menu .pop button:focus{background:var(--lilac);color:#24132f;border-radius:8px}
+[data-skin="decora"] .menu .pop .dis{color:var(--muted);text-shadow:none}
+[data-skin="decora"] .menu .pop hr{border-top:2px dashed var(--rule);border-bottom:0}
+[data-skin="decora"] .toolbar{border:0;box-shadow:none;gap:8px;padding:8px 0}
+[data-skin="decora"] .toolbar .paper{background:var(--butter);color:#24132f;border:2px solid var(--edge);border-radius:999px;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--edge)}
+[data-skin="decora"] .toolbar button{font:800 12px/1 var(--mono);padding:8px 12px;border-radius:12px;background:var(--panel);color:var(--ink);border:2px solid var(--edge);box-shadow:inset 2px 2px 0 var(--hi),inset -2px -2px 0 var(--lo),2px 2px 0 var(--edge)}
+[data-skin="decora"] .livechip{border:2px solid var(--edge);border-radius:999px}
+[data-skin="decora"] nav.tabsheet{gap:8px;padding:8px 0 14px}
+[data-skin="decora"] nav.tabsheet a{top:0;margin:0;padding:9px 13px;border-radius:999px;background:var(--panel);border:2px solid var(--edge);box-shadow:2px 2px 0 var(--edge);font-weight:700}
+[data-skin="decora"] nav.tabsheet a[aria-current]{padding-bottom:9px;color:#24132f}
+[data-skin="decora"] nav.tabsheet a:nth-child(4n+1)[aria-current]{background:var(--pink)}
+[data-skin="decora"] nav.tabsheet a:nth-child(4n+2)[aria-current]{background:var(--mint)}
+[data-skin="decora"] nav.tabsheet a:nth-child(4n+3)[aria-current]{background:var(--lilac)}
+[data-skin="decora"] nav.tabsheet a:nth-child(4n)[aria-current]{background:var(--butter)}
+[data-skin="decora"] .sheet{margin:0;padding:0;border:0;box-shadow:none;background:none}
+[data-skin="decora"] .status2{margin-top:6px;gap:6px;padding:6px;background:var(--panel);border:2px dashed var(--lilac);border-radius:12px}
+[data-skin="decora"] .status2 span{border:0;border-radius:8px;background:var(--face)}
+/* content frames: purikura on the frame, plain surface inside */
+[data-skin="decora"] .panel{border:3px solid var(--edge);border-radius:18px;box-shadow:5px 5px 0 var(--pink);outline:2px dashed var(--pink);outline-offset:-9px;padding-top:4px;margin-top:14px;position:relative}
+[data-skin="decora"] .panel:nth-of-type(3n+2){box-shadow:5px 5px 0 var(--mint);outline-color:var(--mint)}
+[data-skin="decora"] .panel:nth-of-type(3n){box-shadow:5px 5px 0 var(--lilac);outline-color:var(--lilac)}
+[data-skin="decora"] .panel>h2{display:inline-flex;margin:-14px 0 0 16px;font:800 13px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:7px 12px;border:2px solid var(--edge);border-radius:10px;background:var(--butter);color:#24132f;transform:rotate(-2deg);box-shadow:2px 2px 0 var(--edge)}
+[data-skin="decora"] .panel>h2 small{text-transform:none;letter-spacing:0;font-family:var(--body-font);color:#4a3658}
+[data-skin="decora"] .panel>h2+*{margin-top:16px}
+[data-skin="decora"] .panel.empty{background:var(--panel)}
+[data-skin="decora"] .panel.mock{outline:2px dashed var(--no)}
+[data-skin="decora"] .tile,[data-skin="decora"] .card,[data-skin="decora"] .step,[data-skin="decora"] .pipeline li{background:var(--panel);border:2px solid var(--edge);border-radius:14px;box-shadow:none}
+[data-skin="decora"] .tiles .tile:nth-child(3n+1){box-shadow:3px 3px 0 var(--pink)}
+[data-skin="decora"] .tiles .tile:nth-child(3n+2){box-shadow:3px 3px 0 var(--mint)}
+[data-skin="decora"] .tiles .tile:nth-child(3n){box-shadow:3px 3px 0 var(--lilac)}
+[data-skin="decora"] .bubble{background:var(--panel);color:var(--ink);border:3px solid var(--edge);border-radius:22px;box-shadow:4px 4px 0 var(--pink)}
+[data-skin="decora"] .chip{border-radius:999px}
+[data-skin="decora"] .kstrip li{border-radius:8px}
+[data-skin="decora"] .log{background:#1c1026;color:#ffd1ec;border:0;border-radius:12px}
+[data-skin="decora"] .bar{border-radius:999px;border:2px solid var(--edge);height:14px}
+[data-skin="decora"] .bar i{border-radius:999px;background:repeating-linear-gradient(45deg,var(--pink) 0 8px,var(--lilac) 8px 16px)}
+[data-skin="decora"] .vh{font:800 14px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;margin:4px 0 18px}
+[data-skin="decora"] .vh::before{content:"✦ ";color:var(--accent)}
+[data-skin="decora"] details.pool{border:2px solid var(--rule);border-radius:12px}
+[data-skin="decora"] .mock-banner{border-radius:14px}
+@media (max-width:700px){[data-skin="decora"] body{padding:8px}[data-skin="decora"] .titlebar .deco-hello{display:none}}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="titlebar"><span class="ebb" data-ebb="idle" data-scale="1"></span><span>Undertow Research Lab — Control Centre</span><span class="sp"></span><button type="button" aria-label="Minimise (decorative)">_</button><button type="button" aria-label="Maximise (decorative)">□</button><button type="button" aria-label="Close (decorative)">×</button></div>
+  <div class="titlebar"><span class="clip a deco-only" aria-hidden="true"></span><span class="clip b deco-only" aria-hidden="true"></span><span class="clip c deco-only" aria-hidden="true"></span><span class="star deco-only" style="right:120px;bottom:-9px" aria-hidden="true"></span><span class="ebb" id="title-ebb" data-ebb="idle" data-scale="1"></span><span id="decologo" class="deco-only" aria-hidden="true"></span><span>Undertow Research Lab — Control Centre<small class="deco-only deco-hello">Paper trading lab for Solana long-tail pools. Nothing here is advice.</small></span><span class="sp"></span><span class="sticker p deco-only">NO KEYS</span><span class="sticker m deco-only">ZERO = OK</span><button type="button" class="lab-only" aria-label="Minimise (decorative)">_</button><button type="button" class="lab-only" aria-label="Maximise (decorative)">□</button><button type="button" class="lab-only" aria-label="Close (decorative)">×</button></div>
   <div class="menubar" id="menus">
     <details class="menu"><summary>File</summary><div class="pop"><a href="#logs">Open log</a><span class="dis" title="Not built: the GUI is read-only">Export ledger…</span><hr><span class="dis" id="killmenu" title="Read from the store's KILL file; the GUI cannot set it">Kill switch: unknown</span></div></details>
-    <details class="menu"><summary>View</summary><div class="pop"><a href="#home">Control centre</a><a href="#rankings">Rankings</a><a href="#anomalies">Anomalies</a><a href="#health">Regime &amp; health</a><hr><button type="button" id="theme2">Toggle dark mode</button></div></details>
+    <details class="menu"><summary>View</summary><div class="pop"><a href="#home">Control centre</a><a href="#rankings">Rankings</a><a href="#anomalies">Anomalies</a><a href="#health">Regime &amp; health</a><hr><button type="button" id="theme2">Toggle dark mode</button><hr><button type="button" data-skin-pick="lab" aria-pressed="true">Skin: Shareware Lab</button><button type="button" data-skin-pick="decora" aria-pressed="false">Skin: Decora</button></div></details>
     <details class="menu"><summary>Experiments</summary><div class="pop"><a href="#hypotheses">Hypotheses</a><a href="#experiments">Experiments and branches</a><a href="#books">Paper books and trades</a><a href="#rejected">Rejected opportunities</a><a href="#models">Models and promotions</a></div></details>
     <details class="menu"><summary>Help</summary><div class="pop"><a href="#rankings">What do U, S, A and E mean?</a><a href="about-undertow.html">About Undertow…</a></div></details>
   </div>
@@ -843,6 +932,8 @@ details.pool .tbl{font-size:.85em}
   }, function (connected) {
     UT.mount({ nav: document.getElementById('nav'), view: document.getElementById('view'), after: function () {
       Array.prototype.forEach.call(document.querySelectorAll('.menu[open]'), function (m) { m.removeAttribute('open'); });
+      // mock panels draw the idle Ebb; the Decora skin uses the decora sprite (as direction E does)
+      if (UT.ebbIdle() === 'decora') Array.prototype.forEach.call(document.querySelectorAll('.says .ebb[data-ebb="idle"]'), function (e) { e.innerHTML = ''; e.appendChild(UT.ebbCanvas('decora', 3)); });
     } });
     document.getElementById('refresh').disabled = !connected;
   });
@@ -855,6 +946,31 @@ details.pool .tbl{font-size:.85em}
   document.addEventListener('click', function (e) { if (!e.target.closest('.menu')) Array.prototype.forEach.call(menus, function (m) { m.removeAttribute('open'); }); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') Array.prototype.forEach.call(menus, function (m) { m.removeAttribute('open'); }); });
   document.getElementById('theme2').addEventListener('click', function () { document.getElementById('theme').click(); });
+  // skin switch: View → Skin. Saved in localStorage "undertow-skin"; ?skin= in the URL wins for that page load.
+  var html = document.documentElement;
+  function paintSkin() {
+    var deco = html.getAttribute('data-skin') === 'decora';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-skin-pick]'), function (b) {
+      var on = b.getAttribute('data-skin-pick') === (deco ? 'decora' : 'lab');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = (on ? '✓ ' : '\u2003') + 'Skin: ' + (b.getAttribute('data-skin-pick') === 'decora' ? 'Decora' : 'Shareware Lab');
+    });
+    var te = document.getElementById('title-ebb');
+    te.innerHTML = ''; te.appendChild(UT.ebbCanvas(UT.ebbIdle(), deco ? 2 : 1));
+    var lg = document.getElementById('decologo');
+    if (deco && !lg.firstChild) lg.appendChild(UT.logoCanvas('UNDERTOW', 3, '#ff8fd0', '#b98cff', '#24132f'));
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-skin-pick]'), function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-skin-pick');
+      if (v === 'decora') html.setAttribute('data-skin', 'decora'); else html.removeAttribute('data-skin');
+      try { localStorage.setItem('undertow-skin', v); } catch (e) {}
+      paintSkin();
+      if (UT.live.rerender) UT.live.rerender(); else window.dispatchEvent(new HashChangeEvent('hashchange'));
+      UT.live.renderStatus(sb);
+    });
+  });
+  paintSkin();
 })();
 </script>
 </body>

@@ -11,6 +11,8 @@
   'use strict';
   var UT = root.UT, P = UT.P, esc = UT.esc;
   var L = UT.live = { connected: false, error: null, state: null, pools: null, logs: null, loadedAt: null };
+  /** Ebb's resting sprite for the current skin: the Decora skin uses the decora sprite (clips and stars). */
+  UT.ebbIdle = function () { return root.document && root.document.documentElement.getAttribute('data-skin') === 'decora' ? 'decora' : 'idle'; };
 
   function get(p) {
     return fetch(p, { cache: 'no-store' }).then(function (r) {
@@ -98,7 +100,7 @@
     var obs = r && r.status === 'running'
       ? 'I am watching ' + pools + ' pools every ' + Math.round(r.cadenceSec / 60) + ' minutes (run ' + esc(r.id.slice(-8)) + ', until ' + day(r.until) + ').'
       : 'No observer run is going right now' + (r ? ': the last one ended ' + (r.status || '') + '.' : '.');
-    return P.bubble('idle', obs + ' That is all that exists so far: there are no hypotheses, experiments, paper trades or models yet. Phases 4 to 7 build those, and until then I show nothing rather than invent numbers.');
+    return P.bubble(UT.ebbIdle(), obs + ' That is all that exists so far: there are no hypotheses, experiments, paper trades or models yet. Phases 4 to 7 build those, and until then I show nothing rather than invent numbers.');
   }
   function quorumPanel(limit) {
     var rows = poolsAll().filter(function (p) { return p.snapshot; }).slice().sort(function (a, b) {
@@ -252,7 +254,7 @@
     if (!L.connected) return ['<span class="ebb" data-ebb="warn" data-scale="1"></span>MOCK: no store', 'PAPER ONLY', 'every number is a placeholder'];
     var next = S.next ? Math.max(0, Math.round((Date.parse(S.next) - Date.now()) / 1000)) : null;
     return [
-      '<span class="ebb" data-ebb="idle" data-scale="1"></span>Live',
+      '<span class="ebb" data-ebb="' + UT.ebbIdle() + '" data-scale="1"></span>Live',
       'PAPER ONLY',
       S.run ? 'run …' + esc(S.run.id.slice(-8)) + ' ' + esc(S.run.status) : 'no run',
       S.cycle ? 'cycle ' + n(S.cycle.n) + ' · ' + S.cycle.read + '/' + S.cycle.pools + ' read' : 'no cycle yet',
@@ -284,6 +286,7 @@
     open.forEach(function (p) { var d = document.querySelector('details.pool[data-pool="' + p + '"]'); if (d) d.open = true; });
     root.scrollTo(0, y);
   }
+  L.rerender = rerender;
   /**
    * o: { status: element for the status bar, chip: element for the connection label, onKill(present) }
    * Calls ready() once the first load has succeeded or failed; then polls /api/state every 30 s and re-renders the
