@@ -40,32 +40,37 @@ Paper only: nothing here holds a key, signs or sends anything. Paper outcomes ar
 
 ## Results (2026-12-05)
 
-`runner.test.ts`: 9 tests on synthetic 30-minute series from the committed snapshots. They cover the checks, determinism, kill switch, data quality, duplicates, holdout seal, randomization, no lookahead, and planted violations (which the checks catch). Running time is about 40 s.
+`runner.test.ts`: 10 tests on synthetic 30-minute series from the committed snapshots, about 55 s. They cover the checks, determinism, kill switch, data quality, duplicates, holdout seal, randomization, no lookahead and run independence. Planted violations are caught.
 
-Replay on a copy of the Phase 1 soak store (25 pools, 4 strategies, 2 sizes, first 3 ticks 00:50–01:50Z):
-- 600 decisions: 496 taken, 104 rejected by `liquidity`; 43 randomized.
-- 173 branch sets with 2,172 paper fills. 346 are waiting for their 3 following observations.
-- L1–L6 all pass; two runs give the same ledger hash.
-- About 7 s per tick for 200 decisions plus marking.
+Replay on a copy of the Phase 1 soak store (25 pools, 4 strategies, 2 sizes, 4 ticks 00:50–02:20Z):
+- 800 decisions: 660 taken, 140 rejected by `liquidity`; 68 randomized.
+- 168 branch sets with 2,116 paper fills. 525 decisions are waiting for their 3 following observations.
+- L1–L6 all pass, and two runs give the same ledger hash.
+- With `--ledger store`, the ledger is written into the copy (migration 4):
+  - `Store.ledgerChecks()` gaps are all 0;
+  - `verify-audit` is ok over 2,146 links, with nothing uncovered;
+  - the decisions equal the memory-only run's.
+- About 5 s per tick for 200 decisions plus marking.
+
+Randomization and marking coins are keyed by (tick time, strategy, candidate) and the seed, not by the run. A replay under another run id draws the same.
 
 ```powershell
 npx vitest run --config agent/vitest.config.ts agent/runner
 ```
 
 ```powershell
-npx tsx agent/runner/replay.ts --copy-from "<soak checkout>\agent\data\undertow-soak.sqlite" --store "$env:TEMP\soak-copy.sqlite" --twice --out "$env:TEMP\replay.json"
+npx tsx agent/runner/replay.ts --copy-from "<soak checkout>\agent\data\undertow-soak.sqlite" --store "$env:TEMP\soak-copy.sqlite" --twice --ledger store --out "$env:TEMP\replay.json"
 ```
 
-`--copy-from` copies the live store with `VACUUM INTO` from a read-only connection. The runner only ever opens the copy.
+`--copy-from` copies the live store with `VACUUM INTO` from a read-only connection. The runner only ever opens the copy, and opening the copy migrates it to the current schema.
 
-## Store integration (migration 4, owned by agent/store)
+## Store integration
 
-The store needs these before the ledger can live there (see `undertow-phase4-ledger.md` in the shared notes):
-- `ticks` and `decisions` tables (unique per tick, strategy and candidate);
-- a gate column with a CHECK on `rejections`, linked to its decision;
-- randomization columns;
-- the §7.2 branch kind next to the store kind;
-- append-only triggers and audit-batch digests for `opportunities`, `branches`, `ticks` and `decisions`;
-- a `Store.addDecision` that writes a decision with its rejection or its branch set in one transaction.
+Observe's migration 4 (`agent/store/ledger.ts`, `Store.addTick` / `addDecision` / `addOutcome`) holds the ledger. `StoreLedger` (`store-ledger.ts`) maps the runner onto it.
+- The prov `run_id` must be a `runs` row (`store.beginRun("runner")`).
+- Call `closeBatch` after every tick and every mark, so each audit link covers the rows just written.
+- `MirroredStoreLedger` also keeps the rows in memory for `checks.ts`.
 
-A `StoreLedger` adapter then replaces `MemoryLedger`, and a live runner tick goes after each observer cycle.
+**Live runner: not started.** The 7-day soak's store is still at schema 2 and is written by the pinned Phase 1 observer. Migrating it during the soak would change the store under that run. The watchdog also restarts the old observer code on the migrated file after any crash, and that path has not been tested.
+
+The 14-day live run (the audit-chain criterion) starts after the soak ends on 12-12. It will use a fresh store with the current observer and the runner ticking at :20/:50. The roadmap puts Undertow's live work after Dec 15 anyway.
