@@ -109,4 +109,7 @@ export interface Ledger {
   lastDecision(strategy: string, candidateKey: string): DecisionRow | null;
   /** taken decisions of this strategy on this pool on this UTC day */
   takenOnDay(strategy: string, pool: string, day: string): number;
+  /** optional: run `write` as one transaction, closing the audit batch `what` for the rows it wrote inside it. The
+   *  runner writes each tick, and each mark, through it. Without it the rows are written one by one. */
+  commit?(what: string, t: string, write: () => void): void;
 }

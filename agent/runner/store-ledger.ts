@@ -3,7 +3,8 @@
  * The store enforces the ledger invariants itself (one decision per tick/strategy/candidate, a gate per rejection,
  * a propensity per taken decision, exactly one sell-now-control control per branch set); this adapter only maps.
  *
- * Call `closeBatch` after each tick and each mark: it writes the audit link that covers the rows just written.
+ * The runner writes each tick and each mark through `commit`: one transaction holding the rows and the audit link
+ * that covers them, so a process that dies mid-tick leaves neither a partial tick nor rows outside the audit chain.
  */
 import type { Prov, Store } from "../store/db.js";
 import type { LedgerDecision } from "../store/ledger.js";
@@ -22,6 +23,10 @@ export class StoreLedger implements Ledger {
   pendingOutcomes() { return this.store.pendingOutcomes().map((d) => asRow(d)!); }
   lastDecision(strategy: string, candidateKey: string) { return asRow(this.store.lastDecision(strategy, candidateKey)); }
   takenOnDay(strategy: string, pool: string, day: string) { return this.store.takenOnDay(strategy, pool, day); }
+  commit(what: string, t: string, write: () => void) {
+    this.store.tx(() => { write(); this.store.auditBatch(what, { run_id: this.prov.run_id, summary: { t } }); });
+  }
+  /** close an audit batch for rows written outside `commit` (none from the runner) */
   closeBatch(action: string, summary?: unknown) { return this.store.auditBatch(action, { run_id: this.prov.run_id, summary }); }
 }
 

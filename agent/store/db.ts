@@ -596,6 +596,11 @@ export class Store {
       if (r.gate !== r.failing[0]) throw new Error(`decision ${d.id}: gate ${r.gate} is not the first failing gate ${r.failing[0]}`);
     }
     if (d.action === "taken" && !(d.propensity !== null && d.propensity > 0 && d.propensity <= 1)) throw new Error(`decision ${d.id}: a taken decision needs a propensity in (0, 1]`);
+    // the pair must be one its tick decides for: with UNIQUE (tick, strategy, candidate) this makes ledger_tick_gaps'
+    // count check exact (a full count can only be the tick's own pairs)
+    const tk = this.db.prepare("SELECT strategies_json, candidates_json FROM ticks WHERE id = ?").get(d.tick_id) as any;
+    if (tk && (!(JSON.parse(tk.strategies_json) as string[]).includes(d.strategy) || !(JSON.parse(tk.candidates_json) as string[]).includes(d.candidate_key)))
+      throw new Error(`decision ${d.id}: (${d.strategy}, ${d.candidate_key}) is not one of tick ${d.tick_id}'s strategies × candidates`);
     const [sid, sver] = splitStrategy(d.strategy);
     return this.tx(() => {
       this.insert("decisions", {
@@ -693,6 +698,12 @@ export class Store {
       ticks: n("SELECT count(*) AS n FROM ticks"), decisions: n("SELECT count(*) AS n FROM decisions"), outcomes: n("SELECT count(*) AS n FROM decision_outcomes"),
       tickGaps: n("SELECT count(*) AS n FROM ledger_tick_gaps"), controlGaps: n("SELECT count(*) AS n FROM ledger_control_gaps"),
       rejectionGaps: n("SELECT count(*) AS n FROM ledger_rejection_gaps"), propensityGaps: n("SELECT count(*) AS n FROM ledger_propensity_gaps"),
+      // not views (a view would need a migration): decisions outside their tick's strategies × candidates (a count can
+      // hide them in ledger_tick_gaps), and branch sets with a control other than the sell-now control
+      foreignDecisions: n(`SELECT count(*) AS n FROM decisions d JOIN ticks t ON t.id = d.tick_id
+        WHERE d.strategy NOT IN (SELECT value FROM json_each(t.strategies_json)) OR d.candidate_key NOT IN (SELECT value FROM json_each(t.candidates_json))`),
+      extraControls: this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'ledger_branches'").get() ? n(`SELECT count(*) AS n
+        FROM ledger_branches b JOIN opportunities o ON o.id = b.opportunity_id WHERE o.decision_id IS NOT NULL AND b.is_control = 1 AND b.arm <> 'sell-now-control'`) : 0,
     };
   }
 

@@ -115,15 +115,16 @@ writes one outcome per decision. Paper only. Every table below is append-only (t
 - **`opportunities`** gain `decision_id` (unique when set) and `would_have` (1 for a sampled rejection).
 - **`branches`** gain `branch_kind` (taken | no-trade-control | cf-size | cf-delay | cf-exit-rule | cf-worst-k, CHECK) and `variant`. A `no-trade-control` branch must have `is_control = 1` (trigger). Migration 5 closes `branch_kind` to new rows and renames the control (below).
 - **`decision_outcomes`**: one per decision (primary key). `status` is `filled` (with `opportunity_id`) or `unavailable` (without); also `would_have`, `marked_at`, `reason`, `following_obs_json`, `quorum_json`.
-- Acceptance views, each empty when the ledger is sound: `ledger_tick_gaps` (ticks without |strategies| × |candidates| decisions), `ledger_control_gaps` (ledger branch sets without exactly one control; `sell-now-control` since migration 5), `ledger_rejection_gaps` (rejected decisions without a gated rejection), `ledger_propensity_gaps` (taken decisions without a propensity). `Store.ledgerChecks()` counts them.
+- Acceptance views, each empty when the ledger is sound: `ledger_tick_gaps` (ticks without |strategies| × |candidates| decisions), `ledger_control_gaps` (ledger branch sets without exactly one control; `sell-now-control` since migration 5), `ledger_rejection_gaps` (rejected decisions without a gated rejection), `ledger_propensity_gaps` (taken decisions without a propensity). `Store.ledgerChecks()` counts them, plus two checks that are queries, not views (a view would need a migration): `foreignDecisions` (decisions outside their tick's strategies × candidates, which a count in `ledger_tick_gaps` cannot see) and `extraControls` (a second control of another arm in a ledger branch set, which `ledger_control_gaps` does not count).
 - Store API, each call one transaction:
   - `registerExperiment` (idempotent; a different design under the same id is refused);
   - `addTick`;
-  - `addDecision(d, { rejection?, outcome? })`: a rejection goes with a rejected decision and only then, and its gate must equal `failing[0]`;
+  - `addDecision(d, { rejection?, outcome? })`: a rejection goes with a rejected decision and only then, and its gate must equal `failing[0]`; the (strategy, candidate) must be one of its tick's pairs;
   - `addOutcome`: "filled" needs an opportunity on the decision's pool, branches with exactly one `sell-now-control` branch which is the only control, and paper trades on those branches; "unavailable" carries nothing. Refused: a second outcome, an outcome for an unsampled rejection, and `would_have` that does not match the decision;
   - the runner's queries `lastDecision`, `takenOnDay`, `pendingOutcomes`.
 - Migration 4 adopts the earlier `opportunities` and `branches` rows into the audit chain with one batch (`migration-4-adopt`).
-- The runner closes each tick with `Store.auditBatch`, so `verify-audit` reports nothing uncovered.
+- The runner writes each tick (the tick row and all its decisions) and each mark (all its outcomes) in one transaction together with the `Store.auditBatch` link that covers them (`StoreLedger.commit`). A runner that dies mid-tick leaves no partial tick, and `verify-audit` reports nothing uncovered.
+- Branch sets written by the runner have `dependence_group = 'day:YYYY-MM-DD'`, the UTC day of the decision: the independence unit of docs/agent/ESTIMANDS.md §2. Replays before experiment `exp-seller-execution-3` wrote `obs:<decision observation>`, which is not an independent unit (consecutive observations share outcome windows).
 
 ### Sell-now control (migration 5)
 

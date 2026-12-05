@@ -73,6 +73,28 @@ describe("ledger schema and Store API", () => {
     expect(s.db.prepare("SELECT id, expected, written FROM ledger_tick_gaps").all().map((x: any) => ({ ...x }))).toEqual([{ id: "t1", expected: 4, written: 1 }]);
   });
 
+  test("a decision must be one of its tick's (strategy, candidate) pairs; ledgerChecks counts any that are not", () => {
+    const s = store();
+    tick(s, "t0", T0);
+    expect(() => s.addDecision(dec("x", { strategy: "rogue@1" }), {}, P)).toThrow(/not one of tick t0/);
+    expect(() => s.addDecision(dec("y", { candidate_key: "Z:small" }), {}, P)).toThrow(/not one of tick t0/);
+    // 3 own pairs plus a foreign one written past the API: the count is "complete" and only foreignDecisions says otherwise
+    s.addDecision(dec("d1"), {}, P);
+    s.addDecision(dec("d2", { candidate_key: "B:small", pool: "PoolB" }), {}, P);
+    s.addDecision(dec("d3", { strategy: "split@1" }), {}, P);
+    s.insert("decisions", { id: "rogue", tick_id: "t0", strategy: "rogue@1", candidate_key: "A:small", pool: "PoolA", decided_at: T0, action: "taken", logged_rule: "r", randomized: 0, propensity: 0.5, seed: "s", inputs_json: "{}", input_hash: "h" }, P);
+    expect(s.ledgerChecks()).toMatchObject({ tickGaps: 0, foreignDecisions: 1 });
+  });
+
+  test("ledgerChecks counts a second control of another arm, which ledger_control_gaps does not see", () => {
+    const s = store();
+    fullTick(s);
+    s.addOutcome(filled("d1"), P);
+    expect(s.ledgerChecks()).toMatchObject({ controlGaps: 0, extraControls: 0 });
+    s.insert("branches", { id: "d1/opp:cf-size:2x", opportunity_id: "d1/opp", dependence_group: "g", kind: "immediate", is_control: 1, params_json: "{}", arm: "cf-size", variant: "2x" }, P);
+    expect(s.ledgerChecks()).toMatchObject({ controlGaps: 0, extraControls: 1 });
+  });
+
   test("propensity and randomization constraints hold in the database itself", () => {
     const s = store();
     tick(s, "t0", T0);
