@@ -43,8 +43,12 @@ export interface WatchRead {
   baselineDepthUsd: number | null;
   /** stressed depth / sale size − 1: how far the sale is from the edge (negative = breached) */
   margin: number | null;
-  /** the wallet whose withdrawal alone hurts this sale most (the worst single exit) */
+  /** the wallet whose withdrawal alone hurts this sale most (the worst single exit); on a tie, the
+   *  smallest id among the tied wallets, so the choice does not depend on the server's ordering */
   criticalWallet: string | null;
+  /** every wallet whose lone withdrawal leaves the same (worst) depth, sorted; absent on reads stored
+   *  before ties were tracked and on answers without holders, where it is just criticalWallet */
+  criticalTies?: string[];
   /** lock releases after the read, earliest first (at most 5) */
   locks: Array<{ atSec: number; approximate: boolean; positionsReleased: number; quorum: number | null }>;
   /** average discount of the sale (fraction): with everyone present, and after the worst k withdrawals */
@@ -90,10 +94,12 @@ export interface AlertState {
   /** the last fresh read evaluated; the same read is never evaluated twice */
   lastFetchedAt: string | null;
   lastVerdict: "met" | "breached" | null;
-  /** Q reference: the highest Q since the last Q alert (Infinity = ∞); null = no read yet */
+  /** Q reference: the highest Q since the last Q alert (Infinity = ∞); null = no reference yet.
+   *  Stored through serializeStore, which keeps Infinity distinct from null. */
   qRef: number | null;
-  /** stressed-depth reference (USD): the highest since the last depth alert */
+  /** stressed-depth reference (USD): the highest since the last depth alert; null = none yet */
   depthRef: number | null;
+  /** the critical wallet the next change is measured against; it stays put while it is still tied for worst */
   critical: string | null;
   /** lock releases already alerted or already visible at the first read */
   seenLocks: string[];
@@ -167,9 +173,11 @@ export function readFromAnalysis(a: Analysis, w: WatchSpec, checkedAt: Date): Wa
     const floor = a.scenarios?.[0]?.floorDepth;
     depthK = floor ?? (a.worstDepth.length > ctrl ? a.worstDepth[ctrl] : null);
   }
-  const stressedDepthUsd = toUsd(depthK);
-  const margin = depthK != null && size && size > 0 ? depthK / size - 1 : null;
-  const critical = a.coalitionIds?.[1]?.[0] ?? a.coalitions?.find((c) => c.k === 1)?.members?.[0]?.id ?? null;
+  const stressedDepthUsd = finiteOrNull(toUsd(depthK));
+  const margin = depthK != null && size && size > 0 ? finiteOrNull(depthK / size - 1) : null;
+  const served = a.coalitionIds?.[1]?.[0] ?? a.coalitions?.find((c) => c.k === 1)?.members?.[0]?.id ?? null;
+  const criticalTies = worstSingleExits(a, served);
+  const critical = criticalTies[0] ?? null;
   const fetchedSec = Date.parse(a.fetchedAt) / 1000;
   const locks = (a.lockSchedule?.events ?? [])
     .filter((e) => e.atSec > fetchedSec)
@@ -189,9 +197,10 @@ export function readFromAnalysis(a: Analysis, w: WatchSpec, checkedAt: Date): Wa
     quorum: a.quorum ?? null,
     controllers: ctrl,
     stressedDepthUsd,
-    baselineDepthUsd: toUsd(a.baselineDepth),
+    baselineDepthUsd: finiteOrNull(toUsd(a.baselineDepth)),
     margin,
     criticalWallet: critical,
+    criticalTies,
     locks,
     discountNow: we?.find((r) => r.k === 0)?.discount ?? null,
     discountK: rowK?.discount ?? null,
@@ -200,6 +209,33 @@ export function readFromAnalysis(a: Analysis, w: WatchSpec, checkedAt: Date): Wa
     basis: a.params.epsBasis === "impact" ? "impact" : "all-in",
   };
 }
+
+const finiteOrNull = (x: number | null) => (x !== null && Number.isFinite(x) ? x : null);
+
+/** Two lone exits whose depths differ by less than this (relative to the depth with everyone present) are a tie. */
+const TIE_REL = 1e-9;
+
+/**
+ * The wallets tied for the worst single exit, sorted by id, starting from the one the server named.
+ * The server names one wallet; when several leave exactly the same depth, which one it names depends on
+ * the order positions were read in, so the alert rules would see a "change" that is only a reordering.
+ * The holders block gives each listed wallet's own exit depth: every wallet within TIE_REL of the worst is
+ * tied with it. Without that block (older answers), or if the served wallet is not among the worst there,
+ * the served wallet stands alone.
+ */
+export function worstSingleExits(a: Pick<Analysis, "holders">, served: string | null): string[] {
+  if (!served) return [];
+  const owners = (a.holders?.owners ?? []).filter((o) => typeof o.id === "string" && Number.isFinite(o.depthWithout));
+  if (!owners.length) return [served];
+  const worst = Math.min(...owners.map((o) => o.depthWithout));
+  const scale = Math.max(Math.abs(worst), Number.isFinite(a.holders?.baselineDepth) ? Math.abs(a.holders!.baselineDepth) : 0);
+  const tied = owners.filter((o) => o.depthWithout - worst <= TIE_REL * scale).map((o) => o.id);
+  if (!tied.includes(served)) return [served];
+  return [...new Set(tied)].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+}
+
+/** The wallets tied for worst on a read (reads stored before ties were tracked: just the critical wallet). */
+const tiesOf = (r: WatchRead): string[] => (Array.isArray(r.criticalTies) && r.criticalTies.length ? r.criticalTies : r.criticalWallet ? [r.criticalWallet] : []);
 
 /** Met exactly when no k withdrawals break the sale: Q > k, with Q = ∞ (null) always met. */
 export function requirementMet(quorum: number | null, k: number): boolean {
@@ -277,12 +313,15 @@ export function evaluateAlerts(w: Watch, prev: AlertState, r: WatchRead, s: Aler
   const lowering = r.locks.filter((l) => qNum(l.quorum) < q && l.atSec <= horizonSec);
 
   const first = prev.lastFetchedAt === null;
+  // the previous critical wallet still counts as critical while it is tied for the worst single exit
+  const ties = tiesOf(r);
+  const criticalKept = prev.critical !== null && ties.includes(prev.critical);
   const state: AlertState = {
     lastFetchedAt: r.fetchedAt,
     lastVerdict: verdict,
     qRef: prev.qRef,
     depthRef: prev.depthRef,
-    critical: r.criticalWallet ?? prev.critical,
+    critical: criticalKept ? prev.critical : r.criticalWallet ?? prev.critical,
     seenLocks: [...prev.seenLocks],
     sent: pruneSent(prev.sent, nowMs),
   };
@@ -321,9 +360,11 @@ export function evaluateAlerts(w: Watch, prev: AlertState, r: WatchRead, s: Aler
     } else state.depthRef = Math.max(dRef, d);
   } else if (d != null) state.depthRef = d;
 
-  if (prev.critical && r.criticalWallet && prev.critical !== r.criticalWallet) {
+  // a tie that only reorders (the old wallet is still among the worst) is not a change
+  if (prev.critical && r.criticalWallet && !criticalKept) {
+    const others = ties.length - 1;
     add("critical-change", `crit:${prev.critical}->${r.criticalWallet}`, "info", `${name}: the critical wallet changed`,
-      `The wallet whose withdrawal alone hurts this sale most is now ${shortId(r.criticalWallet)} (was ${shortId(prev.critical)}).`);
+      `The wallet whose withdrawal alone hurts this sale most is now ${shortId(r.criticalWallet)}${others > 0 ? ` (tied with ${others} other${others === 1 ? "" : "s"})` : ""} (was ${shortId(prev.critical)}).`);
   }
 
   for (const l of lowering) {
@@ -365,12 +406,53 @@ export const STORE_KEY = "taildrop-monitor-v1";
 export const MAX_WATCHES = 12;
 export const emptyStore = (): MonitorStore => ({ v: 1, watches: [], reads: {}, errors: {}, alertState: {}, log: [], settings: { ...DEFAULT_SETTINGS, intervalMin: 5 }, lastCycleAt: null });
 
+/*
+ * JSON has no ∞ or NaN: JSON.stringify writes them as null, so a remembered Q of ∞ came back as
+ * "no reference yet" and the next fall (∞ → 8) raised nothing. Every non-finite number in the store
+ * (qRef above all, but any field) is written as a tagged object instead and read back as the number.
+ * A null in a store written before this (or by an older tab) still reads as null, i.e. unknown.
+ */
+const NUM_TAG = "$num";
+type NumTag = "inf" | "-inf" | "nan";
+const encodeNum = (x: number): Record<typeof NUM_TAG, NumTag> => ({ [NUM_TAG]: x > 0 ? "inf" : x < 0 ? "-inf" : "nan" });
+const TAGGED: Record<NumTag, number> = { inf: Infinity, "-inf": -Infinity, nan: NaN };
+
+/** What Monitor.tsx writes to localStorage: JSON in which ±∞ and NaN survive the round trip. */
+export function serializeStore(s: MonitorStore): string {
+  return JSON.stringify(s, (_k, v) => (typeof v === "number" && !Number.isFinite(v) ? encodeNum(v) : v));
+}
+
+function reviveNum(_k: string, v: unknown): unknown {
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    const keys = Object.keys(v);
+    const t = (v as Record<string, unknown>)[NUM_TAG];
+    if (keys.length === 1 && typeof t === "string" && Object.prototype.hasOwnProperty.call(TAGGED, t)) return TAGGED[t as NumTag];
+  }
+  return v;
+}
+
+/** An alert state from storage, its fields checked one by one: a value that cannot be right reads as unknown (null). */
+function sanitiseAlertState(v: any): AlertState {
+  const q = v.qRef;
+  const d = v.depthRef;
+  return {
+    lastFetchedAt: typeof v.lastFetchedAt === "string" && Number.isFinite(Date.parse(v.lastFetchedAt)) ? v.lastFetchedAt : null,
+    lastVerdict: v.lastVerdict === "met" || v.lastVerdict === "breached" ? v.lastVerdict : null,
+    // Q is a count of withdrawals or ∞; NaN, −∞, a negative number or an unknown tag is no reference
+    qRef: typeof q === "number" && q >= 0 && (Number.isFinite(q) || q === Infinity) ? q : null,
+    depthRef: typeof d === "number" && Number.isFinite(d) && d >= 0 ? d : null,
+    critical: typeof v.critical === "string" ? v.critical : null,
+    seenLocks: v.seenLocks.filter((x: unknown) => typeof x === "string"),
+    sent: v.sent,
+  };
+}
+
 /** Parse what localStorage holds; anything malformed is dropped rather than trusted. */
 export function parseStore(raw: string | null): MonitorStore {
   const base = emptyStore();
   if (!raw) return base;
   let j: any;
-  try { j = JSON.parse(raw); } catch { return base; }
+  try { j = JSON.parse(raw, reviveNum); } catch { return base; }
   if (!j || typeof j !== "object" || j.v !== 1) return base;
   const watches: Watch[] = [];
   for (const x of Array.isArray(j.watches) ? j.watches : []) {
@@ -380,9 +462,9 @@ export function parseStore(raw: string | null): MonitorStore {
     if (!watches.some((y) => y.id === w.id)) watches.push(w);
   }
   const ids = new Set(watches.map((w) => w.id));
-  const pick = <T>(o: unknown, ok: (v: any) => boolean): Record<string, T> => {
+  const pick = <T>(o: unknown, ok: (v: any) => boolean, fix: (v: any) => T = (v) => v as T): Record<string, T> => {
     const r: Record<string, T> = {};
-    if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) if (ids.has(k) && ok(v)) r[k] = v as T;
+    if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) if (ids.has(k) && ok(v)) r[k] = fix(v);
     return r;
   };
   const st = j.settings ?? {};
@@ -392,7 +474,7 @@ export function parseStore(raw: string | null): MonitorStore {
     watches: watches.slice(0, MAX_WATCHES),
     reads: pick<WatchRead>(j.reads, (v) => v && typeof v.fetchedAt === "string" && Number.isFinite(Date.parse(v.fetchedAt)) && Array.isArray(v.locks)),
     errors: pick(j.errors, (v) => v && typeof v.message === "string"),
-    alertState: pick<AlertState>(j.alertState, (v) => v && typeof v === "object" && Array.isArray(v.seenLocks) && v.sent && typeof v.sent === "object"),
+    alertState: pick<AlertState>(j.alertState, (v) => v && typeof v === "object" && Array.isArray(v.seenLocks) && v.sent && typeof v.sent === "object", sanitiseAlertState),
     log: (Array.isArray(j.log) ? j.log : []).filter((a: any) => a && typeof a.key === "string" && typeof a.title === "string").slice(0, 50),
     settings: {
       depthDropPct: num(st.depthDropPct, DEFAULT_SETTINGS.depthDropPct, 0.05, 0.9),

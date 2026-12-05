@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, type ApiError, type PanelLatest } from "./api";
 import {
   MAX_WATCHES, STORE_KEY, emptyAlertState, evaluateAlerts, makeWatch, minutes, normaliseSpec, parseStore, readFromAnalysis,
-  requirementText, staleAfterFor, statusOf, watchHref, watchQuery, type Alert, type MonitorStore, type Watch, type WatchRead,
+  requirementText, serializeStore, staleAfterFor, statusOf, watchHref, watchQuery, type Alert, type MonitorStore, type Watch, type WatchRead,
 } from "./monitor-model";
 import { EXAMPLES, answerFromPanel, modeText, parseScenario, type PanelMatch } from "./scenario-parse";
 import { costRealism, legText } from "./cost-realism";
@@ -19,7 +19,7 @@ const load = (): MonitorStore => {
   try { return parseStore(localStorage.getItem(STORE_KEY)); } catch { return parseStore(null); }
 };
 const save = (s: MonitorStore) => {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch { /* private mode or full: the page still works for this visit */ }
+  try { localStorage.setItem(STORE_KEY, serializeStore(s)); } catch { /* private mode or full: the page still works for this visit */ }
 };
 const utc = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;
@@ -272,7 +272,7 @@ function WatchCard({ w, r, err, now, store, busy, onCheck, onRemove }: { w: Watc
             <Stat label="Exit Quorum" value={quorumText(q)} sub={q === null ? "no set of withdrawals breaks it" : `${q} wallet${q === 1 ? "" : "s"} can break the sale; needs more than ${w.k}`} />
             <Stat label="Margin" value={signedPct(r.margin)} sub={`stressed depth vs the ${usd(w.sizeUsd)} sale`} />
             <Stat label={`Depth after the worst ${w.k}`} value={usd(r.stressedDepthUsd)} sub={`with every LP present: ${usd(r.baselineDepthUsd)}`} />
-            <Stat label="Critical wallet" value={r.criticalWallet ? short(r.criticalWallet) : "—"} sub="its withdrawal alone hurts this sale most" title={r.criticalWallet ?? undefined} />
+            <Stat label="Critical wallet" value={r.criticalWallet ? short(r.criticalWallet) : "—"} sub={(r.criticalTies?.length ?? 0) > 1 ? `its withdrawal alone hurts this sale most (tied with ${r.criticalTies!.length - 1} other${r.criticalTies!.length === 2 ? "" : "s"})` : "its withdrawal alone hurts this sale most"} title={(r.criticalTies?.length ?? 0) > 1 ? r.criticalTies!.join(", ") : r.criticalWallet ?? undefined} />
             <Stat label="Next lock release" value={nextLock ? utc(new Date(nextLock.atSec * 1000).toISOString()).replace(/:\d\d UTC$/, " UTC") : "none"} sub={nextLock ? `Q would be ${quorumText(nextLock.quorum)} after it${nextLock.approximate ? " (time from slots)" : ""}` : "no locked position releases after this read"} />
           </div>
           {cost && (
