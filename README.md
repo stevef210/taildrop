@@ -180,6 +180,10 @@ The math is in [docs/METHOD.md](docs/METHOD.md). Short version: executable depth
 - **400 SDK quotes** (10 live sizes + 5 sizes after removing each of the worst k = 1, 2, 3 coalitions, per pool and side). Max relative error **8.2 × 10⁻⁶** — under the 1 bp tolerance.
 - On live pools, the dual algorithm matches brute force for k = 1, 2 (559,601 pairs, max error 6 × 10⁻¹¹).
 
+**Is Q stable?** Yes, over days ([reports/persistence.md](reports/persistence.md)). Across the 191 panel pools read every 30 minutes from Dec 3 to Dec 5, 2026, 95 % of pools at Q ≤ 1 were still at Q ≤ 1 a day later (95 % pool-clustered CI 92–97 %, 119 pools). The cross-pool rank correlation of Q from one day to the next had a median Spearman of 0.87. Q reads a pool's structure, not noise between reads.
+
+**Does Q predict anything?** Not tested yet ([reports/t1-status.md](reports/t1-status.md)). The pre-registered test T1 (`docs/T1-AMENDMENT.md`) cannot be evaluated: every 24 h outcome window so far crosses a collection gap, so 0 samples are labelled. No outcome statistic has been computed. Until it runs, we make no claim that Exit Quorum predicts liquidity or price collapses.
+
 **Read [docs/AUDIT.md](docs/AUDIT.md) before quoting results.** It records what is verified, what is not (predictive value, time stability, controller independence), the defects it found, and the test plan. Limit-order-heavy pools now pass the gate (AUDIT §11, T11). Still not exercised on live data: locked positions (none of the 191 panel pools has any) and the Token-2022 transfer-fee cap. Attribution "bounds" are currently near point estimates: Meteora positions in the pools sampled never set an operator or fee owner, so the linked scenario merges nothing.
 
 ## Limitations — what Exit Quorum does not claim

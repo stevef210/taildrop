@@ -621,7 +621,7 @@ function ScanView() {
         {base.length > 0 && (
           <div className="rank-bar">
             <div className="pill-tabs" role="group" aria-label="Rank by">
-              {VIEWS.map((v) => {
+              {VIEWS.filter((v) => v.key !== "gap" || reserve > 0).map((v) => {
                 const n = v.key === "stress" ? dis.decision : null;
                 return (
                   <button key={v.key} type="button" className={`pill-tab${!seg && view === v.key ? " active" : ""}`} aria-pressed={!seg && view === v.key} title={v.title} onClick={() => pickView(v.key)}>
@@ -1951,6 +1951,10 @@ function Method() {
             <li>balances for venues other than Meteora DLMM in the token view, approximated as constant-product pools.</li>
           </ul>
           <p>With the default reference (the pool's active bin), a CoinGecko price changes the sale's size in tokens and the dollar labels, never who can withdraw what.</p>
+
+          <h2 id="m-stable">Is Q stable? Does it predict anything?</h2>
+          <p><b>Stable: yes, over days.</b> Across the 191 panel pools read every 30 minutes from Dec 3 to Dec 5, 2026 (70 cycles), <b>95 % of pools at Q ≤ 1 were still at Q ≤ 1 a day later</b> (95 % pool-clustered CI 92–97 %, 119 pools), against 16 % of pools at Q ≥ 2 that fell to Q ≤ 1. The ranking of pools by Q correlated at a median Spearman 0.87 from one day to the next, and pools stayed in the same Q band 72 % of the time (21 % if bands were unrelated). So Q reads a pool's structure, not noise between reads. The panel drifted toward lower Q over the period, which flatters the "stays at Q ≤ 1" rate a little. <a href="https://github.com/stevef210/taildrop/blob/main/reports/persistence.md" target="_blank" rel="noreferrer">reports/persistence.md</a></p>
+          <p><b>Predictive: not tested yet.</b> The pre-registered test (T1: does Q add to CoinGecko-based signals in forecasting a 24 h depth or price collapse?) cannot be evaluated: every 24 h outcome window so far crosses a collection gap, so 0 samples are labelled. Its acceptance rule is fixed in advance and no outcome statistic has been computed. Until it runs, TailDrop makes no claim that Exit Quorum predicts anything. <a href="https://github.com/stevef210/taildrop/blob/main/reports/t1-status.md" target="_blank" rel="noreferrer">reports/t1-status.md</a></p>
 
           <h2 id="m-limits">What this does not claim</h2>
           <ul>

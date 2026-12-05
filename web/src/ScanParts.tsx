@@ -143,13 +143,16 @@ export function ScanTable({ rows, sections, href, live, empty, plainQ, note, siz
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const parts: TableSection[] = sections ?? [{ key: "all", rows: (rows ?? []).map((r, i) => ({ r, rank: i + 1 })) }];
   const total = parts.reduce((s, p) => s + p.rows.length, 0);
+  // CoinGecko's reserves are withheld once a recorded read is over 24 h old (src/cg-retention.ts): then the column goes
+  const showReserve = parts.some((p) => p.rows.some(({ r }) => (r.reserveUsd ?? 0) > 0));
+  const cols = showReserve ? 8 : 7;
   const line = ({ r, rank }: { r: ScanRow; rank: number }) => {
     const isOpen = open.has(r.pool);
     const name = (
       <span className="pair"><a href={href(r)} onClick={(e) => e.stopPropagation()}><b>{r.base}</b> <span className="q">/ {r.quote}</span></a><AssetTagChip tag={soldTag(r, tags?.[r.pool])} /><span className="pair-sub">{short(r.pool)}</span></span>
     );
     if (r.error) return (
-      <tr key={r.pool}><td className="rank">{rank}</td><td><div className="token-cell">{name}</div></td><td colSpan={6} className="muted err-cell">Not computed: {r.error}</td></tr>
+      <tr key={r.pool}><td className="rank">{rank}</td><td><div className="token-cell">{name}</div></td><td colSpan={cols - 2} className="muted err-cell">Not computed: {r.error}</td></tr>
     );
     const share = note === "gap" && r.depthUsd != null && (r.reserveUsd ?? 0) > 0 ? r.depthUsd / r.reserveUsd! : null;
     return (
@@ -157,7 +160,7 @@ export function ScanTable({ rows, sections, href, live, empty, plainQ, note, siz
         <tr className={`click${isOpen ? " open" : ""}`} onClick={() => toggle(r.pool)}>
           <td className="rank">{rank}</td>
           <td><div className="token-cell">{name}</div></td>
-          <td className="r col-opt">{usd(r.reserveUsd)}</td>
+          {showReserve && <td className="r col-opt">{usd(r.reserveUsd)}</td>}
           <td className="r"><QCell q={r.q} bounds={live ? r.bounds : undefined} sub={plainQ ? null : note === "stress" ? stressLine(r) : undefined} /></td>
           <td className="r">{usd(r.depthUsd)}{share !== null && <span className="cell-sub">{pct(share, share < 0.01 ? 2 : 1)} of reserve</span>}</td>
           <td className="r col-opt">{usd(r.worst1Usd)}</td>
@@ -168,7 +171,7 @@ export function ScanTable({ rows, sections, href, live, empty, plainQ, note, siz
             </button>
           </td>
         </tr>
-        {isOpen && <tr className="details-row"><td colSpan={8}><Details r={r} href={href(r)} live={live} /></td></tr>}
+        {isOpen && <tr className="details-row"><td colSpan={cols}><Details r={r} href={href(r)} live={live} /></td></tr>}
       </Fragment>
     );
   };
@@ -176,19 +179,19 @@ export function ScanTable({ rows, sections, href, live, empty, plainQ, note, siz
     <table className="scan-table">
       <thead><tr>
         <th className="rank">#</th><th>Pool</th>
-        <Th className="r col-opt" def={DEFS.reserve}>Reserve</Th>
+        {showReserve && <Th className="r col-opt" def={DEFS.reserve}>Reserve</Th>}
         <Th className="r" def={DEFS.q}>Exit Quorum</Th>
         <Th className="r" def={DEFS.now}>Sellable now</Th>
         <Th className="r col-opt" def={DEFS.worst1}>After worst 1 withdrawal</Th>
         <Th className="r" def={DEFS.retained}>Retained</Th>
         <th className="xcol"><span className="sr-only">Details</span></th>
       </tr></thead>
-      {total === 0 && empty && <tbody><tr><td colSpan={8} className="empty">{empty}</td></tr></tbody>}
+      {total === 0 && empty && <tbody><tr><td colSpan={cols} className="empty">{empty}</td></tr></tbody>}
       {parts.map((p) => (
         <tbody key={p.key}>
-          {p.head && <tr className="band-row"><th colSpan={8} scope="rowgroup">{p.head}</th></tr>}
+          {p.head && <tr className="band-row"><th colSpan={cols} scope="rowgroup">{p.head}</th></tr>}
           {p.rows.map(line)}
-          {p.foot && <tr className="band-foot"><td colSpan={8}>{p.foot}</td></tr>}
+          {p.foot && <tr className="band-foot"><td colSpan={cols}>{p.foot}</td></tr>}
         </tbody>
       ))}
     </table>

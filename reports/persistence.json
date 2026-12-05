@@ -1,0 +1,636 @@
+{
+  "generated": "2026-12-05T18:16:27.913Z",
+  "until": "2026-12-05T18:00:00.000Z",
+  "definitions": {
+    "eps": 0.05,
+    "saleUsd": 2000,
+    "bands": [
+      "0",
+      "1",
+      "2–3",
+      "4–9",
+      "10+"
+    ],
+    "lagsH": [
+      24,
+      48,
+      0.5
+    ],
+    "headlineLagH": 24,
+    "pairing": "exact cycle id",
+    "minPoolsRank": 30,
+    "bootstrap": {
+      "draws": 2000,
+      "seed": 20261205,
+      "cluster": "pool",
+      "interval": "percentile 95 %"
+    },
+    "completeCycleShare": 0.95
+  },
+  "source": {
+    "files": [
+      "2026-12-03.jsonl",
+      "2026-12-04.jsonl",
+      "2026-12-05.jsonl"
+    ],
+    "lines": 14099,
+    "parseErrors": 0,
+    "invalid": 0,
+    "capturedRowsBeforeDedup": 14085,
+    "duplicatesDropped": 836
+  },
+  "primary": {
+    "coverage": {
+      "firstCycle": "2026-12-03T00:00:00.000Z",
+      "lastCycle": "2026-12-05T18:00:00.000Z",
+      "cycleSlots": 133,
+      "cyclesWithRows": 70,
+      "pools": 191,
+      "rows": 13249,
+      "qReads": 13249,
+      "qMissing": 0,
+      "readShareOfSlots": 0.5215525725308034
+    },
+    "lags": [
+      {
+        "lagH": 24,
+        "pairs": 5491,
+        "pools": 191,
+        "startCycles": 30,
+        "firstStart": "2026-12-03T00:00:00.000Z",
+        "lastStart": "2026-12-04T18:00:00.000Z",
+        "startsWithoutEnd": {
+          "beyondData": 6112,
+          "missingPanelGap": 1527,
+          "missingPool": 119
+        },
+        "matrix": [
+          [
+            1100,
+            118,
+            22,
+            14,
+            13
+          ],
+          [
+            295,
+            1112,
+            88,
+            6,
+            0
+          ],
+          [
+            124,
+            198,
+            584,
+            84,
+            3
+          ],
+          [
+            50,
+            55,
+            181,
+            464,
+            81
+          ],
+          [
+            9,
+            10,
+            25,
+            158,
+            697
+          ]
+        ],
+        "sameBand": {
+          "value": 0.7206337643416499,
+          "ci": {
+            "lo": 0.6827133479212254,
+            "hi": 0.7590843023255814,
+            "valid": 2000,
+            "clusters": 191
+          },
+          "independence": 0.2139601893544049
+        },
+        "stayLow": {
+          "value": 0.9483381502890174,
+          "n": 2768,
+          "poolsAtLow": 119,
+          "ci": {
+            "lo": 0.9233160621761658,
+            "hi": 0.9699471598414795,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "enterLow": {
+          "value": 0.16378993756885787,
+          "n": 2723,
+          "ci": {
+            "lo": 0.12275862068965518,
+            "hi": 0.209366391184573,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "lowAtStartShare": 0.5040976142779093,
+        "lowAtEndShare": 0.5592788198870879,
+        "rank": {
+          "starts": 30,
+          "skippedFew": 0,
+          "skippedConstant": 0,
+          "median": 0.8654040917681809,
+          "p25": 0.832361890720959,
+          "p75": 0.8755698196474089,
+          "min": 0.7730433740388052,
+          "max": 0.9504534410022548,
+          "medianPools": 191
+        }
+      },
+      {
+        "lagH": 48,
+        "pairs": 2864,
+        "pools": 191,
+        "startCycles": 15,
+        "firstStart": "2026-12-03T00:30:00.000Z",
+        "lastStart": "2026-12-03T18:00:00.000Z",
+        "startsWithoutEnd": {
+          "beyondData": 10004,
+          "missingPanelGap": 381,
+          "missingPool": 0
+        },
+        "matrix": [
+          [
+            513,
+            65,
+            12,
+            12,
+            4
+          ],
+          [
+            264,
+            502,
+            31,
+            5,
+            1
+          ],
+          [
+            123,
+            190,
+            233,
+            23,
+            2
+          ],
+          [
+            54,
+            34,
+            126,
+            209,
+            23
+          ],
+          [
+            2,
+            8,
+            29,
+            97,
+            302
+          ]
+        ],
+        "sameBand": {
+          "value": 0.6141759776536313,
+          "ci": {
+            "lo": 0.5625,
+            "hi": 0.6651536312849162,
+            "valid": 2000,
+            "clusters": 191
+          },
+          "independence": 0.21539370455041976
+        },
+        "stayLow": {
+          "value": 0.9538679914833215,
+          "n": 1409,
+          "poolsAtLow": 113,
+          "ci": {
+            "lo": 0.9263754045307443,
+            "hi": 0.9788475565280816,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "enterLow": {
+          "value": 0.2824742268041237,
+          "n": 1455,
+          "ci": {
+            "lo": 0.21702721563154223,
+            "hi": 0.35704514363885087,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "lowAtStartShare": 0.49196927374301674,
+        "lowAtEndShare": 0.6127793296089385,
+        "rank": {
+          "starts": 15,
+          "skippedFew": 0,
+          "skippedConstant": 0,
+          "median": 0.7800744385585962,
+          "p25": 0.7748028826703314,
+          "p75": 0.7932853130178892,
+          "min": 0.734421829556783,
+          "max": 0.8074326282166636,
+          "medianPools": 191
+        }
+      },
+      {
+        "lagH": 0.5,
+        "pairs": 11911,
+        "pools": 191,
+        "startCycles": 63,
+        "firstStart": "2026-12-03T00:00:00.000Z",
+        "lastStart": "2026-12-05T17:30:00.000Z",
+        "startsWithoutEnd": {
+          "beyondData": 191,
+          "missingPanelGap": 1026,
+          "missingPool": 121
+        },
+        "matrix": [
+          [
+            2977,
+            155,
+            22,
+            14,
+            2
+          ],
+          [
+            151,
+            3015,
+            111,
+            16,
+            0
+          ],
+          [
+            28,
+            116,
+            1827,
+            103,
+            0
+          ],
+          [
+            12,
+            10,
+            114,
+            1420,
+            112
+          ],
+          [
+            2,
+            0,
+            1,
+            110,
+            1593
+          ]
+        ],
+        "sameBand": {
+          "value": 0.9094114683905633,
+          "ci": {
+            "lo": 0.893393771510115,
+            "hi": 0.9247104247104247,
+            "valid": 2000,
+            "clusters": 191
+          },
+          "independence": 0.21774713264085566
+        },
+        "stayLow": {
+          "value": 0.9744700603434937,
+          "n": 6463,
+          "poolsAtLow": 140,
+          "ci": {
+            "lo": 0.9664720600500417,
+            "hi": 0.9815688587437335,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "enterLow": {
+          "value": 0.030837004405286344,
+          "n": 5448,
+          "ci": {
+            "lo": 0.02293202293202293,
+            "hi": 0.03961584633853541,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "lowAtStartShare": 0.5426076735790446,
+        "lowAtEndShare": 0.5428595416002014,
+        "rank": {
+          "starts": 63,
+          "skippedFew": 0,
+          "skippedConstant": 0,
+          "median": 0.9668760459722003,
+          "p25": 0.957645069990538,
+          "p75": 0.9785749788777333,
+          "min": 0.9041857015887027,
+          "max": 0.990920346709811,
+          "medianPools": 191
+        }
+      }
+    ]
+  },
+  "secondary": {
+    "coverage": {
+      "firstCycle": "2026-12-04T00:00:00.000Z",
+      "lastCycle": "2026-12-05T18:00:00.000Z",
+      "cycleSlots": 85,
+      "cyclesWithRows": 42,
+      "pools": 191,
+      "rows": 7893,
+      "qReads": 7893,
+      "qMissing": 0,
+      "readShareOfSlots": 0.48617185093932863
+    },
+    "lags": [
+      {
+        "lagH": 24,
+        "pairs": 1595,
+        "pools": 191,
+        "startCycles": 9,
+        "firstStart": "2026-12-04T00:30:00.000Z",
+        "lastStart": "2026-12-04T18:00:00.000Z",
+        "startsWithoutEnd": {
+          "beyondData": 6102,
+          "missingPanelGap": 191,
+          "missingPool": 5
+        },
+        "matrix": [
+          [
+            358,
+            39,
+            3,
+            7,
+            2
+          ],
+          [
+            107,
+            285,
+            20,
+            2,
+            0
+          ],
+          [
+            44,
+            82,
+            135,
+            13,
+            0
+          ],
+          [
+            12,
+            26,
+            59,
+            120,
+            2
+          ],
+          [
+            3,
+            7,
+            21,
+            55,
+            193
+          ]
+        ],
+        "sameBand": {
+          "value": 0.684012539184953,
+          "ci": {
+            "lo": 0.6351689612015019,
+            "hi": 0.73375,
+            "valid": 2000,
+            "clusters": 191
+          },
+          "independence": 0.21987991470209609
+        },
+        "stayLow": {
+          "value": 0.9586877278250304,
+          "n": 823,
+          "poolsAtLow": 112,
+          "ci": {
+            "lo": 0.9356796116504854,
+            "hi": 0.9795427196149218,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "enterLow": {
+          "value": 0.22538860103626943,
+          "n": 772,
+          "ci": {
+            "lo": 0.1649122807017544,
+            "hi": 0.2895480225988701,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "lowAtStartShare": 0.515987460815047,
+        "lowAtEndShare": 0.6037617554858934,
+        "rank": {
+          "starts": 9,
+          "skippedFew": 0,
+          "skippedConstant": 0,
+          "median": 0.8434389458214989,
+          "p25": 0.832361890720959,
+          "p75": 0.8475833955974068,
+          "min": 0.785827683349333,
+          "max": 0.8704126096878222,
+          "medianPools": 190
+        }
+      },
+      {
+        "lagH": 48,
+        "pairs": 0,
+        "pools": 0,
+        "startCycles": 0,
+        "firstStart": null,
+        "lastStart": null,
+        "startsWithoutEnd": {
+          "beyondData": 7893,
+          "missingPanelGap": 0,
+          "missingPool": 0
+        },
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "sameBand": {
+          "value": null,
+          "ci": {
+            "lo": null,
+            "hi": null,
+            "valid": 0,
+            "clusters": 0
+          },
+          "independence": null
+        },
+        "stayLow": {
+          "value": null,
+          "n": 0,
+          "poolsAtLow": 0,
+          "ci": {
+            "lo": null,
+            "hi": null,
+            "valid": 0,
+            "clusters": 0
+          }
+        },
+        "enterLow": {
+          "value": null,
+          "n": 0,
+          "ci": {
+            "lo": null,
+            "hi": null,
+            "valid": 0,
+            "clusters": 0
+          }
+        },
+        "lowAtStartShare": null,
+        "lowAtEndShare": null,
+        "rank": {
+          "starts": 0,
+          "skippedFew": 0,
+          "skippedConstant": 0,
+          "median": null,
+          "p25": null,
+          "p75": null,
+          "min": null,
+          "max": null,
+          "medianPools": 0
+        }
+      },
+      {
+        "lagH": 0.5,
+        "pairs": 6747,
+        "pools": 191,
+        "startCycles": 36,
+        "firstStart": "2026-12-04T00:00:00.000Z",
+        "lastStart": "2026-12-05T17:30:00.000Z",
+        "startsWithoutEnd": {
+          "beyondData": 190,
+          "missingPanelGap": 836,
+          "missingPool": 120
+        },
+        "matrix": [
+          [
+            1921,
+            89,
+            14,
+            6,
+            2
+          ],
+          [
+            89,
+            1682,
+            66,
+            8,
+            0
+          ],
+          [
+            17,
+            71,
+            940,
+            65,
+            0
+          ],
+          [
+            6,
+            5,
+            70,
+            723,
+            62
+          ],
+          [
+            2,
+            0,
+            1,
+            63,
+            845
+          ]
+        ],
+        "sameBand": {
+          "value": 0.9057358826144953,
+          "ci": {
+            "lo": 0.8882805563776265,
+            "hi": 0.92330427072558,
+            "valid": 2000,
+            "clusters": 191
+          },
+          "independence": 0.2265384860321081
+        },
+        "stayLow": {
+          "value": 0.9752385865359814,
+          "n": 3877,
+          "poolsAtLow": 138,
+          "ci": {
+            "lo": 0.9666283084004603,
+            "hi": 0.9831606217616581,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "enterLow": {
+          "value": 0.03519163763066202,
+          "n": 2870,
+          "ci": {
+            "lo": 0.025312294543063774,
+            "hi": 0.04659222179437813,
+            "valid": 2000,
+            "clusters": 191
+          }
+        },
+        "lowAtStartShare": 0.5746257595968579,
+        "lowAtEndShare": 0.5753668297020899,
+        "rank": {
+          "starts": 36,
+          "skippedFew": 0,
+          "skippedConstant": 0,
+          "median": 0.9645369439813266,
+          "p25": 0.957645069990538,
+          "p75": 0.975729558706402,
+          "min": 0.9037953371665373,
+          "max": 0.990920346709811,
+          "medianPools": 191
+        }
+      }
+    ]
+  }
+}
