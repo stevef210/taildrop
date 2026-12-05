@@ -459,6 +459,15 @@ export function realizableCurve(position: Position, snapshot: PoolSnapshot, maxK
       rec.amounts.baseDeltaRaw = -soldRaw;
       rec.amounts.quoteDeltaRaw = swap.received;
       rec.ui = { in: ui(soldRaw, t.base.decimals), out: ui(swap.received, t.quote.decimals), baseDelta: -ui(soldRaw, t.base.decimals), quoteDelta: ui(swap.received, t.quote.decimals) };
+      // the fees the part that sold paid (runCore zeroes them on a failed record): pool fee, and the transfer fees on
+      // the input actually sent (soldRaw, grossed up from the pool input) and on the output
+      const poolFee = swap.lpFee + swap.protocolFee;
+      rec.fees = {
+        ...rec.fees,
+        poolFeeRaw: poolFee, lpFeeRaw: swap.lpFee, protocolFeeRaw: swap.protocolFee,
+        poolFeeQuoteUi: rec.fees.poolFeeToken === "quote" ? ui(poolFee, t.quote.decimals) : ui(poolFee, t.base.decimals) * rec.prices.poolSpotAtFill,
+        transferFeeInRaw: soldRaw - swap.poolIn, transferFeeOutRaw: swap.transferFeeOut,
+      };
       rec.reasons.push(`note: only ${soldRaw} of ${position.baseRaw} raw base would sell after ${kk} withdrawals; realizable prices that part and PnL counts the unsold rest at zero`);
     }
     rec.prices.realizable = avgPrice("sell", rec.amounts.inRaw, rec.amounts.outRaw, t);

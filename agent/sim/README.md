@@ -169,7 +169,7 @@ The store's `branches.kind` has four values, so the §7.2 kind is kept in `param
 - the branch rows for `store.addOpportunity`;
 - one `paper_trades` row per slice. Its `sim_json` holds the call descriptor, the fill and its hash.
 
-For a seller task the sale is the trade, so `exit_*` stay null and `status` is `closed` or `failed`. `pnl_quote` is the slice's proceeds after its network fee, minus the control's net price × the quantity sold: the slice against selling the same quantity now. The control row's `pnl_quote` is 0. The test inserts the rows into observe's table definitions, CHECK constraints included, in `node:sqlite`.
+For a seller task the sale is the trade, so `exit_*` stay null and `status` is `closed` or `failed`. `pnl_quote` is the slice's proceeds after its network fee, minus the control's net price × the slice's planned size (`size_sold`): the slice against selling the same quantity now. On a partial cf-worst-k sale (status `failed`, proceeds from the part that sold) the unsold rest counts zero. The control row's `pnl_quote` is 0. The test inserts the rows into observe's table definitions, CHECK constraints included, in `node:sqlite`.
 
 `replayFill(row, load)` re-runs a stored row's call. `load` resolves each snapshot reference, normally `decodeSnapshot(store.observationPayload(id))`. `replayFill` refuses a snapshot whose content hash differs from the stored one. It returns the recomputed hash, whether it matches, and whether the row was priced by the current `SIM_VERSION`. Build branches from the decoded stored snapshot, not from a live object, so that the hashes match on replay.
 

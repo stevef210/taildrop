@@ -21,7 +21,7 @@ import { decodeSnapshot } from "../../src/fixture.js";
 import type { PoolSnapshot } from "../../src/data/meteora.js";
 import { fromSnapshot, simulateEntry, snapshotSec } from "./index.js";
 import { longTailBase, sizeAt } from "./pins.js";
-import { DEFAULT_RHO_GRID, executionEnvelope, poolStateIssues, splitSlices, type ScheduleSlice } from "./impact.js";
+import { DEFAULT_RHO_GRID, envelopeBounds, executionEnvelope, poolStateIssues, splitSlices, type ScheduleSlice } from "./impact.js";
 
 const arg = (k: string, d?: string) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; };
 const storePath = arg("--store");
@@ -56,7 +56,7 @@ interface Row {
   overstatement: number | null;
   /** advantage against the sell-now control per case, relative */
   advantage: Record<string, number>;
-  vMinus: number; vPlus: number; verdict: string; complete: boolean;
+  vMinus: number; vPlus: number; slack: number; verdict: string; complete: boolean;
 }
 const rows: Row[] = [];
 const meta = { pools: 0, snapshots: 0, recordedStateIssues: 0, decayPeriodSec: [] as number[], gapsSec: [] as number[], firstAt: "", lastAt: "" };
@@ -90,7 +90,7 @@ for (const [pool, list] of [...byPool].sort()) {
         status: Object.fromEntries([["control", env.control.status], ...env.points.map((x) => [x.case, x.status])]),
         overstatement: r0.status === "filled" && r1.status === "filled" && r1.receivedRaw > 0n ? Number(r0.receivedRaw) / Number(r1.receivedRaw) - 1 : null,
         advantage: Object.fromEntries(env.points.map((x) => [x.case, x.advantage])),
-        vMinus: env.vMinus, vPlus: env.vPlus, verdict: env.verdict, complete: env.complete,
+        vMinus: env.vMinus, vPlus: env.vPlus, slack: env.slack, verdict: env.verdict, complete: env.complete,
       });
     }
   }
@@ -136,16 +136,18 @@ const ratio = rows.filter((r) => r.overstatement !== null && r.firstSliceImpact 
 // envelopes
 const CASES = [...DEFAULT_RHO_GRID.map((r) => `rho=${r}`), "adverse"];
 const envTable: any[] = [];
-lines.push(``, `## Envelope against the sell-now control (relative advantage, complete cases)`, ``, `Per decision: share whose advantage changes sign inside [V⁻, V⁺]. Aggregate: mean advantage at each case; the policy is "not robust" if the means straddle zero.`, ``,
+lines.push(``, `## Envelope against the sell-now control (relative advantage, complete cases)`, ``, `Per decision: share whose advantage can change sign inside [V⁻ − slack, V⁺ + slack] (envelopeBounds: slack = max(1e-4, the largest rise of advantage between adjacent grid ρ)). Aggregate: the same rule on the mean advantage at each case.`, ``,
   `| schedule | size | n | adv. at ρ=0 | ρ=0.5 | ρ=1 | adverse | aggregate verdict (ρ grid) | with adverse | decisions not robust (grid) | with adverse |`, `|---|---|---|---|---|---|---|---|---|---|---|`);
 for (const sch of SCHEDULES) for (const frac of FRACS) {
   const rs = rows.filter((r) => r.schedule === sch.id && r.frac === frac && r.complete);
   const mean = (c: string) => rs.reduce((a, r) => a + r.advantage[c], 0) / (rs.length || NaN);
   const means = Object.fromEntries(CASES.map((c) => [c, mean(c)]));
   const grid = DEFAULT_RHO_GRID.map((r) => means[`rho=${r}`]);
-  const verdict = (xs: number[]) => (Math.min(...xs) > 0 ? "advantage" : Math.max(...xs) < 0 ? "disadvantage" : "not robust");
-  const nr = (withAdv: boolean) => rs.filter((r) => { const xs = (withAdv ? CASES : CASES.slice(0, -1)).map((c) => r.advantage[c]); return Math.min(...xs) <= 0 && Math.max(...xs) >= 0; }).length;
-  const e = { schedule: sch.id, frac, n: rs.length, meanAdvantage: means, verdictGrid: verdict(grid), verdictAdverse: verdict([...grid, means.adverse]), notRobustGrid: nr(false), notRobustAdverse: nr(true) };
+  // the same rule as executionEnvelope: grid min/max widened by the off-grid slack (envelopeBounds)
+  const pts = (adv: Record<string, number>, withAdv: boolean) => [...DEFAULT_RHO_GRID.map((r) => ({ rho: r, lpFlight: false, advantage: adv[`rho=${r}`] })), ...(withAdv ? [{ rho: 1, lpFlight: true, advantage: adv.adverse }] : [])];
+  const verdict = (adv: Record<string, number>, withAdv: boolean) => envelopeBounds(pts(adv, withAdv)).verdict;
+  const nr = (withAdv: boolean) => rs.filter((r) => verdict(r.advantage, withAdv) === "not robust").length;
+  const e = { schedule: sch.id, frac, n: rs.length, meanAdvantage: means, verdictGrid: verdict(means, false), verdictAdverse: verdict(means, true), notRobustGrid: nr(false), notRobustAdverse: nr(true) };
   envTable.push(e);
   lines.push(`| ${sch.id} | ${frac} | ${rs.length} | ${pct(means["rho=0"], 3)} | ${pct(means["rho=0.5"], 3)} | ${pct(means["rho=1"], 3)} | ${pct(means.adverse, 3)} | ${e.verdictGrid} | ${e.verdictAdverse} | ${e.notRobustGrid} (${pct(e.notRobustGrid / (rs.length || NaN), 0)}) | ${e.notRobustAdverse} (${pct(e.notRobustAdverse / (rs.length || NaN), 0)}) |`);
 }

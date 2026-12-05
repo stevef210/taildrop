@@ -286,10 +286,18 @@ export interface EnvelopePoint {
 export interface Envelope {
   control: { status: FillRecord["status"]; receivedRaw: bigint; fill: FillRecord };
   points: EnvelopePoint[];
-  /** min and max of `advantage` over the points (ρ ∈ U, and the adverse case when asked) */
+  /** min and max of `advantage` over the points (ρ ∈ U, and the adverse case when asked): the grid envelope */
   vMinus: number;
   vPlus: number;
-  /** "advantage" / "disadvantage" when the whole envelope is strictly on one side of zero, else "not robust" */
+  /**
+   * allowance for ρ between grid points (relative, like `advantage`): max(the minimum slack, the largest rise of
+   * advantage between adjacent grid ρ). Proceeds are not exactly monotone in ρ (variable-fee reset), so a ρ off the
+   * grid can sit slightly outside [vMinus, vPlus]; see envelopeBounds.
+   */
+  slack: number;
+  /** [vMinus − slack, vPlus + slack]: the envelope for every ρ in [min U, max U], not only the grid */
+  bounds: [number, number];
+  /** "advantage" / "disadvantage" when `bounds` is strictly on one side of zero, else "not robust" */
   verdict: "advantage" | "disadvantage" | "not robust";
   /** every point sold the whole plan, and the control filled */
   complete: boolean;
@@ -299,9 +307,10 @@ export interface Envelope {
  * The value of a sale schedule against the sell-now control (the whole quantity on observation 0, as
  * branches.ts's no-trade-control), over ρ ∈ U and optionally an adverse case (ρ = 1 with LP flight before every
  * later slice). Value is quote received (pool and transfer fees in, network fees out). V⁻ = min, V⁺ = max of
- * the relative advantage; a schedule whose advantage changes sign inside [V⁻, V⁺] is "not robust".
+ * the relative advantage on the grid; the verdict is taken on those widened by the off-grid slack (envelopeBounds),
+ * and a schedule whose advantage can change sign inside them is "not robust".
  */
-export function executionEnvelope(input: Omit<ScheduleInput, "rho" | "lpFlight">, opts: { U?: readonly number[]; adverse?: LpFlight | boolean } = {}): Envelope {
+export function executionEnvelope(input: Omit<ScheduleInput, "rho" | "lpFlight">, opts: { U?: readonly number[]; adverse?: LpFlight | boolean; minSlack?: number } = {}): Envelope {
   const U = opts.U ?? DEFAULT_RHO_GRID;
   const total = input.slices.reduce((a, s) => a + s.amountIn, 0n);
   const control = simulateSchedule({ ...input, slices: [{ obs: 0, amountIn: total }], rho: 0 }).fills[0];
@@ -314,14 +323,38 @@ export function executionEnvelope(input: Omit<ScheduleInput, "rho" | "lpFlight">
     const adv = (Number(r.receivedRaw) - Number(controlOut)) / 10 ** qd;
     return { case: c.case, rho: c.rho, lpFlight: !!c.lpFlight, status: r.status, receivedRaw: r.receivedRaw, soldRaw: r.soldRaw, advantageQuoteUi: adv, advantage: controlOut > 0n ? adv / (Number(controlOut) / 10 ** qd) : NaN };
   });
-  const vals = points.map((p) => p.advantage);
-  const vMinus = Math.min(...vals), vPlus = Math.max(...vals);
   return {
     control: { status: control.status, receivedRaw: controlOut, fill: control },
-    points, vMinus, vPlus,
-    verdict: vMinus > 0 ? "advantage" : vPlus < 0 ? "disadvantage" : "not robust",
+    points, ...envelopeBounds(points, opts.minSlack),
     complete: control.status === "filled" && points.every((p) => p.status === "filled"),
   };
+}
+
+/**
+ * Minimum off-grid slack, relative. On 25 soak pools (100 windows, 4 schedules, ρ in steps of 0.1–0.15) proceeds rose
+ * with ρ in 10 of 3,200 steps, by at most 3.4e-5 of the control's proceeds, and a ρ off the default grid sat outside
+ * [V⁻, V⁺] by at most that much (audit 2026-12-05, agent/sim/properties.test.ts). The cause is DLMM's variable fee: a
+ * carried slice starts at the moved bin, whose reference index resets, so it can pay a little less fee (MARKET-IMPACT.md
+ * §2). 1e-4 is about three times the largest seen. Empirical, not a proof.
+ */
+export const OFF_GRID_SLACK = 1e-4;
+
+/**
+ * V⁻, V⁺ (grid min and max of `advantage`), the slack, the widened bounds and the verdict. The slack is the larger of
+ * `minSlack` and the largest rise of advantage between adjacent grid ρ (LP-flight points excluded): where the grid
+ * itself shows proceeds rising with ρ, a ρ in between can rise as far. A NaN advantage (the control did not fill)
+ * gives NaN bounds and "not robust".
+ */
+export function envelopeBounds(points: ReadonlyArray<Pick<EnvelopePoint, "rho" | "lpFlight" | "advantage">>, minSlack: number = OFF_GRID_SLACK): Pick<Envelope, "vMinus" | "vPlus" | "slack" | "bounds" | "verdict"> {
+  if (!(minSlack >= 0)) throw new Error(`envelopeBounds: minSlack must be non-negative, got ${minSlack}`);
+  const vals = points.map((p) => p.advantage);
+  const vMinus = Math.min(...vals), vPlus = Math.max(...vals);
+  const grid = points.filter((p) => !p.lpFlight).slice().sort((a, b) => a.rho - b.rho);
+  let rise = 0;
+  for (let i = 1; i < grid.length; i++) rise = Math.max(rise, grid[i].advantage - grid[i - 1].advantage);
+  const slack = Number.isFinite(rise) ? Math.max(minSlack, rise) : NaN;
+  const lo = vMinus - slack, hi = vPlus + slack;
+  return { vMinus, vPlus, slack, bounds: [lo, hi], verdict: lo > 0 ? "advantage" : hi < 0 ? "disadvantage" : "not robust" };
 }
 
 // ---------- constant-product toy (tests and the write-up's worked example) ----------

@@ -127,23 +127,26 @@ The overstatement grows faster than linearly in size and tracks price impact. Th
 
 Advantage = (policy proceeds − sell-now proceeds) / sell-now proceeds. U = {0, 0.25, 0.5, 0.75, 1}, plus the adverse case.
 
-- V⁻ = the minimum over the envelope, V⁺ = the maximum.
-- A decision is **not robust** if its advantage changes sign inside [V⁻, V⁺].
-- **Aggregate**: a policy is not robust if its mean advantage changes sign across the grid.
+- V⁻ = the minimum over the envelope, V⁺ = the maximum (over the grid and the adverse case).
+- **Off-grid slack.** Proceeds are not exactly monotone in ρ (the variable-fee effect in §2), so a ρ between grid points can sit slightly outside [V⁻, V⁺]. On 25 soak pools, 100 windows and ρ in steps of 0.1–0.15, it sat outside by at most 3.4e-5 relative (audit 2026-12-05). The envelope is therefore widened by slack = max(1e-4, the largest rise of advantage between adjacent grid ρ). The result, [V⁻ − slack, V⁺ + slack], bounds every ρ in [0, 1] to that empirical tolerance (`envelopeBounds`, `OFF_GRID_SLACK`).
+- A decision is **not robust** if its advantage can change sign inside [V⁻ − slack, V⁺ + slack].
+- **Aggregate**: the same rule on the mean advantage at each case.
 
 Only complete cases are counted: every point and the control filled.
 
+The "not robust" shares use the slack rule. They were recomputed from the study's stored rows (`rows.json.gz`, no re-simulation) when the rule was added. Before that, the rule was a straddle of [V⁻, V⁺]: under the slack, 25 of the 1,045 complete per-decision envelopes changed to "not robust", and no aggregate verdict changed. On these rows the slack never exceeded its 1e-4 minimum.
+
 | schedule | size | n | mean adv. ρ=0 | ρ=0.5 | ρ=1 | adverse | aggregate | decisions not robust: grid / +adverse |
 |---|---|---|---|---|---|---|---|---|
-| split-3 | 1% | 120 | +0.08% | −0.05% | −0.24% | −0.62% | not robust | 7% / 14% |
-| split-3 | 5% | 115 | +1.13% | +0.48% | −0.26% | −0.98% | not robust | 21% / 41% |
-| split-3 | 25% | 105 | +4.28% | +1.96% | −0.27% | −1.20% | not robust | 37% / 70% |
-| wait-one | 1% | 144 | +0.16% | +0.05% | −0.07% | −0.42% | not robust | 8% / 16% |
-| wait-one | 5% | 132 | +0.94% | +0.39% | −0.08% | −0.43% | not robust | 18% / 37% |
-| wait-one | 25% | 123 | +3.19% | +1.35% | −0.02% | −1.03% | not robust | 35% / 72% |
-| cf-delay split-3, no limit | 1% | 96 | −0.05% | −0.18% | −0.38% | −0.79% | disadvantage | 2% / 9% |
-| cf-delay split-3, no limit | 5% | 92 | +0.92% | +0.25% | −0.50% | −1.23% | not robust | 15% / 28% |
-| cf-delay split-3, no limit | 25% | 84 | +3.98% | +1.64% | −0.60% | −1.50% | not robust | 37% / 64% |
+| split-3 | 1% | 120 | +0.08% | −0.05% | −0.24% | −0.62% | not robust | 11% / 18% |
+| split-3 | 5% | 115 | +1.13% | +0.48% | −0.26% | −0.98% | not robust | 23% / 42% |
+| split-3 | 25% | 105 | +4.28% | +1.96% | −0.27% | −1.20% | not robust | 42% / 71% |
+| wait-one | 1% | 144 | +0.16% | +0.05% | −0.07% | −0.42% | not robust | 11% / 18% |
+| wait-one | 5% | 132 | +0.94% | +0.39% | −0.08% | −0.43% | not robust | 20% / 39% |
+| wait-one | 25% | 123 | +3.19% | +1.35% | −0.02% | −1.03% | not robust | 41% / 75% |
+| cf-delay split-3, no limit | 1% | 96 | −0.05% | −0.18% | −0.38% | −0.79% | disadvantage | 6% / 14% |
+| cf-delay split-3, no limit | 5% | 92 | +0.92% | +0.25% | −0.50% | −1.23% | not robust | 16% / 29% |
+| cf-delay split-3, no limit | 25% | 84 | +3.98% | +1.64% | −0.60% | −1.50% | not robust | 38% / 64% |
 
 At ρ = 0, today's paper result, splitting and waiting beat selling now, and by more the larger the size. At 25% the median ρ = 0 advantage of split-3 is 2.84% and its median overstatement is 3.00%. The advantage is about the size of the reset bias. At ρ = 1 the median split-3 advantage at 25% is +0.04% and the mean is −0.27%.
 
@@ -200,7 +203,8 @@ const r = simulateSchedule({ snapshots: [decision, ...following], baseToken, sli
 
 // V⁻ / V⁺ of the schedule's advantage over sell-now, across U and the adverse case
 const env = executionEnvelope({ snapshots, baseToken, slices: splitSlices(q, 3), cfg: { network } }, { U: DEFAULT_RHO_GRID, adverse: true });
-// env.vMinus, env.vPlus, env.verdict: "advantage" | "disadvantage" | "not robust"
+// env.vMinus, env.vPlus (grid), env.slack, env.bounds = [V⁻ − slack, V⁺ + slack] (every ρ in [0, 1])
+// env.verdict, taken on env.bounds: "advantage" | "disadvantage" | "not robust"
 ```
 
 Also exported:
@@ -215,4 +219,4 @@ Integration notes for the runner and `branches.ts` owners:
 
 - ρ = 0 leaves every existing fill and hash unchanged, so adding this needs no simulator version bump for existing branches.
 - A carried branch, for example `cf-impact:rho=1` or an envelope on the split rule, needs its own call descriptor for replay: snapshots plus slices plus ρ plus the LP-flight setting. Its fills come from carried states, which `runCall` cannot rebuild today.
-- Report V⁻ and V⁺ next to any split, wait or delay branch result, and mark a branch "not robust" when they straddle zero.
+- Report V⁻ and V⁺ (and the slack) next to any split, wait or delay branch result, and mark a branch "not robust" when `bounds` straddles zero.

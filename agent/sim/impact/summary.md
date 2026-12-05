@@ -72,22 +72,22 @@ Store copy soak-copy.sqlite: 25 pools, 175 snapshots, 2026-12-05T00:30:03.581Z t
 
 ## Envelope against the sell-now control (relative advantage, complete cases)
 
-Per decision: share whose advantage changes sign inside [V⁻, V⁺]. Aggregate: mean advantage at each case; the policy is "not robust" if the means straddle zero.
+Per decision: share whose advantage can change sign inside [V⁻ − slack, V⁺ + slack] (envelopeBounds: slack = max(1e-4, the largest rise of advantage between adjacent grid ρ)). Aggregate: the same rule on the mean advantage at each case.
 
 | schedule | size | n | adv. at ρ=0 | ρ=0.5 | ρ=1 | adverse | aggregate verdict (ρ grid) | with adverse | decisions not robust (grid) | with adverse |
 |---|---|---|---|---|---|---|---|---|---|---|
-| split-3 | 0.01 | 120 | 0.081% | -0.047% | -0.235% | -0.621% | not robust | not robust | 8 (7%) | 17 (14%) |
-| split-3 | 0.05 | 115 | 1.125% | 0.478% | -0.255% | -0.983% | not robust | not robust | 24 (21%) | 47 (41%) |
-| split-3 | 0.25 | 105 | 4.279% | 1.959% | -0.269% | -1.202% | not robust | not robust | 39 (37%) | 74 (70%) |
-| wait-one | 0.01 | 144 | 0.163% | 0.049% | -0.069% | -0.424% | not robust | not robust | 11 (8%) | 23 (16%) |
-| wait-one | 0.05 | 132 | 0.935% | 0.386% | -0.081% | -0.429% | not robust | not robust | 24 (18%) | 49 (37%) |
-| wait-one | 0.25 | 123 | 3.187% | 1.349% | -0.021% | -1.034% | not robust | not robust | 43 (35%) | 88 (72%) |
-| cf-delay split-3 | 0.01 | 18 | 0.502% | 0.453% | 0.383% | 0.372% | advantage | advantage | 0 (0%) | 0 (0%) |
-| cf-delay split-3 | 0.05 | 11 | 0.158% | 0.128% | 0.082% | 0.070% | advantage | advantage | 2 (18%) | 2 (18%) |
-| cf-delay split-3 | 0.25 | 5 | 0.031% | 0.004% | -0.019% | -0.054% | not robust | not robust | 1 (20%) | 3 (60%) |
-| cf-delay split-3, no limit | 0.01 | 96 | -0.050% | -0.184% | -0.380% | -0.788% | disadvantage | disadvantage | 2 (2%) | 9 (9%) |
-| cf-delay split-3, no limit | 0.05 | 92 | 0.919% | 0.245% | -0.497% | -1.228% | not robust | not robust | 14 (15%) | 26 (28%) |
-| cf-delay split-3, no limit | 0.25 | 84 | 3.976% | 1.637% | -0.600% | -1.499% | not robust | not robust | 31 (37%) | 54 (64%) |
+| split-3 | 0.01 | 120 | 0.081% | -0.047% | -0.235% | -0.621% | not robust | not robust | 13 (11%) | 22 (18%) |
+| split-3 | 0.05 | 115 | 1.125% | 0.478% | -0.255% | -0.983% | not robust | not robust | 26 (23%) | 48 (42%) |
+| split-3 | 0.25 | 105 | 4.279% | 1.959% | -0.269% | -1.202% | not robust | not robust | 44 (42%) | 75 (71%) |
+| wait-one | 0.01 | 144 | 0.163% | 0.049% | -0.069% | -0.424% | not robust | not robust | 16 (11%) | 26 (18%) |
+| wait-one | 0.05 | 132 | 0.935% | 0.386% | -0.081% | -0.429% | not robust | not robust | 27 (20%) | 51 (39%) |
+| wait-one | 0.25 | 123 | 3.187% | 1.349% | -0.021% | -1.034% | not robust | not robust | 51 (41%) | 92 (75%) |
+| cf-delay split-3 | 0.01 | 18 | 0.502% | 0.453% | 0.383% | 0.372% | advantage | advantage | 3 (17%) | 3 (17%) |
+| cf-delay split-3 | 0.05 | 11 | 0.158% | 0.128% | 0.082% | 0.070% | advantage | advantage | 3 (27%) | 3 (27%) |
+| cf-delay split-3 | 0.25 | 5 | 0.031% | 0.004% | -0.019% | -0.054% | not robust | not robust | 2 (40%) | 3 (60%) |
+| cf-delay split-3, no limit | 0.01 | 96 | -0.050% | -0.184% | -0.380% | -0.788% | disadvantage | disadvantage | 6 (6%) | 13 (14%) |
+| cf-delay split-3, no limit | 0.05 | 92 | 0.919% | 0.245% | -0.497% | -1.228% | not robust | not robust | 15 (16%) | 27 (29%) |
+| cf-delay split-3, no limit | 0.25 | 84 | 3.976% | 1.637% | -0.600% | -1.499% | not robust | not robust | 32 (38%) | 54 (64%) |
 
 ## Data
 

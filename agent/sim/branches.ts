@@ -362,8 +362,10 @@ export interface SimJson { simVersion: string; branchId: string; kind: BranchKin
  * slice fill (an unavailable branch has a branch row and no trade). A seller task's sale is its entry, so exit_*
  * stay null and status is "closed" (or "failed").
  *
- * pnl_quote = proceeds − network fee − (control net price × sold): the slice against the sell-now baseline at
- * the same quantity, quote UI. null when the control did not fill or a network fee could not be converted.
+ * pnl_quote = proceeds − network fee − (control net price × planned size): the slice against the sell-now baseline
+ * at the same quantity, quote UI. On a partial cf-worst-k sale the unsold rest counts zero (as exitUnderWithdrawals'
+ * own pnl does); size_sold is that planned size. null when the control did not fill or a network fee could not be
+ * converted.
  */
 export function toStoreRows(set: BranchSet, prov: Prov, ctx: { quoteUsd?: number | null } = {}) {
   if (prov.source !== "sim") throw new Error('toStoreRows: provenance source must be "sim"');
@@ -373,11 +375,12 @@ export function toStoreRows(set: BranchSet, prov: Prov, ctx: { quoteUsd?: number
   for (const b of set.branches) {
     b.fills.forEach((f: any, i) => {
       const filled = f.status === "filled" || (f.kind === "exit-under-withdrawals" && BigInt(f.amounts.outRaw) > 0n);
-      const soldUi = filled ? Number(f.ui.in) : 0;
       const outUi = filled ? Number(f.ui.out) : 0;
       const net = f.fees.network.quoteUi as number | null;
-      const pnl = filled && set.controlNetPrice !== null && net !== null ? outUi - net - set.controlNetPrice * soldUi : null;
       const sizeSold = Number(b.calls[i].fn === "simulateEntry" ? (b.calls[i] as any).order.amountIn : (b.calls[i] as any).position.baseRaw) / 10 ** f.base.decimals;
+      // against the control at the planned size: a partial (worst-k) sale's unsold rest counts zero. A full fill sold
+      // exactly the planned size, so this equals the sold quantity there.
+      const pnl = filled && set.controlNetPrice !== null && net !== null ? outUi - net - set.controlNetPrice * sizeSold : null;
       const sim: SimJson = { simVersion: b.simVersion, branchId: b.id, kind: b.kind, variant: b.variant, slice: i, call: b.calls[i], fill: f, fillHash: b.fillHashes[i] };
       trades.push({
         id: `${b.id}#${i}`, branch_id: b.id, pool: set.opportunity.pool, side: "sell", sold_mint: f.base.mint,

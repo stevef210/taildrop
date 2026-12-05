@@ -147,7 +147,8 @@ describe("schedules and the envelope", () => {
     expect(env.vPlus).toBe(Math.max(...env.points.map((p) => p.advantage)));
     const adverse = env.points[5], full = env.points[4];
     expect(adverse.receivedRaw).toBeLessThanOrEqual(full.receivedRaw);
-    expect(env.verdict).toBe(env.vMinus > 0 ? "advantage" : env.vPlus < 0 ? "disadvantage" : "not robust");
+    expect(env.bounds).toEqual([env.vMinus - env.slack, env.vPlus + env.slack]);
+    expect(env.verdict).toBe(env.bounds[0] > 0 ? "advantage" : env.bounds[1] < 0 ? "disadvantage" : "not robust");
   });
   it("refuses an inconsistent schedule", () => {
     expect(() => simulateSchedule({ snapshots: [a], baseToken: BASE, slices: splitSlices(10n, 3), rho: 0 })).toThrow(/observation/);
