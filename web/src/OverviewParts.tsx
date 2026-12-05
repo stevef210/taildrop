@@ -9,6 +9,7 @@ import { niceTicks } from "./charts";
 import { pct, quorumText, short, usd, usdTick } from "./format";
 import "./overview.css";
 import { curveInvariants, depthTakeaway, proceedsRows, methodBenchmark, stressTestDisagrees, thresholdWindow, type Benchmark, type MethodQ, type Violation } from "./overview-model";
+import { quorumLabel, verdictSentence } from "./pool-page-model";
 
 type ToUsd = (x: number) => number | null;
 const wallets = (n: number) => `${n} wallet${n === 1 ? "" : "s"}`;
@@ -42,100 +43,49 @@ export function SnapshotMeta({ a }: { a: Analysis }) {
   );
 }
 
-/** Neutral: a count of withdrawals for this sale, not a rating. */
-function HeroBadge({ q }: { q: number | null }) {
-  const text = q === 0 ? "Fails with every wallet present" : q === null ? "No modeled withdrawal set breaches it" : q === 1 ? "One wallet withdrawal can breach it" : `Survives any ${withdrawals(q - 1)}`;
-  return <span className="qbadge neutral lg">{text}</span>;
-}
-
-/** `sizeUsd`: the sale size that produced `a` (not the live input); `stale`: a new analysis is loading. */
-export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToUsd; sizeUsd: number; stale?: boolean }) {
-  const sym = a.tokens.sold.symbol ?? "token";
-  const q = a.quorum;
-  const exact1 = a.worstDepth[1];
-  const { violations } = useCurveChecks(a);
-  const lowCoverage = a.coverage.attributedFraction < 0.95 || a.coverage.shareReconciliation.mismatchedBins > 0;
-  const sale = `a ${usd(sizeUsd)} ${sym} sale`, within = `${pct(a.params.eps, 1)} average discount`;
-  const headline = q === 0
-    ? <>Current liquidity cannot complete {sale} within a {within}, even with every wallet present.</>
-    : q === null
-      ? <>No set of modeled wallet withdrawals can breach this sale's price constraint: fixed liquidity completes {sale} within a {within}.</>
-      : <>{q === 1 ? "One LP wallet" : `${q} LP wallets`} withdrawing {q === 1 ? "" : "together "}could stop {sale} from completing within a {within}.</>;
-  const basisNote = a.params.epsBasis === "impact" ? " (price impact only)" : "";
-  // the sale on the same scale as the bar (share of depth now), so the bar reads against the decision
-  const saleAt = a.params.size !== null && a.baselineDepth > 0 ? a.params.size / a.baselineDepth : null;
-  const kept = a.baselineDepth > 0 && exact1 !== undefined ? Math.max(0, Math.min(1, exact1 / a.baselineDepth)) : null;
-  return (
-    <>
-      <SnapshotMeta a={a} />
-      <div className={`hero-block${stale ? " stale" : ""}`} aria-busy={stale || undefined}>
-        <div className="label">Exit Quorum · sell {usd(sizeUsd)} within {pct(a.params.eps, 1)}{basisNote}{stale && <span className="stale-note"> · updating…</span>}</div>
-        <div className="hero-q">
-          <span className={`hero-number q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</span>
-          <HeroBadge q={q} />
-        </div>
-        <p className="headline" title="Exit Quorum: the fewest wallets whose modeled withdrawal leaves too little liquidity for this sale within the tolerance. At least one coalition of that size can do it; not every group of that size can.">{headline}</p>
-        {violations.length > 0 && <p className="warn">⚠ Data-quality check failed on the depth curves. See Overview before relying on this number.</p>}
-        {lowCoverage && <p className="warn">⚠ Attribution is incomplete ({pct(a.coverage.attributedFraction)} of side liquidity attributed). Treat as a bound, not a certificate.</p>}
-      </div>
-      {kept !== null && (
-        <div className="range" title="Executable depth kept after the worst single-wallet withdrawal">
-          <div className="range-bar">
-            <div className="range-track"><div className="range-fill" style={{ width: `${kept * 100}%` }} /></div>
-            {saleAt !== null && <span className="range-sale" style={{ left: `${Math.min(1, saleAt) * 100}%` }} aria-hidden />}
-          </div>
-          {saleAt !== null && (
-            <div className="range-sale-note"><span className="range-sale-key" aria-hidden />Your {usd(sizeUsd)} sale{saleAt > 1 ? ", more than the depth now" : kept < saleAt ? ": more than is left after the worst single withdrawal" : ": fits after the worst single withdrawal"}</div>
-          )}
-          <div className="range-labels">
-            <span><b>{usd(toUsd(exact1 ?? 0))}</b> after worst single-wallet withdrawal</span>
-            <span><b>{pct(kept, 1)}</b> retained</span>
-            <span><b>{usd(toUsd(a.baselineDepth))}</b> now</span>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
-/* ---------------- Overview ---------------- */
+/* ---------------- the verdict (above the tabs) ---------------- */
 
 /**
- * The exit card: the pool page's answer in plain words, before any chart. Three numbers (sellable now,
- * still sellable after the worst single LP wallet leaves, how many wallets could stop the sale) and one
- * sentence. On a live read it also sets the exit against the reserve CoinGecko reports for the pool, both
- * read in the same minute; a recorded read whose CoinGecko figures are withheld (over 24 h old) leaves
- * that line out.
+ * The page's answer for a first-time reader, above every tab: one plain sentence, then three numbers
+ * (sellable now, still sellable after the worst single LP wallet leaves, how many wallets could stop the
+ * sale). When the usual stress test gives the opposite answer, one line says so. On a live read it also
+ * sets the exit against the reserve CoinGecko reports for the pool, both read in the same minute; a
+ * recorded read whose CoinGecko figures are withheld (over 24 h old) leaves that line out.
+ * `sizeUsd`: the sale size that produced `a` (not the live input); `stale`: a new analysis is loading.
  */
-export function ExitCard({ a, toUsd, recorded }: { a: Analysis; toUsd: ToUsd; recorded: boolean }) {
+export function Verdict({ a, toUsd, sizeUsd, stale, recorded }: { a: Analysis; toUsd: ToUsd; sizeUsd: number; stale?: boolean; recorded: boolean }) {
   const q = a.quorum;
+  const sym = a.tokens.sold.symbol ?? "token";
   const now = toUsd(a.baselineDepth), after1 = a.worstDepth[1] !== undefined ? toUsd(a.worstDepth[1]) : null;
+  const kept = a.baselineDepth > 0 && a.worstDepth[1] !== undefined ? Math.max(0, Math.min(1, a.worstDepth[1] / a.baselineDepth)) : null;
   const reserve = a.market.coingecko?.reserveUsd ?? null;
   const eps = pct(a.params.eps, 1);
-  const qLabel = q === 0 ? "the sale fails with every LP present" : q === null ? "no set of LP wallets can stop it" : q === 1 ? "LP wallet could stop this sale" : "LP wallets could stop this sale";
-  // complements the header's sentence (which names the sale) rather than repeating it
-  const verdict = q === 0
-    ? <>This pool can't take the sale even with every LP present.</>
-    : q === null
-      ? <>No combination of LP withdrawals stops this sale: liquidity that can't be withdrawn covers it.</>
-      : q === 1
-        ? <>The worst single LP wallet leaving stops this sale.</>
-        : <>Survives any {q - 1} LP wallets leaving. The worst {q} together stop it.</>;
+  const { violations } = useCurveChecks(a);
+  const lowCoverage = a.coverage.attributedFraction < 0.95 || a.coverage.shareReconciliation.mismatchedBins > 0;
+  const disagree = stressTestDisagrees(a);
   return (
-    <section className="panel exit-card" aria-label="The answer">
+    <section className={`verdict${stale ? " stale" : ""}`} aria-label="The answer" aria-busy={stale || undefined}>
+      <p className="verdict-ask">Selling <b>{usd(sizeUsd)}</b> of {sym} within a <b>{eps}</b> average discount{a.params.epsBasis === "impact" ? " (price impact only)" : ""}{stale && <span className="stale-note"> · updating…</span>}</p>
+      <h2 className="verdict-line">{verdictSentence(q)}</h2>
       <div className="exit-stats">
         <div><b>{usd(now)}</b><span>Sellable now within {eps}</span></div>
-        <div><b>{after1 === null ? "—" : usd(after1)}</b><span>Still sellable if the worst LP wallet leaves</span></div>
-        <div className="exit-q"><b>{quorumText(q)}</b><span>{qLabel}</span></div>
+        <div><b>{after1 === null ? "—" : usd(after1)}</b><span>Still sellable if the worst LP wallet leaves{kept !== null && kept < 1 ? <> · {pct(kept, 0)} kept</> : null}</span></div>
+        <div className="exit-q" title="Exit Quorum: the fewest LP wallets whose withdrawal leaves too little liquidity for this sale within the tolerance. At least one group of that size can do it; not every group of that size can.">
+          <b className={`q${q === null ? "inf" : Math.min(q, 4)}`}>{quorumText(q)}</b><span>{quorumLabel(q)} <span className="faint">· Exit Quorum</span></span>
+        </div>
       </div>
-      <p className="exit-verdict">{verdict}</p>
+      {disagree && q !== null && (
+        <p className="verdict-note"><span className="ov-label">Stress test</span> The usual test, which removes the {q} largest LPs, says this sale survives. The worst {q} for this sale stop it.</p>
+      )}
       {reserve !== null && reserve > 0 && now !== null
-        ? <p className="exit-reality" title="CoinGecko's reserve counts both tokens of the pool at every price; sellable depth is what one sale of this token can actually get within the tolerance.">
-            <span className="ov-label">CoinGecko vs the exit</span> CoinGecko reports a <b>{usd(reserve)}</b> reserve for this pool. <b>{pct(now / reserve, now / reserve < 0.1 ? 2 : 1)}</b> of it is sellable within {eps} now{after1 !== null ? <>, <b>{pct(after1 / reserve, after1 / reserve < 0.1 ? 2 : 1)}</b> if the worst LP wallet leaves</> : null}.
+        ? <p className="verdict-note" title="CoinGecko's reserve counts both tokens of the pool at every price; sellable depth is what one sale of this token can actually get within the tolerance.">
+            <span className="ov-label">Reserve</span> CoinGecko reports a <b>{usd(reserve)}</b> reserve for this pool. <b>{pct(now / reserve, now / reserve < 0.1 ? 2 : 1)}</b> of it is sellable within {eps} now{after1 !== null ? <>, <b>{pct(after1 / reserve, after1 / reserve < 0.1 ? 2 : 1)}</b> if the worst LP wallet leaves</> : null}.
           </p>
         : recorded
-          ? <p className="exit-reality faint">Use <b>Analyze live</b> to set this exit against the reserve CoinGecko reports for the pool now.</p>
+          ? <p className="verdict-note faint"><span className="ov-label">Reserve</span> Use <b>Analyze live</b> to set this exit against the reserve CoinGecko reports for the pool now.</p>
           : null}
+      {violations.length > 0 && <p className="warn">⚠ A data-quality check failed on the depth curves. See the Overview before relying on this answer.</p>}
+      {lowCoverage && <p className="warn">⚠ Only {pct(a.coverage.attributedFraction)} of this side's liquidity could be traced to wallets. Treat the answer as a bound, not a certificate.</p>}
     </section>
   );
 }
@@ -518,11 +468,10 @@ export function WorstExecution({ a, toUsd, qsym }: { a: Analysis; toUsd: ToUsd; 
 }
 
 /**
- * When the usual stress test disagrees, the top of the Overview reads as one argument: the usual test
- * gives the wrong answer, then the exact decision boundary (R_{Q−1} / R_Q), then what fixes it (`facts`,
- * the pool's TailFacts). Otherwise the TailFacts lead and the boundary sits under the charts.
+ * Why the answer is what it is: when the usual stress test disagrees, that comes first, then the depth
+ * curves (the exact worst case next to the usual test, and the sale).
  */
-export function OverviewEvidence({ a, toUsd, sym, facts, more }: { a: Analysis; toUsd: ToUsd; sym: string; facts?: ReactNode; more?: ReactNode }) {
+export function WhyChart({ a, toUsd, sym }: { a: Analysis; toUsd: ToUsd; sym: string }) {
   const { violations, bench } = useCurveChecks(a);
   const invalid = violations.length > 0;
   const disagree = stressTestDisagrees(a);
@@ -530,17 +479,21 @@ export function OverviewEvidence({ a, toUsd, sym, facts, more }: { a: Analysis; 
     <>
       {disagree && <FalseReassurance a={a} toUsd={toUsd} />}
       <h2>{depthTakeaway(a.quorum, a.params.size !== null ? usd(toUsd(a.params.size) ?? a.params.size) : null)}</h2>
-      <p className="sub">The largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst</i> k LP wallets withdraw, next to the usual stress test that removes the biggest LPs. Hover a k to see which wallets.</p>
+      <p className="sub">How much {sym} can still be sold within {pct(a.params.eps, 1)} after the <i>worst</i> k LP wallets withdraw (blue), next to the usual stress test that removes the biggest LPs (orange). Hover a point to see which wallets.</p>
       <DataQualityWarning violations={violations} />
       <DepthCharts a={a} toUsd={toUsd} bench={bench} invalid={invalid} />
-      {facts}
-      <details className="more-numbers">
-        <summary>The numbers behind it</summary>
-        <ThresholdEvidence a={a} toUsd={toUsd} />
-        <DepthTable a={a} toUsd={toUsd} />
-        <MethodBenchmark a={a} toUsd={toUsd} bench={bench} />
-        {more}
-      </details>
+    </>
+  );
+}
+
+/** The exact numbers behind the chart: the decision boundary, every k, and the simpler stress tests. */
+export function NumbersBehind({ a, toUsd }: { a: Analysis; toUsd: ToUsd }) {
+  const { bench } = useCurveChecks(a);
+  return (
+    <>
+      <ThresholdEvidence a={a} toUsd={toUsd} />
+      <DepthTable a={a} toUsd={toUsd} />
+      <MethodBenchmark a={a} toUsd={toUsd} bench={bench} />
     </>
   );
 }

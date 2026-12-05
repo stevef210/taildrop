@@ -1,12 +1,15 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
-import { AnatomyTab, ChangesPanel, ExitCard, HoldersTab, OverviewEvidence, ProtectionPanel, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
+import { AnatomyTab, ChangesPanel, HoldersTab, NumbersBehind, ProtectionPanel, QuorumMapPanel, SnapshotMeta, StrengthenLine, StrengthenPanel, Verdict, WhyChart, WorstExecution, preloadPoolChunks } from "./pool-chunks";
+import { POOL_TABS, POOL_TABS_SPLIT, resolvePoolTab, type PoolFocus, type PoolTab } from "./pool-page-model";
+import { AdvancedItem, DeeperGuide, Glossary, Limits, PoolRanking, StandsOut } from "./PoolSummary";
+import { IndependenceSlot, RoutedExitSlot, type ResearchEntry } from "./ResearchSlots";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, RANK_VIEWS as VIEWS, readSpan, scanScenario, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { routeVerdicts } from "./route-model";
-import { articleFor, parseSaleSize, stressGapNote } from "./overview-model";
+import { articleFor, parseSaleSize } from "./overview-model";
 import { referenceSwing, refShiftText } from "./sensitivity-model";
 import { LogoMark, Wordmark } from "./Logo";
 import type { ArchState } from "./Strengthen";
@@ -710,17 +713,8 @@ function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { lo
 
 /* ---------------- Pool view ---------------- */
 
-type PoolTab = "overview" | "sensitivity" | "holders" | "anatomy" | "strengthen" | "changes" | "market" | "verification";
-/** the answer first (Overview, the fix, the proof), then the deeper analysis behind a divider (POOL_TABS_SPLIT) */
-const POOL_TABS: Array<[PoolTab, string]> = [
-  ["overview", "Overview"], ["strengthen", "Strengthen"], ["verification", "Verification"],
-  ["holders", "Who holds the exit"], ["anatomy", "Exit anatomy"], ["sensitivity", "Sensitivity"], ["changes", "What changed"], ["market", "Market & venues"],
-];
-const POOL_TABS_SPLIT = 3;
-const asPoolTab = (t: string | null): PoolTab => (POOL_TABS.some(([id]) => id === t) ? (t as PoolTab) : "overview");
-
-/** The pool page's shareable URL: #/pool/<address>?tab=…&sizeUsd=…&eps=… (plus sell, ref, basis when not the default, and recorded=1 for a recorded pool). */
-function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: number; sell?: string; ref: "pool" | "market"; basis: "all-in" | "impact"; recorded?: boolean }) {
+/** The pool page's shareable URL: #/pool/<address>?tab=…&sizeUsd=…&eps=… (plus sell, ref, basis when not the default, recorded=1 for a recorded pool, and dx for an open discovery). */
+function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: number; sell?: string; ref: "pool" | "market"; basis: "all-in" | "impact"; recorded?: boolean; dx?: string | null; dxLatest?: boolean }) {
   const qs = new URLSearchParams();
   if (p.recorded) qs.set("recorded", "1");
   if (p.tab !== "overview") qs.set("tab", p.tab);
@@ -729,21 +723,25 @@ function poolHash(address: string, p: { tab: PoolTab; sizeUsd: number; eps: numb
   if (p.sell) qs.set("sell", p.sell);
   if (p.ref === "market") qs.set("ref", "market");
   if (p.basis === "impact") qs.set("basis", "impact");
+  if (p.dx && p.tab === "overview") { qs.set("dx", p.dx); if (p.dxLatest) qs.set("dxv", "latest"); }
   return `#/pool/${address}?${qs}`;
 }
 
 
-/** Above a recorded pool: when it was read, that nothing on it is live, how to check it, and the way back to live. */
+/** Above a recorded pool, in one line: which read it is, that nothing on it is live, and the way back to live; how to check it behind a toggle. */
 function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; address: string; liveHref: string }) {
   return (
     <div className="recorded-banner" role="note">
       <div>
         <b>Recorded read{m ? <> of {m.name}</> : null}.</b>{" "}
         {m ? <>
-          Read from Solana on {utcTime(m.read.fetchedAt)} (slot {m.read.slot.toLocaleString()}), with CoinGecko prices from the same minute: sell {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)}.
-          This page makes no Solana or CoinGecko call, so its numbers do not move with the market. The Exit Certificate behind it re-derives offline:{" "}
-          <code>npx tsx scripts/verify-certificate.ts examples/{m.dir}/certificate.json</code>.
-          {m.pool !== address && <> This pool is not the recorded one.</>}
+          Read from Solana on {utcTime(m.read.fetchedAt)}, selling {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)}. Its numbers do not move with the market.
+          {m.pool !== address && <> This pool is not the recorded one.</>}{" "}
+          <details className="rb-more">
+            <summary>How to check it</summary>
+            Slot {m.read.slot.toLocaleString()}, with CoinGecko prices from the same minute. This page makes no Solana or CoinGecko call. The Exit Certificate behind it re-derives offline:{" "}
+            <code>npx tsx scripts/verify-certificate.ts examples/{m.dir}/certificate.json</code>
+          </details>
         </> : <>Loading which read was recorded…</>}
       </div>
       <a className="link-pill" href={liveHref}>Analyze live</a>
@@ -753,7 +751,16 @@ function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; 
 type Req = Record<string, string | number | undefined>;
 
 function PoolView({ address, query }: { address: string; query: URLSearchParams }) {
-  const tab = asPoolTab(query.get("tab"));
+  const tabParam = query.get("tab");
+  const { tab, focus: linkFocus } = resolvePoolTab(tabParam);
+  // an older link to a retired tab opens the section it became; kept until another tab is chosen
+  const [focus, setFocus] = useState<PoolFocus | null>(linkFocus);
+  useEffect(() => { if (linkFocus) setFocus(linkFocus); }, [linkFocus]);
+  // a discovery link (#/discoveries/…) lands here with the discovery open: dx = its permanent id
+  const qDx = query.get("dx"), qDxv = query.get("dxv");
+  const [dx, setDx] = useState<string | null>(qDx);
+  const [dxLatest, setDxLatest] = useState(qDxv === "latest");
+  useEffect(() => { if (qDx) { setDx(qDx); setDxLatest(qDxv === "latest"); } }, [qDx, qDxv]);
   const qSize = query.get("sizeUsd"), qEps = query.get("eps"), qSell = query.get("sell"), qRef = query.get("ref"), qBasis = query.get("basis");
   const [sizeUsd, setSizeUsd] = useState(Number(qSize ?? 2000) || 2000);
   const [eps, setEps] = useState(Number(qEps ?? 0.05) || 0.05);
@@ -808,11 +815,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   useEffect(() => { setBasis(qBasis === "impact" ? "impact" : "all-in"); }, [qBasis]);
   // And write it back, so a copied link reopens the same tab and sale.
   useEffect(() => {
-    setRoute(poolHash(address, { tab, sizeUsd, eps, sell, ref: reference, basis, recorded }), "replace");
-  }, [address, tab, sizeUsd, eps, sell, reference, basis, recorded]);
+    setRoute(poolHash(address, { tab, sizeUsd, eps, sell, ref: reference, basis, recorded, dx, dxLatest }), "replace");
+  }, [address, tab, sizeUsd, eps, sell, reference, basis, recorded, dx, dxLatest]);
   useEffect(() => { if (tab === "market") setMarketOpened(true); }, [tab]);
 
   const selectTab = (t: PoolTab) => {
+    setFocus(null); setDx(null);
     setRoute(poolHash(address, { tab: t, sizeUsd, eps, sell, ref: reference, basis, recorded }), "push");
     // keep the tab bar in view when switching from far down a long tab
     const el = mainRef.current;
@@ -874,6 +882,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marketOpened, address, sellMint, a?.fetchedAt]);
 
+  /**
+   * Research results for this pool, shown in the deeper tabs once wired (ResearchSlots.tsx):
+   * independence = this pool's entry in reports/independence.json, routedExit = its entry in reports/routed-exit.json.
+   */
+  const research: { independence: ResearchEntry | null; routedExit: ResearchEntry | null } = { independence: null, routedExit: null };
+
   const toUsd = (x: number) => (a?.market.soldUsd ? x * a.market.soldUsd : null);
   const cg = a?.market.coingecko;
   const sym = a?.tokens.sold.symbol ?? "token";
@@ -882,10 +896,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   // downloads carry this page's read (at), so the certificate and passport match what is on screen
   const dlq = { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined, at: a?.fetchedAt };
   const certUrl = api.certificateUrl(address, dlq), passportUrl = api.passportUrl(address, dlq);
-  const exact1 = a?.worstDepth[1], naive1 = a?.naiveDepth[1];
+  const ready = !!(a && aReq && a.pool === address);
+  const top = a?.controllers.top[0];
+  const onScenario = recorded ? undefined : (s: number, e: number) => { setSizeUsd(s); setEps(e); };
 
   return (
-    <div className="stack">
+    <div className="stack pool-page">
       <div className="crumbs"><a href="#/">Market scan</a><span aria-hidden>›</span><span className="here">{title}</span></div>
       {expired && !recorded && (
         <div className="expired-banner" role="alert">
@@ -900,26 +916,17 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             <Avatar sym={a?.tokens.sold.symbol} lg />
             <h1>{title}</h1>
             <span className="pill">Meteora DLMM</span>
-            {a && <span className="pill">bin step {a.pair.binStep} bps</span>}
+            {a && <span className="pill" title="The price step between neighbouring liquidity bins">bin step {a.pair.binStep} bps</span>}
             {a && aReq && !recorded && <a className="link-pill watch-link" href={addWatchHref({ pool: address, name: title, sell: aReq.sell as string | undefined, sizeUsd: Number(aReq.sizeUsd), eps: Number(aReq.eps), ref: String(aReq.ref ?? ""), basis: String(aReq.basis ?? "") })} title="Get told while the Exit Monitor is open if this sale stops surviving withdrawals">Watch this sale</a>}
           </div>
+          {a && <Suspense fallback={null}><SnapshotMeta a={a} /></Suspense>}
 
           {/* below 1060 px only: the scenario form itself moves under the analysis */}
           <ScenarioBar sizeUsd={sizeUsd} eps={eps} sym={sell && a && sell === a.tokens.quote.mint ? qsym : sym} recorded={recorded} loading={loading}
             onApply={(x) => { setSizeUsd(x.sizeUsd); setEps(x.eps); }} />
 
-          {(() => {
-            const empty = (
-              <div className="hero-block">
-                <div className="label">Exit Quorum</div>
-                <div className="hero-q"><span className="hero-number faint">—</span></div>
-              </div>
-            );
-            return a ? <Suspense fallback={empty}><SideHero a={a} toUsd={toUsd} sizeUsd={Number(aReq?.sizeUsd ?? sizeUsd)} stale={loading} /></Suspense> : empty;
-          })()}
-
           <fieldset className="side-card" disabled={recorded} title={recorded ? "This recorded read has a fixed scenario. Use Analyze live to change it." : undefined}>
-            <h3>Scenario{recorded && <span className="faint"> · fixed in the recording</span>}</h3>
+            <h3>Your sale{recorded && <span className="faint"> · fixed in the recording</span>}</h3>
             {a && (
               <label className="field">Sell
                 <select value={sellMint} onChange={(e) => setSell(e.target.value)}>
@@ -957,49 +964,35 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
             <div><dt>24h volume</dt><dd>{usd(cg?.volume24hUsd)}</dd></div>
             <div><dt>{sym} price</dt><dd>{a?.market.soldUsd ? usd(a.market.soldUsd, 6) : "—"}</dd></div>
             {a && (
-              <>
-                <div><dt>Executable depth now</dt><dd>{usd(toUsd(a.baselineDepth))}<small>{num(a.baselineDepth)} {sym}</small></dd></div>
-                <div><dt>After worst single-wallet withdrawal</dt><dd>{usd(toUsd(exact1 ?? 0))}<small>{a.baselineDepth > 0 && exact1 !== undefined ? `−${pct(1 - exact1 / a.baselineDepth)}` : ""}</small></dd></div>
-                <div title="The usual stress test: remove the LP with the most sell-side liquidity at bin prices."><dt>Largest sell-side liquidity removed</dt><dd>{usd(toUsd(naive1 ?? 0))}<small>{stressGapNote(naive1, exact1)}</small></dd></div>
-                <div title="Owner addresses that can withdraw liquidity: an ordinary wallet, or an off-curve address such as a vault. Not a claim about identity."><dt>Liquidity providers (by wallet)</dt><dd>{a.controllers.count}<small>HHI {num(a.controllers.hhi)}</small></dd></div>
-              </>
+              <div title={`Owner addresses that can withdraw liquidity: an ordinary wallet, or an off-curve address such as a vault. Not a claim about identity. Concentration (HHI): ${num(a.controllers.hhi)} of 10,000.`}>
+                <dt>Liquidity providers (wallets)</dt>
+                <dd>{a.controllers.count}{top && <small>largest holds {pct(top.share, 0)}</small>}</dd>
+              </div>
             )}
           </dl>
         </aside>
 
         <div className="coin-main" ref={mainRef}>
+          {ready && a && <Suspense fallback={null}><Verdict a={a} toUsd={toUsd} sizeUsd={Number(aReq?.sizeUsd ?? sizeUsd)} stale={loading} recorded={recorded} /></Suspense>}
           <PoolTabBar tabs={POOL_TABS} tab={tab} onSelect={selectTab} disabled={!a} split={POOL_TABS_SPLIT} splitLabel="Deeper analysis" />
 
           {err && <div className="error">{err}</div>}
           {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded read…" : "Reading every position in this pool from Solana…"}</div></div>}
 
-          {a && aReq && a.pool === address && (
+          {ready && a && aReq && (
             <div id="pool-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
               <Suspense fallback={<div className="loading-main"><div className="busy"><span className="spinner" />Loading this tab…</div></div>}>
-              {tab === "overview" && <OverviewTab a={a} toUsd={toUsd} sym={sym} arch={arch?.key === archKey ? arch : null} certUrl={certUrl} passportUrl={passportUrl} onTab={selectTab} sizeUsd={Number(aReq.sizeUsd ?? sizeUsd)} recorded={recorded} />}
+              {tab === "overview" && <OverviewTab a={a} toUsd={toUsd} sym={sym} arch={arch?.key === archKey ? arch : null} certUrl={certUrl} passportUrl={passportUrl} onTab={selectTab}
+                recorded={recorded} address={address} focus={focus} dx={dx} dxLatest={dxLatest} loading={loading} onScenario={onScenario} />}
 
-              {tab === "sensitivity" && (
+              {tab === "holders" && (
                 <>
-                  <section className="panel">
-                    <h2>Exit Quorum map</h2>
-                    <p className="sub">Explore how the number of required withdrawals changes with sale size and acceptable execution discount.</p>
-                    <div className="chart-frame">
-                      <QuorumMapPanel a={a} toUsd={toUsd} sym={sym} loading={loading} onSelect={recorded ? undefined : (s, e) => { setSizeUsd(s); setEps(e); }} />
-                    </div>
-                  </section>
-                  <section className="panel">
-                    <h2>How firm is Q = {quorumText(a.quorum)}?</h2>
-                    <p className="sub">The same answer under a different reference price, a nearby sale size or tolerance, a weighted count, a heuristic search and other ways of grouping positions into owners.</p>
-                    {referenceSwing(a.referenceSensitivity)?.changes
-                      ? <><ReferenceSensitivity a={a} /><Robustness a={a} toUsd={toUsd} /></>
-                      : <><Robustness a={a} toUsd={toUsd} /><ReferenceSensitivity a={a} /></>}
-                  </section>
+                  <HoldersTab a={a} toUsd={toUsd} sym={sym} qsym={qsym} />
+                  <div id="anatomy" className="anchor-target"><AnatomyTab address={address} q={aReq} at={a.fetchedAt} recorded={recorded} /></div>
+                  <FocusScroll target={focus === "anatomy" ? "anatomy" : null} />
+                  <IndependenceSlot pool={address} data={research.independence} />
                 </>
               )}
-
-              {tab === "holders" && <HoldersTab a={a} toUsd={toUsd} sym={sym} qsym={qsym} />}
-
-              {tab === "anatomy" && <AnatomyTab address={address} q={aReq} at={a.fetchedAt} recorded={recorded} />}
 
               {tab === "strengthen" && (
                 <>
@@ -1017,6 +1010,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                   <section className="panel"><MarketRun a={a} sym={sym} /></section>
                   <MarketContextPanel ctx={ctx} err={ctxErr} sym={sym} />
                   {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} at={a.fetchedAt} reference={a.market.referenceUsed === "market" ? "market" : "pool"} basis={a.params.epsBasis === "impact" ? "impact" : "all-in"} />}
+                  <RoutedExitSlot pool={address} data={research.routedExit} />
                   <TokenQuorumPanel mint={a.tokens.sold.mint} pool={address} eps={eps} sizeUsd={sizeUsd} sym={sym} />
                   {venues?.mint === a.tokens.sold.mint && venues.r
                     ? <Venues venues={venues.r} current={address} sym={sym} />
@@ -1048,24 +1042,79 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   );
 }
 
-/** Overview: the answer, the contradiction with the usual test, the curve, what survives each k, the fix and the evidence. */
-function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab, sizeUsd, recorded }: {
-  a: Analysis; toUsd: (x: number) => number | null; sym: string; arch: ArchState | null; certUrl: string; passportUrl: string; onTab: (t: PoolTab) => void; sizeUsd: number; recorded: boolean;
+/** Scroll a section into view once it has laid out (an older tab link that now opens a section). */
+function FocusScroll({ target }: { target: string | null }) {
+  useEffect(() => {
+    if (!target) return;
+    const t = setTimeout(() => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+    return () => clearTimeout(t);
+  }, [target]);
+  return null;
+}
+
+/**
+ * Overview: why the answer is what it is (the chart, and the usual stress test's opposite answer when it
+ * has one), what stands out about the pool, the cheapest fix and the proof, what the answer does not
+ * tell you, then the advanced analysis behind expanders. The verdict itself sits above the tabs.
+ */
+function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab, recorded, address, focus, dx, dxLatest, loading, onScenario }: {
+  a: Analysis; toUsd: (x: number) => number | null; sym: string; arch: ArchState | null; certUrl: string; passportUrl: string; onTab: (t: PoolTab) => void;
+  recorded: boolean; address: string; focus: PoolFocus | null; dx: string | null; dxLatest: boolean; loading: boolean; onScenario?: (sizeUsd: number, eps: number) => void;
 }) {
+  const swing = referenceSwing(a.referenceSensitivity);
+  const fragile = a.robustness?.margin !== null && a.robustness?.margin !== undefined && a.robustness.margin < 0.05;
   return (
     <>
-      <ExitCard a={a} toUsd={toUsd} recorded={recorded} />
-      <section className="panel overview-foot overview-next">
+      <section className="panel overview ov-sec" aria-label="Why">
+        <p className="ov-kicker">Why</p>
+        <WhyChart a={a} toUsd={toUsd} sym={sym} />
+      </section>
+
+      <section className="panel ov-sec" aria-labelledby="ov-stands">
+        <h2 id="ov-stands">What stands out about this pool</h2>
+        <StandsOut a={a} arch={arch?.r ?? null} address={address} recorded={recorded} highlight={dx} latestVia={dxLatest} />
+      </section>
+
+      <section className="panel ov-sec overview-next" aria-labelledby="ov-fix">
+        <h2 id="ov-fix">The cheapest fix, and the proof</h2>
         <StrengthenLine a={a} arch={arch} onOpen={() => onTab("strengthen")} />
         <VerificationBadges a={a} certUrl={certUrl} onOpen={() => onTab("verification")} />
-      </section>
-      <section className="panel overview">
-        <OverviewEvidence a={a} toUsd={toUsd} sym={sym} facts={<PoolTailFacts a={a} arch={arch?.r ?? null} />}
-          more={<WorstExecution a={a} toUsd={toUsd} qsym={a.tokens.quote.symbol ?? undefined} />} />
-        <RobustCapacity a={a} toUsd={toUsd} />
-      </section>
-      <section className="panel overview-foot">
         <Downloads certUrl={certUrl} passportUrl={passportUrl} />
+      </section>
+
+      <section className="panel ov-sec" aria-labelledby="ov-limits">
+        <h2 id="ov-limits">What this doesn't tell you</h2>
+        <Limits a={a} recorded={recorded} />
+      </section>
+
+      <section className="panel ov-sec adv" aria-labelledby="ov-adv">
+        <h2 id="ov-adv">Advanced analysis</h2>
+        <p className="sub">For readers who want the exact numbers, how firm the answer is, and how this pool compares with the rest of the market.</p>
+        <AdvancedItem id="numbers" title="The numbers behind the answer" hint="The exact tipping point, every withdrawal count, the simpler stress tests, and your sale's proceeds after each withdrawal.">
+          <NumbersBehind a={a} toUsd={toUsd} />
+          <RobustCapacity a={a} toUsd={toUsd} />
+          <WorstExecution a={a} toUsd={toUsd} qsym={a.tokens.quote.symbol ?? undefined} />
+        </AdvancedItem>
+        <AdvancedItem id="sensitivity" title="How firm is this answer" focus={focus === "sensitivity"}
+          hint="The answer across sale sizes and tolerances, another reference price, a weighted count, and other ways of grouping wallets."
+          flag={swing?.changes ? "the reference price changes it" : fragile ? "close to a threshold" : undefined}>
+          <h3 className="adv-h">The answer for other sales{onScenario ? <span className="faint"> · click a cell to use it</span> : null}</h3>
+          <div className="chart-frame">
+            <QuorumMapPanel a={a} toUsd={toUsd} sym={sym} loading={loading} onSelect={onScenario} />
+          </div>
+          <h3 className="adv-h">The same sale, checked other ways</h3>
+          {swing?.changes
+            ? <><ReferenceSensitivity a={a} /><Robustness a={a} toUsd={toUsd} /></>
+            : <><Robustness a={a} toUsd={toUsd} /><ReferenceSensitivity a={a} /></>}
+        </AdvancedItem>
+        <AdvancedItem id="ranking" title="How this pool ranks among the market" hint="Where it sits in the homepage's rankings of the latest collector cycle's pools, and why.">
+          <PoolRanking a={a} address={address} />
+        </AdvancedItem>
+        <AdvancedItem id="terms" title="Terms used on this page" hint="Exit Quorum, coalition, tolerance, robust capacity, LP duality, HHI and the rest, in plain words.">
+          <Glossary />
+        </AdvancedItem>
+        <h3 className="adv-h deeper-h">More analysis</h3>
+        <DeeperGuide onTab={onTab} />
       </section>
     </>
   );
@@ -1075,14 +1124,14 @@ function VerificationBadges({ a, certUrl, onOpen }: { a: Analysis; certUrl: stri
   const s = a.status;
   const complete = a.coverage.attributedFraction >= 0.95 && a.coverage.shareReconciliation.mismatchedBins === 0;
   const items: Array<[string, boolean | null, string]> = [
-    ["Model exact", s ? s.modelExact && !s.transferFeeCapBinds : null, "Worst case solved exactly for the bin model"],
-    ["SDK verified", s ? s.sdkVerified : null, "Engine quotes re-checked with Meteora's own SDK, live and with the worst coalitions removed"],
-    ["Decisive coalitions confirmed", s?.decisiveConfirmed ?? null, "The SDK fills the sale with the worst Q−1 removed and fails it with the worst Q removed"],
-    ["Liquidity attributed", complete, `${pct(a.coverage.attributedFraction)} of side liquidity attributed to positions`],
+    ["Exact answer", s ? s.modelExact && !s.transferFeeCapBinds : null, "Model exact: the worst case is solved exactly for the pool's bin model, over every group of wallets"],
+    ["Meteora's SDK agrees", s ? s.sdkVerified : null, "SDK verified: engine quotes re-checked with Meteora's own SDK, live and with the worst coalitions removed"],
+    ["Tipping point confirmed", s?.decisiveConfirmed ?? null, "Decisive coalitions confirmed: the SDK fills the sale with the worst Q−1 wallets removed and fails it with the worst Q removed"],
+    ["Liquidity traced", complete, `Liquidity attributed: ${pct(a.coverage.attributedFraction)} of this side's liquidity traced to positions and wallets`],
   ];
   return (
     <div className="ov-line">
-      <span className="ov-label">Verification</span>
+      <span className="ov-label">Proof</span>
       <ul className="vbadges">
         {items.map(([label, ok, tip]) => <li key={label} className={ok ? "ok" : ok === false ? "no" : "na"} title={tip}><span aria-hidden>{ok ? "✓" : ok === false ? "✕" : "–"}</span><span className="sr-only">{ok ? "Passed: " : ok === false ? "Not passed: " : "Not run: "}</span> {label}</li>)}
         <li className="ok"><EvidenceLink href={certUrl} name="exit-certificate.json" title="Exit Certificate: re-derive every number offline">Certificate ↓</EvidenceLink></li>

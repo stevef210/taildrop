@@ -311,7 +311,7 @@ export function explainDisagreement(cert: NonNullable<RecordingFiles["certificat
 /* ---------------- building the discoveries of one recording ---------------- */
 
 const TAB_LABEL: Record<PoolTab, string> = {
-  overview: "Overview", sensitivity: "Sensitivity", holders: "Who holds the exit", strengthen: "Strengthen", changes: "What changed", market: "Market & venues", verification: "Verification",
+  overview: "Overview", sensitivity: "How firm is this answer", holders: "Who controls the exit", strengthen: "Strengthen", changes: "What changed", market: "Market & venues", verification: "Verification",
 };
 
 const STANDARD_LIMITS = [

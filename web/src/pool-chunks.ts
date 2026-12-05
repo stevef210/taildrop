@@ -1,6 +1,6 @@
 /**
  * Pool-page modules, loaded on demand: the homepage never downloads or parses the Overview parts,
- * Who holds the exit, What changed, Strengthen, the Sensitivity map or Exit anatomy. PoolView calls
+ * Who controls the exit, What changed, Strengthen, the Sensitivity map or Exit anatomy. PoolView calls
  * preloadPoolChunks() when it mounts, so the chunks arrive while the pool is still being read from
  * Solana, and each tab renders without a visible wait.
  *
@@ -20,9 +20,10 @@ export function preloadPoolChunks() {
   for (const load of [overview, holders, changes, strengthen, sensitivity, anatomy]) load().catch(() => { /* retried when the tab renders */ });
 }
 
-export const SideHero = lazy(() => overview().then((m) => ({ default: m.SideHero })));
-export const ExitCard = lazy(() => overview().then((m) => ({ default: m.ExitCard })));
-export const OverviewEvidence = lazy(() => overview().then((m) => ({ default: m.OverviewEvidence })));
+export const Verdict = lazy(() => overview().then((m) => ({ default: m.Verdict })));
+export const SnapshotMeta = lazy(() => overview().then((m) => ({ default: m.SnapshotMeta })));
+export const WhyChart = lazy(() => overview().then((m) => ({ default: m.WhyChart })));
+export const NumbersBehind = lazy(() => overview().then((m) => ({ default: m.NumbersBehind })));
 export const WorstExecution = lazy(() => overview().then((m) => ({ default: m.WorstExecution })));
 export const HoldersTab = lazy(() => holders().then((m) => ({ default: m.HoldersTab })));
 export const ChangesPanel = lazy(() => changes().then((m) => ({ default: m.ChangesPanel })));

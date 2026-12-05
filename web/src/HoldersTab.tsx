@@ -58,7 +58,7 @@ function HoldersView({ a, h, toUsd, sym, qsym }: { a: Analysis; h: Holders; toUs
   return (
     <>
       <section className="panel">
-        <h2>Who holds the exit</h2>
+        <h2>Who controls the exit</h2>
         <p className="sub">The {qsym} liquidity a {sym} seller can hit, by net price below the reference, and who could withdraw it. Pick a withdrawal budget to highlight that budget's own worst coalition: the {kk === 1 ? "wallet" : "wallets"} whose exit leaves the least executable depth.
           {a.liquidityMap.aboveReference > 0 && <> {money(a.liquidityMap.aboveReference)} sits above the reference price and is not drawn.</>}</p>
         <div className="hx-explorer">
@@ -555,7 +555,7 @@ function BucketTable({ rows, shown, ref0, conv, fmt, sym, hasUsd, marks, after }
 function LegacyHolders({ a, toUsd }: { a: Analysis; toUsd: Conv }) {
   return (
     <section className="panel">
-      <h2>Who holds the exit</h2>
+      <h2>Who controls the exit</h2>
       <p className="sub">This analysis was recorded before the coalition explorer existed. Analyze the pool live for the full view. Each budget's worst coalition is solved on its own and need not contain the smaller ones.</p>
       <div className="table-card">
         <table>

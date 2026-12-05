@@ -1,0 +1,88 @@
+/* The pool page's summary-first layout: the verdict above the tabs, the Overview's sections, the
+   advanced analysis behind expanders, and the compact recorded-read banner. Colours come from the
+   theme tokens, so both themes follow. */
+
+/* ---------- recorded-read banner: one line, how to check it behind a toggle ---------- */
+.pool-page .recorded-banner { align-items: center; padding: 8px 12px; }
+.recorded-banner .rb-more { display: inline; }
+.recorded-banner .rb-more > summary { display: inline; cursor: pointer; font-weight: 600; color: var(--text-primary); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--text-primary) 35%, transparent); text-underline-offset: 2px; }
+.recorded-banner .rb-more > summary::-webkit-details-marker { display: none; }
+.recorded-banner .rb-more[open] { display: block; margin-top: 6px; }
+.recorded-banner .rb-more[open] > summary { display: block; margin-bottom: 2px; text-decoration: none; }
+
+/* ---------- the verdict ---------- */
+.verdict { padding: 4px 0 18px; }
+.verdict-ask { margin: 0 0 6px; font-size: 13.5px; color: var(--text-secondary); }
+.verdict-ask b { color: var(--text-primary); font-weight: 650; }
+.verdict-ask .stale-note { color: var(--text-primary); font-weight: 600; }
+.verdict-line { margin: 0 0 14px; font-size: clamp(21px, 2.3vw, 27px); line-height: 1.22; font-weight: 750; letter-spacing: -0.02em; text-wrap: balance; max-width: 30ch; }
+.verdict .exit-stats b.q0, .verdict .exit-stats b.q1 { color: var(--critical-ink); }
+.verdict .exit-stats .faint { white-space: nowrap; }
+.verdict-note { margin: 10px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); max-width: 82ch; }
+.verdict-note b { color: var(--text-primary); }
+.verdict-note .ov-label { margin-right: 8px; }
+.verdict .warn { margin: 10px 0 0; font-size: 13px; }
+.verdict.stale .verdict-line, .verdict.stale .exit-stats { opacity: 0.45; transition: opacity 0.15s; }
+
+/* ---------- Overview sections ---------- */
+.ov-kicker { margin: 0 0 4px; font-size: 12px; font-weight: 650; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+.ov-sec > h2 { margin-bottom: 12px; }
+.ov-sec.overview-next { display: flex; flex-direction: column; gap: 12px; }
+.ov-sec.overview-next > h2 { margin-bottom: 0; }
+.ov-sec .downloads { margin-top: 4px; }
+
+.limits { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+.limits li { font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); padding-left: 14px; position: relative; }
+.limits li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 6px; height: 2px; background: var(--text-tertiary); }
+.limits li b { color: var(--text-primary); font-weight: 650; }
+
+/* ---------- advanced analysis ---------- */
+.adv > .sub { margin-bottom: 10px; }
+.adv-item { border-top: 1px solid var(--border); scroll-margin-top: 120px; }
+.adv-item:last-of-type { border-bottom: 1px solid var(--border); }
+.adv-item > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: 8px; padding: 12px 0; }
+.adv-item > summary::-webkit-details-marker { display: none; }
+.adv-item > summary::before { content: "+"; grid-row: 1 / span 2; font-weight: 700; color: var(--link); font-size: 16px; line-height: 1.25; }
+.adv-item[open] > summary::before { content: "−"; }
+.adv-title { font-weight: 650; font-size: 15px; color: var(--text-primary); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.adv-hint { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+.adv-flag { font-size: 12px; font-weight: 600; color: var(--text-primary); border-bottom: 2px solid var(--warning); line-height: 1.3; }
+.adv-item > summary:hover .adv-title { color: var(--link); }
+.adv-body { padding: 0 0 18px 26px; min-width: 0; }
+.adv-body > :first-child { margin-top: 0; }
+.adv-h { font-size: 14px; margin: 16px 0 8px; }
+.adv-body > .adv-h:first-child { margin-top: 2px; }
+.deeper-h { margin-top: 22px; }
+
+.rank-list { margin: 10px 0; display: flex; flex-direction: column; }
+.rank-list > div { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr); gap: 2px 16px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.rank-list dt { font-size: 13px; font-weight: 650; }
+.rank-list dd { margin: 0; font-size: 13.5px; line-height: 1.5; }
+
+.glossary { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+.glossary dt { font-size: 13.5px; font-weight: 650; }
+.glossary dd { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+
+.deeper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 28px; }
+.deeper li { display: flex; flex-direction: column; gap: 2px; }
+.deeper .link-btn { align-self: flex-start; text-align: left; font-size: 14px; }
+.deeper span { font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+
+.anchor-target { scroll-margin-top: 120px; }
+.research-slot .research-kv dt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
+
+@media (max-width: 760px) {
+  .limits, .glossary { grid-template-columns: 1fr; }
+  .rank-list > div { grid-template-columns: 1fr; }
+  .adv-body { padding-left: 0; }
+  .verdict { padding-top: 0; }
+  .verdict-line { font-size: 20px; margin-bottom: 12px; }
+}
+
+/* six tabs: fit them on one row at desktop widths (the row still scrolls when it can't) */
+@media (min-width: 1061px) {
+  .pool-page .tabs button { padding: 0 9px; font-size: 13.5px; }
+  .pool-page .tabs .tabs-split { margin: 0 2px 0 6px; padding-left: 9px; font-size: 10.5px; }
+}
+/* below 1060 px the scenario bar right above says the sale already */
+@media (max-width: 1060px) { .verdict-ask { display: none; } }

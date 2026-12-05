@@ -1,20 +1,22 @@
 /**
  * Discoveries in the web app (src/discovery.ts, GET /api/discoveries): certificate-backed claims about the
- * recorded pools. Three views:
- *   - HeroDiscovery: the featured one, compact, beside the homepage headline;
- *   - DiscoveriesSection: a persistent homepage section with the featured claim's explanation behind a toggle;
- *   - DiscoveryPage / DiscoveriesIndex: one claim with everything needed to check it, and the list.
+ * recorded pools. They live on their pool's page:
+ *   - PoolDiscoveries: a recorded pool's discoveries on its Overview ("What stands out about this pool"),
+ *     each with its evidence behind a toggle; RecordedDiscoveriesNote links them from the live page;
+ *   - DiscoveryPage: a discovery link (#/discoveries/<permanent id> or latest/<recording>/<kind>) lands on
+ *     the recorded pool page with that discovery open, or says the evidence is gone;
+ *   - DiscoveriesIndex: every claim, by pool; HeroDiscovery and DiscoveriesSection: the homepage's views.
  * Every link opens the recorded snapshot the claim was computed from, so the numbers match. A discovery's
  * permanent link is content-addressed (pool, slot, scenario, kind, certificate: src/discovery-id.ts) and resolves
  * only to that evidence; its latest link follows whichever recording of the pool is committed.
  */
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Discovery, DiscoveryMember } from "./api";
 import { parseDiscoveryPath, resolveDiscovery } from "../../src/discovery-id";
 import { pct, short, usd } from "./format";
 import "./discoveries.css";
-import { RecordedAnatomy } from "./pool-chunks";
 import { conventionalVerdict, loadDiscoveries, methodsCaption, methodsHeading, survivesWrongly, type DiscoveryList } from "./discoveries-model";
+import { discoveryLanding, poolDiscoveries } from "./pool-page-model";
 
 export { loadDiscoveries };
 /** the list and a retry; a failed load is "error", never an empty list (see discoveries-model.ts) */
@@ -228,96 +230,69 @@ function Missing({ path, current }: { path: string; current: Discovery | null })
   );
 }
 
+/** The pool page's tab link for a discovery: its recorded snapshot on that tab. */
+const tabHref = (d: Discovery, tab: string) => d.links.snapshot.replace("?recorded=1", `?recorded=1&tab=${tab}`);
+
 /**
- * One discovery, with everything needed to check it. `path` is what follows #/discoveries/: a permanent id
- * (<symbol>-<pool8>/<slot>/<scenario8>/<kind>/<digest8>) or a latest link (latest/<recording>/<kind>).
+ * Everything needed to check one discovery: its numbers, the methods side by side, why they disagree,
+ * the fix, the peers, what is established, provenance, limitations, and its two links.
  */
-export function DiscoveryPage({ path }: { path: string }) {
-  const [list, retry] = useDiscoveries();
+export function DiscoveryEvidence({ d, latestVia }: { d: Discovery; latestVia?: boolean }) {
   const [copied, setCopied] = useState<"" | "permanent" | "latest">("");
-  if (list === undefined) return <div className="busy"><span className="spinner" />Loading the discovery…</div>;
-  // a failed request must not read as "this recording is gone": that is a claim about the build
-  if (list === "error") return <div className="stack dx-page"><div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><a href="#/discoveries">Discoveries</a></div><LoadFailed retry={retry} what="this discovery" /></div>;
-  const ref = parseDiscoveryPath(path);
-  const { found: d, current } = resolveDiscovery(list, ref);
-  if (!d) return <Missing path={path} current={current} />;
   const v = d.verification, p = d.provenance;
   const doCopy = async (which: "permanent" | "latest") => { if (await copy(`${window.location.origin}/${which === "permanent" ? d.links.permanent : d.links.latest}`)) { setCopied(which); setTimeout(() => setCopied(""), 1800); } };
-  const others = list.filter((x) => x.recording === d.recording && x.id !== d.id);
   return (
-    <div className="stack dx-page">
-      <div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><a href="#/discoveries">Discoveries</a><span aria-hidden>›</span><span className="here">{d.name}</span></div>
-      <header className="dx-page-head">
-        <div className="dx-hero-head"><span className="dx-tag">Discovery</span><span className="dx-kicker">{d.kicker}</span><Badge d={d} /></div>
-        <h1>{d.name}: {lowerFirst(d.kicker)}</h1>
-        <p className="lead">{d.plain}</p>
-        <Provenance d={d} />
-        <div className="cta-row">
-          <a className="btn-cta" href={d.links.evidence}>Open the recorded snapshot ({d.links.evidenceLabel}) →</a>
-          <a className="link-pill" href={d.links.live}>Analyze it live now</a>
-          <button type="button" className="ghost" onClick={() => doCopy("permanent")} title="Content-addressed: opens only this recording's evidence, and says so if it is gone">{copied === "permanent" ? "Link copied ✓" : "Copy permanent link"}</button>
-          <button type="button" className="ghost" onClick={() => doCopy("latest")} title="Follows whichever recording of this pool is committed: the numbers can change">{copied === "latest" ? "Link copied ✓" : "Copy latest link"}</button>
-        </div>
-        {ref.type === "latest"
-          ? <p className="faint small dx-linknote">You opened a <b>latest</b> link: it follows the newest recording of this pool, so its numbers can change. <a href={d.links.permanent}>Permanent link to these exact numbers</a>.</p>
-          : <p className="faint small dx-linknote">Permanent link: pool, slot, scenario <code>{d.scenarioHash.slice(0, 8)}</code>, claim and certificate <code>{v.certificateDigest.slice(0, 8)}</code>. It opens only this evidence. <a href={d.links.latest}>Latest link</a> (follows newer recordings).</p>}
-      </header>
-
-      <section className="panel dx-block" aria-labelledby="dx-claim">
-        <h2 id="dx-claim">Claim</h2>
-        <p className="dx-claim-lg">{d.claim}</p>
-        <p className="faint small">Scenario: sell {sale(d)} average discount ({d.scenario.basis === "impact" ? "price impact only" : "fees included"}), reference price: {d.scenario.reference === "market" ? "CoinGecko market" : "the pool's active bin"}.</p>
-        <dl className="dx-nums">{d.evidence.map((x) => <div key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl>
-        <p className="small">{d.detail}</p>
-      </section>
+    <div className="dx-evidence">
+      <p className="dx-claim-lg">{d.claim}</p>
+      <p className="faint small">Scenario: sell {sale(d)} average discount ({d.scenario.basis === "impact" ? "price impact only" : "fees included"}), reference price: {d.scenario.reference === "market" ? "CoinGecko market" : "the pool's active bin"}.</p>
+      <dl className="dx-nums">{d.evidence.map((x) => <div key={x.label}><dt>{x.label}</dt><dd>{x.value}</dd></div>)}</dl>
+      <p className="small">{d.detail}</p>
 
       {d.counterfactual && (
-        <section className="panel dx-block" aria-labelledby="dx-cf">
-          <h2 id="dx-cf">{methodsHeading(d.counterfactual)}</h2>
+        <div className="dx-sub-block">
+          <h4>{methodsHeading(d.counterfactual)}</h4>
           <p className="faint small">Same snapshot, same sale, same budget of {d.counterfactual.k} withdrawals. Only the method that picks the withdrawing wallets differs. Every method but the exact one is a heuristic: it names a set, but cannot say whether a worse one exists.</p>
           <div className="dx-cf-wrap"><Counterfactual d={d} /></div>
           {d.counterfactual.overstatement !== null && d.counterfactual.disagrees && <p className="small">The largest-LP test, which ranks by aggregate inventory, overstates what is left by <b>{d.counterfactual.overstatement.toFixed(2)}×</b> and gives the opposite answer about the sale.{d.counterfactual.baselines.some((b) => b.recoversExact) && <> Rankings that look at where liquidity sits in price ({d.counterfactual.baselines.filter((b) => b.recoversExact).map((b) => b.name.toLowerCase()).join(", ")}) find the exact answer in this market, as such rankings usually do. What only the exact computation adds is certification: a proof that no {d.counterfactual.k} wallets do worse, a witness, and a certificate that re-derives offline.</>}</p>}
-        </section>
+        </div>
       )}
 
       {d.explanation && (
-        <section className="panel dx-block" aria-labelledby="dx-why">
-          <h2 id="dx-why">Why the methods disagree</h2>
+        <div className="dx-sub-block">
+          <h4>Why the methods disagree</h4>
           <p className="faint small">Computed on the certificate's own bin market with the offline verifier's code, which imports nothing from the engine. "In the band": liquidity in bins where the sale fills within the tolerance.</p>
           <Explanation d={d} />
-        </section>
+          {d.kind === "opposite-answer" && <p className="small">How many wallet sets stop the sale, and which wallets they all need: <a href={tabHref(d, "anatomy")}>Who controls the exit → exit anatomy</a>.</p>}
+        </div>
       )}
 
-      {d.kind === "opposite-answer" && <Suspense fallback={null}><RecordedAnatomy pool={d.pool} tabHref={d.links.snapshot.replace("?recorded=1", "?recorded=1&tab=anatomy")} /></Suspense>}
-
       {d.reinforcement && d.reinforcement.costUsd !== null && (
-        <section className="panel dx-block" aria-labelledby="dx-fix">
-          <h2 id="dx-fix">The inverse: what would fix it</h2>
-          <p>{usd(d.reinforcement.costUsd)} of locked liquidity in {d.reinforcement.bins} bin{d.reinforcement.bins === 1 ? "" : "s"} makes this sale survive any {d.reinforcement.k} withdrawals (Exit Quorum {d.reinforcement.k} → {d.reinforcement.quorumAfter ?? "∞"}){d.reinforcement.proven ? ". The LP's dual bound proves nothing cheaper exists in the permitted bins" : ""}. <a href={d.links.snapshot.replace("?recorded=1", "?recorded=1&tab=strengthen")}>Strengthen tab →</a></p>
-        </section>
+        <div className="dx-sub-block">
+          <h4>What would fix it</h4>
+          <p className="small">{usd(d.reinforcement.costUsd)} of locked liquidity in {d.reinforcement.bins} bin{d.reinforcement.bins === 1 ? "" : "s"} makes this sale survive any {d.reinforcement.k} withdrawals (Exit Quorum {d.reinforcement.k} → {d.reinforcement.quorumAfter ?? "∞"}){d.reinforcement.proven ? ". The LP's dual bound proves nothing cheaper exists in the permitted bins" : ""}. <a href={tabHref(d, "strengthen")}>Strengthen tab →</a></p>
+        </div>
       )}
 
       {d.peers && (
-        <section className="panel dx-block" aria-labelledby="dx-peers">
-          <h2 id="dx-peers">Against similar pools</h2>
+        <div className="dx-sub-block">
+          <h4>Against similar pools</h4>
           <p className="faint small">Peers: {d.peers.group}, from the collector cycle of {utc(d.peers.cycle)} (a different read from this one). Robust z = (value − peer median) / (1.4826 × median absolute deviation); |z| above 2 is unusual.</p>
           <ul className="dx-peer-list">{d.peers.metrics.map((m) => <li key={m.key}><b>{m.label}</b>: {m.text}</li>)}</ul>
           {d.peers.close && (
             <p className="small">Close to the peer median on the {d.peers.compared} displayed measure{d.peers.compared === 1 ? "" : "s"} that could be compared (|z| below 1){d.peers.noComparison.length ? <>; no comparison for {d.peers.noComparison.join(", ").toLowerCase()}</> : null}. These pool-level measures do not show the gap above; the counterfactual does.</p>
           )}
           {!d.peers.close && d.peers.compared === 0 && <p className="small">No measure could be compared: the peers do not vary enough for a robust z.</p>}
-        </section>
+        </div>
       )}
 
-      <section className="panel dx-block" aria-labelledby="dx-verify">
-        <h2 id="dx-verify">Verification</h2>
+      <div className="dx-sub-block">
+        <h4>What is established</h4>
         <p className="faint small">The badge covers the underlying execution model only. Each part of the claim has its own status:</p>
         <dl className="dx-status">
           {d.statuses.map((x) => (
             <div key={x.key} className={`st-${x.state}`}><dt>{x.label}</dt><dd><span className="dx-st">{STATE_LABEL[x.state]}</span> {x.value}</dd></div>
           ))}
         </dl>
-        <h3 className="small-h">Checks behind the execution model</h3>
         <ul className="dx-checks">
           <li>Model exact: <b>{v.modelExact === null ? "–" : v.modelExact ? "yes" : "no"}</b></li>
           <li>Meteora SDK re-quoted the sale: <b>{v.sdkVerified === null ? "–" : v.sdkVerified ? `yes, ${v.quotesChecked ?? "?"} quotes, ${v.quoteDisagreements ?? 0} disagreements` : "no"}</b></li>
@@ -326,11 +301,11 @@ export function DiscoveryPage({ path }: { path: string }) {
           <li>Exit Certificate sha256: <code className="dx-digest">{v.certificateDigest}</code> <a href={v.certificateUrl} download>Download</a></li>
         </ul>
         <p className="small">Re-derive it offline, with code that shares nothing with the engine:</p>
-        <pre>{v.command}</pre>
-      </section>
+        <pre className="dx-cmd">{v.command}</pre>
+      </div>
 
-      <section className="panel dx-block" aria-labelledby="dx-prov">
-        <h2 id="dx-prov">Provenance</h2>
+      <div className="dx-sub-block">
+        <h4>Provenance</h4>
         <dl className="dx-nums">
           <div><dt>Pool</dt><dd><code title={d.pool}>{short(d.pool)}</code></dd></div>
           <div><dt>Read from Solana</dt><dd>{utc(p.fetchedAt)}</dd></div>
@@ -339,43 +314,136 @@ export function DiscoveryPage({ path }: { path: string }) {
           <div><dt>Engine</dt><dd>{p.release} · <code>{p.gitCommit.slice(0, 7)}</code></dd></div>
           <div><dt>Formats</dt><dd>{p.certificateFormat} · TailFacts v{p.tailfacts} · {p.discovery}</dd></div>
         </dl>
-      </section>
+      </div>
 
-      <section className="panel dx-block" aria-labelledby="dx-limits">
-        <h2 id="dx-limits">What this does not say</h2>
-        <ul>{d.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
-      </section>
+      <div className="dx-sub-block">
+        <h4>What this does not say</h4>
+        <ul className="dx-limits">{d.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+      </div>
 
-      {others.length > 0 && (
-        <section className="dx-block" aria-label="More from this recording">
-          <h2 className="small-h">More from this recording</h2>
-          <ul className="dx-list">{others.map((x) => <li key={x.id}><a href={discoveryHref(x)}><b>{x.kicker}</b></a><span className="dx-list-claim">{x.claim}</span></li>)}</ul>
-        </section>
-      )}
+      <div className="dx-links">
+        <a className="link-pill" href={d.links.evidence}>Evidence: {d.links.evidenceLabel} →</a>
+        <a className="link-pill" href={d.links.live}>Analyze it live now</a>
+        <button type="button" className="ghost" onClick={() => doCopy("permanent")} title="Content-addressed: opens only this recording's evidence, and says so if it is gone">{copied === "permanent" ? "Link copied ✓" : "Copy permanent link"}</button>
+        <button type="button" className="ghost" onClick={() => doCopy("latest")} title="Follows whichever recording of this pool is committed: the numbers can change">{copied === "latest" ? "Link copied ✓" : "Copy latest link"}</button>
+      </div>
+      {latestVia
+        ? <p className="faint small dx-linknote">You opened a <b>latest</b> link: it follows the newest recording of this pool, so its numbers can change. <a href={d.links.permanent}>Permanent link to these exact numbers</a>.</p>
+        : <p className="faint small dx-linknote">Permanent link: pool, slot, scenario <code>{d.scenarioHash.slice(0, 8)}</code>, claim and certificate <code>{v.certificateDigest.slice(0, 8)}</code>. It opens only this evidence.</p>}
     </div>
   );
 }
 
-/** #/discoveries: every claim, best first. */
+/** One discovery on its pool's page: what stands out, in plain words, with the evidence behind a toggle. */
+function PoolDiscovery({ d, target, latestVia }: { d: Discovery; target: boolean; latestVia: boolean }) {
+  const ref = useRef<HTMLLIElement>(null);
+  const [open, setOpen] = useState(target);
+  // a discovery link lands here: open it and bring it into view (once the page above it has laid out)
+  useEffect(() => {
+    if (!target) return;
+    setOpen(true);
+    const t = setTimeout(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+    return () => clearTimeout(t);
+  }, [target]);
+  const c = d.counterfactual;
+  return (
+    <li ref={ref} id={`dx-${d.kind}`} className={`dx-item${target ? " is-target" : ""}`}>
+      <div className="dx-item-head">
+        <h3>{d.kicker}</h3>
+        <Badge d={d} />
+      </div>
+      <p className="dx-item-plain">{d.plain}</p>
+      {d.kind === "opposite-answer" && c?.disagrees && (
+        <div className="dx-vs" role="group" aria-label={`After ${c.k} withdrawals`}>
+          <div className="dx-vs-side"><span className="dx-vs-l">The {c.k} largest LPs leave</span><b>{usd(c.conventional.depthUsd)}</b><span className="dx-vs-v">sale looks safe</span></div>
+          <div className="dx-vs-side bad"><span className="dx-vs-l">The worst {c.k} leave</span><b>{usd(c.exact.depthUsd)}</b><span className="dx-vs-v">sale fails</span></div>
+        </div>
+      )}
+      <details className="dx-more" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary>Evidence and how to check it</summary>
+        {open && <DiscoveryEvidence d={d} latestVia={target && latestVia} />}
+      </details>
+    </li>
+  );
+}
+
+/**
+ * A recorded pool's discoveries on its own page. `highlight`: a discovery's permanent id (from a
+ * discovery link), opened and scrolled into view. Renders nothing while loading, after a failed load
+ * (the page works without them) or when the pool has none; `onCount` reports how many there are.
+ */
+export function PoolDiscoveries({ pool, highlight, latestVia, onCount }: { pool: string; highlight?: string | null; latestVia?: boolean; onCount?: (n: number | null) => void }) {
+  const [list] = useDiscoveries();
+  const mine = Array.isArray(list) ? poolDiscoveries(list, pool) : null;
+  const n = mine ? mine.length : null;
+  useEffect(() => { onCount?.(n); }, [n, onCount]);
+  if (!mine?.length) return null;
+  const first = mine[0];
+  const missing = highlight && !mine.some((d) => d.id === highlight);
+  return (
+    <div className="dx-pool">
+      <ul className="dx-pool-list">
+        {mine.map((d) => <PoolDiscovery key={d.id} d={d} target={highlight === d.id} latestVia={!!latestVia} />)}
+      </ul>
+      {missing && <p className="faint small">The discovery link you opened names evidence that is not on this page. <a href={`#/discoveries/${highlight}`}>Check the link</a>.</p>}
+      <p className="faint small dx-pool-foot"><Provenance d={first} short /></p>
+    </div>
+  );
+}
+
+/** On a live page: the recorded read's discoveries are a different read, so they are linked, not shown. */
+export function RecordedDiscoveriesNote({ pool }: { pool: string }) {
+  const [list] = useDiscoveries();
+  const mine = Array.isArray(list) ? poolDiscoveries(list, pool) : [];
+  if (!mine.length) return null;
+  const d = mine[0];
+  return (
+    <p className="dx-live-note small">
+      <b>{mine.length} certificate-backed finding{mine.length === 1 ? "" : "s"}</b> from the recorded read of {utc(d.provenance.fetchedAt)} (a different read from this page, sell {usd(d.scenario.sizeUsd)} within {pct(d.scenario.eps, 0)}): {mine.map((x, i) => <span key={x.id}>{i > 0 && ", "}<a href={discoveryLanding(x)}>{lowerFirst(x.kicker)}</a></span>)}.
+    </p>
+  );
+}
+
+/**
+ * #/discoveries/<path>: a discovery's permanent or latest link. Discoveries live on their pool's page, so a
+ * link that resolves lands there with the discovery open; one that does not says so and shows nothing else.
+ */
+export function DiscoveryPage({ path }: { path: string }) {
+  const [list, retry] = useDiscoveries();
+  const ref = parseDiscoveryPath(path);
+  const resolved = Array.isArray(list) ? resolveDiscovery(list, ref) : null;
+  const found = resolved?.found ?? null;
+  useEffect(() => {
+    if (found) window.location.replace(discoveryLanding(found, ref.type === "latest"));
+  }, [found, ref.type]);
+  if (list === undefined || found) return <div className="busy"><span className="spinner" />Opening the discovery on its pool's page…</div>;
+  // a failed request must not read as "this recording is gone": that is a claim about the build
+  if (list === "error") return <div className="stack dx-page"><div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><a href="#/discoveries">Discoveries</a></div><LoadFailed retry={retry} what="this discovery" /></div>;
+  return <Missing path={path} current={resolved?.current ?? null} />;
+}
+
+/** #/discoveries: every claim, by pool; each opens on its pool's page. */
 export function DiscoveriesIndex() {
   const [list, retry] = useDiscoveries();
+  const pools = Array.isArray(list) ? [...new Set(list.map((d) => d.pool))].map((p) => poolDiscoveries(list, p)) : [];
   return (
     <div className="stack dx-page">
       <div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><span className="here">Discoveries</span></div>
       <header>
         <h1>Discoveries</h1>
-        <p className="lead">Claims about recorded pools that you can check yourself. Each one names its sale, compares the largest-LP stress test and simpler heuristics with the exact answer, says which read and which build produced it, and links to an Exit Certificate that re-derives offline. Each has a permanent link that opens only that exact evidence, and a latest link that follows newer recordings of the pool.</p>
+        <p className="lead">Claims about recorded pools that you can check yourself. Each one now lives on its pool's page, under "What stands out about this pool", with the methods compared, the read and build that produced it, and an Exit Certificate that re-derives offline.</p>
       </header>
       {list === undefined ? <div className="busy"><span className="spinner" />Loading…</div> : list === "error" ? <LoadFailed retry={retry} what="the discoveries" /> : !list.length ? <p className="faint">No discoveries in this build.</p> : (
-        <ul className="dx-index">
-          {list.map((d) => (
-            <li key={d.id} className="dx-card">
-              <div className="dx-hero-head">{d.featured && <span className="dx-tag">Featured</span>}<span className="dx-kicker">{d.kicker}</span><Badge d={d} /></div>
-              <p className="dx-claim"><a href={discoveryHref(d)}><b>{d.name}</b></a>: {d.claim}</p>
-              <Provenance d={d} short />
-            </li>
+        <div className="dx-index-pools">
+          {pools.map((xs) => (
+            <section key={xs[0].pool} className="dx-card" aria-label={xs[0].name}>
+              <div className="dx-hero-head"><h2 className="dx-index-name"><a href={discoveryLanding(xs[0])}>{xs[0].name}</a></h2><span className="faint small">Recorded read {utc(xs[0].provenance.fetchedAt)}</span></div>
+              <ul className="dx-index">
+                {xs.map((d) => <li key={d.id}><a href={discoveryLanding(d)}><b>{d.kicker}</b></a><span className="dx-list-claim">{d.plain}</span></li>)}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
