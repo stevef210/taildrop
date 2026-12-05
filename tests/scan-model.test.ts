@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { bandOf, bandSections, chartBar, chartOrder, countDisagreements, disagreement, readSpan, SALE_CAP, stressOutcome, distribution, findings, fromPanel, rankRows, retained, segmentRows, stressGap, type ScanRow } from "../web/src/scan-model.js";
+import { bandOf, bandSections, chartBar, chartOrder, countDisagreements, disagreement, readSpan, SALE_CAP, stressOutcome, distribution, findings, fromPanel, rankRows, RANK_VIEWS, retained, scanScenario, segmentRows, stressGap, type ScanRow } from "../web/src/scan-model.js";
 
 const row = (o: Partial<ScanRow>): ScanRow => ({ pool: o.pool ?? "P", base: o.base ?? "A", quote: "USDC", reserveUsd: 100_000, depthUsd: 10_000, worst1Usd: 5_000, q: 3, ...o });
 
@@ -116,9 +116,30 @@ describe("ranking", () => {
   it("stress view: strict wrong answers only, the largest gap first", () => {
     expect(rankRows(rows, "stress").map((r) => [r.pool, stressGap(r)])).toEqual([["d", 8], ["g", 3]]);
   });
+  it("stress view lists exactly the rows its count counts: breakable pools only", () => {
+    // a Q = 0 row whose stress test found no break within 0 removals, and an unbreakable row with a
+    // finite stress-test quorum: neither is breakable, so neither is a counted decision, so neither is listed
+    const odd = [...rows, row({ pool: "z0", q: 0, depthUsd: 500, lpQ: null, lpKMax: 0 }), row({ pool: "zi", q: null, lpQ: 4 })];
+    expect(rankRows(odd, "stress").map((r) => r.pool)).toEqual(["d", "g"]);
+    expect(rankRows(odd, "stress").length).toBe(countDisagreements(odd).decision);
+    const panel = JSON.parse(fs.readFileSync("reports/panel-latest.json", "utf8")).pools.map(fromPanel);
+    expect(rankRows(panel, "stress").length).toBe(countDisagreements(panel).decision);
+  });
   it("gap view: smallest share of the reserve sellable first", () => {
     // a 1.1%, g 6%, d 5%... shares: a 9k/800k, b 60k/500k, d 5k/100k, e 700k/1.8M, f 30k/100k, g 6k/100k
     expect(rankRows(rows, "gap").map((r) => r.pool)).toEqual(["a", "d", "g", "b", "f", "e"]);
+  });
+  it("gap view's description says Q = 0 pools are left out, since they would otherwise rank first", () => {
+    // c (Q 0) keeps 0.3% of its reserve sellable: the smallest share, yet not listed
+    expect(rankRows(rows, "gap").some((r) => r.pool === "c")).toBe(false);
+    const gap = RANK_VIEWS.find((v) => v.key === "gap")!;
+    expect(gap.title).toMatch(/Exit Quorum 0\) are left out/);
+    expect(RANK_VIEWS.map((v) => v.key)).toEqual(["exposed", "stress", "gap"]);
+  });
+  it("a live scan's sale is the one its rows were computed at, not the edited inputs", () => {
+    const inputs = { sizeUsd: 10_000, eps: 0.02 };
+    expect(scanScenario({ params: { sizeUsd: 2_000, eps: 0.05 } }, inputs)).toEqual({ sizeUsd: 2_000, eps: 0.05 });
+    expect(scanScenario(null, inputs)).toEqual(inputs);
   });
   it("segments: Q = 0 by reserve, 10+ safest first, input order never matters", () => {
     expect(segmentRows(rows, "0").map((r) => r.pool)).toEqual(["c"]);

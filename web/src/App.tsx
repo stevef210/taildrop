@@ -3,7 +3,7 @@ import { api, type Analysis, type CompareRow, type MarketContext, type PoolSumma
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
 import { AnatomyTab, ChangesPanel, HoldersTab, OverviewEvidence, ProtectionPanel, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
-import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, readSpan, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
+import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, RANK_VIEWS as VIEWS, readSpan, scanScenario, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
 import { routeVerdicts } from "./route-model";
 import { referenceSwing, refShiftText } from "./sensitivity-model";
@@ -282,8 +282,8 @@ function FeaturedPairs() {
  * between Dec 3 and Dec 4). Until the list loads, the button points at the discoveries page.
  */
 function FeaturedCta() {
-  const [d, setD] = useState<Awaited<ReturnType<typeof loadDiscoveries>>[number] | null>(null);
-  useEffect(() => { let on = true; loadDiscoveries().then((x) => on && setD(x[0] ?? null)); return () => { on = false; }; }, []);
+  const [d, setD] = useState<Exclude<Awaited<ReturnType<typeof loadDiscoveries>>, "error">[number] | null>(null);
+  useEffect(() => { let on = true; loadDiscoveries().then((x) => on && setD(x === "error" ? null : x[0] ?? null)); return () => { on = false; }; }, []);
   const c = d?.counterfactual;
   return (
     <a className="btn-cta" href={d ? discoveryHref(d) : "#/discoveries"}>
@@ -305,11 +305,6 @@ type Progress = { i: number; n: number; name: string; t0: number; done: number; 
 
 /** rows shown per Exit Quorum band before "Show more" in the grouped ranking, and in a flat list */
 const PER_BAND = 3, FLAT = 20;
-const VIEWS: Array<{ key: RankView; label: string; title: string }> = [
-  { key: "exposed", label: "Most withdrawal-dependent", title: "Pools that can take the sale now, fewest withdrawals to break it first; within the same Exit Quorum, the deepest pool first. Pools with insufficient depth now (Exit Quorum 0) fail before any withdrawal: they are a separate group at the end, not ranked first" },
-  { key: "stress", label: "Stress test is wrong", title: "Confirmed disagreements only: removing the largest LPs one by one says the sale survives withdrawals that, in the exact worst case, break it. Pools where the stress test stops at its search limit before the exact Exit Quorum are unresolved and not listed" },
-  { key: "gap", label: "Reserve vs sellable", title: "What can be sold within the discount now, as a share of the CoinGecko reserve; smallest share first" },
-];
 const BAND_HEAD: Record<Band, string> = {
   "0": "can't take the sale even with every LP present",
   "1": "one LP wallet's withdrawal breaks the sale",
@@ -454,7 +449,9 @@ function ScanView() {
   const dis = useMemo(() => countDisagreements(base), [base]);
   const reserve = base.reduce((s, r) => s + (!r.error && r.q !== undefined ? r.reserveUsd ?? 0 : 0), 0);
   const failedLive = liveRows.filter((r) => r.error).length;
-  const sp = live ? scanned?.params ?? { sizeUsd, eps } : { sizeUsd: panel?.sizeUsd ?? 2_000, eps: panel?.eps ?? 0.05 };
+  /** the sale the live rows were computed at (not the toolbar's inputs, which may have been edited since) */
+  const liveSale = scanScenario(scanned, { sizeUsd, eps });
+  const sp = live ? liveSale : { sizeUsd: panel?.sizeUsd ?? 2_000, eps: panel?.eps ?? 0.05 };
   const href = (r: ScanRow) => `#/pool/${r.pool}?sizeUsd=${sp.sizeUsd}&eps=${sp.eps}`;
   const sale = `${usd(sp.sizeUsd)} sale within ${pct(sp.eps, 0)}`;
   const changed = !!scanned && !progress && (sizeUsd !== scanned.params.sizeUsd || eps !== scanned.params.eps);
@@ -680,7 +677,7 @@ function ScanView() {
       {phone && <Fold phone title="Matched pair: same reserve, same depth, different exits"><FeaturedPairs /></Fold>}
       {phone && <Fold phone title="Demo pools: recorded and live"><DemoPools /></Fold>}
       <Fold phone={phone} title="Discoveries: certificate-backed claims"><DiscoveriesSection /></Fold>
-      <Fold phone={phone} title="Market insights: one fact per pool"><TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={sizeUsd} eps={eps} /></Fold>
+      <Fold phone={phone} title="Market insights: one fact per pool"><TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={liveSale.sizeUsd} eps={liveSale.eps} /></Fold>
     </div>
   );
 }

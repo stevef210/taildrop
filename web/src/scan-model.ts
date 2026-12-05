@@ -236,18 +236,33 @@ export function stressGap(r: ScanRow): number {
 }
 
 export type RankView = "exposed" | "stress" | "gap";
+/** The ranking views' labels and full descriptions (the tab tooltip and the table's footnote). */
+export const RANK_VIEWS: Array<{ key: RankView; label: string; title: string }> = [
+  { key: "exposed", label: "Most withdrawal-dependent", title: "Pools that can take the sale now, fewest withdrawals to break it first; within the same Exit Quorum, the deepest pool first. Pools with insufficient depth now (Exit Quorum 0) fail before any withdrawal: they are a separate group at the end, not ranked first" },
+  { key: "stress", label: "Stress test is wrong", title: "Confirmed disagreements only: removing the largest LPs one by one says the sale survives withdrawals that, in the exact worst case, break it. Pools where the stress test stops at its search limit before the exact Exit Quorum are unresolved and not listed" },
+  { key: "gap", label: "Reserve vs sellable", title: "Pools that can take the sale now: what can be sold within the discount, as a share of the CoinGecko reserve; smallest share first. Pools with insufficient depth now (Exit Quorum 0) are left out: they can't take the sale at all" },
+];
+
+/**
+ * The sale a live scan's rows were computed at: the scan's own parameters once it has run, not the
+ * toolbar's inputs, which may have been edited since (the rows are only recomputed by Scan).
+ */
+export function scanScenario(scanned: { params: { sizeUsd: number; eps: number } } | null | undefined, inputs: { sizeUsd: number; eps: number }): { sizeUsd: number; eps: number } {
+  return scanned?.params ?? inputs;
+}
 /**
  * - exposed: pools that can take the sale now (Q ≥ 1 or ∞), fewest withdrawals first; within the
  *   same Q the deepest pool first, so the top rows are the most sellable depth that the fewest
  *   wallets control;
- * - stress: the stress test's wrong answers, the largest gap in withdrawals first;
+ * - stress: the stress test's wrong answers, the largest gap in withdrawals first; only breakable pools
+ *   (finite Q ≥ 1), the same rows countDisagreements counts as decisions, so the list matches its count;
  * - gap: sellable now as a share of the CoinGecko reserve, smallest first (Q ≥ 1 or ∞).
  * Ties: depth now descending, then pool address.
  */
 export function rankRows(rows: ScanRow[], view: RankView): ScanRow[] {
   const depth = (a: ScanRow, b: ScanRow) => (b.depthUsd ?? 0) - (a.depthUsd ?? 0);
   const can = rows.filter((r) => computed(r) && r.q !== 0);
-  if (view === "stress") return rows.filter((r) => computed(r) && disagreement(r) === "decision").sort((a, b) => stressGap(b) - stressGap(a) || depth(a, b) || byPool(a, b));
+  if (view === "stress") return rows.filter((r) => computed(r) && finiteQ(r) && disagreement(r) === "decision").sort((a, b) => stressGap(b) - stressGap(a) || depth(a, b) || byPool(a, b));
   if (view === "gap") {
     const share = (r: ScanRow) => r.depthUsd! / r.reserveUsd!;
     return can.filter((r) => (r.reserveUsd ?? 0) > 0 && r.depthUsd != null).sort((a, b) => share(a) - share(b) || depth(a, b) || byPool(a, b));
