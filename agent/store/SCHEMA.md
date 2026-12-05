@@ -100,6 +100,31 @@ writer.
   - The execution simulator (`agent/sim/`, another session) fills the prices. A paper result is not evidence of real profitability.
 - **`rejections`**: opportunities seen but not taken.
   - Columns: `pool`, `seen_at`, `reason_code` (for example below-threshold, stale-input, data-quality, risk-cap, kill-switch), `reason_detail`, `features_json`.
+
+### Experiment ledger (migration 4)
+
+The runner (`agent/runner/`, spec §7) writes, at each tick, one decision per (strategy, candidate). Later the marker
+writes one outcome per decision. Paper only. Every table below is append-only (triggers) and in the audit digest;
+`paper_trades` stays mutable through `Store.update`, with each change audited.
+
+- **`ticks`**: `id`, `tick_at`, `candidates_json` and `strategies_json` (ordered; strategies as `id@version`), `kill_switch`; `run_id` required.
+- **`decisions`**: `tick_id`, `experiment_id` (a registered experiment), `strategy`, `candidate_key`, `pool`, `decided_at`, `observation_id` (where the inputs came from), `action` (taken | rejected), `policy_rule`, `logged_rule`, `randomized`, `propensity`, `seed`, `inputs_json`, `input_hash`.
+  - UNIQUE `(tick_id, strategy, candidate_key)`: a candidate is decided once per tick and strategy.
+  - CHECKs: a taken decision has a propensity in (0, 1] and a logged rule; a randomized one has a propensity below 1; any propensity is in (0, 1].
+- **`rejections`** gain `decision_id` (unique when set), `gate` (one of the 8 §7.3 gates, CHECK), `failing_json` (every failing gate, in check order) and `marked` (sampled for a would-have branch set). `reason_code` repeats the gate. Rows from before migration 4 keep these null.
+- **`opportunities`** gain `decision_id` (unique when set) and `would_have` (1 for a sampled rejection).
+- **`branches`** gain `branch_kind` (taken | no-trade-control | cf-size | cf-delay | cf-exit-rule | cf-worst-k, CHECK) and `variant`. A `no-trade-control` branch must have `is_control = 1` (trigger).
+- **`decision_outcomes`**: one per decision (primary key). `status` is `filled` (with `opportunity_id`) or `unavailable` (without); also `would_have`, `marked_at`, `reason`, `following_obs_json`, `quorum_json`.
+- Acceptance views, each empty when the ledger is sound: `ledger_tick_gaps` (ticks without |strategies| × |candidates| decisions), `ledger_control_gaps` (ledger branch sets without exactly one no-trade-control control), `ledger_rejection_gaps` (rejected decisions without a gated rejection), `ledger_propensity_gaps` (taken decisions without a propensity). `Store.ledgerChecks()` counts them.
+- Store API, each call one transaction:
+  - `registerExperiment` (idempotent; a different design under the same id is refused);
+  - `addTick`;
+  - `addDecision(d, { rejection?, outcome? })`: a rejection goes with a rejected decision and only then, and its gate must equal `failing[0]`;
+  - `addOutcome`: "filled" needs an opportunity on the decision's pool, branches with exactly one `no-trade-control` branch which is the only control, and paper trades on those branches; "unavailable" carries nothing. Refused: a second outcome, an outcome for an unsampled rejection, and `would_have` that does not match the decision;
+  - the runner's queries `lastDecision`, `takenOnDay`, `pendingOutcomes`.
+- Migration 4 adopts the earlier `opportunities` and `branches` rows into the audit chain with one batch (`migration-4-adopt`).
+- The runner closes each tick with `Store.auditBatch`, so `verify-audit` reports nothing uncovered.
+
 - **`model_versions`**: `name`, `version`, `kind`, `params_json`, `features_json`, `train_start`, `train_end` (the `available_at` upper bound of the training data), `artifact_sha256`, `parent_id`.
 - **`evaluations`**: `metric`, `value`, `ci_low`, `ci_high`, `method`, `n_groups`, `n_branches`, `window_start`, `window_end`.
   - Intervals must resample dependence groups, not branches.
