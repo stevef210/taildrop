@@ -13,6 +13,15 @@
   var L = UT.live = { connected: false, error: null, state: null, pools: null, logs: null, loadedAt: null };
   /** Ebb's resting sprite for the current skin: the Decora skin uses the decora sprite (clips and stars). */
   UT.ebbIdle = function () { return root.document && root.document.documentElement.getAttribute('data-skin') === 'decora' ? 'decora' : 'idle'; };
+  /**
+   * Ebb's sprite for the store's research state (/api/state → ebb.mood, agent/ui/mascot/EBB.md "Moods"): idle =
+   * observing, think = a hypothesis under evaluation, warn = insufficient evidence or a data-quality concern, fail = an
+   * experiment rejected or a model invalidated, party = a pre-registered validation criterion met. Never P&L.
+   */
+  UT.ebbMood = function () {
+    var m = L.state && L.state.ebb ? L.state.ebb.mood : 'idle';
+    return m === 'idle' ? UT.ebbIdle() : m;
+  };
 
   function get(p) {
     return fetch(p, { cache: 'no-store' }).then(function (r) {
@@ -79,28 +88,33 @@
 
   /* ---------- live panels ---------- */
   function poolsAll() { return (L.pools && L.pools.pools) || []; }
+  function streakRuns(R) {
+    var runs = R.longest429StreakRuns || [];
+    return runs.length ? ' (run ' + runs.map(function (x) { return '…' + esc(x.slice(-8)); }).join(', ') + ')' : '';
+  }
   function liveTiles() {
-    var S = L.state, H = S.health, pools = poolsAll();
+    var S = L.state, H = S.health, T = H.thisRun, AL = S.audit.labels, pools = poolsAll();
     var valid = pools.filter(function (p) { return p.snapshot && p.snapshot.tier === 'research-valid' && !p.stale; }).length;
     var feats = pools.reduce(function (a, p) { return a + p.features.length; }, 0);
     var t = [
       { k: 'Pools watched', v: n(pools.length), s: valid + ' with a fresh research-valid read' },
       { k: 'Cycle', v: S.cycle ? n(S.cycle.n) : '—', s: S.cycle ? S.cycle.read + ' of ' + S.cycle.pools + ' pools read at ' + hhmm(S.cycle.slot) : 'no cycle yet' },
       { k: 'Feature values', v: n(S.counts.features), s: n(feats) + ' on the latest reads' },
-      { k: 'Capture today', v: H.rpc.captureRate == null ? '—' : pct(H.rpc.captureRate), s: n(H.rpc.poolReads) + ' of ' + n(H.rpc.scheduledSlots) + ' scheduled reads' },
-      { k: 'RPC 429s today', v: n(H.rpc.rpc429), s: 'longest streak ' + n(H.rpc.longest429Streak) },
-      { k: 'Audit chain', v: S.audit.ok ? '✓ ' + n(S.audit.links) : '✕ broken', s: 'head ' + (S.audit.headShort || '—') }
+      { k: 'Capture, this run', v: T && T.captureRate != null ? pct(T.captureRate) : '—', s: (T ? n(T.captured + T.skipped) + ' of ' + n(T.scheduled) + ' scheduled reads since ' + hhmm(T.since) : 'no run') + '; today, all runs: ' + n(H.rpc.poolReads) + ' of ' + n(H.rpc.scheduledSlots) },
+      { k: '429 streak, this run', v: T ? n(T.rpc429.longestStreak) : '—', s: (T ? n(T.rpc429.count) + ' 429s this run' : 'no run') + '; today, all runs: ' + n(H.rpc.rpc429) + ', longest streak ' + n(H.rpc.longest429Streak) + streakRuns(H.rpc) },
+      { k: 'Audit chain', v: S.audit.ok ? 'linked' : '✕ broken', s: esc(AL.linkage) + '; ' + (AL.contentState === 'verified' ? '✓ ' : '') + esc(AL.content) }
     ];
     return '<div class="tiles">' + t.map(function (x) {
       return '<div class="tile"><span class="k">' + x.k + '</span><b class="v">' + x.v + '</b><span class="s">' + x.s + '</span>' + live(x.k) + '</div>';
     }).join('') + '</div>';
   }
   function ebbSays() {
-    var S = L.state, r = S.run, pools = poolsAll().length;
+    var S = L.state, r = S.run, pools = poolsAll().length, E = S.ebb;
     var obs = r && r.status === 'running'
       ? 'I am watching ' + pools + ' pools every ' + Math.round(r.cadenceSec / 60) + ' minutes (run ' + esc(r.id.slice(-8)) + ', until ' + day(r.until) + ').'
       : 'No observer run is going right now' + (r ? ': the last one ended ' + (r.status || '') + '.' : '.');
-    return P.bubble(UT.ebbIdle(), obs + ' That is all that exists so far: there are no hypotheses, experiments, paper trades or models yet. Phases 4 to 7 build those, and until then I show nothing rather than invent numbers.');
+    var mood = E ? '<span class="mood" title="Ebb\u2019s mood is a research state: ' + esc(E.meaning) + '. It never follows simulated profit.">[' + esc(E.mood) + ': ' + esc(E.meaning) + ']</span> ' + (E.mood === 'idle' ? '' : esc(E.reason) + ' ') : '';
+    return P.bubble(UT.ebbMood(), mood + obs + ' That is all that exists so far: there are no hypotheses, experiments, paper trades or models yet. Phases 4 to 7 build those, and until then I show nothing rather than invent numbers.');
   }
   function quorumPanel(limit) {
     var rows = poolsAll().filter(function (p) { return p.snapshot; }).slice().sort(function (a, b) {
@@ -145,20 +159,24 @@
     rows.push(['Observer run', S.run ? esc(S.run.status) + ', <code>' + esc(S.run.id) + '</code>' + (S.run.rpc ? ' via ' + esc(S.run.rpc.host) + ' (' + esc(S.run.rpc.profile) + ')' : '') : 'none', S.run && S.run.status === 'running' ? 'ok' : 'warn']);
     rows.push(['Last pool read', S.lastRead ? day(S.lastRead) + ' (' + ago(Math.round((Date.now() - Date.parse(S.lastRead)) / 1000)) + ')' : 'never', S.lastRead ? 'ok' : 'warn']);
     rows.push(['Next scheduled read', S.next ? day(S.next) : 'none scheduled', S.next ? 'ok' : 'warn']);
-    rows.push(['Reads captured, ' + (R.day || 'today'), R.captureRate == null ? '—' : n(R.poolReads) + ' of ' + n(R.scheduledSlots) + ' (' + pct(R.captureRate) + ')', R.captureRate == null || R.captureRate >= 0.95 ? 'ok' : 'warn']);
+    var T = H.thisRun, AL = S.audit.labels;
+    if (T) rows.push(['Reads captured, this run (since ' + hhmm(T.since) + ')', n(T.captured) + ' of ' + n(T.scheduled) + (T.skipped ? ' + ' + n(T.skipped) + ' skipped by budget' : '') + ' (' + pct(T.captureRate) + ') over ' + n(T.cycles) + ' cycles' + (T.captureRate != null && T.captureRate < 0.95 ? ' (Phase 1 target: 95 %)' : ''), T.captureRate == null || T.captureRate >= 0.95 ? 'ok' : 'warn']);
+    rows.push(['Reads captured, ' + (R.day || 'today') + ', all runs', R.captureRate == null ? '—' : n(R.poolReads) + ' of ' + n(R.scheduledSlots) + ' (' + pct(R.captureRate) + ')', '']);
     H.budget.forEach(function (b) {
       rows.push([esc(b.label) + ', ' + (R.day || 'today'), n(b.n) + (b.cap ? ' of ' + n(b.cap) + ' cap (' + pct(b.n / b.cap) + ')' : ''), b.cap && b.n >= b.cap ? 'warn' : 'ok']);
     });
-    rows.push(['RPC 429s, ' + (R.day || 'today'), n(R.rpc429) + '; longest streak ' + n(R.longest429Streak) + (R.longest429Streak > 3 ? ' (Phase 1 target: no streak above 3)' : ''), R.longest429Streak > 3 ? 'warn' : 'ok']);
+    if (T) rows.push(['RPC 429s, this run', n(T.rpc429.count) + '; longest streak ' + n(T.rpc429.longestStreak) + (T.rpc429.longestStreak > 3 ? ' (Phase 1 limit: no streak above 3)' : ''), T.rpc429.longestStreak > 3 ? 'warn' : 'ok']);
+    rows.push(['RPC 429s, ' + (R.day || 'today') + ', all runs', n(R.rpc429) + '; longest streak ' + n(R.longest429Streak) + streakRuns(R) + '. Judged per run, not per day.', '']);
     rows.push(['Read errors, last 24 h', n(R.readErrors24h), R.readErrors24h ? 'warn' : 'ok']);
     rows.push(['Delta-chain checks', n(R.deltaChecksOk) + ' ok, ' + n(R.deltaChecksFailed) + ' failed', R.deltaChecksFailed ? 'warn' : 'ok']);
     rows.push(['Stale pools (no read for ' + Math.round(H.staleAfterSec / 60) + ' min)', H.stalePools.length ? H.stalePools.map(shortAddr).join(', ') : 'none of ' + H.pools.length, H.stalePools.length ? 'warn' : 'ok']);
     rows.push(['Snapshot quality tiers', Object.keys(H.tiers).map(function (k) { return n(H.tiers[k]) + ' ' + esc(k); }).join(', ') || '—', Object.keys(H.tiers).some(function (k) { return k !== 'research-valid'; }) ? 'warn' : 'ok']);
-    rows.push(['Audit chain', (S.audit.ok ? 'linked, ' : 'BROKEN at link ' + S.audit.breaks.join(', ') + ', ') + n(S.audit.links) + ' links, head ' + esc(S.audit.headShort || '—') + ' at ' + hhmm(S.audit.lastAt), S.audit.ok ? 'ok' : 'warn']);
+    rows.push(['Audit chain, here', esc(AL.linkage) + ', head ' + esc(S.audit.headShort || '—') + ' at ' + hhmm(S.audit.lastAt), S.audit.ok ? 'ok' : 'warn']);
+    rows.push(['Audit content (hashes, batch digests)', esc(AL.content) + (AL.since ? ' (' + esc(AL.since) + ')' : ''), AL.contentState === 'verified' ? 'ok' : AL.contentState === 'none' ? '' : 'warn']);
     rows.push(['CoinGecko retention', H.retention.overduePayloads || H.retention.overdueFeatures ? n(H.retention.overduePayloads) + ' payloads and ' + n(H.retention.overdueFeatures) + ' values past 24 h, awaiting the next purge' : 'nothing past 24 h; last purge ' + hhmm(H.retention.lastPurge && H.retention.lastPurge.at), H.retention.overduePayloads || H.retention.overdueFeatures ? 'warn' : 'ok']);
     rows.push(['Kill switch', S.kill.present ? 'KILL file present: the observer stops before its next cycle' : 'armed, off (no KILL file)', S.kill.present ? 'warn' : 'ok']);
     return panel('health', 'Data health', kv(rows) +
-      '<p class="note">Audit: ' + esc(S.audit.checked) + '. Kill file: <code>' + esc(S.kill.file || '') + '</code>; ' + esc(S.kill.note) + '. ' + live('runs, budget_ledger, observations, audit_log, purges') + '</p>');
+      '<p class="note">Audit: ' + esc(S.audit.checked) + (S.audit.content && S.audit.content.file ? ' (record: <code>' + esc(S.audit.content.file) + '</code>)' : '') + '. Kill file: <code>' + esc(S.kill.file || '') + '</code>; ' + esc(S.kill.note) + '. ' + live('runs, budget_ledger, observations, audit_log, purges') + '</p>');
   }
   function storePanel() {
     var S = L.state, H = S.health, C = S.counts;
@@ -254,14 +272,14 @@
     if (!L.connected) return ['<span class="ebb" data-ebb="warn" data-scale="1"></span>MOCK: no store', 'PAPER ONLY', 'every number is a placeholder'];
     var next = S.next ? Math.max(0, Math.round((Date.parse(S.next) - Date.now()) / 1000)) : null;
     return [
-      '<span class="ebb" data-ebb="' + UT.ebbIdle() + '" data-scale="1"></span>Live',
+      '<span class="ebb" data-ebb="' + UT.ebbMood() + '" data-scale="1" title="Ebb: ' + esc(S.ebb ? S.ebb.mood + ', ' + S.ebb.meaning : '') + '"></span>Live',
       'PAPER ONLY',
       S.run ? 'run …' + esc(S.run.id.slice(-8)) + ' ' + esc(S.run.status) : 'no run',
       S.cycle ? 'cycle ' + n(S.cycle.n) + ' · ' + S.cycle.read + '/' + S.cycle.pools + ' read' : 'no cycle yet',
       'last read ' + hhmm(S.lastRead),
       'champion: none',
       'kill switch: ' + (S.kill.present ? 'KILL FILE PRESENT' : 'armed, off'),
-      'audit ' + (S.audit.headShort || '—') + (S.audit.ok ? ' ✓' : ' ✕'),
+      'audit ' + (S.audit.headShort || '—') + (S.audit.ok ? ' linked' : ' BROKEN') + (S.audit.labels && S.audit.labels.contentState === 'verified' ? ', content verified ' + hhmm(S.audit.content.at) : ', content not verified'),
       next == null ? 'no read scheduled' : 'next read in ' + Math.floor(next / 60) + ':' + ('0' + next % 60).slice(-2)
     ];
   }

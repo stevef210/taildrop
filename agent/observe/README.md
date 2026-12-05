@@ -90,6 +90,45 @@ powershell -NoProfile -ExecutionPolicy Bypass -File agent\observe\soak.ps1 -Pool
   | `rpc-429`, `rpc-429-longest-streak` | HTTP 429 answers from the RPC endpoint; the day's longest run of consecutive 429s (retries included) |
   | `delta-checks-ok`, `delta-checks-failed` | delta reconstructions checked |
 
+### Phase 1 acceptance
+
+```sh
+npx tsx agent/observe/acceptance.ts --db <store> --run-tests --md <report.md> --json <report.json>
+npx tsx agent/observe/verify-audit-record.ts --db <store>          # full audit verification, recorded for the GUI
+```
+
+`acceptance.ts` judges the §13 Phase 1 criteria **per campaign**, never over the whole store. A campaign is the
+observer runs that share a schedule (pools, cadence, offset, alignment); a run that restarts the same schedule (the
+soak watchdog, a later `--until`) continues it and is listed as a restart with the cause the run before it recorded,
+and a run with another schedule starts a new campaign with its own verdict. So the first soak run
+(`…95b52c90`, :00/:30, a run of 4 consecutive 429s) fails on its own and cannot be averaged into the :15/:45 run.
+
+| Criterion | How it is measured |
+|---|---|
+| 7 consecutive days | the due slots span ≥ 168 h; a running campaign whose `--until` leaves it short is flagged *at risk* |
+| ≥ 95 % captured or skipped-by-budget | every due (pool, slot) from the campaign's first slot to the last fully elapsed one, on every UTC day; a dead process shows as missing slots even before a restart records the gap |
+| no run of more than 3 consecutive 429s | per observer run (each process's longest streak, from its cycle audit batches and summary); the day ledger mixes runs and is shown as context only |
+| delta reconstruction 100 % | the script rebuilds every stored delta of the campaign from the store through its chain to the keyframe and compares the sha256 with the stored content hash; the observer's own per-day counters are shown beside it |
+| median delta size | from the campaign's snapshot summaries (and the full-snapshot median, for scale) |
+| gPA within the cap every day | the per-day ledger against the run's `dailyCaps.gpa` |
+| no-signing scan, proxy test, purge test | `--run-tests` runs `safety.test.ts` and `retention.test.ts` as they were at each run's own commit (`git archive` into a temporary folder under `agent/data`, deleted afterwards), so the evidence is about the code that ran; a run with uncommitted code stays pending. The store must also hold nothing CoinGecko-derived past 24 h + one cycle |
+
+Statuses are pass, fail, pending (a running campaign, not yet decided) or not checked. Also reported: compression
+(blob raw / stored bytes), gaps, restarts and causes, and the values `agent/corrections/` excludes for the campaign's
+runs. The store is read through a `VACUUM INTO` copy, so the command is safe on the live soak store.
+
+The final Phase 1 report, after the soak ends (2026-12-12 00:30Z), from this checkout:
+
+```sh
+npx tsx agent/observe/acceptance.ts --db "C:\exit quorum\.claude\worktrees\undertow-soak\agent\data\undertow-soak.sqlite" --run-tests --md agent/data/acceptance/phase1-final.md --json agent/data/acceptance/phase1-final.json
+```
+
+`verify-audit-record.ts` runs the full `verifyAudit` (every link hash and batch digest) on a `VACUUM INTO` copy and
+writes `agent/data/verify-audit/<store file name>.json` in this checkout. The GUI shows "content verified at <time>, by
+verify-audit" only from such a record, and only when the link it names is in the store with the same hash; links after
+it are labelled linkage-checked only. Without a record the GUI says "linkage checked (N links)" and "content not
+verified".
+
 ## One cycle
 
 0. **Purge**: CoinGecko payloads and CoinGecko-derived values past 24 h are deleted (see `agent/store/SCHEMA.md`).

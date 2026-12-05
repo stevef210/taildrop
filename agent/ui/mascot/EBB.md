@@ -12,22 +12,32 @@
 |---|---|
 | Body | Round, teal `#1b6f8f`, darker flow lines `#14566f`, a brighter run along the back `#3aa0c4`, mint belly `#8fe0d0`, navy outline `#0d1b2a` |
 | Face | One big eye facing right, one small underbite tooth (the only edge Ebb has) |
-| Lure | On a thin stalk from the forehead. Its colour is the state: lime (TailDrop's own `#c8f25a`) idle, cyan thinking, amber warning, grey and dark when an experiment broke, pink when a hypothesis is falsified |
+| Lure | On a thin stalk from the forehead. Its colour is the mood (below): lime (TailDrop's own `#c8f25a`) observing, cyan when a hypothesis is under evaluation, amber for thin evidence or a data concern, grey and dark when an experiment is rejected or a model invalidated, pink when a pre-registered criterion is met |
 | Under Ebb | Two or three rows of cyan current lines, flowing left (outward) |
 | Sizes | 32×32 sprite (built in code: `../kit/kit.js`, `ebbGrid()`), 256×256 vector, NFO block art |
 
-## States
+## Moods: research states, never profit
 
-| State | File | When the UI uses it |
-|---|---|---|
-| Idle | `ebb-idle.svg`, `px/ebb-idle.png` | Headers, empty states, the home bubble |
-| Thinking | `ebb-think.*` | A cycle, a census or a test is running |
-| Warning | `ebb-warn.*` | Data health, a budget or a gate is near its limit; a hypothesis draft was rejected by the rule checker |
-| Experiment failed | `ebb-fail.*` | The *run* broke: gap, stale data, budget, crash. Not a scientific result |
-| Falsified! | `ebb-party.*` | A hypothesis met its falsifier. This is a result, and Ebb celebrates it |
-| Decora | `ebb-decora.*` | The Harajuku skin (direction E) and onboarding: clips on the stalk and fin, stars by the eye |
+Ebb's mood says where the research stands. It celebrates evidence, not profit: no simulated P&L, balance, edge or
+price can change it, up or down. The GUI takes the mood from the store (`researchMood` in `../api.mjs`, served as
+`/api/state` → `ebb`), and it always shows the mood's name and meaning next to the sprite.
 
-The difference between *fail* and *party* is the point of the character: a broken experiment is a problem, a falsified hypothesis is a success.
+| Mood | File | Research state | Set when (first match wins: fail, warn, party, think, idle) |
+|---|---|---|---|
+| Idle | `ebb-idle.svg`, `px/ebb-idle.png` | Observing | Nothing below applies: the observer reads, nothing is under evaluation |
+| Thinking | `ebb-think.*` | A hypothesis under evaluation | A hypothesis is `active`, or an experiment is `registered` or `running` |
+| Warning | `ebb-warn.*` | Insufficient evidence, or a data-quality concern | A hypothesis is `inconclusive`; or the observer's own record shows a concern: no run going, more than 3 consecutive 429s in this run, this run's capture below 95 %, a failed delta check, a stale pool, a broken audit linkage or a failed verify-audit, CoinGecko data past 24 h, the KILL file present |
+| Experiment failed | `ebb-fail.*` | An experiment rejected, or a model invalidated | In the last 7 days an experiment reached `abandoned`, or a model version was moved to `retired` |
+| Party | `ebb-party.*` | A pre-registered validation criterion met | In the last 7 days a hypothesis reached `supported` or `refuted`: the outcome its pre-registration named, whichever way it went. A clean falsification is a result, and Ebb celebrates it |
+| Decora | `ebb-decora.*` | (a skin, not a mood) | The Decora skin draws the idle mood with this sprite; other moods keep their own sprite |
+
+The difference between *fail* and *party* is the point of the character: a rejected experiment or an invalidated
+model is a problem to look at; a pre-registered criterion met, including a hypothesis refuted by its own falsifier, is
+a success. A broken run (gap, stale data, budget, crash) is a data-quality concern, so it is *warn*, not *fail*.
+
+What never moves Ebb: paper trades and their P&L, evaluations' effect sizes, the book's balance, prices, a ranking
+going up. The mood function reads hypotheses, experiments, promotions and the health record only; a test checks that a
+large simulated profit leaves the mood unchanged (`agent/ui/api.test.ts`).
 
 ## Personality
 
@@ -51,7 +61,7 @@ The difference between *fail* and *party* is the point of the character: a broke
 ## Don't
 
 - No hype, no "great opportunity", no rocket, no "to the moon", no price predictions in Ebb's mouth.
-- Never show Ebb next to a paper P&L without "simulated" and the control comparison.
+- Never show Ebb next to a paper P&L without "simulated" and the control comparison, and never let a P&L, a balance or a price set Ebb's mood.
 - Never put Solana, CoinGecko, Meteora or any other logo on Ebb, and never draw Ebb in a way that borrows an existing character, keygen group logo or anime design.
 - Don't let Ebb guess who is behind a wallet.
 - Don't animate Ebb when the user has asked for reduced motion.
