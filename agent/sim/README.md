@@ -207,7 +207,11 @@ The sample is small and the gaps are not the soak's cadence. Re-run the study on
 - uses background priority and 2 retries;
 - stops after HTTP 429s on two pools in a row.
 
-Output: [calibration/CALIBRATION.md](calibration/CALIBRATION.md) and `calibration.json`. Status: waiting for the soak's frozen 25-pool watchlist (see the calibration file once run).
+Output: [calibration/CALIBRATION.md](calibration/CALIBRATION.md) and `calibration.json`.
+
+**Result (2026-12-05 00:42 UTC): 25 of 25 watchlist pools pass.** The watchlist is observe's frozen Phase 1 soak list (`agent/watchlists/phase1-soak.json`, commit ac44f67), run by soak run `observe-20261205T003001Z-95b52c90`. All 1,250 quotes (25 per side on every pool) are exact to the raw unit, and fill/no-fill agrees everywhere. Swaps crossed up to 1,288 bins. Quote tokens: SOL, USDC and others. The run made 150 read requests (50 getProgramAccounts) and got no 429s.
+
+An earlier attempt at 00:40 read all 25 pools (150 requests, 50 getProgramAccounts, one 429) but recorded nothing: hashing the live snapshot recursed into the SDK object's cyclic connection. The fix records the read time and slots instead, and `canonicalJson` now refuses cyclic objects with a clear error. In all, calibration used 300 requests and 100 getProgramAccounts calls, both runs inside the :40–:50 window, away from the soak's :00 and :30 cycles.
 
 ## What is not modelled (known limits)
 

@@ -25,7 +25,16 @@ import {
 
 /** Canonical JSON: sorted keys, bigint as decimal string, Map as sorted entries, no undefined. */
 export function canonicalJson(x: unknown): string {
+  const open = new WeakSet<object>();
   const norm = (v: any): any => {
+    if (v && typeof v === "object") {
+      if (open.has(v)) throw new Error("canonicalJson: cyclic object (hash a decoded snapshot, not a live one with its SDK instance)");
+      open.add(v);
+      try { return normInner(v); } finally { open.delete(v); }
+    }
+    return normInner(v);
+  };
+  const normInner = (v: any): any => {
     if (typeof v === "bigint") return v.toString();
     if (v instanceof Map) return [...v.entries()].map(([k, w]) => [norm(k), norm(w)]).sort((a, b) => (JSON.stringify(a[0]) < JSON.stringify(b[0]) ? -1 : 1));
     if (Array.isArray(v)) return v.map(norm);

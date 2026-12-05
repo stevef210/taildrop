@@ -4,11 +4,13 @@
  *
  *   npx tsx agent/sim/calibrate.ts --run <undertow.sqlite> <runId>   pools from an observe run's config (read-only)
  *   npx tsx agent/sim/calibrate.ts --pools <addr,addr,...>
+ *   npx tsx agent/sim/calibrate.ts --watchlist <file.json> [--source <label>]   a frozen watchlist ({ pools: [...] })
  *   npx tsx agent/sim/calibrate.ts --report                          rewrite CALIBRATION.md from calibration.json
  *
  * One snapshot load per pool (one getProgramAccounts plus account reads), run once, not on a loop. The connection
- * goes through the read-only guard (agent/sim/rpc-guard.ts) at background priority with few retries, and the run
- * stops after rate limiting (HTTP 429) on two pools in a row. RPC: UNDERTOW_RPC_URL if set (never printed or
+ * goes through the read-only guard (agent/sim/rpc-guard.ts) at background priority with few retries, pauses
+ * between pools (--pause-ms, default 3000), and stops when two pools in a row fail after rate limiting (HTTP 429)
+ * or when 429s reach 20 in all. Run it away from the soak's :00 and :30 cycles. RPC: UNDERTOW_RPC_URL if set (never printed or
  * stored), else the public mainnet endpoint. Writes agent/sim/calibration/calibration.json and CALIBRATION.md.
  *
  * Read-only and paper only: nothing here signs or sends a transaction.
@@ -22,7 +24,6 @@ import type { PoolSnapshot } from "../../src/data/meteora.js";
 import { fromSnapshot, snapshotSec } from "./pool.js";
 import { swapExactIn } from "./swap.js";
 import { liveSdkQuote } from "./sdk-replay.js";
-import { snapshotHash } from "./branches.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, "calibration");
@@ -31,7 +32,7 @@ const TOL = 1e-4;
 const N = 25;
 
 interface Quote { side: "sellX" | "sellY"; amountIn: string; simOut: string; sdkOut: string; dRaw: string; rel: number | null; simFilled: boolean; sdkFilled: boolean; bins: number; ok: boolean }
-interface PoolResult { pool: string; status: "ok" | "error"; error?: string; fetchedAt?: string; slot?: number; contentHash?: string; pair?: string; attempts?: number; quotes: Quote[] }
+interface PoolResult { pool: string; status: "ok" | "error"; error?: string; fetchedAt?: string; slot?: number; slots?: unknown; pair?: string; attempts?: number; quotes: Quote[] }
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i < 0 ? undefined : process.argv[i + 1]; };
 
@@ -75,6 +76,12 @@ async function poolsToRun(): Promise<{ pools: string[]; source: string }> {
     const pools = JSON.parse(r.config_json).pools as string[];
     if (!Array.isArray(pools) || !pools.length) throw new Error(`run ${id} has no pool list in its config`);
     return { pools, source: `observe run ${id}` };
+  }
+  const wl = arg("--watchlist");
+  if (wl) {
+    const j = JSON.parse(fs.readFileSync(wl, "utf8"));
+    if (!Array.isArray(j.pools) || !j.pools.length) throw new Error(`${wl} has no pools`);
+    return { pools: j.pools, source: `${arg("--source") ?? path.basename(wl)}${j.frozenAt ? `, frozen ${j.frozenAt}` : ""}` };
   }
   const list = arg("--pools");
   if (list) return { pools: list.split(",").map((s) => s.trim()).filter(Boolean), source: "--pools" };
@@ -126,21 +133,26 @@ const { conn, stats } = createConnection(url, { maxRetries: 2 }) as any;
 guardConnection(conn);
 
 const results: PoolResult[] = [];
-let limitedInARow = 0;
-for (const addr of pools) {
+let limitedFailsInARow = 0;
+const pauseMs = Number(arg("--pause-ms") ?? 3000);
+for (const [i, addr] of pools.entries()) {
+  if (i > 0 && pauseMs > 0) await new Promise((r) => setTimeout(r, pauseMs));
   const before = stats.rateLimited;
+  let failed = false;
   try {
     const snap: any = await withRpcPriority("background", () => loadPoolSnapshot(conn, addr));
     const q = quotes(snap);
-    results.push({ pool: addr, status: "ok", fetchedAt: snap.fetchedAt, slot: snap.slots.pair, contentHash: snapshotHash(snap), pair: `${snap.tokenX.symbol ?? snap.tokenX.mint.slice(0, 4)}/${snap.tokenY.symbol ?? snap.tokenY.mint.slice(0, 4)}`, attempts: snap.attempts, quotes: q });
+    results.push({ pool: addr, status: "ok", fetchedAt: snap.fetchedAt, slot: snap.slots.pair, slots: snap.slots, pair: `${snap.tokenX.symbol ?? snap.tokenX.mint.slice(0, 4)}/${snap.tokenY.symbol ?? snap.tokenY.mint.slice(0, 4)}`, attempts: snap.attempts, quotes: q });
     console.error(`${addr}: ${q.length} quotes, ${q.filter((x) => !x.ok).length} outside tolerance`);
   } catch (e) {
+    failed = true;
     results.push({ pool: addr, status: "error", error: (e as Error).message.slice(0, 200), quotes: [] });
     console.error(`${addr}: ${(e as Error).message.slice(0, 200)}`);
   }
-  limitedInARow = stats.rateLimited > before ? limitedInARow + 1 : 0;
-  if (limitedInARow >= 2) { console.error("rate limited on two pools in a row: stopping"); break; }
+  limitedFailsInARow = failed && stats.rateLimited > before ? limitedFailsInARow + 1 : 0;
+  if (limitedFailsInARow >= 2) { console.error("two pools in a row failed after rate limiting: stopping"); break; }
+  if (stats.rateLimited >= 20) { console.error(`${stats.rateLimited} rate-limited responses: stopping`); break; }
 }
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(JSON_OUT, JSON.stringify({ generatedBy: "agent/sim/calibrate.ts", at: new Date().toISOString(), source, rpc: rpcLabel, requested: pools, rpcRequests: stats.requests, rateLimited: stats.rateLimited, pools: results }, null, 1) + "\n");
+fs.writeFileSync(JSON_OUT, JSON.stringify({ generatedBy: "agent/sim/calibrate.ts", at: new Date().toISOString(), source, rpc: rpcLabel, requested: pools, rpcRequests: stats.requests, rateLimited: stats.rateLimited, byMethod: stats.byMethod, pools: results }, null, 1) + "\n");
 report();
