@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T21:00:18.849Z",
+  "generatedAt": "2026-12-05T02:55:48.534Z",
   "source": {
     "dir": "data\\collector",
     "rawRows": 8357,
@@ -9,6 +9,8 @@
     "cycles": 43,
     "firstCycle": "2026-12-03T00:00:00.000Z",
     "lastCycle": "2026-12-04T20:30:00.000Z",
+    "untilCycle": "2026-12-04T20:30:00.000Z",
+    "retrievedUntil": "2026-12-04T21:00:10.000Z",
     "fullCurveSnapshots": 5802,
     "fullCurveCycles": 31,
     "latestFullCycle": "2026-12-04T20:30:00.000Z"
@@ -17,230 +19,710 @@
     {
       "eps": 0.02,
       "usd": 500,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 3587,
-        "falseReassurance": 240,
-        "rate": 0.06691,
-        "unconditionalRate": 0.02966
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 3587,
+          "disagreements": 240,
+          "rateOfFailures": 0.06691,
+          "rateOfComparable": 0.02999,
+          "poolsWithDisagreement": 36
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 4338,
+          "disagreements": 480,
+          "rateOfFailures": 0.1107,
+          "rateOfComparable": 0.06311,
+          "poolsWithDisagreement": 54
+        }
       },
-      "k2": {
-        "breakable": 4338,
-        "falseReassurance": 480,
-        "rate": 0.1107,
-        "unconditionalRate": 0.05932
-      },
-      "poolsWithFalseReassurance": 57
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 3189,
+          "k2": 4338
+        },
+        "disagreements": {
+          "k1": 240,
+          "k2": 480
+        },
+        "rateOfFailures": {
+          "k1": 0.07526,
+          "k2": 0.1107
+        },
+        "rateOfComparable": {
+          "k1": 0.03155,
+          "k2": 0.06311
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 57
+      }
     },
     {
       "eps": 0.02,
       "usd": 2000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 5495,
-        "falseReassurance": 348,
-        "rate": 0.06333,
-        "unconditionalRate": 0.04301
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 5495,
+          "disagreements": 348,
+          "rateOfFailures": 0.06333,
+          "rateOfComparable": 0.04348,
+          "poolsWithDisagreement": 41
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 5831,
+          "disagreements": 344,
+          "rateOfFailures": 0.059,
+          "rateOfComparable": 0.04523,
+          "poolsWithDisagreement": 37
+        }
       },
-      "k2": {
-        "breakable": 5831,
-        "falseReassurance": 344,
-        "rate": 0.059,
-        "unconditionalRate": 0.04251
-      },
-      "poolsWithFalseReassurance": 55
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 5097,
+          "k2": 5831
+        },
+        "disagreements": {
+          "k1": 348,
+          "k2": 344
+        },
+        "rateOfFailures": {
+          "k1": 0.06828,
+          "k2": 0.059
+        },
+        "rateOfComparable": {
+          "k1": 0.04575,
+          "k2": 0.04523
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 55
+      }
     },
     {
       "eps": 0.02,
       "usd": 10000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 7035,
-        "falseReassurance": 98,
-        "rate": 0.01393,
-        "unconditionalRate": 0.01211
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7035,
+          "disagreements": 98,
+          "rateOfFailures": 0.01393,
+          "rateOfComparable": 0.01224,
+          "poolsWithDisagreement": 15
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7017,
+          "disagreements": 147,
+          "rateOfFailures": 0.02095,
+          "rateOfComparable": 0.01933,
+          "poolsWithDisagreement": 18
+        }
       },
-      "k2": {
-        "breakable": 7017,
-        "falseReassurance": 147,
-        "rate": 0.02095,
-        "unconditionalRate": 0.01817
-      },
-      "poolsWithFalseReassurance": 21
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 6637,
+          "k2": 7017
+        },
+        "disagreements": {
+          "k1": 98,
+          "k2": 147
+        },
+        "rateOfFailures": {
+          "k1": 0.01477,
+          "k2": 0.02095
+        },
+        "rateOfComparable": {
+          "k1": 0.01288,
+          "k2": 0.01933
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 21
+      }
     },
     {
       "eps": 0.02,
       "usd": 50000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 7807,
-        "falseReassurance": 13,
-        "rate": 0.001665,
-        "unconditionalRate": 0.001607
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7807,
+          "disagreements": 13,
+          "rateOfFailures": 0.001665,
+          "rateOfComparable": 0.001624,
+          "poolsWithDisagreement": 4
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7472,
+          "disagreements": 5,
+          "rateOfFailures": 0.0006692,
+          "rateOfComparable": 0.0006574,
+          "poolsWithDisagreement": 2
+        }
       },
-      "k2": {
-        "breakable": 7472,
-        "falseReassurance": 5,
-        "rate": 0.0006692,
-        "unconditionalRate": 0.0006179
-      },
-      "poolsWithFalseReassurance": 5
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 7409,
+          "k2": 7472
+        },
+        "disagreements": {
+          "k1": 13,
+          "k2": 5
+        },
+        "rateOfFailures": {
+          "k1": 0.001755,
+          "k2": 0.0006692
+        },
+        "rateOfComparable": {
+          "k1": 0.001709,
+          "k2": 0.0006574
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 5
+      }
     },
     {
       "eps": 0.05,
       "usd": 500,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 2326,
-        "falseReassurance": 210,
-        "rate": 0.09028,
-        "unconditionalRate": 0.02595
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 2326,
+          "disagreements": 210,
+          "rateOfFailures": 0.09028,
+          "rateOfComparable": 0.02624,
+          "poolsWithDisagreement": 27
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 2771,
+          "disagreements": 409,
+          "rateOfFailures": 0.1476,
+          "rateOfComparable": 0.05377,
+          "poolsWithDisagreement": 38
+        }
       },
-      "k2": {
-        "breakable": 2771,
-        "falseReassurance": 409,
-        "rate": 0.1476,
-        "unconditionalRate": 0.05054
-      },
-      "poolsWithFalseReassurance": 40
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 1928,
+          "k2": 2771
+        },
+        "disagreements": {
+          "k1": 210,
+          "k2": 409
+        },
+        "rateOfFailures": {
+          "k1": 0.1089,
+          "k2": 0.1476
+        },
+        "rateOfComparable": {
+          "k1": 0.02761,
+          "k2": 0.05377
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 40
+      }
     },
     {
       "eps": 0.05,
       "usd": 2000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 4008,
-        "falseReassurance": 242,
-        "rate": 0.06038,
-        "unconditionalRate": 0.02991
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 4008,
+          "disagreements": 242,
+          "rateOfFailures": 0.06038,
+          "rateOfComparable": 0.03023,
+          "poolsWithDisagreement": 33
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 4653,
+          "disagreements": 368,
+          "rateOfFailures": 0.07909,
+          "rateOfComparable": 0.04838,
+          "poolsWithDisagreement": 44
+        }
       },
-      "k2": {
-        "breakable": 4653,
-        "falseReassurance": 368,
-        "rate": 0.07909,
-        "unconditionalRate": 0.04548
-      },
-      "poolsWithFalseReassurance": 53
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 3610,
+          "k2": 4653
+        },
+        "disagreements": {
+          "k1": 242,
+          "k2": 368
+        },
+        "rateOfFailures": {
+          "k1": 0.06704,
+          "k2": 0.07909
+        },
+        "rateOfComparable": {
+          "k1": 0.03182,
+          "k2": 0.04838
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 53
+      }
     },
     {
       "eps": 0.05,
       "usd": 10000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 6396,
-        "falseReassurance": 132,
-        "rate": 0.02064,
-        "unconditionalRate": 0.01631
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 6396,
+          "disagreements": 132,
+          "rateOfFailures": 0.02064,
+          "rateOfComparable": 0.01649,
+          "poolsWithDisagreement": 17
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 6528,
+          "disagreements": 128,
+          "rateOfFailures": 0.01961,
+          "rateOfComparable": 0.01683,
+          "poolsWithDisagreement": 17
+        }
       },
-      "k2": {
-        "breakable": 6528,
-        "falseReassurance": 128,
-        "rate": 0.01961,
-        "unconditionalRate": 0.01582
-      },
-      "poolsWithFalseReassurance": 27
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 5998,
+          "k2": 6528
+        },
+        "disagreements": {
+          "k1": 132,
+          "k2": 128
+        },
+        "rateOfFailures": {
+          "k1": 0.02201,
+          "k2": 0.01961
+        },
+        "rateOfComparable": {
+          "k1": 0.01735,
+          "k2": 0.01683
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 27
+      }
     },
     {
       "eps": 0.05,
       "usd": 50000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 7560,
-        "falseReassurance": 20,
-        "rate": 0.002646,
-        "unconditionalRate": 0.002472
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7560,
+          "disagreements": 20,
+          "rateOfFailures": 0.002646,
+          "rateOfComparable": 0.002499,
+          "poolsWithDisagreement": 4
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7373,
+          "disagreements": 58,
+          "rateOfFailures": 0.007867,
+          "rateOfComparable": 0.007626,
+          "poolsWithDisagreement": 4
+        }
       },
-      "k2": {
-        "breakable": 7373,
-        "falseReassurance": 58,
-        "rate": 0.007867,
-        "unconditionalRate": 0.007168
-      },
-      "poolsWithFalseReassurance": 4
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 7162,
+          "k2": 7373
+        },
+        "disagreements": {
+          "k1": 20,
+          "k2": 58
+        },
+        "rateOfFailures": {
+          "k1": 0.002793,
+          "k2": 0.007867
+        },
+        "rateOfComparable": {
+          "k1": 0.00263,
+          "k2": 0.007626
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 4
+      }
     },
     {
       "eps": 0.1,
       "usd": 500,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 1735,
-        "falseReassurance": 85,
-        "rate": 0.04899,
-        "unconditionalRate": 0.0105
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 1735,
+          "disagreements": 85,
+          "rateOfFailures": 0.04899,
+          "rateOfComparable": 0.01062,
+          "poolsWithDisagreement": 15
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 2056,
+          "disagreements": 210,
+          "rateOfFailures": 0.1021,
+          "rateOfComparable": 0.02761,
+          "poolsWithDisagreement": 22
+        }
       },
-      "k2": {
-        "breakable": 2056,
-        "falseReassurance": 210,
-        "rate": 0.1021,
-        "unconditionalRate": 0.02595
-      },
-      "poolsWithFalseReassurance": 23
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 1337,
+          "k2": 2056
+        },
+        "disagreements": {
+          "k1": 85,
+          "k2": 210
+        },
+        "rateOfFailures": {
+          "k1": 0.06358,
+          "k2": 0.1021
+        },
+        "rateOfComparable": {
+          "k1": 0.01118,
+          "k2": 0.02761
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 23
+      }
     },
     {
       "eps": 0.1,
       "usd": 2000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 3003,
-        "falseReassurance": 197,
-        "rate": 0.0656,
-        "unconditionalRate": 0.02435
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 3003,
+          "disagreements": 197,
+          "rateOfFailures": 0.0656,
+          "rateOfComparable": 0.02461,
+          "poolsWithDisagreement": 24
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 3706,
+          "disagreements": 294,
+          "rateOfFailures": 0.07933,
+          "rateOfComparable": 0.03865,
+          "poolsWithDisagreement": 31
+        }
       },
-      "k2": {
-        "breakable": 3706,
-        "falseReassurance": 294,
-        "rate": 0.07933,
-        "unconditionalRate": 0.03633
-      },
-      "poolsWithFalseReassurance": 37
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 2605,
+          "k2": 3706
+        },
+        "disagreements": {
+          "k1": 197,
+          "k2": 294
+        },
+        "rateOfFailures": {
+          "k1": 0.07562,
+          "k2": 0.07933
+        },
+        "rateOfComparable": {
+          "k1": 0.0259,
+          "k2": 0.03865
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 37
+      }
     },
     {
       "eps": 0.1,
       "usd": 10000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 5593,
-        "falseReassurance": 109,
-        "rate": 0.01949,
-        "unconditionalRate": 0.01347
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 5593,
+          "disagreements": 109,
+          "rateOfFailures": 0.01949,
+          "rateOfComparable": 0.01362,
+          "poolsWithDisagreement": 16
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 5760,
+          "disagreements": 150,
+          "rateOfFailures": 0.02604,
+          "rateOfComparable": 0.01972,
+          "poolsWithDisagreement": 17
+        }
       },
-      "k2": {
-        "breakable": 5760,
-        "falseReassurance": 150,
-        "rate": 0.02604,
-        "unconditionalRate": 0.01854
-      },
-      "poolsWithFalseReassurance": 21
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 5195,
+          "k2": 5760
+        },
+        "disagreements": {
+          "k1": 109,
+          "k2": 150
+        },
+        "rateOfFailures": {
+          "k1": 0.02098,
+          "k2": 0.02604
+        },
+        "rateOfComparable": {
+          "k1": 0.01433,
+          "k2": 0.01972
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 21
+      }
     },
     {
       "eps": 0.1,
       "usd": 50000,
-      "snapshots": 8092,
+      "observations": 8092,
       "pools": 191,
-      "k1": {
-        "breakable": 7240,
-        "falseReassurance": 8,
-        "rate": 0.001105,
-        "unconditionalRate": 0.0009886
+      "perBudget": {
+        "k1": {
+          "comparable": 8004,
+          "missing": 88,
+          "missingReasons": {
+            "exactCurveEnds": 88,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7240,
+          "disagreements": 8,
+          "rateOfFailures": 0.001105,
+          "rateOfComparable": 0.0009995,
+          "poolsWithDisagreement": 2
+        },
+        "k2": {
+          "comparable": 7606,
+          "missing": 486,
+          "missingReasons": {
+            "exactCurveEnds": 486,
+            "exactNull": 0,
+            "heuristicMissing": 0
+          },
+          "failures": 7054,
+          "disagreements": 32,
+          "rateOfFailures": 0.004536,
+          "rateOfComparable": 0.004207,
+          "poolsWithDisagreement": 6
+        }
       },
-      "k2": {
-        "breakable": 7054,
-        "falseReassurance": 32,
-        "rate": 0.004536,
-        "unconditionalRate": 0.003955
-      },
-      "poolsWithFalseReassurance": 7
+      "common": {
+        "comparable": 7606,
+        "excluded": 486,
+        "pools": 185,
+        "failures": {
+          "k1": 6842,
+          "k2": 7054
+        },
+        "disagreements": {
+          "k1": 8,
+          "k2": 32
+        },
+        "rateOfFailures": {
+          "k1": 0.001169,
+          "k2": 0.004536
+        },
+        "rateOfComparable": {
+          "k1": 0.001052,
+          "k2": 0.004207
+        },
+        "exactNonMonotone": 0,
+        "poolsWithDisagreement": 7
+      }
     }
   ],
   "fullAll": [

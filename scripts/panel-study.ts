@@ -19,9 +19,17 @@
  *  - quorum overstatement: the simpler method's Exit Quorum exceeds the exact one
  *  - depth overstatement G_k = (method − exact) / exact
  *
- * k ≤ 2 uses every collector row (schemas 1–3); k up to 10 and greedy need schema 3 rows.
+ * k ≤ 2 uses every collector row (schemas 1–4); k up to 10 and greedy need schema 3 rows. The k = 1
+ * vs k = 2 comparison is scripts/lib/budget-comparison.ts: per-budget counts over each budget's own
+ * comparable observations, cross-budget counts over the observations comparable at both.
  *
  *   npx tsx scripts/panel-study.ts [--dir data/collector] [--snapshots <stamp>] [--study-dir data/study] [--out reports]
+ *                                  [--until-cycle <iso>] [--retrieved-until <iso>]
+ *
+ * The committed report (8,092 snapshots, 43 cycles to 2026-12-04T20:30Z) is reproduced exactly with
+ *   --snapshots 2026-12-03-panel --until-cycle 2026-12-04T20:30:00.000Z --retrieved-until 2026-12-04T21:00:10.000Z
+ * (the first run read the files at about 21:00:10 UTC, while the collector was writing a second pass
+ * of the 20:30 cycle; source.rawRows 8357 and duplicatesDropped 265 check the input set).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -30,6 +38,7 @@ import { decodeSnapshot } from "../src/fixture.js";
 import { buildMarket } from "../src/model/build.js";
 import { dualCurve, greedyCurve, largestByValueCurve, type Market } from "../src/engine/quorum.js";
 import { inBandCapacityCurve, soloImpactCurve } from "./lib/ranked-baselines.js";
+import { budgetComparison } from "./lib/budget-comparison.js";
 
 const args = process.argv.slice(2);
 const arg = (n: string, d: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
@@ -37,6 +46,18 @@ const DIR = path.resolve(arg("dir", "data/collector"));
 const OUT = path.resolve(arg("out", "reports"));
 const SNAP_STAMP = arg("snapshots", "");
 const STUDY_DIR = path.resolve(arg("study-dir", "data/study"));
+// Inclusive cycle cutoff (ISO time). Pins a rerun to a committed report's input set while the
+// collector keeps appending rows; empty = every cycle on disk.
+const UNTIL_CYCLE = arg("until-cycle", "");
+const untilT = UNTIL_CYCLE ? Date.parse(UNTIL_CYCLE) : Infinity;
+if (UNTIL_CYCLE && !Number.isFinite(untilT)) throw new Error(`--until-cycle: not a time: ${UNTIL_CYCLE}`);
+// Inclusive retrieval cutoff (ISO time): only rows whose capture had completed by then (legacy rows
+// without a completion time: their observation time). A report generated while the collector was
+// writing read the rows complete at that moment; this reproduces that set.
+const RETRIEVED_UNTIL = arg("retrieved-until", "");
+const retrievedT = RETRIEVED_UNTIL ? Date.parse(RETRIEVED_UNTIL) : Infinity;
+if (RETRIEVED_UNTIL && !Number.isFinite(retrievedT)) throw new Error(`--retrieved-until: not a time: ${RETRIEVED_UNTIL}`);
+const retrievedAt = (r: { t: number; tRetrieved?: number }) => (Number.isFinite(r.tRetrieved) ? r.tRetrieved! : r.t);
 const KMAX = 10;
 const relTol = 1e-9;
 
@@ -45,7 +66,7 @@ type Row = { schema: number; cycle: string; pool: string; name: string; chain?: 
 // One observation per pool x cycle (TD-05). Two early cycles were collected twice during a collector
 // restart; counting both copies inflated the panel to more snapshots than pools x cycles. The shared
 // loader keeps the row with the newest schema, then the latest timestamp.
-const load = loadCollectorRows(DIR, { keep: (r) => !r.error && !!r.eps && !!r.chain?.soldUsd });
+const load = loadCollectorRows(DIR, { keep: (r) => !r.error && !!r.eps && !!r.chain?.soldUsd && r.cycleT <= untilT && retrievedAt(r) <= retrievedT });
 const rows = load.rows as unknown as Row[];
 const duplicatesDropped = load.duplicatesDropped;
 /** extend a method's curve with its last value: once every controller is out, more exits change nothing */
@@ -67,26 +88,8 @@ const r4 = (x: number | null) => (x === null || !Number.isFinite(x) ? x : Number
 
 const EPS = [0.02, 0.05, 0.1], SIZES = [500, 2000, 10000, 50000];
 
-/** k ≤ 2 over every row (all schemas): largest-LP test vs exact. */
-function earlyStudy(src: Row[]) {
-  return EPS.flatMap((eps) => SIZES.map((usd) => {
-    let n = 0; const fr = [0, 0, 0], fails = [0, 0, 0]; const pools = new Set<string>(); const frPools = new Set<string>();
-    for (const r of src) {
-      const e = r.eps!.find((x) => x.eps === eps); if (!e) continue;
-      const q = usd / r.chain!.soldUsd!; const tol = q * relTol;
-      n++; pools.add(r.pool);
-      for (const k of [1, 2]) {
-        const ex = e.Rk[k], nv = k === 1 ? e.naive1 : e.naive2;
-        if (ex === undefined || ex === null || nv === null || nv === undefined) continue;
-        if (ex < q - tol) { fails[k]++; if (nv >= q - tol) { fr[k]++; frPools.add(r.pool); } }
-      }
-    }
-    // rate = conditional miss rate (of snapshots the worst k CAN break, the share the largest-LP test
-    // calls safe); unconditionalRate = the same misses over every snapshot
-    const kk = (k: 1 | 2) => ({ breakable: fails[k], falseReassurance: fr[k], rate: fails[k] ? r4(fr[k] / fails[k]) : null, unconditionalRate: n ? r4(fr[k] / n) : null });
-    return { eps, usd, snapshots: n, pools: pools.size, k1: kk(1), k2: kk(2), poolsWithFalseReassurance: frPools.size };
-  }));
-}
+/** k ≤ 2 over every row (all schemas): largest-LP test vs exact, per budget and on the common population. */
+const earlyStudy = (src: Row[]) => EPS.flatMap((eps) => SIZES.map((usd) => budgetComparison(src, eps, usd, { relTol, round: (x) => r4(x)! })));
 
 /** Full curves (schema 3): Exit Quorum and depth by method. */
 function fullStudy(src: Row[]) {
@@ -206,7 +209,7 @@ if (SNAP_STAMP && !snapshotPart) console.warn(`no cached snapshot set ${path.joi
 const recordings = recordingStudy();
 const out = {
   generatedAt: new Date().toISOString(),
-  source: { dir: path.relative(process.cwd(), DIR), rawRows: load.rawRows, duplicatesDropped, snapshots: rows.length, pools: new Set(rows.map((r) => r.pool)).size, cycles: cycles.length, firstCycle: cycles[0], lastCycle: cycles.at(-1), fullCurveSnapshots: full.length, fullCurveCycles: fullCycles.length, latestFullCycle: latestFull },
+  source: { dir: path.relative(process.cwd(), DIR), rawRows: load.rawRows, duplicatesDropped, snapshots: rows.length, pools: new Set(rows.map((r) => r.pool)).size, cycles: cycles.length, firstCycle: cycles[0], lastCycle: cycles.at(-1), untilCycle: UNTIL_CYCLE || null, retrievedUntil: RETRIEVED_UNTIL || null, fullCurveSnapshots: full.length, fullCurveCycles: fullCycles.length, latestFullCycle: latestFull },
   early, fullAll, fullLatest, snapshots: snapshotPart, recordings,
 };
 fs.mkdirSync(OUT, { recursive: true });
@@ -215,7 +218,7 @@ fs.writeFileSync(path.join(OUT, "panel-study.json"), JSON.stringify(out, null, 2
 const pc = (x: number | null) => (x === null ? "—" : `${(x * 100).toFixed(1)}%`);
 const md: string[] = [];
 md.push("# Method study: largest-LP stress test and greedy vs the exact worst case", "");
-md.push(`Generated ${out.generatedAt}. Source: the collector panel (${rows.length} snapshots = one per pool and cycle, ${out.source.pools} pools, ${cycles.length} cycles from ${cycles[0]} to ${cycles.at(-1)}; ${duplicatesDropped} duplicate rows from a collector restart dropped). Every comparison is on the same pool, snapshot, sale and tolerance; only the method that picks the withdrawing LPs differs.`, "");
+md.push(`Generated ${out.generatedAt}. Source: the collector panel (${rows.length} snapshots = one per pool and cycle, ${out.source.pools} pools, ${cycles.length} cycles from ${cycles[0]} to ${cycles.at(-1)}; ${duplicatesDropped} duplicate rows from a collector restart dropped${UNTIL_CYCLE || RETRIEVED_UNTIL ? `; input pinned to${UNTIL_CYCLE ? ` cycles up to ${UNTIL_CYCLE}` : ""}${UNTIL_CYCLE && RETRIEVED_UNTIL ? " and" : ""}${RETRIEVED_UNTIL ? ` rows whose capture completed by ${RETRIEVED_UNTIL}` : ""}, ${load.rawRows} rows before deduplication` : ""}). Every comparison is on the same pool, snapshot, sale and tolerance; only the method that picks the withdrawing LPs differs.`, "");
 md.push("Definitions: *false reassurance at k* = the method leaves at least the sale after k exits while the exact worst k leave less. *Quorum overstated* = the method's Exit Quorum is higher than the exact one (it needs more exits to break the sale, or finds none within k ≤ 10). Depth gap = method depth ÷ exact depth − 1 after Q exits (Q = the exact Exit Quorum), where the exact depth is above zero.", "");
 if (latestFull) {
   md.push(`## Latest cycle with full curves (${latestFull})`, "");
@@ -236,9 +239,28 @@ if (fullCycles.length > 1) {
   md.push("");
 }
 md.push(`## k = 1 and 2 over every cycle (${rows.length} snapshots)`, "");
-md.push("Conditional: of the snapshots where the exact worst k exits break the sale, the share where the largest-LP test says it survives. Unconditional: the same misses as a share of every snapshot. Snapshots of one pool are not independent (a pool appears once per cycle), so read the pool counts alongside the rates.", "");
-md.push("| ε | Sale | Snapshots | Breakable by 1 | Largest-LP says safe (conditional / unconditional) | Breakable by 2 | Largest-LP says safe (conditional / unconditional) | Pools ever affected |", "|---|---|---|---|---|---|---|---|");
-for (const s of early) md.push(`| ${s.eps * 100}% | $${s.usd.toLocaleString("en-US")} | ${s.snapshots} | ${s.k1.breakable} | ${s.k1.falseReassurance} (${pc(s.k1.rate)} / ${pc(s.k1.unconditionalRate)}) | ${s.k2.breakable} | ${s.k2.falseReassurance} (${pc(s.k2.rate)} / ${pc(s.k2.unconditionalRate)}) | ${s.poolsWithFalseReassurance} / ${s.pools} |`);
+{
+  const sum = (f: (s: (typeof early)[number]) => number) => early.reduce((a, s) => a + f(s), 0);
+  const range = (f: (s: (typeof early)[number]) => number) => { const v = early.map(f); const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
+  const ends1 = range((s) => s.perBudget.k1.missingReasons.exactCurveEnds), ends2 = range((s) => s.perBudget.k2.missingReasons.exactCurveEnds);
+  const otherMissing = sum((s) => s.perBudget.k1.missingReasons.exactNull + s.perBudget.k1.missingReasons.heuristicMissing + s.perBudget.k2.missingReasons.exactNull + s.perBudget.k2.missingReasons.heuristicMissing);
+  const nonMono = sum((s) => s.common.exactNonMonotone);
+  // with at most one LP the largest-LP test removes the same LP as the exact worst case: no disagreement is lost
+  const sameDisagreements = early.every((s) => s.common.disagreements.k1 === s.perBudget.k1.disagreements && s.common.disagreements.k2 === s.perBudget.k2.disagreements);
+  md.push(`An observation is *comparable* at k when both the exact depth and the largest-LP depth after k exits are recorded. The collector stores a curve only up to the pool's number of LPs, so an observation of a pool with fewer than k LPs has no value at k: per cell, ${ends1} observations have no value at k = 1 (no LP) and ${ends2} have none at k = 2 (at most one LP); ${otherMissing} values are missing for any other reason across all cells. *Modeled failure* at k: the exact worst k exits leave less than the sale. *Disagreement*: a modeled failure where the largest-LP test leaves at least the sale (it calls the sale safe). Rates are of modeled failures (conditional miss rate) and of comparable observations; an unavailable comparison is counted as missing, never as "not missed", and no rate is taken over all snapshots.`, "");
+  md.push(`**After 1 vs after 2 withdrawals, on one population.** Only observations comparable at both k = 1 and k = 2 (pools with at least two LPs). On this set breakable-by-2 ≥ breakable-by-1 by construction (the exact worst depth is non-increasing in k); observations breakable by 1 but not by 2: ${nonMono} (must be 0). ${sameDisagreements ? "The disagreement counts equal those of the per-budget table in every cell: with one LP the largest-LP test removes the same LP as the exact worst case, so the excluded observations hold no disagreement; excluding them changes the breakable counts and the rates, not the misses. " : ""}Snapshots of one pool are not independent (a pool appears once per cycle), so read the pool counts alongside the rates.`, "");
+  md.push("| ε | Sale | Observations | Comparable at both | Excluded | Breakable by 1 | Largest-LP says safe (of failures / of comparable) | Breakable by 2 | Largest-LP says safe (of failures / of comparable) | Pools ever affected |", "|---|---|---|---|---|---|---|---|---|---|");
+  for (const s of early) {
+    const c = s.common;
+    md.push(`| ${s.eps * 100}% | $${s.usd.toLocaleString("en-US")} | ${s.observations} | ${c.comparable} | ${c.excluded} | ${c.failures.k1} | ${c.disagreements.k1} (${pc(c.rateOfFailures.k1)} / ${pc(c.rateOfComparable.k1)}) | ${c.failures.k2} | ${c.disagreements.k2} (${pc(c.rateOfFailures.k2)} / ${pc(c.rateOfComparable.k2)}) | ${c.poolsWithDisagreement} / ${c.pools} |`);
+  }
+  md.push("", "**Each budget on its own comparable set.** Every observation that has both values at that k, so the k = 2 rows can hold fewer observations than the k = 1 rows. These counts are over different populations at k = 1 and k = 2: do not compare them across k (use the table above).", "");
+  md.push("| ε | Sale | k | Observations | Comparable | Missing (fewer than k LPs / other) | Modeled failures | Disagreements | Disagreement rate (of failures / of comparable) | Pools ever affected |", "|---|---|---|---|---|---|---|---|---|---|");
+  for (const s of early) for (const k of [1, 2] as const) {
+    const b = k === 1 ? s.perBudget.k1 : s.perBudget.k2;
+    md.push(`| ${s.eps * 100}% | $${s.usd.toLocaleString("en-US")} | ${k} | ${s.observations} | ${b.comparable} | ${b.missing} (${b.missingReasons.exactCurveEnds} / ${b.missingReasons.exactNull + b.missingReasons.heuristicMissing}) | ${b.failures} | ${b.disagreements} | ${pc(b.rateOfFailures)} / ${pc(b.rateOfComparable)} | ${b.poolsWithDisagreement} / ${s.pools} |`);
+  }
+}
 const head2k = (xs: typeof fullAll) => xs.find((s) => s.eps === 0.05 && s.usd === 2000);
 const g2k = head2k(fullAll) ?? head2k(fullLatest);
 md.push("", "## What greedy shows (a negative finding for the exact method)", "");
