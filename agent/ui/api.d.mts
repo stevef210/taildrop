@@ -10,6 +10,7 @@ export type Mood = "idle" | "think" | "warn" | "fail" | "party";
 export const MOODS: Record<Mood, string>;
 export interface EbbMood { mood: Mood; meaning: string; reason: string; evidence: string[] }
 export const ROADMAP: Record<string, Phase>;
+export const BUILT: Record<string, string>;
 export const RESEARCH_TABLES: string[];
 export const DATA_TABLES: string[];
 export const PREVIEW_CHARS: number;
@@ -36,16 +37,18 @@ export interface AuditInfo {
   /** set by getHealth: the recorded verify-audit result for this store, and the labels the GUI shows */
   content?: Verification; labels?: IntegrityLabels;
 }
-export interface RunStats { runId: string; cycles: number; since: string; scheduled: number; captured: number; skipped: number; captureRate: number | null; rpc429: { count: number; longestStreak: number } }
+export interface RunStats { runId: string; cycles: number; since: string; scheduled: number; captured: number; skipped: number; captureRate: number | null; rpc429: { count: number; longestStreak: number };
+  /** slots missed before this run's first slot (a restart's gap): booked to the day and the campaign, not to this run */
+  gapBeforeRun: number }
 export interface PoolHealth { pool: string; lastRead: string | null; ageSec: number | null; tier: string | null; stale: boolean }
 export interface Health {
   now: string; run: Run | null; staleAfterSec: number;
   budget: Array<{ counter: string; label: string; n: number; cap: number | null }>;
-  rpc: { day: string | null; poolReads: number | null; scheduledSlots: number | null; captureRate: number | null; rpc429: number; longest429Streak: number; longest429StreakRuns: string[]; deltaChecksOk: number; deltaChecksFailed: number; readErrors24h: number };
+  rpc: { day: string | null; poolReads: number | null; scheduledSlots: number | null; missedReads: number; skippedReads: number; dueReads: number | null; captureRate: number | null; rpc429: number; longest429Streak: number; longest429StreakRuns: string[]; deltaChecksOk: number; deltaChecksFailed: number; readErrors24h: number };
   thisRun: RunStats | null;
   pools: PoolHealth[]; stalePools: string[]; tiers: Record<string, number>; audit: AuditInfo;
   kill: { file: string | null; present: boolean | null; note: string };
-  retention: { lastPurge: Record<string, any> | null; overduePayloads: number; overdueFeatures: number };
+  retention: { lastPurge: Record<string, any> | null; overduePayloads: number; overdueFeatures: number; awaitingPurge: { payloads: number; features: number }; purgeGraceSec: number };
   blobs: { n: number; rawBytes: number; storedBytes: number } | null;
   store: { path: string; bytes: number | null; walBytes: number | null } | null;
 }
@@ -55,7 +58,7 @@ export interface State {
   run: Run | null; runs: Run[];
   cycle: { n: number; slot: string | null; at: string; pools: number | null; read: number | null; missedSlots: number | null; rpc429: { count: number; longestStreak: number } | null } | null;
   cyclesTotal: number; lastRead: string | null; next: string | null; audit: AuditInfo; kill: Health["kill"];
-  counts: Record<string, number | null>; empty: Record<string, Phase>; roadmap: Record<string, Phase>; champion: string | null; health: Health; ebb: EbbMood;
+  counts: Record<string, number | null>; empty: Record<string, Phase>; roadmap: Record<string, Phase>; built: Record<string, string>; champion: string | null; health: Health; ebb: EbbMood;
 }
 export interface LogLine { at: string; src: "audit_log" | "observations"; id: number; tag: string; run_id: string | null; text: string; hash: string | null }
 export interface FeatureRow {
