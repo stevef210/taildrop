@@ -91,3 +91,17 @@ The profit study (`profit-fetch.ts`, then `profit.ts`) also reads Meteora's data
 ## quant/
 
 This folder holds anomaly detectors, walk-forward predictive tests and ranking-architecture prototypes for a possible opportunity ranking. They run on the collector history and on full panel reads. Results and verdicts are in [`docs/research/QUANT-ANOMALIES.md`](../docs/research/QUANT-ANOMALIES.md), and the scripts are listed in [`quant/README.md`](quant/README.md). The Python code uses numpy, scipy, pandas and scikit-learn. Raw inputs stay in the gitignored `data/`.
+
+## withdrawal-validation/
+
+This folder checks the withdrawal model against real LP withdrawals seen between two full reads of the same pool. The write-up is [`docs/research/WITHDRAWAL-VALIDATION.md`](../docs/research/WITHDRAWAL-VALIDATION.md), and the folder has its own [`README.md`](withdrawal-validation/README.md).
+
+```
+npx tsx research/withdrawal-validation/replay.ts --committed-only --out research/withdrawal-validation/out/committed
+```
+
+Results of the run on 2026-12-04, with the server's kept history (135 pairs, 547 withdrawing owners):
+
+- **The program's arithmetic.** In 7,317 of 7,317 single-owner withdrawal bins, supply fell by exactly the owner's shares. The reserves left match ⌊s·x/S⌋ exactly in 73 % and within 3 raw units in 93 %. The bin never kept less than the formula.
+- **Engine against protocol.** The engine's removal agrees with a protocol-level rebuild to 6·10⁻⁹ of depth, and Q is equal in 599 of 599 cases.
+- **Against the next read.** The read that followed differed from the prediction by a median of 20 % at 5 % depth, and Q matched in 91 of 547. The gap comes from other owners and swaps in the same interval, not from the withdrawal arithmetic.
