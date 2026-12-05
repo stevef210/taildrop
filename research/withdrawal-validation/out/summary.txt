@@ -1,0 +1,225 @@
+Withdrawal validation: 197 files, 192 distinct reads, 57 pools; 31 pools with ≥ 2 reads, 135 consecutive pairs.
+Sources: baselines/ + examples/*/certificate.json + C:/exit quorum/data/history.
+Reads per pool (pools with ≥ 2): 2 reads: 7, 3 reads: 1, 4 reads: 3, 5 reads: 8, 6 reads: 6, 7 reads: 1, 8 reads: 1, 9 reads: 1, 12 reads: 2, 13 reads: 1.
+Gap between consecutive reads: median 37 min, min 0, max 1740. Quiet market (same active bin, active bin's per-share reserves unchanged): 2 of 135 pairs.
+Scenario size (pools with pairs): $2,000 at CoinGecko price kept with the read: 21; recorded example: 4; synthetic: half the first read's 5 % depth (no USD price on disk): 6.
+Owner changes over all pairs: withdrawal-only 586 (on the sale side: 547), deposit-only 159, rebalanced 996, new 415.
+
+== Protocol check per bin (model-free): reserves scale with liquidity supply where no swap can reach ==
+Outside both active bins, LP shares changed: 37661 bins; proportional 30106, lp-rounding 5821, swap-like 0, unexplained 1734
+Outside both active bins, no LP change     : 97400 bins; proportional 97208, lp-rounding 190, swap-like 0, unexplained 2
+Between / at the two active bins           : 2322 bins; proportional 6, lp-rounding 9, swap-like 1382, unexplained 925
+Bins emptied (supply → 0): 1012; reserves exactly 0 after: 1012.
+Swap-like bins outside the two active bins: up to 0 bins away (price went there and came back between the reads).
+Single-owner withdrawal bins (outside, one owner changed shares, it withdrew): 7317; supply fell by exactly the owner's shares: 7317; of those the program formula x_A − ⌊s·x_A/S_A⌋ matches exactly: 5316, within 1 raw unit: 6210, within 3: 6823; max 4961 raw units.
+  misfits (> 1 raw unit off): reserves above the formula 1107, below 0; relative size n=1107  median 0.0000 %  p90 0.0003 %  max 0.78 %.
+Unexplained bins: value per share 2661 up, 0 down; |change| n=2661  median 0.0019 %  p90 0.0430 %  max 1.24 %.
+  pools with limit-order support: 135 pairs, 2661 unexplained of 138395 bins (pairs with any: 86)
+  pools without limit-order support: 0 pairs, 0 unexplained of 0 bins (pairs with any: 0)
+Pairs with unexplained bins: 86 of 135.
+  tOpenAI / USDC pair 4 (274 min, active 3→2): 1 bins; e.g. bin 2 (between, 1 owners changed) value/share 0.0051 %
+  BTC / SOL pair 5 (97 min, active -484→-475): 6 bins; e.g. bin -483 (between, 21 owners changed) value/share 0.0045 %
+  BTC / SOL pair 6 (186 min, active -475→-480): 2 bins; e.g. bin -480 (between, 18 owners changed) value/share 0.68 %
+  BTC / SOL pair 11 (1116 min, active -481→-471): 10 bins; e.g. bin -479 (between, 66 owners changed) value/share 0.0005 %
+  BTC / SOL pair 12 (275 min, active -471→-471): 5 bins; e.g. bin -471 (between, 25 owners changed) value/share 0.0059 %
+  SPCX / SOL pair 1 (1443 min, active 7645→7649): 115 bins; e.g. bin 7700 (51 from active, 6 owners changed) value/share 0.0933 %
+  SPCX / SOL pair 2 (16 min, active 7649→7654): 2 bins; e.g. bin 7653 (between, 10 owners changed) value/share 0.0009 %
+  SPCX / SOL pair 3 (280 min, active 7654→7735): 154 bins; e.g. bin 7700 (between, 10 owners changed) value/share 0.0086 %
+  SPCX / SOL pair 4 (25 min, active 7735→7728): 92 bins; e.g. bin 7721 (7 from active, 14 owners changed) value/share 0.0027 %
+  OPENAI / USDC pair 1 (1491 min, active 60→53): 3 bins; e.g. bin 56 (between, 6 owners changed) value/share 0.0007 %
+  C5xp…pump / So11…1112 pair 1 (279 min, active -132→-129): 2 bins; e.g. bin -130 (between, 26 owners changed) value/share 0.0192 %
+  DOGE / SOL pair 1 (17 min, active -1904→-1903): 1 bins; e.g. bin -1903 (between, 6 owners changed) value/share 0.0244 %
+
+== Model vs real read: 547 single-owner withdrawal cases (465 exits, 82 partial) in 72 pairs of 24 pools; 52 joint cases ==
+-- all single cases
+   |B − S1| depth 2 %:  n=547  median 32.99 %  p90 229.74 %  max 834.56 %
+   |B − S1| depth 5 %:  n=547  median 20.13 %  p90 278.55 %  max 805.51 %
+   |B − S1| depth 10 %:  n=547  median 22.28 %  p90 136.28 %  max 925.40 %
+   |B − S1| proceeds:     n=546  median 5.30 %  p90 14.82 %  max 20.72 %
+   5 % depth within 1 %: 20/547, within 5 %: 85/547
+   Q model = Q real: 91/547; Q changed A→B: 473; of those model right: 20
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 319/547; Q closer 192, further 30, same 325; real 5 % depth fell A→B in 343/547
+-- exits
+   |B − S1| depth 2 %:  n=465  median 29.80 %  p90 454.18 %  max 834.56 %
+   |B − S1| depth 5 %:  n=465  median 19.69 %  p90 281.92 %  max 805.51 %
+   |B − S1| depth 10 %:  n=465  median 22.22 %  p90 176.69 %  max 925.40 %
+   |B − S1| proceeds:     n=465  median 5.48 %  p90 14.82 %  max 20.72 %
+   5 % depth within 1 %: 18/465, within 5 %: 75/465
+   Q model = Q real: 71/465; Q changed A→B: 403; of those model right: 10
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 275/465; Q closer 147, further 21, same 297; real 5 % depth fell A→B in 294/465
+-- partial
+   |B − S1| depth 2 %:  n=82  median 51.04 %  p90 111.45 %  max 389.47 %
+   |B − S1| depth 5 %:  n=82  median 21.73 %  p90 93.14 %  max 396.13 %
+   |B − S1| depth 10 %:  n=82  median 23.38 %  p90 46.55 %  max 197.18 %
+   |B − S1| proceeds:     n=81  median 5.02 %  p90 14.82 %  max 20.72 %
+   5 % depth within 1 %: 2/82, within 5 %: 10/82
+   Q model = Q real: 20/82; Q changed A→B: 70; of those model right: 10
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 44/82; Q closer 45, further 9, same 28; real 5 % depth fell A→B in 49/82
+-- quiet market
+   |B − S1| depth 2 %:  n=0
+   |B − S1| depth 5 %:  n=0
+   |B − S1| depth 10 %:  n=0
+   |B − S1| proceeds:     n=0
+   5 % depth within 1 %: 0/0, within 5 %: 0/0
+   Q model = Q real: 0/0; Q changed A→B: 0; of those model right: 0
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 0/0; Q closer 0, further 0, same 0; real 5 % depth fell A→B in 0/0
+-- joint (all of a pair's withdrawals)
+   |B − S1| depth 2 %:  n=52  median 30.82 %  p90 100.62 %  max 530.47 %
+   |B − S1| depth 5 %:  n=52  median 18.14 %  p90 101.76 %  max 771.87 %
+   |B − S1| depth 10 %:  n=52  median 13.89 %  p90 96.40 %  max 649.21 %
+   |B − S1| proceeds:     n=52  median 2.91 %  p90 10.64 %  max 20.72 %
+   5 % depth within 1 %: 3/52, within 5 %: 8/52
+   Q model = Q real: 10/52; Q changed A→B: 43; of those model right: 2
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 25/52; Q closer 19, further 16, same 17; real 5 % depth fell A→B in 32/52
+
+-- gap decomposition, |step| as a fraction of B's 5 % depth (single cases): protocol = engine removal vs protocol arithmetic, partial = owner kept part, others = other owners, fees = fee state, market = swaps
+   protocol  n=547  median 0.0000 %  p90 0.0000 %  max 0.0000 %
+   partial   n=547  median 0.00 %  p90 0.0198 %  max 101.54 %
+   others    n=547  median 17.50 %  p90 256.29 %  max 705.29 %
+   fees      n=547  median 2.13 %  p90 15.69 %  max 38.40 %
+   market    n=547  median 17.61 %  p90 109.95 %  max 465.60 %
+   largest step per case: market 293, others 210, fees 39, none 2, partial 3
+   full replay (S4: every owner as in B, B's fee state, A's market) vs B, quiet-market cases: n=0
+   own effect, exits: predicted (S1 vs A) vs realized alone (S2 vs A rebuilt), 5 % depth: max |difference| 0.0000 %
+   partial withdrawals: fraction of the owner's sale-side capacity actually withdrawn: n=82  median 36.21 %  p90 100.00 %  max 100.00 %
+   attributeChange labels of single cases: exited 465, rebalanced 19, reduced 52, left-sale-side 10, moved 1
+
+-- largest model errors (5 % depth), single cases, the worst case of each pair (cases in one pair share B)
+   SPCX / SOL pair 3 (280 min, active 7654→7735) AwgG…aRc9 exit/exited share 0.0208 %: model 805.51 % | protocol -0.0000 % partial 0.00 % others -322.54 % fees -17.38 % market -465.60 % | Q A/model/B 37/37/6
+   OPENAI / USDC pair 1 (1491 min, active 60→53) 2w3K…d1ho exit/exited share 0.0196 %: model 744.67 % | protocol -0.0000 % partial 0.00 % others -705.29 % fees 0.00 % market -39.38 % | Q A/model/B 4/4/1
+   HYPE / SOL pair 4 (270 min, active 12→-201) 7jEe…Mi4B exit/exited share 1.93 %: model 396.52 % | protocol 0.00 % partial 0.00 % others -305.31 % fees -0.64 % market -90.58 % | Q A/model/B 56/56/15
+   DOGE / SOL pair 2 (279 min, active -1903→-1923) 3Cjc…jHYi exit/exited share 0.0034 %: model 312.77 % | protocol -0.0000 % partial 0.00 % others 122.38 % fees 0.10 % market -435.25 % | Q A/model/B 12/12/5
+   HsRp…SCoz / EPjF…Dt1v pair 1 (1301 min, active -1017→-1035) H9tp…SwhY exit/exited share 0.0009 %: model 284.75 % | protocol -0.0000 % partial 0.00 % others -304.55 % fees -9.86 % market 29.66 % | Q A/model/B 16/16/6
+   BTC / SOL pair 6 (186 min, active -475→-480) 9JWu…AR71 exit/exited share 0.15 %: model 263.09 % | protocol -0.0000 % partial 0.00 % others 5.72 % fees 3.91 % market -272.73 % | Q A/model/B 4/4/1
+   ANT / SOL pair 3 (280 min, active 5047→5131) 8hh2…bo48 exit/exited share 0.0036 %: model 142.72 % | protocol 0.00 % partial 0.00 % others -40.53 % fees -15.69 % market -86.49 % | Q A/model/B 18/18/6
+   BTC / SOL pair 5 (97 min, active -484→-475) 8G35…AWUm exit/exited share 0.0014 %: model 119.43 % | protocol -0.0000 % partial 0.00 % others -192.27 % fees 0.00 % market 72.84 % | Q A/model/B 4/4/4
+   MUSK / USDC pair 3 (279 min, active 45→45) Cu4u…cmai partial/rebalanced share 99.17 %: model -99.07 % | protocol -0.0000 % partial 101.54 % others 0.00 % fees 0.00 % market -2.46 % | Q A/model/B 1/0/1
+   ANT / SOL pair 1 (1443 min, active 5000→5052) 3995…irhZ partial/reduced share 0.72 %: model 93.14 % | protocol 0.00 % partial 0.00 % others 17.14 % fees -0.33 % market -109.95 % | Q A/model/B 26/26/15
+   STONK / SOL pair 11 (25 min, active -3634→-3606) QvPQ…PRRz exit/exited share 0.0203 %: model 53.09 % | protocol -0.0000 % partial 0.00 % others -20.45 % fees -0.85 % market -31.79 % | Q A/model/B 65/65/52
+   STONK / SOL pair 2 (48 min, active -3550→-3530) X5i1…PMa4 partial/reduced share 0.0057 %: model 52.73 % | protocol -0.0000 % partial 0.0198 % others -33.21 % fees -12.67 % market -6.87 % | Q A/model/B 80/80/76
+
+-- pair level, every pair: LP replay + fee state (S4: A's market, every owner and the fee state as in B) vs B
+   quiet-market pairs (2): |S4 − B| 5 % depth n=2  median 0.00 %  p90 0.00 %  max 0.00 %; Q S4 = Q B 2/2
+   other pairs (133):        |S4 − B| 5 % depth n=133  median 7.19 %  p90 72.84 %  max 71140.77 %; Q S4 = Q B 73/133
+   rebuild artefact (A rebuilt from its own positions vs A), every pair: n=135  median 0.00 %  p90 0.00 %  max 0.00 %
+   Q changed A→B in 76 of 135 pairs; LP replay alone (S3) gives B's Q in 17, with fee state (S4) in 19
+
+-- by reads available per pool (single cases): pools, pairs, cases, median |model error| 5 % depth, share within 5 %, Q model = Q real
+   2 reads    pools  7  pairs   7  cases  18  error 18.72 %  within 5 % 4/18  Q 3/18
+   3–5 reads  pools 12  pairs  43  cases 205  error 18.77 %  within 5 % 23/205  Q 9/205
+   6+ reads   pools 12  pairs  85  cases 324  error 20.19 %  within 5 % 58/324  Q 79/324
+
+-- by gap between reads (single cases): n, median |model error| 5 % depth, Q model = Q real, median |others| and |market| steps
+   < 30 min       n= 65  pairs 25  error 17.63 %  Q 9/65  others 17.35 %  market 17.61 %
+   30 min – 2 h   n= 51  pairs  9  error 18.26 %  Q 13/51  others 5.50 %  market 6.87 %
+   2 – 10 h       n=180  pairs 22  error 18.83 %  Q 30/180  others 10.60 %  market 17.81 %
+   > 10 h         n=251  pairs 16  error 20.21 %  Q 39/251  others 17.77 %  market 17.98 %
+
+-- per pair with sale-side withdrawals: Q before, Q the model predicts after all of the pair's withdrawals (joint), Q after LP replay (S3), + fee state (S4), real Q after
+   BTC / SOL              pair  4    37 min  active    0  withdrawals   1  Q 4 → model 4 | LP replay 4 | +fees 4 | real 4
+   BTC / SOL              pair  5    97 min  active    9  withdrawals   5  Q 4 → model 4 | LP replay 1 | +fees 1 | real 4
+   BTC / SOL              pair  6   186 min  active   -5  withdrawals   9  Q 4 → model 3 | LP replay 5 | +fees 5 | real 1
+   BTC / SOL              pair  8    53 min  active    0  withdrawals   4  Q 1 → model 1 | LP replay 1 | +fees 1 | real 0
+   BTC / SOL              pair 10    15 min  active    0  withdrawals   2  Q 0 → model 0 | LP replay 0 | +fees 0 | real 0
+   BTC / SOL              pair 11  1116 min  active   10  withdrawals  27  Q 0 → model 0 | LP replay 0 | +fees 0 | real 0
+   BTC / SOL              pair 12   275 min  active    0  withdrawals  16  Q 0 → model 0 | LP replay 0 | +fees 0 | real 0
+   SPCX / SOL             pair  1  1443 min  active    4  withdrawals   8  Q 28 → model 27 | LP replay 38 | +fees 38 | real 38
+   SPCX / SOL             pair  2    16 min  active    5  withdrawals   1  Q 38 → model 37 | LP replay 38 | +fees 38 | real 37
+   SPCX / SOL             pair  3   280 min  active   81  withdrawals  11  Q 37 → model 31 | LP replay 20 | +fees 20 | real 6
+   SPCX / SOL             pair  4    25 min  active   -7  withdrawals   1  Q 6 → model 6 | LP replay 13 | +fees 13 | real 13
+   OPENAI / USDC          pair  1  1491 min  active   -7  withdrawals   4  Q 4 → model 2 | LP replay 2 | +fees 2 | real 1
+   C5xp…pump / So11…1112  pair  1   279 min  active    3  withdrawals   2  Q null → model null | LP replay null | +fees null | real null
+   DOGE / SOL             pair  2   279 min  active  -20  withdrawals   7  Q 12 → model 11 | LP replay 13 | +fees 13 | real 5
+   FLOAT / SOL            pair  3  1502 min  active   -4  withdrawals  42  Q 17 → model 5 | LP replay 5 | +fees 7 | real 8
+   FLOAT / SOL            pair  4   274 min  active  -13  withdrawals  16  Q 8 → model 4 | LP replay 5 | +fees 5 | real 6
+   HYPE / SOL             pair  1  1439 min  active  -53  withdrawals   7  Q 72 → model 68 | LP replay 75 | +fees 75 | real 66
+   HYPE / SOL             pair  2    21 min  active   -9  withdrawals   2  Q 66 → model 64 | LP replay 62 | +fees 62 | real 59
+   HYPE / SOL             pair  3    10 min  active  -15  withdrawals   1  Q 59 → model 58 | LP replay 60 | +fees 60 | real 56
+   HYPE / SOL             pair  4   270 min  active -213  withdrawals  19  Q 56 → model 43 | LP replay 29 | +fees 29 | real 15
+   HYPE / SOL             pair  5    25 min  active   36  withdrawals   3  Q 15 → model 13 | LP replay 15 | +fees 15 | real 16
+   BP / SOL               pair  1  1740 min  active   14  withdrawals   8  Q 24 → model 18 | LP replay 23 | +fees 23 | real 21
+   ZEC / USDC             pair  1  1444 min  active   31  withdrawals  11  Q 25 → model 19 | LP replay 24 | +fees 24 | real 24
+   ZEC / USDC             pair  2    16 min  active    5  withdrawals   1  Q 24 → model 24 | LP replay 23 | +fees 23 | real 23
+   ZEC / USDC             pair  3   280 min  active   -2  withdrawals   3  Q 23 → model 22 | LP replay 28 | +fees 28 | real 28
+   ZEC / USDC             pair  4    25 min  active  -15  withdrawals   3  Q 28 → model 27 | LP replay 34 | +fees 34 | real 33
+   MET / SOL              pair  1    25 min  active   -1  withdrawals   2  Q 51 → model 50 | LP replay 51 | +fees 51 | real 51
+   oPAi…kjTZ / So11…1112  pair  1  1503 min  active    8  withdrawals   1  Q 2 → model 1 | LP replay 2 | +fees 2 | real 2
+   ZEC / SOL              pair  1    17 min  active   10  withdrawals   1  Q 3 → model 2 | LP replay 2 | +fees 2 | real 1
+   ZEC / SOL              pair  2   279 min  active   62  withdrawals   5  Q 1 → model 1 | LP replay 4 | +fees 3 | real 3
+   ZEC / SOL              pair  3    25 min  active  -26  withdrawals   1  Q 3 → model 3 | LP replay 4 | +fees 4 | real 4
+   JUPy…DvCN / So11…1112  pair  3    37 min  active    0  withdrawals   1  Q 1 → model 1 | LP replay 1 | +fees 1 | real 1
+   JUPy…DvCN / So11…1112  pair  4  1503 min  active    8  withdrawals   6  Q 1 → model 1 | LP replay 1 | +fees 1 | real 1
+   JUPy…DvCN / So11…1112  pair  5   275 min  active   -5  withdrawals   7  Q 1 → model 1 | LP replay 1 | +fees 1 | real 1
+   CARDS / SOL            pair  1  1444 min  active    2  withdrawals   6  Q 30 → model 28 | LP replay 31 | +fees 31 | real 31
+   CARDS / SOL            pair  3   279 min  active   20  withdrawals   5  Q 32 → model 31 | LP replay 28 | +fees 28 | real 29
+   CARDS / SOL            pair  4    25 min  active   -3  withdrawals   1  Q 29 → model 29 | LP replay 30 | +fees 30 | real 30
+   KLED / SOL             pair  1   486 min  active   23  withdrawals   3  Q 7 → model 7 | LP replay 8 | +fees 6 | real 5
+   KLED / SOL             pair  2   913 min  active   10  withdrawals   3  Q 5 → model 5 | LP replay 9 | +fees 9 | real 7
+   KLED / SOL             pair  4    80 min  active    4  withdrawals  21  Q 7 → model 6 | LP replay 6 | +fees 6 | real 8
+   KLED / SOL             pair  6   348 min  active    0  withdrawals  14  Q 8 → model 5 | LP replay 6 | +fees 6 | real 6
+   HsRp…SCoz / EPjF…Dt1v  pair  1  1301 min  active  -18  withdrawals  24  Q 16 → model 4 | LP replay 3 | +fees 3 | real 6
+   HsRp…SCoz / EPjF…Dt1v  pair  2   138 min  active   -2  withdrawals   4  Q 6 → model 4 | LP replay 5 | +fees 5 | real 5
+   HsRp…SCoz / EPjF…Dt1v  pair  3    21 min  active   -2  withdrawals   4  Q 5 → model 3 | LP replay 3 | +fees 3 | real 3
+   ANT / USDC             pair  1  1301 min  active  -37  withdrawals  11  Q 12 → model 7 | LP replay 10 | +fees 10 | real 9
+   ANT / USDC             pair  3    11 min  active  -46  withdrawals   2  Q 11 → model 9 | LP replay 11 | +fees 11 | real 9
+   ANT / USDC             pair  5    17 min  active   18  withdrawals   1  Q 11 → model 10 | LP replay 10 | +fees 10 | real 10
+   ANT / USDC             pair  6    25 min  active   78  withdrawals   1  Q 10 → model 10 | LP replay 9 | +fees 9 | real 11
+   ANT / USDC             pair  7    31 min  active  -45  withdrawals   2  Q 11 → model 10 | LP replay 11 | +fees 11 | real 12
+   ANT / USDC             pair  8    21 min  active  -39  withdrawals   1  Q 12 → model 11 | LP replay 11 | +fees 11 | real 8
+   ANT / USDC             pair 10   270 min  active  206  withdrawals   4  Q 8 → model 6 | LP replay 8 | +fees 8 | real 11
+   ANT / USDC             pair 11    25 min  active  -17  withdrawals   1  Q 11 → model 10 | LP replay 10 | +fees 10 | real 10
+   wNEAR / USDC           pair  1   103 min  active  -20  withdrawals   1  Q 4 → model 4 | LP replay 4 | +fees 4 | real 5
+   wNEAR / USDC           pair  2  1396 min  active  -21  withdrawals   1  Q 5 → model 5 | LP replay 5 | +fees 5 | real 4
+   wNEAR / USDC           pair  5   279 min  active  -31  withdrawals   1  Q 5 → model 5 | LP replay 4 | +fees 4 | real 3
+   ZEC / SOL              pair  1    17 min  active   19  withdrawals   1  Q 9 → model 8 | LP replay 9 | +fees 9 | real 6
+   MUSK / USDC            pair  3   279 min  active    0  withdrawals   1  Q 1 → model 0 | LP replay 1 | +fees 1 | real 1
+   PUMP / SOL             pair  1    25 min  active   -5  withdrawals   1  Q 35 → model 34 | LP replay 34 | +fees 34 | real 30
+   JUPy…DvCN / EPjF…Dt1v  pair  5   275 min  active  -28  withdrawals   3  Q 1 → model 1 | LP replay 1 | +fees 1 | real 1
+   ANT / SOL              pair  1  1443 min  active   52  withdrawals  30  Q 26 → model 20 | LP replay 22 | +fees 22 | real 15
+   ANT / SOL              pair  3   280 min  active   84  withdrawals  13  Q 18 → model 14 | LP replay 13 | +fees 12 | real 6
+   ANT / SOL              pair  4    25 min  active   -7  withdrawals   5  Q 6 → model 6 | LP replay 8 | +fees 8 | real 8
+   STONK / SOL            pair  1    56 min  active   -4  withdrawals  12  Q 81 → model 74 | LP replay 86 | +fees 87 | real 80
+   STONK / SOL            pair  2    48 min  active   20  withdrawals   4  Q 80 → model 77 | LP replay 74 | +fees 70 | real 76
+   STONK / SOL            pair  3    30 min  active    9  withdrawals   3  Q 76 → model 74 | LP replay 75 | +fees 74 | real 80
+   STONK / SOL            pair  4   211 min  active  -12  withdrawals  10  Q 80 → model 76 | LP replay 86 | +fees 86 | real 90
+   STONK / SOL            pair  5  1013 min  active  -69  withdrawals  62  Q 90 → model 48 | LP replay 42 | +fees 39 | real 60
+   STONK / SOL            pair  6    14 min  active   -1  withdrawals   4  Q 60 → model 59 | LP replay 67 | +fees 67 | real 66
+   STONK / SOL            pair  7   123 min  active  -28  withdrawals   6  Q 66 → model 62 | LP replay 64 | +fees 67 | real 67
+   STONK / SOL            pair  8    21 min  active   -7  withdrawals   3  Q 67 → model 65 | LP replay 68 | +fees 69 | real 66
+   STONK / SOL            pair 10   270 min  active    4  withdrawals  21  Q 69 → model 58 | LP replay 61 | +fees 60 | real 65
+   STONK / SOL            pair 11    25 min  active   28  withdrawals  19  Q 65 → model 53 | LP replay 63 | +fees 63 | real 52
+
+-- by pool (single cases): reads, pairs, cases, median |model error| 5 % depth
+   BTC / SOL              13 reads 12 pairs  64 cases 41.80 %
+   tOpenAI / USDC          5 reads  4 pairs   0 cases 
+   OPENAI / USDC           2 reads  1 pairs   4 cases 732.00 %
+   FLOAT / SOL             5 reads  4 pairs  58 cases 8.83 %
+   BMT / USDC              5 reads  4 pairs   0 cases 
+   KLED / SOL              8 reads  7 pairs  41 cases 1.34 %
+   wNEAR / USDC            7 reads  6 pairs   3 cases 4.30 %
+   ANT / USDC             12 reads 11 pairs  23 cases 2.99 %
+   SPCX / SOL              5 reads  4 pairs  21 cases 793.05 %
+   C5xp…pump / So11…1112   2 reads  1 pairs   2 cases 0.00 %
+   DOGE / SOL              4 reads  3 pairs   7 cases 312.46 %
+   HYPE / SOL              6 reads  5 pairs  32 cases 388.53 %
+   BP / SOL                2 reads  1 pairs   8 cases 18.72 %
+   NVDAx / SOL             2 reads  1 pairs   0 cases 
+   SPCX / ANT              6 reads  5 pairs   0 cases 
+   ZEC / USDC              5 reads  4 pairs  18 cases 7.00 %
+   MET / SOL               2 reads  1 pairs   2 cases 3.02 %
+   JUPy…DvCN / EPjF…Dt1v   6 reads  5 pairs   0 cases 
+   oPAi…kjTZ / So11…1112   3 reads  2 pairs   1 cases 25.97 %
+   ZEC / SOL               4 reads  3 pairs   7 cases 8.96 %
+   JUPy…DvCN / So11…1112   6 reads  5 pairs  14 cases 10.81 %
+   CARDS / SOL             5 reads  4 pairs  12 cases 11.33 %
+   MET / JUP               9 reads  8 pairs   0 cases 
+   HsRp…SCoz / EPjF…Dt1v   4 reads  3 pairs  32 cases 278.55 %
+   ZEC / SOL               2 reads  1 pairs   1 cases 22.59 %
+   MUSK / USDC             5 reads  4 pairs   1 cases 99.07 %
+   PUMP / SOL              2 reads  1 pairs   1 cases 6.55 %
+   JUPy…DvCN / So11…1112   6 reads  5 pairs   0 cases 
+   JUPy…DvCN / EPjF…Dt1v   6 reads  5 pairs   3 cases 16.82 %
+   ANT / SOL               5 reads  4 pairs  48 cases 93.09 %
+   STONK / SOL            12 reads 11 pairs 144 cases 20.21 %
+
+Runtime 263 s.

@@ -1,0 +1,117 @@
+Withdrawal validation: 14 files, 14 distinct reads, 9 pools; 4 pools with ≥ 2 reads, 5 consecutive pairs.
+Sources: baselines/ + examples/*/certificate.json.
+Reads per pool (pools with ≥ 2): 2 reads: 3, 3 reads: 1.
+Gap between consecutive reads: median 1007 min, min 384, max 1498. Quiet market (same active bin, active bin's per-share reserves unchanged): 0 of 5 pairs.
+Scenario size (pools with pairs): recorded example: 4.
+Owner changes over all pairs: withdrawal-only 22 (on the sale side: 18), deposit-only 3, rebalanced 51, new 41.
+
+== Protocol check per bin (model-free): reserves scale with liquidity supply where no swap can reach ==
+Outside both active bins, LP shares changed: 1578 bins; proportional 1313, lp-rounding 243, swap-like 0, unexplained 22
+Outside both active bins, no LP change     : 2178 bins; proportional 2178, lp-rounding 0, swap-like 0, unexplained 0
+Between / at the two active bins           : 94 bins; proportional 0, lp-rounding 0, swap-like 68, unexplained 26
+Bins emptied (supply → 0): 0; reserves exactly 0 after: 0.
+Swap-like bins outside the two active bins: up to 0 bins away (price went there and came back between the reads).
+Single-owner withdrawal bins (outside, one owner changed shares, it withdrew): 96; supply fell by exactly the owner's shares: 96; of those the program formula x_A − ⌊s·x_A/S_A⌋ matches exactly: 96, within 1 raw unit: 96, within 3: 96; max 0 raw units.
+  misfits (> 1 raw unit off): reserves above the formula 0, below 0; relative size n=0.
+Unexplained bins: value per share 48 up, 0 down; |change| n=48  median 0.0104 %  p90 0.25 %  max 0.86 %.
+  pools with limit-order support: 5 pairs, 48 unexplained of 3850 bins (pairs with any: 5)
+  pools without limit-order support: 0 pairs, 0 unexplained of 0 bins (pairs with any: 0)
+Pairs with unexplained bins: 5 of 5.
+  BTC / SOL pair 1 (384 min, active -484→-480): 7 bins; e.g. bin -483 (between, 22 owners changed) value/share 0.0045 %
+  OPENAI / USDC pair 1 (1491 min, active 60→53): 3 bins; e.g. bin 56 (between, 6 owners changed) value/share 0.0007 %
+  KLED / SOL pair 1 (486 min, active -1770→-1747): 8 bins; e.g. bin -1771 (1 from active, 17 owners changed) value/share 0.0016 %
+  KLED / SOL pair 2 (1007 min, active -1747→-1733): 22 bins; e.g. bin -1760 (13 from active, 27 owners changed) value/share 0.0903 %
+  wNEAR / USDC pair 1 (1498 min, active -2836→-2877): 8 bins; e.g. bin -2860 (between, 6 owners changed) value/share 0.0021 %
+
+== Model vs real read: 18 single-owner withdrawal cases (17 exits, 1 partial) in 5 pairs of 4 pools; 5 joint cases ==
+-- all single cases
+   |B − S1| depth 2 %:  n=18  median 32.24 %  p90 1191.69 %  max 1194.14 %
+   |B − S1| depth 5 %:  n=18  median 18.13 %  p90 701.97 %  max 744.67 %
+   |B − S1| depth 10 %:  n=18  median 17.87 %  p90 361.41 %  max 380.64 %
+   |B − S1| proceeds:     n=18  median 7.15 %  p90 10.64 %  max 10.64 %
+   5 % depth within 1 %: 0/18, within 5 %: 2/18
+   Q model = Q real: 2/18; Q changed A→B: 16; of those model right: 0
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 11/18; Q closer 2, further 0, same 16; real 5 % depth fell A→B in 16/18
+-- exits
+   |B − S1| depth 2 %:  n=17  median 32.24 %  p90 1191.69 %  max 1194.14 %
+   |B − S1| depth 5 %:  n=17  median 18.13 %  p90 701.97 %  max 744.67 %
+   |B − S1| depth 10 %:  n=17  median 17.87 %  p90 361.41 %  max 380.64 %
+   |B − S1| proceeds:     n=17  median 7.15 %  p90 10.64 %  max 10.64 %
+   5 % depth within 1 %: 0/17, within 5 %: 2/17
+   Q model = Q real: 2/17; Q changed A→B: 15; of those model right: 0
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 11/17; Q closer 2, further 0, same 15; real 5 % depth fell A→B in 15/17
+-- partial
+   |B − S1| depth 2 %:  n=1  median 20.86 %  p90 20.86 %  max 20.86 %
+   |B − S1| depth 5 %:  n=1  median 11.81 %  p90 11.81 %  max 11.81 %
+   |B − S1| depth 10 %:  n=1  median 17.35 %  p90 17.35 %  max 17.35 %
+   |B − S1| proceeds:     n=1  median 7.15 %  p90 7.15 %  max 7.15 %
+   5 % depth within 1 %: 0/1, within 5 %: 0/1
+   Q model = Q real: 0/1; Q changed A→B: 1; of those model right: 0
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 0/1; Q closer 0, further 0, same 1; real 5 % depth fell A→B in 1/1
+-- quiet market
+   |B − S1| depth 2 %:  n=0
+   |B − S1| depth 5 %:  n=0
+   |B − S1| depth 10 %:  n=0
+   |B − S1| proceeds:     n=0
+   5 % depth within 1 %: 0/0, within 5 %: 0/0
+   Q model = Q real: 0/0; Q changed A→B: 0; of those model right: 0
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 0/0; Q closer 0, further 0, same 0; real 5 % depth fell A→B in 0/0
+-- joint (all of a pair's withdrawals)
+   |B − S1| depth 2 %:  n=5  median 32.14 %  p90 1187.96 %  max 1187.96 %
+   |B − S1| depth 5 %:  n=5  median 18.05 %  p90 684.09 %  max 684.09 %
+   |B − S1| depth 10 %:  n=5  median 17.22 %  p90 352.09 %  max 352.09 %
+   |B − S1| proceeds:     n=5  median 7.15 %  p90 10.64 %  max 10.64 %
+   5 % depth within 1 %: 0/5, within 5 %: 1/5
+   Q model = Q real: 1/5; Q changed A→B: 4; of those model right: 0
+   vs "nothing changes" (A as the forecast of B): 5 % depth closer to B 3/5; Q closer 1, further 0, same 4; real 5 % depth fell A→B in 4/5
+
+-- gap decomposition, |step| as a fraction of B's 5 % depth (single cases): protocol = engine removal vs protocol arithmetic, partial = owner kept part, others = other owners, fees = fee state, market = swaps
+   protocol  n=18  median 0.0000 %  p90 0.0000 %  max 0.0000 %
+   partial   n=18  median 0.00 %  p90 0.00 %  max 0.00 %
+   others    n=18  median 11.32 %  p90 692.62 %  max 705.29 %
+   fees      n=18  median 0.43 %  p90 38.40 %  max 38.40 %
+   market    n=18  median 15.90 %  p90 39.38 %  max 39.38 %
+   largest step per case: others 8, fees 3, market 7
+   full replay (S4: every owner as in B, B's fee state, A's market) vs B, quiet-market cases: n=0
+   own effect, exits: predicted (S1 vs A) vs realized alone (S2 vs A rebuilt), 5 % depth: max |difference| 0.0000 %
+   partial withdrawals: fraction of the owner's sale-side capacity actually withdrawn: n=1  median 9.27 %  p90 9.27 %  max 9.27 %
+   attributeChange labels of single cases: exited 17, reduced 1
+
+-- largest model errors (5 % depth), single cases, the worst case of each pair (cases in one pair share B)
+   OPENAI / USDC pair 1 (1491 min, active 60→53) 2w3K…d1ho exit/exited share 0.0196 %: model 744.67 % | protocol -0.0000 % partial 0.00 % others -705.29 % fees 0.00 % market -39.38 % | Q A/model/B 4/4/1
+   BTC / SOL pair 1 (384 min, active -484→-480) 8G35…AWUm exit/exited share 0.0014 %: model 691.13 % | protocol -0.0000 % partial 0.00 % others -692.76 % fees -9.65 % market 11.28 % | Q A/model/B 4/4/1
+   KLED / SOL pair 1 (486 min, active -1770→-1747) Do91…egh4 exit/exited share 0.0118 %: model 18.13 % | protocol -0.0000 % partial 0.00 % others 11.25 % fees -38.40 % market 9.02 % | Q A/model/B 7/7/5
+   KLED / SOL pair 2 (1007 min, active -1747→-1733) Bdrs…6HBz partial/reduced share 9.68 %: model 11.81 % | protocol 0.00 % partial 0.00 % others 3.86 % fees 0.23 % market -15.90 % | Q A/model/B 5/5/8
+   wNEAR / USDC pair 1 (1498 min, active -2836→-2877) 7nS8…fhdL exit/exited share 0.0036 %: model -3.68 % | protocol -0.0000 % partial 0.00 % others -0.34 % fees -0.43 % market 4.45 % | Q A/model/B 4/4/4
+
+-- pair level, every pair: LP replay + fee state (S4: A's market, every owner and the fee state as in B) vs B
+   quiet-market pairs (0): |S4 − B| 5 % depth n=0; Q S4 = Q B 0/0
+   other pairs (5):        |S4 − B| 5 % depth n=5  median 11.28 %  p90 39.38 %  max 39.38 %; Q S4 = Q B 1/5
+   rebuild artefact (A rebuilt from its own positions vs A), every pair: n=5  median 0.00 %  p90 0.00 %  max 0.00 %
+   Q changed A→B in 4 of 5 pairs; LP replay alone (S3) gives B's Q in 1, with fee state (S4) in 0
+
+-- by reads available per pool (single cases): pools, pairs, cases, median |model error| 5 % depth, share within 5 %, Q model = Q real
+   2 reads    pools  3  pairs   3  cases  10  error 690.40 %  within 5 % 2/10  Q 2/10
+   3–5 reads  pools  1  pairs   2  cases   8  error 11.81 %  within 5 % 0/8  Q 0/8
+   6+ reads   pools  0  pairs   0  cases   0  error n/a  within 5 % 0/0  Q 0/0
+
+-- by gap between reads (single cases): n, median |model error| 5 % depth, Q model = Q real, median |others| and |market| steps
+   < 30 min       n=  0  pairs  0  error n/a  Q 0/0  others n/a  market n/a
+   30 min – 2 h   n=  0  pairs  0  error n/a  Q 0/0  others n/a  market n/a
+   2 – 10 h       n=  7  pairs  2  error 685.99 %  Q 0/7  others 687.62 %  market 11.28 %
+   > 10 h         n= 11  pairs  3  error 11.81 %  Q 2/11  others 3.86 %  market 15.90 %
+
+-- per pair with sale-side withdrawals: Q before, Q the model predicts after all of the pair's withdrawals (joint), Q after LP replay (S3), + fee state (S4), real Q after
+   BTC / SOL              pair  1   384 min  active    4  withdrawals   4  Q 4 → model 4 | LP replay 1 | +fees 0 | real 1
+   OPENAI / USDC          pair  1  1491 min  active   -7  withdrawals   4  Q 4 → model 2 | LP replay 2 | +fees 2 | real 1
+   KLED / SOL             pair  1   486 min  active   23  withdrawals   3  Q 7 → model 7 | LP replay 8 | +fees 6 | real 5
+   KLED / SOL             pair  2  1007 min  active   14  withdrawals   5  Q 5 → model 5 | LP replay 6 | +fees 6 | real 8
+   wNEAR / USDC           pair  1  1498 min  active  -41  withdrawals   2  Q 4 → model 4 | LP replay 4 | +fees 4 | real 4
+
+-- by pool (single cases): reads, pairs, cases, median |model error| 5 % depth
+   BTC / SOL               2 reads  1 pairs   4 cases 690.40 %
+   OPENAI / USDC           2 reads  1 pairs   4 cases 732.00 %
+   KLED / SOL              3 reads  2 pairs   8 cases 11.81 %
+   wNEAR / USDC            2 reads  1 pairs   2 cases 3.68 %
+
+Runtime 1 s.
