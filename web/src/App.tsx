@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
-import { PoolTailFacts, TailFactsSection } from "./TailFacts";
+import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
+import { PoolTailFacts } from "./TailFacts";
 import { AnatomyTab, ChangesPanel, ExitCard, HoldersTab, OverviewEvidence, ProtectionPanel, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, RANK_VIEWS as VIEWS, readSpan, scanScenario, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
@@ -13,8 +13,9 @@ import type { ArchState } from "./Strengthen";
 import { Ticker } from "./Ticker";
 import { MethodDiagram } from "./MethodDiagram";
 import { PoolTabBar, ScenarioBar } from "./PoolNav";
-import { DiscoveriesIndex, DiscoveriesSection, DiscoveryPage, HeroDiscovery, discoveryHref, loadDiscoveries } from "./Discoveries";
-import { addWatchHref } from "./monitor-model";
+import { DiscoveriesIndex, DiscoveryPage } from "./Discoveries";
+import { Differences, HomeHero, WhyExact } from "./HomeParts";
+import { addWatchHref, parseStore, STORE_KEY } from "./monitor-model";
 import "./nav-fit.css";
 
 const Monitor = lazy(() => import("./Monitor"));
@@ -66,6 +67,19 @@ function useTheme(): [Theme, () => void] {
   return [theme, toggle];
 }
 
+/** How many sales this browser watches (the Exit Monitor's localStorage), re-read on each route change and when another tab writes it. */
+function useWatchCount(route: string): number {
+  const read = () => { try { return parseStore(localStorage.getItem(STORE_KEY)).watches.length; } catch { return 0; } };
+  const [n, setN] = useState(read);
+  useEffect(() => { setN(read()); }, [route]);
+  useEffect(() => {
+    const f = (e: StorageEvent) => { if (e.key === STORE_KEY) setN(read()); };
+    window.addEventListener("storage", f);
+    return () => window.removeEventListener("storage", f);
+  }, []);
+  return n;
+}
+
 /* ---------------- icons (original, inline) ---------------- */
 const SearchIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><circle cx="7" cy="7" r="5" /><path d="M11 11l3.2 3.2" /></svg>
@@ -93,6 +107,7 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [parts.join("/")]);
   const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : parts[0] === "discoveries" ? "discoveries" : parts[0] === "monitor" ? "monitor" : "scan";
   const recordedView = page === "pool" && query.get("recorded") === "1";
+  const watching = useWatchCount(parts.join("/"));
   // before the pool page's effects run, so its first request already goes to the recorded files
   setRecordedMode(recordedView);
   return (
@@ -106,11 +121,9 @@ export default function App() {
           {page === "pool" && (recordedView
             ? <span className="mode-badge recorded" title="This page reads one committed read of the pool: no Solana RPC or CoinGecko call, and its numbers do not move">Recorded</span>
             : <span className="mode-badge live" title="This page reads the pool from Solana now, with CoinGecko prices from the same minute">Live</span>)}
-          {status && <span className="stat">API tier<b>{status.coingeckoTier}</b></span>}
-          <span className="stat">Venue<b>Meteora DLMM</b></span>
-          {/* a recorded page makes no Solana call: the live RPC and network slot would only blur that */}
-          {!recordedView && <span className="stat">Solana RPC<b>{status?.rpc ?? "—"}</b></span>}
-          {!recordedView && <span className={`stat live${status?.slot ? "" : " off"}`} title="The latest Solana slot, read once when this page opened. A pool's results carry their own snapshot slot.">Network slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>}
+          {/* the network slot only means something next to a live pool read; the API tier and RPC are in the footer.
+              A recorded page makes no Solana call, so it shows no slot. */}
+          {page === "pool" && !recordedView && <span className={`stat live${status?.slot ? "" : " off"}`} title="The latest Solana slot, read once when this page opened. A pool's results carry their own snapshot slot.">Network slot<b>{status?.slot ? status.slot.toLocaleString() : status ? "—" : "connecting…"}</b></span>}
           <span className="spacer" />
           <button className="icon-btn" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`} title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
@@ -123,19 +136,23 @@ export default function App() {
           <a className="brand" href="#/" aria-label="TailDrop home">
             <LogoMark size={32} />
             <Wordmark />
-            <span className="brand-tag">Exit Quorum analytics</span>
+            <span className="brand-tag">Solana exit liquidity</span>
           </a>
+          {/* The logo is home. Discoveries are pool facts and live on pool pages (#/discoveries… still resolves);
+              the Exit Monitor is reached from a pool's "Watch this sale" and shows here once something is watched. */}
           <nav className="nav-links">
-            <a href="#/" className={page === "scan" ? "active" : ""}>Market scan</a>
-            <a href="#/discoveries" className={page === "discoveries" ? "active" : ""}>Discoveries</a>
-            <a href="#/method" className={page === "method" ? "active" : ""}>Method</a>
-            <a href="#/monitor" className={page === "monitor" ? "active" : ""}>Monitor</a>
+            <a href="#/" className={page === "scan" || page === "pool" ? "active" : ""}>Pools</a>
+            <a href="#/method" className={page === "method" ? "active" : ""}>How it works</a>
+            {(watching > 0 || page === "monitor") && <a href="#/monitor" className={`watch-n${page === "monitor" ? " active" : ""}`}>Watchlist{watching > 0 && <span className="count">{watching}</span>}</a>}
           </nav>
-          <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); if (addr.trim()) { go(`#/pool/${addr.trim()}`); setAddr(""); } }}>
-            <SearchIcon />
-            <input aria-label="Meteora DLMM pool address" placeholder="Analyze a Meteora DLMM pool address" value={addr} onChange={(e) => setAddr(e.target.value)} />
-            <kbd>↵</kbd>
-          </form>
+          {/* the homepage has its own pool box in the hero */}
+          {page !== "scan" && (
+            <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); if (addr.trim()) { go(`#/pool/${addr.trim()}`); setAddr(""); } }}>
+              <SearchIcon />
+              <input aria-label="Meteora DLMM pool address" placeholder="Paste a pool address" value={addr} onChange={(e) => setAddr(e.target.value)} />
+              <kbd>↵</kbd>
+            </form>
+          )}
         </div>
       </header>
 
@@ -152,17 +169,16 @@ export default function App() {
           <div>
             <h4>Explore</h4>
             <ul>
-              <li><a href="#/">Market scan</a></li>
-              <li><a href="#/discoveries">Discoveries</a></li>
-              <li><a href="#/method">Method</a></li>
-              <li><a href="#/monitor">Exit Monitor</a></li>
+              <li><a href="#/">Pools, ranked</a></li>
+              <li><a href="#/method">How it works</a></li>
+              <li><a href="#/monitor">Exit Monitor: watch a sale, ask in plain words</a></li>
             </ul>
           </div>
           <div>
             <h4>Data sources</h4>
             <ul>
-              <li><a href={CG_API} target="_blank" rel="noreferrer">Market data: CoinGecko API</a></li>
-              <li>Pool state: Solana RPC</li>
+              <li><a href={CG_API} target="_blank" rel="noreferrer">Market data: CoinGecko API</a>{status?.coingeckoTier ? <span className="faint"> · {status.coingeckoTier} tier</span> : null}</li>
+              <li title={status?.rpc ? `RPC endpoint: ${status.rpc}` : undefined}>Pool state: Solana RPC</li>
               <li>Protocol: Meteora DLMM program &amp; SDK</li>
             </ul>
           </div>
@@ -186,116 +202,6 @@ export default function App() {
 /* ---------------- Market scan ---------------- */
 
 
-/**
- * The recorded pools (examples/<dir>/): one committed read each, opening instantly with no Solana or
- * CoinGecko call, next to the same pool computed live. The two are always labeled apart.
- */
-function DemoPools() {
-  const [list, setList] = useState<RecordedManifest[] | null>(null);
-  useEffect(() => { api.recordedManifests().then(setList).catch(() => setList([])); }, []);
-  if (!list?.length) return null;
-  return (
-    <section className="demo-pools" aria-label="Demo pools">
-      <div className="demo-head">
-        <h2>Demo pools</h2>
-        <p className="faint small">
-          <span className="mode-badge recorded sm">Recorded</span> one committed read: opens instantly, never changes, certificate verifies offline.{" "}
-          <span className="mode-badge live sm">Live</span> the same pool read from Solana now.
-        </p>
-      </div>
-      <ul className="demo-list">
-        {list.map((m) => {
-          const q = `sizeUsd=${m.scenario.sizeUsd}&eps=${m.scenario.eps}`;
-          return (
-            <li className="demo-card" key={m.pool}>
-              <a className="demo-name" href={`#/pool/${m.pool}?recorded=1`} title={`Open the committed read of ${utcTime(m.read.fetchedAt)}`}><b>{m.name}</b></a>
-              <span className="demo-q" title={`Exit Quorum for selling ${usd(m.scenario.sizeUsd)} within ${pct(m.scenario.eps, 0)}, read ${utcTime(m.read.fetchedAt)}`}>Q <b>{quorumText(m.quorum)}</b></span>
-              <span className="demo-prov" title={`Read from Solana ${utcTime(m.read.fetchedAt)} at slot ${m.read.slot.toLocaleString()}${m.build ? `; engine ${m.build.release}, commit ${m.build.gitCommit}` : ""}; Exit Certificate sha256 ${m.certificateDigest}`}>
-                {utcTime(m.read.fetchedAt)} · {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)} · slot {m.read.slot.toLocaleString()}{m.build ? <> · v{m.build.release} <code>{m.build.gitCommit.slice(0, 7)}</code></> : null} · cert <code>{m.certificateDigest.slice(0, 8)}</code>
-              </span>
-              <span className="demo-actions">
-                <a className="link-pill" href={`#/pool/${m.pool}?recorded=1`} title={`The committed read of ${utcTime(m.read.fetchedAt)}: instant, no Solana or CoinGecko call`}>Recorded</a>
-                <a className="link-pill" href={`#/pool/${m.pool}?${q}`} title="Read this pool from Solana now">Live</a>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-/**
- * The proof beside the headline: a real pair from the collector panel with the same reserve and the
- * same depth now, and a different Exit Quorum in every cycle where both were read
- * (reports/matched-markets.md). Space is held while it loads, so the page does not jump.
- */
-function FeaturedPairs() {
-  const [f, setF] = useState<Featured | null | undefined>(undefined);
-  useEffect(() => { api.featured().then(setF).catch(() => setF(null)); }, []);
-  if (f === undefined) return <div className="hero-pair loading" aria-hidden />;
-  if (!f?.top) return null;
-  const p = f.top;
-  /** the outcome in words, so the two sides differ by more than a colour */
-  const verdict = (q: number | null) => q === 0 ? "can't take the sale now" : q === null ? "no set of withdrawals breaks it" : q === 1 ? "1 withdrawal breaks the sale" : `${q} withdrawals needed to break it`;
-  const side = (s: FeaturedPair["fragile"]) => {
-    const after = s.depth > 0 ? Math.max(0, Math.min(1, s.worst1 / s.depth)) : 0;
-    const sale = s.depth > 0 ? f.sizeUsd / s.depth : null;
-    return (
-      <a className="fp-side" href={`#/pool/${s.pool}?sizeUsd=${f.sizeUsd}&eps=${f.eps}`} title={`Open ${s.name}: recomputed live from Solana`}>
-        <span className="fp-name"><Avatar sym={s.name} /><b>{s.name}</b></span>
-        <span className="fp-q"><span className="fp-qn">{quorumText(s.q)}</span><span className="fp-ql">Exit Quorum</span></span>
-        <span className="fp-verdict">{s.q === 0 || s.q === 1 ? <span className="qmark serious" aria-hidden>!</span> : null}{verdict(s.q)}</span>
-        <span className="fp-barrow" title={`Sellable now (full bar) and after the worst exit (fill); the tick is the ${usd(f.sizeUsd)} sale`}>
-          <span className="fp-bar" aria-hidden>
-            <span className="fp-fill" style={{ width: `${after * 100}%` }} />
-            {sale !== null && sale <= 1 && <span className="fp-sale" style={{ left: `${sale * 100}%` }} />}
-          </span>
-          {/* a near-empty fill reads like missing data, so say what is left */}
-          {after < 0.05 && <span className="fp-left">{usd(s.worst1)} left</span>}
-        </span>
-      <dl>
-        {s.reserve !== null
-          ? <><dt title="Pool reserve as reported by CoinGecko">Reserve</dt><dd>{usd(s.reserve)}</dd></>
-          : p.reserveGap != null && <><dt title={p.reserveWithheld ?? "CoinGecko's reserve figures are not shown after 24 h"}>Reserves</dt><dd>within {pct(p.reserveGap, 0)}</dd></>}
-        <dt>Sellable now</dt><dd>{usd(s.depth)}</dd>
-        <dt title="Sellable after the single LP withdrawal that hurts the sale most">After worst exit</dt><dd>{usd(s.worst1)}</dd>
-      </dl>
-    </a>
-    );
-  };
-  return (
-    <section className="hero-pair" aria-label="Same liquidity, different exits">
-      <div className="fp-title"><b>Same reserve, same depth</b> <span className="faint small">· collector cycle {utcTime(f.latestCycle)}</span></div>
-      <div className="fp-sides">{side(p.fragile)}{side(p.resilient)}</div>
-      <p className="fp-note faint small">
-        Real pools, sell {usd(f.sizeUsd)} within {pct(f.eps, 0)}. One of {f.pairCount} pairs among {f.pools} pools with reserve and depth within {pct(f.tol, 0)} of each other
-        and a 3× different Exit Quorum in all {p.cycles} collector cycles to {utcTime(f.latestCycle)}.
-        {p.fragile.controllers === 1 || p.fragile.hhi >= 9999
-          ? <> {p.fragile.name} has a single LP wallet (HHI {Math.round(p.fragile.hhi).toLocaleString()}), so concentration alone explains this pair; the featured discovery above is a case it does not.</>
-          : null}
-      </p>
-    </section>
-  );
-}
-
-/**
- * The main call to action opens the featured discovery: a recorded read where the usual stress test gives the
- * opposite answer. A live pool would not do: its state moves, and the contrast can disappear (BTC/SOL's did
- * between Dec 3 and Dec 4). Until the list loads, the button points at the discoveries page.
- */
-function FeaturedCta() {
-  const [d, setD] = useState<Exclude<Awaited<ReturnType<typeof loadDiscoveries>>, "error">[number] | null>(null);
-  useEffect(() => { let on = true; loadDiscoveries().then((x) => on && setD(x === "error" ? null : x[0] ?? null)); return () => { on = false; }; }, []);
-  const c = d?.counterfactual;
-  return (
-    <a className="btn-cta" href={d ? discoveryHref(d) : "#/discoveries"}>
-      {d && c?.disagrees
-        ? <>See why the usual stress test says {d.name} survives {c.k} withdrawals, and why it doesn't →</>
-        : <>See the verified discoveries →</>}
-    </a>
-  );
-}
 const utcTime = (iso: string) => `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC`;
 
 const SCAN_KEY = "taildrop-scan-v1";
@@ -308,13 +214,14 @@ type Progress = { i: number; n: number; name: string; t0: number; done: number; 
 
 /** rows shown per Exit Quorum band before "Show more" in the grouped ranking, and in a flat list */
 const PER_BAND = 3, FLAT = 20;
+/** each band's header, in words: how many LP wallets' withdrawals stop the sale */
 const BAND_HEAD: Record<Band, string> = {
   "0": "can't take the sale even with every LP present",
-  "1": "one LP wallet's withdrawal breaks the sale",
-  "2": "two wallets' withdrawals break the sale",
-  "3": "three wallets' withdrawals break the sale",
-  "4-9": "4 to 9 withdrawals break the sale",
-  "10+": "it takes 10 or more withdrawals to break the sale",
+  "1": "1 wallet can stop the sale",
+  "2": "2 wallets can stop the sale",
+  "3": "3 wallets can stop the sale",
+  "4-9": "4 to 9 wallets needed to stop the sale",
+  "10+": "10 or more wallets needed to stop the sale",
 };
 const bandName = (b: Band) => b === "4-9" ? "4–9" : b;
 
@@ -330,10 +237,6 @@ function usePhone(query = "(max-width: 640px)") {
     return () => mq.removeEventListener("change", f);
   }, [query]);
   return on;
-}
-/** on a phone, a collapsed section with its title; elsewhere the content as is. Nothing is removed. */
-function Fold({ phone, title, children }: { phone: boolean; title: string; children: ReactNode }) {
-  return phone ? <details className="m-fold"><summary>{title}</summary><div className="m-fold-body">{children}</div></details> : <>{children}</>;
 }
 /** rows of the ranking a phone shows before "Show the full ranking" */
 const PHONE_TOP = 5;
@@ -359,8 +262,6 @@ function ScanView() {
   const [source, setSource] = useState<"recorded" | "live">(saved?.rows.length ? "live" : "recorded");
   const [view, setView] = useState<RankView>("exposed");
   const [seg, setSeg] = useState<Segment | null>(null);
-  /** the ranking table opens on demand: the homepage leads with the distribution, not 30 rows */
-  const [showTable, setShowTable] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const stop = useRef(false);
   useEffect(() => { api.panelLatest().then(setPanel).catch(() => setPanel(null)); }, []);
@@ -488,7 +389,7 @@ function ScanView() {
       const rest = base.length - Math.min(PHONE_TOP, xs.length);
       table = <ScanTable sections={[{
         key: "top", head: <><b>Top {Math.min(PHONE_TOP, xs.length)}</b> · {label}</>, rows: xs.slice(0, PHONE_TOP).map((r, i) => ({ r, rank: i + 1 })),
-        foot: rest > 0 ? <button type="button" className="link-btn" onClick={() => setFullRank(true)}>Show the full ranking ({base.length} pools{!seg && view === "exposed" ? ", by band, with insufficient depth now" : ""})</button> : undefined,
+        foot: rest > 0 ? <button type="button" className="link-btn" onClick={() => setFullRank(true)}>Show the full ranking ({base.length} pools{!seg && view === "exposed" ? ", by band, with the pools too shallow now" : ""})</button> : undefined,
       }]} href={href} live={live} note={!seg && view !== "exposed" ? view : undefined} sizeUsd={sp.sizeUsd} tags={tags} empty={progress ? "Computing the first pool…" : "No pool in this view."} />;
     }
     else if (seg) table = flat(segmentRows(base, seg));
@@ -498,7 +399,7 @@ function ScanView() {
         const k = `band:${band}`;
         return {
           key: k,
-          head: <><span className={`band-dot b-${band}`} aria-hidden /><b>Exit Quorum {bandName(band)}</b> · {BAND_HEAD[band]} · {rs.length} pool{rs.length === 1 ? "" : "s"}</>,
+          head: <><span className={`band-dot b-${band}`} aria-hidden /><b>{BAND_HEAD[band]}</b> · Exit Quorum {bandName(band)} · {rs.length} pool{rs.length === 1 ? "" : "s"}</>,
           rows: open.has(k) ? rs : rs.slice(0, PER_BAND),
           foot: rs.length > PER_BAND ? more(k, rs.length - PER_BAND, `with Exit Quorum ${bandName(band)}`) : undefined,
         };
@@ -506,7 +407,7 @@ function ScanView() {
       const zero = dist.counts["0"];
       if (zero) parts.push({
         key: "band:0", rows: [],
-        head: <><span className="band-dot b-0" aria-hidden /><b>Insufficient depth now</b> · Exit Quorum 0 · {zero} pool{zero === 1 ? "" : "s"} {BAND_HEAD["0"]}. Not ranked: no withdrawal is needed to break the sale <button type="button" className="link-btn" onClick={() => pickSeg("0")}>Show them</button></>,
+        head: <><span className="band-dot b-0" aria-hidden /><b>Too shallow now</b> · Exit Quorum 0 · {zero} pool{zero === 1 ? "" : "s"} {BAND_HEAD["0"]}. Not ranked: no withdrawal is needed to stop the sale <button type="button" className="link-btn" onClick={() => pickSeg("0")}>Show them</button></>,
       });
       const errs = base.filter((r) => r.error);
       if (errs.length) parts.push({ key: "errors", head: <><b>Not computed</b> · {errs.length} pool{errs.length === 1 ? "" : "s"}</>, rows: errs.map((r, i) => ({ r, rank: i + 1 })) });
@@ -514,48 +415,30 @@ function ScanView() {
     }
   }
 
-  const fragile = dist.counts["0"] + dist.counts["1"];
-  const nPools = (n: number) => `${n} pool${n === 1 ? "" : "s"}`;
-  // two different problems, named apart: the sale is already too big (Q 0), or one wallet's exit breaks it (Q 1)
-  const headline = !dist.computed ? (live ? "Live scan" : "Every pool, by how few LP wallets can break the sale")
-    : dist.counts["0"] && dist.counts["1"] ? `${nPools(dist.counts["0"])} can't take a ${sale} even with every LP present; ${dist.counts["1"]} more lose it to one wallet's withdrawal`
-    : dist.counts["0"] ? `${nPools(dist.counts["0"])} can't take a ${sale} even with every LP present`
-    : dist.counts["1"] ? `${nPools(dist.counts["1"])} lose a ${sale} to one wallet's withdrawal`
-    : fragile ? `${fragile} of ${dist.computed} pool${dist.computed === 1 ? "" : "s"} can't take a ${sale}, or lose it to one wallet's withdrawal`
-    : dist.computed === 1 ? `The computed pool takes a ${sale} and survives any single withdrawal`
-    : `All ${dist.computed} pools take a ${sale} and survive any single withdrawal`;
+  const panelSale = `${usd(panel?.sizeUsd ?? 2_000)} sale within ${pct(panel?.eps ?? 0.05, 0)}`;
+  const panelHref = (r: ScanRow) => `#/pool/${r.pool}?sizeUsd=${panel?.sizeUsd ?? 2_000}&eps=${panel?.eps ?? 0.05}`;
+  /** the stress-test count quoted under "Why exact matters" is the recorded ranking's, whatever the table shows */
+  const panelDis = useMemo(() => countDisagreements(panelRows ?? []), [panelRows]);
+  const seeWrong = () => { setSource("recorded"); pickView("stress"); scrollToId("rank"); };
+  const rankTitle = live ? "Live scan" : dist.computed ? `All ${dist.computed} pools, ranked` : "Every pool, ranked";
 
   return (
     <div className="stack home">
-      <section className="home-hero">
-        <div className="hero-copy">
-          <h1>Same headline liquidity. Very different exits.</h1>
-          <p className="lead lead-plain">TailDrop shows how much of a token you can sell, and how that changes when liquidity providers withdraw.</p>
-          <p className="lead lead-tech">
-            <b>Exit Quorum</b> = how many LP wallets withdrawing would stop your sale. TailDrop proves it from every Meteora DLMM position on Solana,
-            checks it against Meteora's own quote engine, and prices the cheapest fix. <a href="#/method">How it's computed</a>
-          </p>
-          <div className="cta-row">
-            <FeaturedCta />
-            <a className="link-pill ask-link" href="#/monitor" title="Ask the 191-pool panel in plain words, for example: pools where one wallet breaks a $2k sale">Ask in plain words</a>
-          </div>
-          {!phone && <DemoPools />}
-        </div>
-        <div className="hero-side">
-          <HeroDiscovery />
-        </div>
-      </section>
+      <HomeHero panel={panel} rows={panelRows ?? []} href={panelHref} />
+      <Differences />
+      <WhyExact wrong={panelDis.decision} breakable={panelDis.breakable} onSeeWrong={seeWrong} />
 
-      <section className="rank" aria-labelledby="rank-title">
+      <section className="rank" id="rank" aria-labelledby="rank-title">
         <div className="rank-head">
           <div>
-            <h2 id="rank-title">{headline}</h2>
+            <h2 id="rank-title">{rankTitle}</h2>
+            <p className="rank-lede">Fewest wallets first: the pools where the fewest LP withdrawals stop a {live ? sale : panelSale}.</p>
             <p className="rank-source">
               {live
-                ? <><span className="src-tag live">Live</span>{scanned ? <>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}Scan started {utcTime(scanned.at)}{span && span.n > 1 ? <> · a sequence of reads, one per pool, from {span.first.slice(11, 19)} to {span.last.slice(11, 19)} UTC</> : null} · {dist.computed} of {pools?.length ?? 0} CoinGecko-discovered pools (reserve {usd(min)}–{usd(max)}) computed from Solana{failedLive ? ` · ${failedLive} not computed` : ""}</> : <>CoinGecko discovers the cohort; each pool is then read from Solana</>}</>
-                : panel ? <><span className="src-tag">Recorded</span>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}A selected cohort, not all of Solana: {dist.computed} Meteora DLMM pools CoinGecko listed by 24 h volume (reserve $10K–$2M, majors left out), fixed when the collector started · cycle {utcTime(panel.cycle)}{reserve > 0 ? <> · {usd(reserve)} combined CoinGecko reserve</> : panel.reserveWithheld ? <> · <span title={panel.reserveWithheld}>CoinGecko reserves not shown after 24 h</span></> : null}</>
-                : panel === null ? <>The latest collector cycle is not available; run a live scan instead.</>
-                : <>Loading the latest collector cycle…</>}
+                ? <><span className="src-tag live">Live</span>{scanned ? <>Scan started {utcTime(scanned.at)}{span && span.n > 1 ? <> · one read per pool, {span.first.slice(11, 19)} to {span.last.slice(11, 19)} UTC</> : null} · {dist.computed} of {pools?.length ?? 0} pools CoinGecko found (reserve {usd(min)}–{usd(max)}), each read from Solana{failedLive ? ` · ${failedLive} not computed` : ""}</> : <>CoinGecko finds the pools; each one is then read from Solana and computed here</>}</>
+                : panel ? <><span className="src-tag">Recorded</span>{utcTime(panel.cycle)} · {dist.computed} Meteora DLMM pools that CoinGecko lists by 24 h volume, reserve $10K–$2M, majors left out{reserve > 0 ? <> · {usd(reserve)} combined CoinGecko reserve</> : panel.reserveWithheld ? <> · <span className="th-tip" title={panel.reserveWithheld}>reserves withheld after 24 h</span></> : null}</>
+                : panel === null ? <>The latest recorded scan is not available; run a live scan instead.</>
+                : <>Loading the latest recorded scan…</>}
             </p>
           </div>
           <div className="seg-switch" role="group" aria-label="Data source">
@@ -564,20 +447,10 @@ function ScanView() {
           </div>
         </div>
 
-        {dist.computed > 0 && (
-          <>
-            <QDistribution counts={dist.counts} active={seg} onPick={pickSeg} sale={sale} />
-            {dis.breakable > 0 && (
-              <p className="rank-stress">
-                The usual largest-LP stress test: <b>{dis.decision} confirmed disagreement{dis.decision === 1 ? "" : "s"}</b> across {dis.breakable} breakable pool{dis.breakable === 1 ? "" : "s"}
-                {dis.unresolved > 0 && <>; {dis.unresolved} unresolved beyond the stress test's search limit</>}
-                {dis.missing > 0 && <>; {dis.missing} without a stress test</>}
-                {dis.agree > 0 && <> ({dis.agree} agree)</>}.{" "}
-                {view !== "stress" && <button type="button" className="link-btn" onClick={() => pickView("stress")}>See them</button>}
-              </p>
-            )}
-          </>
-        )}
+        {dist.computed > 0 && <>
+          <p className="qdist-cap">LP wallets whose withdrawal stops the sale · pick a band to filter</p>
+          <QDistribution counts={dist.counts} active={seg} onPick={pickSeg} sale={sale} />
+        </>}
 
         {live && (
           <div className="toolbar">
@@ -612,12 +485,6 @@ function ScanView() {
         {live && incomplete && !changed && <div className="warn">This scan stopped after {rows?.length} of {pools?.length} pools. The figures above count only the {dist.computed} computed pool{dist.computed === 1 ? "" : "s"}.</div>}
         {err && <div className="error">{err}</div>}
 
-        {!(showTable || live || phone || seg !== null || view !== "exposed") ? (base.length > 0 && (
-          <div className="explore-row">
-            <button type="button" className="btn" onClick={() => setShowTable(true)}>Explore all {dist.computed} pools →</button>
-            <span className="faint small">Ranked by how few LP wallets can stop the sale, with the usual stress test beside each.</span>
-          </div>
-        )) : <>
         {base.length > 0 && (
           <div className="rank-bar">
             <div className="pill-tabs" role="group" aria-label="Rank by">
@@ -630,10 +497,19 @@ function ScanView() {
                 );
               })}
             </div>
-            {seg && <span className="rank-filter">Filtered to {seg === "0" ? "insufficient depth now (Exit Quorum 0)" : `Exit Quorum ${seg === "2-3" ? "2–3" : seg === "4-9" ? "4–9" : seg}`} <button type="button" className="link-btn" onClick={() => pickSeg(null)}>Clear</button></span>}
+            {seg && <span className="rank-filter">Filtered to {seg === "0" ? "too shallow now (Exit Quorum 0)" : `Exit Quorum ${seg === "2-3" ? "2–3" : seg === "4-9" ? "4–9" : seg}`} <button type="button" className="link-btn" onClick={() => pickSeg(null)}>Clear</button></span>}
             <span className="grow" />
+            <a className="link-pill ask-link" href="#/monitor" title="Ask the ranked pools in plain words, for example: pools where one wallet breaks a $2k sale">Ask in plain words</a>
             {!live && <button type="button" className="ghost" onClick={() => setSource("live")}>Run a live scan</button>}
           </div>
+        )}
+        {!seg && view === "stress" && dis.breakable > 0 && (
+          <p className="rank-stress">
+            The usual largest-LP stress test: <b>{dis.decision} wrong answer{dis.decision === 1 ? "" : "s"}</b> across {dis.breakable} pool{dis.breakable === 1 ? "" : "s"} that withdrawals can break
+            {dis.unresolved > 0 && <>; {dis.unresolved} unresolved beyond its search limit</>}
+            {dis.missing > 0 && <>; {dis.missing} without a stress test</>}
+            {dis.agree > 0 && <> ({dis.agree} agree)</>}.
+          </p>
         )}
 
         {table ? (
@@ -648,7 +524,7 @@ function ScanView() {
               )}
               <p className="note">
                 {seg === "10+" ? "Most withdrawals to break the sale first. " : seg === "0" ? "Largest reserve first. " : seg ? "Fewest withdrawals first, then the deepest pool. " : `${VIEWS.find((v) => v.key === view)!.title}. `}
-                Click a row for LP wallets, HHI and the largest-LP stress test; open a pool to recompute it live. <b>Sellable now</b>: {DEFS.now} <b>After worst 1 withdrawal</b>: {DEFS.worst1} <b>Retained</b>: {DEFS.retained}
+                Click a row for its LP wallets and the usual stress test's answer; open a pool to recompute it live. <b>Sellable now</b>: {DEFS.now} <b>After worst 1 withdrawal</b>: {DEFS.worst1} <b>Retained</b>: {DEFS.retained}
               </p>
             </div>
           </div>
@@ -681,20 +557,8 @@ function ScanView() {
         ) : panel === undefined ? (
           <div className="table-card rank-loading" aria-busy="true"><span className="spinner" />Loading the latest collector cycle…</div>
         ) : null}
-        </>}
         {live && liveRows.length > 0 && <RetainedChart rows={liveRows} sizeUsd={sp.sizeUsd} />}
       </section>
-
-      {phone && <Fold phone title="Demo pools: recorded and live"><DemoPools /></Fold>}
-      <Fold phone={phone} title="Discoveries: certificate-backed claims"><DiscoveriesSection /></Fold>
-      <details className="home-fold">
-        <summary>Market insights: one shareable fact per pool</summary>
-        <TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={liveSale.sizeUsd} eps={liveSale.eps} />
-      </details>
-      <details className="home-fold">
-        <summary>A matched pair: same reserve, same depth, different exits</summary>
-        <FeaturedPairs />
-      </details>
     </div>
   );
 }

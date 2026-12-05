@@ -78,7 +78,6 @@ function Details({ r, href, live }: { r: ScanRow; href: string; live: boolean })
     ...(live ? [["24h volume", usd(r.volume24hUsd)] as [string, ReactNode]] : []),
     ["LP wallets", r.controllers ?? "—"],
     ...(live ? [["Largest LP", pct(r.topShare)] as [string, ReactNode]] : []),
-    ["HHI", r.hhi === undefined ? "—" : Math.round(r.hhi).toLocaleString()],
     ...(live ? [["Ownership coverage", <>{pct(r.attributedFraction)}{r.reconciled === false ? " ⚠" : ""}</>, tip("Ownership coverage", DEFS.coverage)] as [string, ReactNode, string]] : []),
     ...(live && r.readAt ? [["Read from Solana", hms(r.readAt), "Each pool of a live scan is its own read; this is when this pool's positions were read"] as [string, ReactNode, string]] : []),
     ...(live && r.ms !== undefined ? [["Computed in", `${(r.ms / 1000).toFixed(1)} s`, "Time from request to answer for this pool, measured in your browser"] as [string, ReactNode, string]] : []),
@@ -272,12 +271,13 @@ export function RetainedChart({ rows, sizeUsd }: { rows: ScanRow[]; sizeUsd: num
   );
 }
 
-const SEG_TEXT: Record<Segment, { q: string; label: string }> = {
-  "0": { q: "0", label: "insufficient depth now" },
-  "1": { q: "1", label: "one wallet breaks it" },
-  "2-3": { q: "2–3", label: "2–3 wallets" },
-  "4-9": { q: "4–9", label: "4–9 wallets" },
-  "10+": { q: "10+", label: "10 or more" },
+/** q: the Exit Quorum (tooltips); label: the same in words, shown on the bar */
+const SEG_TEXT: Record<Segment, { q: string; label: string; more: string }> = {
+  "0": { q: "0", label: "too shallow now", more: " even with every LP" },
+  "1": { q: "1", label: "1 wallet", more: " stops the sale" },
+  "2-3": { q: "2–3", label: "2–3 wallets", more: "" },
+  "4-9": { q: "4–9", label: "4–9 wallets", more: "" },
+  "10+": { q: "10+", label: "10+ wallets", more: "" },
 };
 
 /**
@@ -295,7 +295,7 @@ export function QDistribution({ counts, active, onPick, sale }: { counts: Record
           title={`Exit Quorum ${SEG_TEXT[k].q}: ${counts[k]} of ${total} pools (${pct(counts[k] / total, 0)}). ${active === k ? "Click to clear the filter." : "Click to show only these pools."}`}
           onClick={() => onPick(active === k ? null : k)}>
           <span className="qd-n">{counts[k]}</span>
-          <span className="qd-l"><span className="qd-q">Q {SEG_TEXT[k].q}</span><span className="qd-t"> · {SEG_TEXT[k].label}</span></span>
+          <span className="qd-l"><span className="qd-q"><span className="qd-long">{SEG_TEXT[k].label}</span><span className="qd-short">{SEG_TEXT[k].q}</span></span><span className="qd-t">{SEG_TEXT[k].more}</span></span>
         </button>
       ))}
     </div>

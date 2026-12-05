@@ -152,13 +152,13 @@ export function Ticker() {
 
   return (
     <div
-      className={`ticker${slim ? " slim" : ""}`} role="region" aria-label="Market insights ticker: recorded facts with CoinGecko prices" aria-live="off"
+      className={`ticker${slim ? " slim" : ""}`} role="region" aria-label="Pool facts ticker: recorded facts with CoinGecko prices" aria-live="off"
       onMouseEnter={() => setHeld(true)}
       onMouseLeave={(e) => setHeld(e.currentTarget.contains(document.activeElement))}
       onFocus={() => setHeld(true)} onBlur={onBlur} onKeyDown={onKey}
     >
-      <span className="ticker-lab" title={cycle ? `Market insights: brief recorded facts from the collector cycle of ${dayTime(cycle)}, next to CoinGecko prices. The facts change only when that file is redeployed; the price is fetched every 10 minutes.` : "Market insights"}>
-        <span className="dot" aria-hidden />Market insights{cycle && <span className="ticker-when">&nbsp;· facts recorded {dayTime(cycle)}</span>}
+      <span className="ticker-lab" title={cycle ? `Pool facts: brief recorded facts from the collector cycle of ${dayTime(cycle)}, next to CoinGecko prices. The facts change only when that file is redeployed; the price is fetched every 10 minutes.` : "Pool facts"}>
+        <span className="dot" aria-hidden />Pool facts{cycle && <span className="ticker-when">&nbsp;· facts recorded {dayTime(cycle)}</span>}
       </span>
       <div className="ticker-stage">
         <div className={`ticker-item${fading ? " out" : ""}`}>
@@ -172,13 +172,13 @@ export function Ticker() {
       </div>
       <div className="ticker-ctl">
         <span className="ticker-count" aria-hidden>{(i % n) + 1}/{n}</span>
-        <button type="button" className="ticker-prev" aria-label="Previous insight" onClick={() => go(-1)}>‹</button>
+        <button type="button" className="ticker-prev" aria-label="Previous fact" onClick={() => go(-1)}>‹</button>
         <button type="button" aria-pressed={paused} aria-label="Pause the ticker" title={paused ? "Resume" : "Pause"} onClick={() => setPaused((p) => !p)}>
           {paused
             ? <svg viewBox="0 0 16 16" aria-hidden><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
             : <svg viewBox="0 0 16 16" aria-hidden><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" /></svg>}
         </button>
-        <button type="button" aria-label="Next insight" onClick={() => go(1)}>›</button>
+        <button type="button" aria-label="Next fact" onClick={() => go(1)}>›</button>
         <button type="button" className="ticker-close" aria-label="Hide the ticker for this visit" title="Hide for this visit" onClick={hide}>×</button>
       </div>
     </div>
