@@ -343,20 +343,25 @@ function Objective({ sizeUsd, eps, onScenario, recorded, target, setTarget, Q, n
   const options = Q === null ? [] : solvable ?? Array.from({ length: n + 1 }, (_, k) => k);
   return (
     <form className="arch-objective" onSubmit={(ev) => { ev.preventDefault(); if (changed) onScenario({ sizeUsd: sz, eps: ep }); }}>
-      <label className="field">Target sale (USD)
-        <input type="number" {...SIZE_INPUT} value={size} onChange={(ev) => setSize(ev.target.value)} disabled={recorded} />
-      </label>
-      <label className="field" title="Max average discount of the sale against the reference price">Max avg. discount ε (%)
-        <input type="number" {...EPS_INPUT} value={e} onChange={(ev) => setE(ev.target.value)} disabled={recorded} />
-      </label>
-      <button type="submit" className="ghost" disabled={!changed || recorded} title="Sale size and ε are the page's scenario: changing them re-reads the pool and recomputes every tab">Recompute all tabs</button>
+      {/* a recorded read's sale is fixed: shown as text, not as fields that cannot be changed (audit B9) */}
+      {recorded ? (
+        <p className="arch-fixed">Sale: <b>{usd(sizeUsd)}</b> within <b>{pct(eps, 1)}</b>, fixed in the recording</p>
+      ) : (<>
+        <label className="field">Target sale (USD)
+          <input type="number" {...SIZE_INPUT} value={size} onChange={(ev) => setSize(ev.target.value)} />
+        </label>
+        <label className="field" title="Max average discount of the sale against the reference price">Max average discount (%)
+          <input type="number" {...EPS_INPUT} value={e} onChange={(ev) => setE(ev.target.value)} />
+        </label>
+        <button type="submit" className="ghost" disabled={!changed} title="Sale size and discount are the page's scenario: changing them re-reads the pool and recomputes every tab">Recompute all tabs</button>
+      </>)}
       <label className="field">Target: survive any k
         <select value={target ?? ""} onChange={(ev) => setTarget(Number(ev.target.value))} disabled={Q === null}>
           {options.map((k) => <option key={k} value={k}>{k}{kLabel(k) ? ` (${kLabel(k)})` : ""}</option>)}
         </select>
       </label>
       <p className="faint arch-objective-note">
-        {recorded ? "This recorded read's scenario is fixed, and only the budgets it recorded can be shown." : <>Sale size and ε are shared with the whole page: <b>Recompute all tabs</b> re-reads the pool. Changing k only solves that budget, on demand.</>}
+        {recorded ? "Only the budgets this recording solved can be shown. Analyze live to change the sale." : <>Sale size and discount are shared with the whole page: <b>Recompute all tabs</b> re-reads the pool. Changing k only solves that budget, on demand.</>}
       </p>
     </form>
   );

@@ -30,7 +30,8 @@ import { SnapshotHistory, type HistoryEntry, type RecordPlan, type ReportedAtCap
 import type { AttributionParams } from "./attribution.js";
 import { SnapshotPins, evalSec, pinnedOr } from "./pins.js";
 import { CertificateStore } from "./cert-store.js";
-import { BusyError, PoolTooLargeError } from "./errors.js";
+import { BusyError, HttpError, PoolTooLargeError } from "./errors.js";
+import { addressKind, notAPoolError } from "./address-kind.js";
 
 /** request jobs (not history records) the analysis worker may have queued before new ones get 503 (env MAX_WORKER_QUEUE) */
 export const maxWorkerQueue = () => { const v = Number(process.env.MAX_WORKER_QUEUE); return Number.isFinite(v) && v > 0 ? v : 12; };
@@ -136,7 +137,7 @@ export class ExitQuorumService {
     const hit = this.snaps.get(pool);
     // share a load still in flight; TTL counts from when the load finished
     if (!fresh && hit && (hit.pending || Date.now() - hit.at < this.snapshotTtlMs)) return hit.snap;
-    const snap = loadPoolSnapshot(this.conn, pool);
+    const snap = loadPoolSnapshot(this.conn, pool).catch((e) => this.explainNotAPool(pool, e));
     const entry = { at: Date.now(), pending: true, snap };
     this.snaps.set(pool, entry);
     snap.then(
@@ -147,6 +148,18 @@ export class ExitQuorumService {
       },
     );
     return snap;
+  }
+
+  /**
+   * A failed read of an address that is not a DLMM pool (a token mint, a wallet, nothing at all) becomes a
+   * plain answer (src/address-kind.ts) instead of the decoder's error; any other failure is rethrown as is.
+   */
+  private async explainNotAPool(pool: string, e: unknown): Promise<never> {
+    if (e instanceof HttpError) throw e;
+    let info: Awaited<ReturnType<Connection["getAccountInfo"]>> | undefined;
+    try { info = await this.conn.getAccountInfo(new PublicKey(pool), "confirmed"); } catch { throw e; }
+    const kind = addressKind(info ? { owner: info.owner.toBase58(), data: info.data } : null, DLMM_PROGRAM_ID);
+    throw notAPoolError(pool, kind, info?.owner.toBase58() ?? null) ?? e;
   }
 
   /**

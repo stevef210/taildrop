@@ -423,8 +423,8 @@ export function answerFromPanel(s: ParsedScenario, panel: PanelLatest): PanelAns
 export const EXAMPLES = [
   /** Q ≤ 1: one wallet breaks it, or it already fails; "exactly one" is offered */
   "pools where one wallet breaks a $2k sale",
-  /** Q > 2 */
-  "sell $5k within 3% surviving 2 withdrawals",
+  /** Q > 3: the panel's own scenario, so every pool is decided */
+  "sell $2k within 5% surviving 3 withdrawals",
   /** Q = 2 */
   "a $2k sale survives one withdrawal but fails after two",
   /** Q = 0 */

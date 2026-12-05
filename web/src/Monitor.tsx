@@ -343,7 +343,7 @@ function AskPanel() {
       <h2 id="mon-ask-h">Ask the panel</h2>
       <p className="note">Describe a sale in plain words and get the matching pools from the 191-pool panel. No AI guessing: it shows how it read each phrase and which words it skipped.</p>
       <form className="mon-ask-form" onSubmit={(e) => e.preventDefault()}>
-        <input aria-label="Describe a sale scenario" value={text} onChange={(e) => setText(e.target.value)} placeholder="sell $5k within 3% surviving 2 withdrawals" />
+        <input aria-label="Describe a sale scenario" value={text} onChange={(e) => setText(e.target.value)} placeholder="sell $2k within 5% surviving 3 withdrawals" />
       </form>
       <div className="mon-examples">{examples.map((x) => <button key={x} type="button" onClick={() => setText(x)}>{x}</button>)}</div>
 

@@ -296,7 +296,7 @@ describe("the example chips", () => {
     const modes = EXAMPLES.map((x) => parseScenario(x).mode);
     expect(modes).toEqual([
       { kind: "at-most", k: 1 },
-      { kind: "survive", k: 2 },
+      { kind: "survive", k: 3 },
       { kind: "exactly", k: 2 },
       { kind: "fails-now" },
       { kind: "at-most", k: 2 },
@@ -307,5 +307,9 @@ describe("the example chips", () => {
       expect(p.warnings).toEqual([]);
       expect(modeText(p.mode)).not.toMatch(/undefined/);
     }
+  });
+  it("each matches pools in the committed panel (an example chip never answers 0 of 0)", () => {
+    const real = JSON.parse(fs.readFileSync("reports/panel-latest.json", "utf8")) as PanelLatest;
+    for (const x of EXAMPLES) expect(answerFromPanel(parseScenario(x), real).matches.length, x).toBeGreaterThan(0);
   });
 });

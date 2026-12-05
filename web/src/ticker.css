@@ -59,3 +59,4 @@ body.has-ticker { padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
 @media (max-width: 599px) { .ticker.slim { --tk-h: 52px; } }
 @media (prefers-reduced-motion: reduce) { .ticker-item { transition: none; } }
 @media print { .ticker { display: none; } body.has-ticker { padding-bottom: 0; } }
+.ticker-not { opacity: 0.7; font-weight: 400; }

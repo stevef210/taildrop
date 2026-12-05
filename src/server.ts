@@ -19,6 +19,8 @@ import { MAX_LINK_WALLETS } from "./wallet-links.js";
 import { correctRecordedVenues } from "./venues.js";
 import { cgExpired, redactRecorded, redactPanel, redactFeaturedPair, redactDiscovery, retentionOn } from "./cg-retention.js";
 import { routedExitByPool } from "./research-ui.js";
+import { disambiguate, soldTagOf, KNOWN_SYMBOLS } from "./xpost/disambiguate.js";
+const disambiguateSymbolKnown = (sym: string) => !!KNOWN_SYMBOLS[sym.trim().toUpperCase()];
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -461,10 +463,21 @@ app.get("/api/ticker", async (_req, res) => {
     if (!c) return res.json({ version: TICKER_VERSION, cycle: null, sizeUsd: null, eps: null, marketAt: null, items: [] } satisfies TickerBody);
     const facts = panelFacts(c);
     const m = await tickerMarketFor(tickerPools(facts));
+    const items = tickerItems(facts, m?.rows ?? null);
+    // a symbol that names a well-known asset the token is not ("BTC" for a pump.fun token) says so;
+    // asset tags are cached 24 h, and a first request waits at most 3 s for them
+    const tagged = items.filter((i) => i.market?.symbol && disambiguateSymbolKnown(i.market.symbol));
+    if (tagged.length) {
+      const tags = await Promise.race([assetTagsFor(tagged.map((i) => i.pool)), new Promise<Record<string, PoolAssetTags>>((r) => setTimeout(() => r({}), 3000))]);
+      for (const i of tagged) {
+        const d = disambiguate(i.market!.symbol!, tags[i.pool] ? soldTagOf(i.market!.symbol!, tags[i.pool]) : undefined);
+        if (d) i.market = { ...i.market!, notAsset: d.status === "contradicted" ? `not ${d.knownAs}` : `not verified as ${d.knownAs}` };
+      }
+    }
     const body: TickerBody = {
       version: TICKER_VERSION, cycle: c.panel.cycle, sizeUsd: c.panel.sizeUsd, eps: c.panel.eps,
       marketAt: m ? new Date(m.at).toISOString() : null,
-      items: tickerItems(facts, m?.rows ?? null),
+      items,
     };
     res.setHeader("Cache-Control", "public, max-age=60");
     res.json(body);

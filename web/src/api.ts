@@ -282,7 +282,7 @@ export interface TokenQuorum {
 
 /** examples/<dir>/manifest.json: a recorded pool's scenario and chain read */
 export interface RecordedManifest {
-  format: string; name: string; note?: string; dir: string; pool: string; soldMint: string; quoteMint: string;
+  format: string; name: string; /** a short line for a look-alike name, e.g. "pump.fun token, not Bitcoin" */ tag?: string; note?: string; dir: string; pool: string; soldMint: string; quoteMint: string;
   scenario: { sizeUsd: number; eps: number; sell: string; ref: "pool" | "market"; basis: "all-in" | "impact" };
   read: { fetchedAt: string; slot: number }; recordedAt: string; certificateDigest: string; quorum: number | null;
   build?: { release: string; gitCommit: string; certificateVersion: string; passportFormat?: string };
@@ -345,7 +345,7 @@ export async function downloadEvidence(url: string, filename: string): Promise<v
 }
 
 /** An API error with its HTTP status, and the seconds to wait when the per-minute budget ran out (429). */
-export type ApiError = Error & { status?: number; retryAfter?: number; /** a 409 for an expired read, already announced to the page */ expired?: boolean };
+export type ApiError = Error & { status?: number; retryAfter?: number; /** a 409 for an expired read, already announced to the page */ expired?: boolean; /** the API's error code (src/errors.ts), e.g. token_mint */ code?: string };
 
 async function get<T>(url: string): Promise<T> {
   const r = await fetch(src(url));
@@ -358,6 +358,7 @@ async function get<T>(url: string): Promise<T> {
   if (!r.ok) {
     const e = new Error(j.error ?? r.statusText) as ApiError;
     e.status = r.status;
+    if (typeof j.code === "string") e.code = j.code;
     if (r.status === 409 && j.code === SNAPSHOT_EXPIRED_CODE) announceExpired(e.message);
     const ra = Number(r.headers.get("Retry-After"));
     if (Number.isFinite(ra) && ra > 0) e.retryAfter = ra;

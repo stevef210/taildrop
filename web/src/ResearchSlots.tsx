@@ -10,7 +10,7 @@
  * An entry of an unknown shape shows as a labelled list of its top-level values.
  */
 import type { ReactNode } from "react";
-import { usd } from "./format";
+import { usd, utcShort } from "./format";
 
 /** one pool's entry in a report; the reports' exact schemas belong to their producers */
 export type ResearchEntry = Record<string, unknown>;
@@ -74,7 +74,7 @@ interface RoutedExitEntry {
 }
 const isRouted = (d: ResearchEntry): d is ResearchEntry & RoutedExitEntry => (d.kind === "pool" || d.kind === "token") && Array.isArray(d.venues);
 const pc = (x: number | null) => (x === null ? "—" : `${Math.round(Math.min(1, x) * 100)}%`);
-const when = (iso: string) => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "—"; };
+const when = (iso: string) => (Number.isFinite(Date.parse(iso)) ? utcShort(iso) : "—");
 
 /**
  * "Is this pool the exit?": the same sale quoted by Jupiter across every venue it routes, against this pool

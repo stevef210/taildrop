@@ -75,7 +75,7 @@ const status = await svc.status();
 const manifest = {
   format: "taildrop-recorded-example/1",
   name: pool.market.coingecko?.name ?? (POOL === BTC_SOL ? "BTC / SOL" : `${pool.tokens.sold.symbol ?? "?"} / ${pool.tokens.quote.symbol ?? "?"}`),
-  ...(POOL === BTC_SOL ? { note: "\"BTC\" here is the Solana token C5xph2…pump, not Bitcoin." } : {}),
+  ...(POOL === BTC_SOL ? { tag: "pump.fun token, not Bitcoin", note: "\"BTC\" here is the Solana token C5xph2…pump, not Bitcoin." } : {}),
   dir: DIR,
   pool: POOL,
   soldMint,

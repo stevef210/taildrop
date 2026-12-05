@@ -18,6 +18,7 @@ import { MethodDiagram } from "./MethodDiagram";
 import { PoolTabBar, ScenarioBar } from "./PoolNav";
 import { DiscoveriesIndex, DiscoveryPage } from "./Discoveries";
 import { Differences, HomeHero, WhyExact } from "./HomeParts";
+import { NotAPool, NOT_A_POOL_CODES, SOLANA_ADDR } from "./NotAPool";
 import { addWatchHref, parseStore, STORE_KEY } from "./monitor-model";
 import "./nav-fit.css";
 
@@ -109,6 +110,11 @@ export default function App() {
   useEffect(() => { api.status().then(setStatus).catch(() => setStatus(null)); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [parts.join("/")]);
   const page = parts[0] === "pool" && parts[1] ? "pool" : parts[0] === "method" ? "method" : parts[0] === "discoveries" ? "discoveries" : parts[0] === "monitor" ? "monitor" : "scan";
+  // the browser tab names the page (a pool page sets its own title once the pool is read)
+  useEffect(() => {
+    if (page === "pool") return;
+    document.title = page === "method" ? "How it works · TailDrop" : page === "monitor" ? "Watchlist · TailDrop" : page === "discoveries" ? "Findings · TailDrop" : DEFAULT_TITLE;
+  }, [page]);
   const recordedView = page === "pool" && query.get("recorded") === "1";
   const watching = useWatchCount(parts.join("/"));
   // before the pool page's effects run, so its first request already goes to the recorded files
@@ -150,9 +156,16 @@ export default function App() {
           </nav>
           {/* the homepage has its own pool box in the hero */}
           {page !== "scan" && (
-            <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); if (addr.trim()) { go(`#/pool/${addr.trim()}`); setAddr(""); } }}>
+            <form className="search" role="search" onSubmit={(e) => {
+              e.preventDefault();
+              const t = addr.trim();
+              if (!t) return;
+              // an address opens its pool (a token address lists its pools there); anything else searches the ranked pools by name
+              go(SOLANA_ADDR.test(t) ? `#/pool/${t}` : `#/?q=${encodeURIComponent(t)}`);
+              setAddr("");
+            }}>
               <SearchIcon />
-              <input aria-label="Meteora DLMM pool address" placeholder="Paste a pool address" value={addr} onChange={(e) => setAddr(e.target.value)} />
+              <input aria-label="Pool address, token address or token name" placeholder="Pool, token or name" value={addr} onChange={(e) => setAddr(e.target.value)} />
               <kbd>↵</kbd>
             </form>
           )}
@@ -160,7 +173,7 @@ export default function App() {
       </header>
 
       <main className="wrap page">
-        {page === "pool" ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : page === "method" ? <Method /> : page === "monitor" ? <Suspense fallback={<span className="busy"><span className="spinner" />Loading the monitor…</span>}><Monitor query={query} /></Suspense> : page === "discoveries" ? (parts[1] && parts[2] ? <DiscoveryPage key={parts.slice(1).join("/")} path={parts.slice(1).join("/")} /> : <DiscoveriesIndex />) : <ScanView />}
+        {page === "pool" ? (SOLANA_ADDR.test(parts[1]) ? <PoolView key={parts[1]} address={parts[1]} query={query} /> : <NotAPool address={decodeURIComponent(parts[1])} code="bad_request" />) : page === "method" ? <Method /> : page === "monitor" ? <Suspense fallback={<span className="busy"><span className="spinner" />Loading the monitor…</span>}><Monitor query={query} /></Suspense> : page === "discoveries" ? (parts[1] && parts[2] ? <DiscoveryPage key={parts.slice(1).join("/")} path={parts.slice(1).join("/")} /> : <DiscoveriesIndex />) : <ScanView />}
       </main>
 
       <footer className="site-footer">
@@ -598,6 +611,7 @@ function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; 
     <div className="recorded-banner" role="note">
       <div>
         <b>Recorded read{m ? <> of {m.name}</> : null}.</b>{" "}
+        {m?.note && <>{m.note}{" "}</>}
         {m ? <>
           Read from Solana on {utcTime(m.read.fetchedAt)}, selling {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)}. Its numbers do not move with the market.
           {m.pool !== address && <> This pool is not the recorded one.</>}{" "}
@@ -613,6 +627,8 @@ function RecordedBanner({ m, address, liveHref }: { m: RecordedManifest | null; 
   );
 }
 type Req = Record<string, string | number | undefined>;
+
+const DEFAULT_TITLE = "TailDrop — Can you still sell if the LPs leave?";
 
 function PoolView({ address, query }: { address: string; query: URLSearchParams }) {
   const tabParam = query.get("tab");
@@ -637,6 +653,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   /** the request that produced `a`: the panels that recompute from it (Strengthen, What changed) use the same scenario */
   const [aReq, setAReq] = useState<Req | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  /** the pool answer's error code: an address that is not a DLMM pool gets its own view (NotAPool) */
+  const [errCode, setErrCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   // venues of one sold mint: a list loaded for another mint (before a switch of side) is never shown
   const [venues, setVenues] = useState<{ mint: string; r: Awaited<ReturnType<typeof api.venues>> | null; err: string | null } | null>(null);
@@ -700,12 +718,12 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
       return;
     }
     let cancel = false;
-    setLoading(true); setErr(null);
+    setLoading(true); setErr(null); setErrCode(null);
     const req: Req = { sizeUsd, eps, sell, ref: reference, basis: basis === "impact" ? "impact" : undefined };
     const t = setTimeout(() => {
       api.pool(address, { ...req, verify: verify ? 1 : undefined })
         .then((r) => { if (!cancel) { setA(r); setAReq({ ...req, sell: req.sell ?? r.tokens.sold.mint }); setExpired(null); } })
-        .catch((e) => !cancel && setErr((e as Error).message))
+        .catch((e) => { if (!cancel) { setErr((e as Error).message); setErrCode((e as ApiError).code ?? null); } })
         .finally(() => !cancel && setLoading(false));
     }, 250);
     return () => { cancel = true; clearTimeout(t); };
@@ -717,7 +735,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   useEffect(() => {
     if (!archKey || !aReq || a?.quorum === null) return;
     let cancel = false;
-    setArch((prev) => ({ key: archKey, r: prev?.r ?? null, err: null, busy: true }));
+    // a result for another read or scenario is never shown next to this one (audit B4): solve afresh
+    setArch({ key: archKey, r: null, err: null, busy: true });
     api.architect(address, { ...aReq, at: a?.fetchedAt, kMax: 5 })
       .then((r) => { if (!cancel) setArch({ key: archKey, r, err: null, busy: false }); })
       .catch((e) => { if (!cancel) setArch({ key: archKey, r: null, err: (e as Error).message, busy: false }); });
@@ -770,6 +789,14 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const top = a?.controllers.top[0];
   const onScenario = recorded ? undefined : (s: number, e: number) => { setSizeUsd(s); setEps(e); };
 
+  useEffect(() => {
+    document.title = a && a.pool === address
+      ? `${title} · ${a.quorum === null ? "no set of LP wallets stops the sale" : a.quorum === 0 ? "the sale fails now" : `${a.quorum} LP wallet${a.quorum === 1 ? "" : "s"} can stop the sale`} · TailDrop`
+      : `${title} · TailDrop`;
+  }, [a, address, title]);
+
+  if (!a && errCode && NOT_A_POOL_CODES.has(errCode)) return <NotAPool address={address} code={errCode} message={err} />;
+
   return (
     <div className="stack pool-page">
       <div className="crumbs"><a href="#/">Pools</a><span aria-hidden>›</span><span className="here">{title}</span></div>
@@ -785,6 +812,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           <div className="coin-title">
             <Avatar sym={a?.tokens.sold.symbol} lg />
             <h1>{title}</h1>
+            {recorded && manifest?.pool === address && manifest.tag && <span className="pill pill-warn" title={manifest.note ?? manifest.tag}>{manifest.tag}</span>}
             <span className="pill">Meteora DLMM</span>
             {a && <span className="pill" title="The price step between neighbouring liquidity bins">bin step {a.pair.binStep} bps</span>}
             {a && aReq && !recorded && <a className="link-pill watch-link" href={addWatchHref({ pool: address, name: title, sell: aReq.sell as string | undefined, sizeUsd: Number(aReq.sizeUsd), eps: Number(aReq.eps), ref: String(aReq.ref ?? ""), basis: String(aReq.basis ?? "") })} title="Get told while the Exit Monitor is open if this sale stops surviving withdrawals">Watch this sale</a>}

@@ -1,6 +1,7 @@
 {
   "format": "taildrop-recorded-example/1",
   "name": "OPENAI / USDC",
+  "tag": "PreStocks pre-IPO token",
   "dir": "openai-usdc",
   "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
   "soldMint": "PreweJYECqtQwBtpxHL171nL2K6umo692gTm7Q3rpgF",

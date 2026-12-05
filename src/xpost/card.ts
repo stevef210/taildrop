@@ -299,7 +299,11 @@ function tree(s: CardSpec): El {
     ),
     // footer: the site is the call to action (posts carry no link), then scenario and data credit
     h("div", { width: INNER, marginTop: 14, justifyContent: "space-between", alignItems: "center" },
-      h("div", { fontSize: 20, color: C.muted, flexShrink: 1 }, `${s.scenario} · Data: CoinGecko API`),
+      // the credit never wraps under the site: a long scenario is cut short instead (audit B11)
+      h("div", { fontSize: 18, color: C.muted, flexShrink: 1, minWidth: 0, marginRight: 16 },
+        h("div", { flexShrink: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }, s.scenario),
+        h("div", { flexShrink: 0, whiteSpace: "nowrap" }, " · Data: CoinGecko API"),
+      ),
       h("div", { fontSize: 24, fontWeight: 800, color: C.green, flexShrink: 0 }, s.site),
     ),
   );

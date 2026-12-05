@@ -54,3 +54,6 @@ export function touchedBefore(ts: number | null | undefined, readAt: string): { 
   const when = new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
   return { text, title: `Last touched one of its positions ${when} UTC (the position account's lastUpdatedAt), ${text} before this read` };
 }
+
+/** "Dec 4, 17:39 UTC": the site's one date format */
+export const utcShort = (iso: string) => `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC`;

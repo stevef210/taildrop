@@ -68,7 +68,7 @@ function Market({ m, at, now }: { m: NonNullable<TickerItem["market"]>; at: stri
   const up = c !== null && c >= 0;
   return (
     <span className="ticker-mkt">
-      {m.symbol && <span>{m.symbol}</span>}
+      {m.symbol && <span>{m.symbol}{m.notAsset && <span className="ticker-not"> ({m.notAsset})</span>}</span>}
       <span>{tickerPrice(m.priceUsd)}</span>
       {c !== null && <span className={up ? "up" : "down"}>{up ? "▲" : "▼"} {Math.abs(c).toFixed(Math.abs(c) < 1 ? 2 : 1)}%<span className="sr-only"> in 24 hours</span></span>}
       {m.volume24hUsd !== null && <span>· vol {tickerUsd(m.volume24hUsd)}</span>}

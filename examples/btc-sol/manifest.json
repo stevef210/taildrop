@@ -1,6 +1,7 @@
 {
   "format": "taildrop-recorded-example/1",
   "name": "BTC / SOL",
+  "tag": "pump.fun token, not Bitcoin",
   "note": "\"BTC\" here is the Solana token C5xph2…pump, not Bitcoin.",
   "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
   "soldMint": "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",

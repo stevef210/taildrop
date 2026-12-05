@@ -7,7 +7,7 @@
  * - WhyExact: one recorded case where the usual stress test gives the opposite answer.
  * Slots, build hashes and certificate digests stay on the pool pages; nothing here needs a math term.
  */
-import { useEffect, useId, useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api, type Discovery, type PanelLatest, type RecordedManifest } from "./api";
 import { loadDiscoveries } from "./discoveries-model";
 import { pct, short, usd } from "./format";
@@ -15,8 +15,9 @@ import { distribution, rankRows, type ScanRow } from "./scan-model";
 import "./home.css";
 
 const go = (h: string) => { window.location.hash = h; };
-const SOLANA_ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-export const utcShort = (iso: string) => `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })} UTC`;
+import { SOLANA_ADDR } from "./NotAPool";
+export { utcShort } from "./format";
+import { utcShort } from "./format";
 
 /** the Exit Quorum in words: how many wallets it takes, not a rating */
 export function wallets(q: number | null | undefined): string {
@@ -28,10 +29,13 @@ export function wallets(q: number | null | undefined): string {
 
 /* ---------------- the pool box: an address, or a token among the ranked pools ---------------- */
 
+/** a search handed over from the header box (#/?q=KLED) */
+const handedQuery = () => new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("q") ?? "";
+
 function PoolFinder({ rows, href }: { rows: ScanRow[]; href: (r: ScanRow) => string }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(handedQuery);
   const [active, setActive] = useState(0);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => handedQuery() !== "");
   const [hint, setHint] = useState<string | null>(null);
   const id = useId();
   const t = text.trim();
@@ -47,6 +51,13 @@ function PoolFinder({ rows, href }: { rows: ScanRow[]; href: (r: ScanRow) => str
       .sort((a, b) => score(a) - score(b) || (b.depthUsd ?? 0) - (a.depthUsd ?? 0))
       .slice(0, 6);
   }, [t, isAddr, rows]);
+  // a name handed over from the header box that matches no ranked pool says so once the ranking has loaded
+  const handed = useRef(handedQuery());
+  useEffect(() => {
+    if (!handed.current || !rows.length) return;
+    if (!matches.length) setHint(`No ranked pool matches "${handed.current}". Paste a pool or token address to analyze any Meteora DLMM pool.`);
+    handed.current = "";
+  }, [rows, matches]);
   const shown = open && matches.length > 0;
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
@@ -100,7 +111,7 @@ function Examples() {
       {(list ?? []).map((m) => (
         <a key={m.pool} className="example" href={`#/pool/${m.pool}?recorded=1`}
           title={`${m.name}: a recorded read of ${utcShort(m.read.fetchedAt)}, selling ${usd(m.scenario.sizeUsd)} within ${pct(m.scenario.eps, 0)}. Opens instantly; the pool page can read it live.`}>
-          <b>{m.name}</b><span className={m.quorum === 0 || m.quorum === 1 ? "bad" : ""}>{m.quorum === null ? "∞" : m.quorum === 1 ? "1 wallet" : `${m.quorum} wallets`}</span>
+          <b>{m.name}</b>{m.tag && <small className="example-tag">{m.tag}</small>}<span className={m.quorum === 0 || m.quorum === 1 ? "bad" : ""}>{m.quorum === null ? "∞" : m.quorum === 1 ? "1 wallet" : `${m.quorum} wallets`}</span>
         </a>
       ))}
     </div>

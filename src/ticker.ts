@@ -57,6 +57,8 @@ export interface TickerMarket {
   /** 24 h price change, percent (5.2 = +5.2 %) */
   change24hPct: number | null;
   volume24hUsd: number | null;
+  /** the symbol names a well-known asset the token is not (src/xpost/disambiguate.ts), e.g. "not Bitcoin" */
+  notAsset?: string | null;
 }
 
 export interface TickerItem {

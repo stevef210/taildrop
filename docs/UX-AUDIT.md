@@ -214,17 +214,17 @@ Classification: **K** keep · **S** simplify · **R** relocate to pool pages · 
 
 | # | Severity | Repro | Expected | Actual | Status |
 |---|---|---|---|---|---|
-| B1 | High | Header search → paste `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (USDC mint) → Enter | "That's a token. Its pools: …" or "Not a Meteora DLMM pool" | Pool page chrome with "Meteora DLMM" pill, all tabs, then **"Invalid account discriminator"** (audit-error-token-address-1280-dark.png) | Open: pool page / server error mapping |
-| B2 | Medium | Header search → type `notanaddress` → Enter | Inline validation in the search box | Navigates to `#/pool/notanaddress`, renders the full pool layout around "Not a Solana address…" (audit-error-invalid-address-1280-light.png) | Open: header search |
+| B1 | High | Header search → paste `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v` (USDC mint) → Enter | "That's a token. Its pools: …" or "Not a Meteora DLMM pool" | Pool page chrome with "Meteora DLMM" pill, all tabs, then **"Invalid account discriminator"** (audit-error-token-address-1280-dark.png) | **Fixed**: the server names what the address is (`src/address-kind.ts`); a token lists its Meteora DLMM pools from CoinGecko, with no pool layout (`web/src/NotAPool.tsx`) |
+| B2 | Medium | Header search → type `notanaddress` → Enter | Inline validation in the search box | Navigates to `#/pool/notanaddress`, renders the full pool layout around "Not a Solana address…" (audit-error-invalid-address-1280-light.png) | **Fixed**: header search sends a name to the homepage finder (`#/?q=`); a malformed address gets a plain page without the pool layout |
 | B3 | High | Any live pool page → **Watch this sale** | The watch is added, or the prefilled form is in view | Monitor top: Ask panel fills the first screen; bottom says "Watches 0 of 12 · No watches yet" (audit-monitor-watch-from-pool-1280-dark.png) | **Fixed** (audit-after-monitor-watch-from-pool-1280-dark.png) |
-| B4 | Medium | KLED recorded → **Analyze live** → read the Overview within the first seconds | Strengthen line consistent with Q | Briefly "This sale already survives any 5 withdrawals." while the header says Q 5 / "Survives any 4"; corrects itself to "Survives any 4 withdrawals. To survive any 5…: at least $140" | Open: pool page (stale Strengthen result shown across a scenario/read change) |
+| B4 | Medium | KLED recorded → **Analyze live** → read the Overview within the first seconds | Strengthen line consistent with Q | Briefly "This sale already survives any 5 withdrawals." while the header says Q 5 / "Survives any 4"; corrects itself to "Survives any 4 withdrawals. To survive any 5…: at least $140" | **Fixed**: the Strengthen result is cleared when the read or scenario changes |
 | B5 | Medium | Monitor → example chip **"over $100k liquidity that fails now"** | Matching pools | "0 match · 0 do not match · 191 outside the filters" (reserves withheld) (audit-monitor-ask-reserve-empty-1280-light.png) | **Fixed**: chip hidden while withheld; typed reserve conditions explain why (audit-after-monitor-ask-reserve-1280-light.png) |
-| B6 | Low | Homepage → "Explore all 191 pools" | No empty columns | "Reserve" column, every cell "—" (commit fababd4 meant to hide it; still shown on the live homepage table) | Open: homepage |
-| B7 | Low | Homepage ranking view **"Reserve vs sellable"** while reserves are withheld | Hidden or explained | View offered with no reserve data | Open: homepage |
-| B8 | Low | Pool page at 1280 → tab strip | All tabs visible | "Market & venues" hidden behind "›"; on the Market tab "Verification" clipped to "fication" (audit-pool-kled-market-1280-light.png) | Open: pool page |
-| B9 | Low | Recorded pool → **Strengthen** | Read-only scenario | "Target sale (USD)", "Max avg. discount ε (%)", "Recompute all tabs" are shown, next to "This recorded read's scenario is fixed" | Open: pool page |
+| B6 | Low | Homepage → "Explore all 191 pools" | No empty columns | "Reserve" column, every cell "—" (commit fababd4 meant to hide it; still shown on the live homepage table) | **Fixed** (fababd4): the column is hidden while every reserve is withheld |
+| B7 | Low | Homepage ranking view **"Reserve vs sellable"** while reserves are withheld | Hidden or explained | View offered with no reserve data | **Fixed**: the view is offered only when some pool has a reserve |
+| B8 | Low | Pool page at 1280 → tab strip | All tabs visible | "Market & venues" hidden behind "›"; on the Market tab "Verification" clipped to "fication" (audit-pool-kled-market-1280-light.png) | **Fixed** by the 6-tab pool page: all tabs fit at 1280 |
+| B9 | Low | Recorded pool → **Strengthen** | Read-only scenario | "Target sale (USD)", "Max avg. discount ε (%)", "Recompute all tabs" are shown, next to "This recorded read's scenario is fixed" | **Fixed**: a recorded read shows its sale as text; no fields or Recompute button |
 | B10 | Low | Share a link to the site on X/Slack | A card | No og:/twitter: tags on `/` | **Fixed** (`web/index.html`, brand card `og-card.png`; `/p/<pool>` strips the defaults) |
-| B11 | Low | Brand share card `/og/<unknown>` | Footer on one line | "Data: CoinGecko API" wraps under the URL (`og-card.png`) | Open: `src/xpost/card.ts` (foreman) |
+| B11 | Low | Brand share card `/og/<unknown>` | Footer on one line | "Data: CoinGecko API" wraps under the URL (`og-card.png`) | **Fixed**: the credit never wraps (a long scenario is cut short); `og-card.png` re-rendered |
 | B12 | Info | `/og/brand` | Brand card | 400 (the `:address` param guard rejects it). The brand card is reachable only through a valid address that isn't in the panel | Open (harmless now that `og-card.png` is static) |
 
 Checked and working: theme toggle (persists); ticker previous / pause / next / hide; Q band tiles filter the table ("Filtered to Exit Quorum 1 · Clear"); "See them"; all 8 pool tabs on recorded KLED; Certificate ↓ (683 KB JSON) and Liquidity Passport (3 KB) downloads; Copy link / Copy for X ("Copied ✓"); Analyze live (≈5 s warm); Add watch (scrolls to the card after the fix); discovery permalink, Copy permanent/latest link; Method TOC buttons.
@@ -332,6 +332,14 @@ Still open here (left for after the redesign lands, to avoid conflicts):
 5. Fix the brand share card's footer wrap (`src/xpost/card.ts`, B11).
 6. README line 125 describes the homepage as it is today; update it after ux-home-nav lands.
 7. Decide one word for TailFact / Discovery / Market insight ("Finding") across code-facing copy.
+
+### Follow-up fixes (Dec 5, after the redesign)
+
+- Look-alike tickers: the BTC / SOL example says "pump.fun token, not Bitcoin" on its chip, title and recorded banner; OPENAI / USDC says "PreStocks pre-IPO token" (manifest `tag`). The ticker writes "BTC (not Bitcoin)" from the asset tags (`src/xpost/disambiguate.ts`).
+- Browser tab titles per page: a pool page reads "KLED / SOL · 8 LP wallets can stop the sale · TailDrop".
+- Monitor: the "$5k within 3%" example (0 matches) became "sell $2k within 5% surviving 3 withdrawals" (60 matches); a test checks every example chip matches pools in the committed panel.
+- One date format ("Dec 4, 17:39 UTC") for the research blocks and the What changed span.
+- Still open: numbers from different reads disagree (KLED Q 8 recorded Dec 4, 6 on the panel share card Dec 3, 5 live Dec 5). Each is time-stamped; refreshing the recordings and the panel together before judging (Foreman 1) removes the contradiction. Replacing the BTC / SOL example with a CoinGecko-listed token (homepage 3) is left to that refresh.
 
 ---
 

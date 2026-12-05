@@ -666,6 +666,7 @@ button.link-btn:hover:not(:disabled) { background: transparent; border: 0; text-
 
 /* ---------- Strengthen tab (web/src/Strengthen.tsx) ---------- */
 .arch-objective { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+.arch-objective .arch-fixed { margin: 0 0 6px; font-size: 14px; align-self: center; }
 .arch-objective .field input { width: 150px; }
 .arch-objective .field select { min-width: 150px; }
 .arch-objective button { height: 34px; }
@@ -960,3 +961,4 @@ p, .site-footer li { text-wrap: pretty; }
 .cta-row .ask-link { align-self: center; }
 a.demo-name { color: inherit; text-decoration: none; }
 a.demo-name:hover b { text-decoration: underline; }
+.pill.pill-warn { border-color: var(--warning-ink, var(--border)); color: var(--warning-ink, var(--text-secondary)); }
