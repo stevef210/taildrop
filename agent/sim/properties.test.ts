@@ -395,6 +395,31 @@ describe("ledger fields the evaluator reads", () => {
     }
   });
 
+  it("pnl_quote prices every slice against the control at its planned size: a partial worst-k sale's unsold rest counts zero", () => {
+    const base = longTailBase(pair[0]);
+    const set = branches(pair[0], pair.slice(1), { baseToken: base, amountIn: sizeAt(pair[0], base, 0.9) }, { network: { priorityMicroLamportsPerCu: 10_000 }, sdkQuote: false });
+    expect(set.controlNetPrice).not.toBeNull();
+    const rows = toStoreRows(set, { source: "sim" }).paperTrades;
+    let partial = 0;
+    for (const t of rows) {
+      const f = JSON.parse(t.sim_json).fill;
+      if (t.pnl_quote === null) continue;
+      expect(t.pnl_quote).toBeCloseTo(f.ui.out - f.fees.network.quoteUi - set.controlNetPrice! * t.size_sold, 12);
+      if (f.status === "filled") expect(f.ui.in).toBe(t.size_sold);
+      else {
+        partial++;
+        expect(t.status).toBe("failed");
+        expect(f.ui.in).toBeLessThan(t.size_sold); // only part sold
+        expect(BigInt(f.withdrawal.unsoldBaseRaw)).toBeGreaterThan(0n);
+        // the stuck rest is a loss against selling it now
+        expect(t.pnl_quote).toBeLessThan(f.ui.out - f.fees.network.quoteUi - set.controlNetPrice! * f.ui.in);
+      }
+    }
+    expect(partial).toBeGreaterThan(0);
+    const ctl = rows.find((t) => t.branch_id.endsWith(":sell-now-control"))!;
+    expect(Math.abs(ctl.pnl_quote!)).toBeLessThan(1e-12);
+  });
+
   it("an entry's quoted minimum is never above what the decision state itself pays (no self-inflicted slippage)", () => {
     const r = prng(11);
     for (const [, s] of STATES) {
