@@ -1,4 +1,4 @@
-/** Experiment ledger (migration 4): the invariants the store enforces, and the runner's Ledger queries. */
+/** Experiment ledger (migrations 4 and 5): the invariants the store enforces, and the runner's Ledger queries. */
 import { describe, expect, test } from "vitest";
 import { Store } from "./db.js";
 import { MIGRATIONS } from "./migrations.js";
@@ -27,7 +27,7 @@ const rej = (decision_id: string, over: Partial<LedgerRejection> = {}): LedgerRe
 function filled(decision_id: string, over: Partial<LedgerOutcome> = {}, pool = "PoolA"): LedgerOutcome {
   const opp = `${decision_id}/opp`;
   const b = (kind: string, variant = "", is_control = false, store: any = "immediate") => ({ id: `${opp}:${kind}${variant ? ":" + variant : ""}`, kind: store, is_control, params: { kind, variant, exitRule: "all-at-once" } });
-  const branches = [b("taken"), b("no-trade-control", "", true, "no-trade"), b("cf-size", "0.5x")];
+  const branches = [b("taken"), b("sell-now-control", "", true), b("cf-size", "0.5x")];
   return {
     decision_id, would_have: false, marked_at: T1, status: "filled", reason: null, following_observation_ids: [],
     opportunity: { id: opp, experiment_id: EXP, pool, decided_at: T0, features: { decision: decision_id }, dependence_group: "obs:1" },
@@ -105,15 +105,15 @@ describe("ledger schema and Store API", () => {
     expect(() => s.insert("rejections", { pool: "P", seen_at: T0, reason_code: "x", decision_id: "r", gate: "budget" }, P)).toThrow(/UNIQUE/);
   });
 
-  test("outcomes: exactly one no-trade-control control, one outcome per decision, sampled rejections only", () => {
+  test("outcomes: exactly one sell-now-control control, one outcome per decision, sampled rejections only", () => {
     const s = store();
     fullTick(s);
-    const noControl = filled("d1"); noControl.branches = noControl.branches.filter((b) => b.params.kind !== "no-trade-control");
-    expect(() => s.addOutcome(noControl, P)).toThrow(/exactly one no-trade-control/);
+    const noControl = filled("d1"); noControl.branches = noControl.branches.filter((b) => b.params.kind !== "sell-now-control");
+    expect(() => s.addOutcome(noControl, P)).toThrow(/exactly one sell-now-control/);
     const two = filled("d1"); two.branches.push({ ...two.branches[1], id: "extra-control" });
-    expect(() => s.addOutcome(two, P)).toThrow(/exactly one no-trade-control/);
+    expect(() => s.addOutcome(two, P)).toThrow(/exactly one sell-now-control/);
     const flagOff = filled("d1"); flagOff.branches[1] = { ...flagOff.branches[1], is_control: false, kind: "immediate" };
-    expect(() => s.addOutcome(flagOff, P)).toThrow(/exactly one no-trade-control/);
+    expect(() => s.addOutcome(flagOff, P)).toThrow(/exactly one sell-now-control/);
     const otherControl = filled("d1"); otherControl.branches[2] = { ...otherControl.branches[2], is_control: true };
     expect(() => s.addOutcome(otherControl, P)).toThrow(/only control/);
     const stray = filled("d1"); stray.paperTrades[0] = { ...stray.paperTrades[0], branch_id: "elsewhere" };
@@ -129,23 +129,26 @@ describe("ledger schema and Store API", () => {
     s.addOutcome(filled("d3", { would_have: true }), P);
     expect(s.pendingOutcomes()).toEqual([]);
     expect(s.ledgerChecks()).toMatchObject({ outcomes: 3, controlGaps: 0 });
-    const br = s.db.prepare("SELECT branch_kind, variant, kind, is_control FROM branches WHERE opportunity_id = 'd1/opp' ORDER BY id").all().map((x: any) => ({ ...x }));
+    const br = s.db.prepare("SELECT arm, branch_kind, variant, kind, is_control FROM branches WHERE opportunity_id = 'd1/opp' ORDER BY id").all().map((x: any) => ({ ...x }));
     expect(br).toEqual([
-      { branch_kind: "cf-size", variant: "0.5x", kind: "immediate", is_control: 0 },
-      { branch_kind: "no-trade-control", variant: "", kind: "no-trade", is_control: 1 },
-      { branch_kind: "taken", variant: "", kind: "immediate", is_control: 0 },
+      { arm: "cf-size", branch_kind: null, variant: "0.5x", kind: "immediate", is_control: 0 },
+      { arm: "sell-now-control", branch_kind: null, variant: "", kind: "immediate", is_control: 1 },
+      { arm: "taken", branch_kind: null, variant: "", kind: "immediate", is_control: 0 },
     ]);
     expect((s.db.prepare("SELECT would_have FROM opportunities WHERE decision_id = 'd3'").get() as any).would_have).toBe(1);
-    // the database refuses a second opportunity for a decision and a non-control no-trade-control branch on its own
+    // the database refuses a second opportunity for a decision, a non-control sell-now-control branch, and a new row in
+    // the migration-4 column branch_kind
     expect(() => s.insert("opportunities", { id: "o2", pool: "PoolA", decided_at: T0, features_json: "{}", decision_id: "d1" }, P)).toThrow(/UNIQUE/);
-    expect(() => s.insert("branches", { id: "bx", opportunity_id: "d1/opp", dependence_group: "g", kind: "immediate", is_control: 0, params_json: "{}", branch_kind: "no-trade-control" }, P)).toThrow(/is_control = 1/);
+    expect(() => s.insert("branches", { id: "bx", opportunity_id: "d1/opp", dependence_group: "g", kind: "immediate", is_control: 0, params_json: "{}", arm: "sell-now-control" }, P)).toThrow(/is_control = 1/);
+    expect(() => s.insert("branches", { id: "by", opportunity_id: "d1/opp", dependence_group: "g", kind: "immediate", is_control: 1, params_json: "{}", branch_kind: "no-trade-control" }, P)).toThrow(/closed since migration 5/);
+    expect(() => s.insert("branches", { id: "bz", opportunity_id: "d1/opp", dependence_group: "g", kind: "immediate", is_control: 1, params_json: "{}", arm: "no-trade-control" }, P)).toThrow(/CHECK/);
   });
 
   test("a decision and its outcome are written together or not at all", () => {
     const s = store();
     tick(s, "t0", T0);
-    const bad = filled("d1"); bad.branches = bad.branches.filter((b) => b.params.kind !== "no-trade-control");
-    expect(() => s.addDecision(dec("d1"), { outcome: bad }, P)).toThrow(/no-trade-control/);
+    const bad = filled("d1"); bad.branches = bad.branches.filter((b) => b.params.kind !== "sell-now-control");
+    expect(() => s.addDecision(dec("d1"), { outcome: bad }, P)).toThrow(/sell-now-control/);
     expect(s.ledgerChecks().decisions).toBe(0);
     s.addDecision(dec("d1"), { outcome: filled("d1") }, P);
     expect(s.ledgerChecks()).toMatchObject({ decisions: 1, outcomes: 1 });
@@ -184,7 +187,7 @@ describe("ledger schema and Store API", () => {
     s.addOpportunity({ id: "old-opp", pool: "P", decided_at: T0, features: {} }, [{ id: "old-b1", kind: "immediate", params: {} }, { id: "old-b2", kind: "no-trade", params: {}, is_control: true }], { source: "sim" });
     s.auditBatch("before-4");
     s.migrate(MIGRATIONS);
-    expect(s.schemaVersion()).toBe(4);
+    expect(s.schemaVersion()).toBe(MIGRATIONS.at(-1)!.version);
     const v = s.verifyAudit();
     expect(v.ok).toBe(true);
     expect(v.uncovered).toEqual({});
@@ -192,6 +195,38 @@ describe("ledger schema and Store API", () => {
     expect(() => s.db.exec("DELETE FROM branches WHERE id = 'old-b1'")).toThrow(/append-only/);
     // old rows have no decision: the acceptance views ignore them
     expect(s.ledgerChecks()).toMatchObject({ controlGaps: 0, tickGaps: 0 });
+  });
+
+  test("upgrade from migration 4: a stored no-trade-control branch set is kept as written and read as sell-now-control", () => {
+    const s = new Store(":memory:", { commit: "test", migrations: MIGRATIONS.filter((m) => m.version <= 4) });
+    s.beginRun("runner", null, "run-test");
+    s.registerExperiment({ id: EXP, design: { metric: "pnl vs control", unit: "decision observation" } }, P);
+    fullTick(s);
+    // a migration-4 outcome, as the store wrote it then: the control under branch_kind 'no-trade-control', coarse kind 'no-trade'
+    s.insert("opportunities", { id: "d1/opp", experiment_id: EXP, pool: "PoolA", decided_at: T0, features_json: "{}", decision_id: "d1", would_have: 0 }, P);
+    for (const [id, kind, bk, ctl] of [["d1/opp:taken", "immediate", "taken", 0], ["d1/opp:no-trade-control", "no-trade", "no-trade-control", 1]] as const)
+      s.insert("branches", { id, opportunity_id: "d1/opp", dependence_group: "obs:1", kind, is_control: ctl, params_json: "{}", branch_kind: bk, variant: "" }, P);
+    s.insert("decision_outcomes", { decision_id: "d1", status: "filled", would_have: 0, marked_at: T1, following_obs_json: "[]", opportunity_id: "d1/opp" }, P);
+    s.auditBatch("before-5", { run_id: "run-test" });
+    const before = s.db.prepare("SELECT * FROM branches WHERE opportunity_id = 'd1/opp' ORDER BY id").all().map((x: any) => ({ ...x }));
+    expect(s.ledgerChecks().controlGaps).toBe(0);
+
+    s.migrate(MIGRATIONS);
+    expect(s.schemaVersion()).toBe(5);
+    const after = s.db.prepare("SELECT * FROM branches WHERE opportunity_id = 'd1/opp' ORDER BY id").all().map((x: any) => { const { arm, ...rest } = x; expect(arm).toBeNull(); return { ...rest }; });
+    expect(after).toEqual(before); // no stored row rewritten
+    expect(s.db.prepare("SELECT id, arm, stored_branch_kind FROM ledger_branches WHERE opportunity_id = 'd1/opp' ORDER BY id").all().map((x: any) => ({ ...x }))).toEqual([
+      { id: "d1/opp:no-trade-control", arm: "sell-now-control", stored_branch_kind: "no-trade-control" },
+      { id: "d1/opp:taken", arm: "taken", stored_branch_kind: "taken" },
+    ]);
+    expect(s.ledgerChecks().controlGaps).toBe(0);
+    const v = s.verifyAudit();
+    expect(v.ok).toBe(true);
+    expect(v.uncovered).toEqual({});
+    // new outcomes are written under the new name, next to the old ones
+    s.addOutcome(filled("d3", { would_have: true }), P);
+    expect(s.ledgerChecks()).toMatchObject({ controlGaps: 0 });
+    expect((s.db.prepare("SELECT count(*) AS n FROM ledger_branches WHERE arm = 'sell-now-control' AND is_control = 1").get() as any).n).toBe(2);
   });
 
   test("a registered experiment's design cannot change under the same id", () => {

@@ -1,5 +1,5 @@
 /**
- * Row shapes of the experiment ledger (migration 4), as Store.addTick / addDecision / addOutcome take them. They are
+ * Row shapes of the experiment ledger (migrations 4 and 5), as Store.addTick / addDecision / addOutcome take them. They are
  * structurally the runner's TickRow, DecisionRow, RejectionRow and OutcomeRow (agent/runner/types.ts), so the runner's
  * Ledger can write them as they are.
  */
@@ -8,9 +8,15 @@
 export const GATES = ["kill-switch", "data-quality", "duplicate", "holdout-seal", "budget", "risk-limit", "liquidity", "exit-quorum"] as const;
 export type Gate = (typeof GATES)[number];
 
-/** §7.2 branch kinds. */
-export const BRANCH_KINDS = ["taken", "no-trade-control", "cf-size", "cf-delay", "cf-exit-rule", "cf-worst-k"] as const;
+/**
+ * §7.2 branch kinds, written to `branches.arm` (migration 5). The control is `sell-now-control`, an immediate sale of
+ * the whole size on the decision observation. Rows written under migration 4 keep `branch_kind = 'no-trade-control'`;
+ * the `ledger_branches` view reads them under the new name.
+ */
+export const BRANCH_KINDS = ["taken", "sell-now-control", "cf-size", "cf-delay", "cf-exit-rule", "cf-worst-k"] as const;
 export type BranchKind = (typeof BRANCH_KINDS)[number];
+/** the control's §7.2 kind */
+export const CONTROL_KIND: BranchKind = "sell-now-control";
 
 export interface LedgerTick {
   id: string;
@@ -50,12 +56,13 @@ export interface LedgerRejection {
 
 export interface LedgerBranch {
   id: string;
-  /** coarse store kind (immediate | delayed | no-trade | exit-variant) */
+  /** coarse store kind (immediate | delayed | no-trade | exit-variant); the sell-now control is "immediate" */
   kind: "immediate" | "delayed" | "no-trade" | "exit-variant";
   is_control: boolean;
   /** params.kind / params.variant carry the §7.2 kind and variant when the fields below are absent */
   params: any;
-  branch_kind?: BranchKind;
+  /** the §7.2 kind (stored in branches.arm) */
+  arm?: BranchKind;
   variant?: string;
 }
 

@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import type { PoolSnapshot } from "../../src/data/meteora.js";
 import { SIM_VERSION } from "./version.js";
-import { allAtOnce, branches, canonicalJson, replayFill, snapshotHash, splitOver, toStoreRows, type BranchSet } from "./branches.js";
+import { allAtOnce, branches, canonicalJson, replayFill, SELL_NOW_BASELINE, snapshotHash, splitOver, toStoreRows, type BranchSet } from "./branches.js";
 import { PIN_FILE, loadFile, longTailBase, pinCases, pinsOf, runPin, sizeAt } from "./pins.js";
 
 const DIY = "baselines/Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv";
@@ -56,11 +56,16 @@ describe("branches (spec §7.2)", () => {
 
   it("builds every kind, one dependence group, one simVersion", () => {
     const kinds = set.branches.map((b) => `${b.kind}${b.variant ? ":" + b.variant : ""}`);
-    expect(kinds).toEqual(["taken", "no-trade-control", "cf-size:0.5x", "cf-size:2x", "cf-delay", "cf-exit-rule:split-3", "cf-worst-k:k=1", "cf-worst-k:k=Q-1"]);
+    expect(kinds).toEqual(["taken", "sell-now-control", "cf-size:0.5x", "cf-size:2x", "cf-delay", "cf-exit-rule:split-3", "cf-worst-k:k=1", "cf-worst-k:k=Q-1"]);
     expect(new Set(set.branches.map((b) => b.id)).size).toBe(set.branches.length);
     expect(set.opportunity.dependence_group).toBe(set.opportunity.id);
     for (const b of set.branches) { expect(b.simVersion).toBe(SIM_VERSION); expect(b.id.startsWith(set.opportunity.id + ":")).toBe(true); }
-    expect(set.branches.filter((b) => b.isControl).map((b) => b.kind)).toEqual(["no-trade-control"]);
+    expect(set.branches.filter((b) => b.isControl).map((b) => b.kind)).toEqual(["sell-now-control"]);
+    // the control is an immediate sale, not a no-trade arm: coarse store kind "immediate", its meaning in params
+    const ctl = set.branches.find((b) => b.isControl)!;
+    expect(ctl.storeKind).toBe("immediate");
+    expect(ctl.params.baseline).toBe(SELL_NOW_BASELINE);
+    expect(ctl.calls.length).toBe(1);
   });
 
   it("taken lands latency seconds after t_avail; the control is the sell-now baseline; cf-size halves and doubles", () => {
@@ -68,7 +73,7 @@ describe("branches (spec §7.2)", () => {
     const taken = get("taken").fills[0] as any;
     expect(taken.timing.delaySec).toBe(2);
     expect(get("taken").params.latencySec).toBe(2);
-    expect(get("no-trade-control").fillHashes).toEqual(get("taken").fillHashes); // taken is all-at-once here
+    expect(get("sell-now-control").fillHashes).toEqual(get("taken").fillHashes); // taken is all-at-once here
     const q = BigInt(get("taken").outcome.soldRaw);
     expect(BigInt(get("cf-size", "0.5x").outcome.soldRaw)).toBe(q / 2n);
     expect(BigInt(get("cf-size", "2x").outcome.soldRaw)).toBe(q * 2n);

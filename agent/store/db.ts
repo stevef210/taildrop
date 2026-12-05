@@ -19,7 +19,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { MIGRATIONS, type Migration } from "./migrations.js";
 import { canonicalJson, codeCommit, newRunId, REPO_ROOT, sha256 } from "./provenance.js";
 import { applyDelta, DELTA_CODEC, type SnapshotDelta } from "./snapshot-codec.js";
-import { BRANCH_KINDS, GATES, type BranchKind, type LedgerDecision, type LedgerOutcome, type LedgerRejection, type LedgerTick } from "./ledger.js";
+import { BRANCH_KINDS, CONTROL_KIND, GATES, type BranchKind, type LedgerDecision, type LedgerOutcome, type LedgerRejection, type LedgerTick } from "./ledger.js";
 
 export const DEFAULT_DB = path.join(REPO_ROOT, "agent", "data", "undertow.sqlite");
 export const defaultDbPath = () => process.env.UNDERTOW_DB ?? DEFAULT_DB;
@@ -607,7 +607,7 @@ export class Store {
 
   /**
    * The marker's outcome for one decision, in one transaction: "filled" (opportunity, branches with exactly one
-   * no-trade-control control, paper trades of those branches) or "unavailable" (nothing else). A second outcome for
+   * sell-now-control control, paper trades of those branches) or "unavailable" (nothing else). A second outcome for
    * the same decision is refused, and so is an outcome for a rejection the marker did not sample.
    */
   addOutcome(o: LedgerOutcome, prov: Prov) {
@@ -616,16 +616,16 @@ export class Store {
     if (d.action === "rejected" && d.marked !== 1) throw new Error(`outcome: decision ${o.decision_id} is a rejection the marker did not sample`);
     if (o.would_have !== (d.action === "rejected")) throw new Error(`outcome: would_have must be ${d.action === "rejected"} for a ${d.action} decision`);
     if (this.db.prepare("SELECT 1 FROM decision_outcomes WHERE decision_id = ?").get(o.decision_id)) throw new Error(`outcome: decision ${o.decision_id} already has one`);
-    const kindOf = (b: LedgerOutcome["branches"][number]): BranchKind | undefined => b.branch_kind ?? b.params?.kind;
+    const kindOf = (b: LedgerOutcome["branches"][number]): BranchKind | undefined => b.arm ?? b.params?.kind;
     if (o.status === "unavailable") {
       if (o.opportunity || o.branches.length || o.paperTrades.length) throw new Error(`outcome ${o.decision_id}: "unavailable" carries no branch set`);
     } else {
       if (!o.opportunity) throw new Error(`outcome ${o.decision_id}: "filled" needs an opportunity`);
       if (o.opportunity.pool !== d.pool) throw new Error(`outcome ${o.decision_id}: opportunity pool ${o.opportunity.pool} is not the decision's ${d.pool}`);
       for (const b of o.branches) if (!(BRANCH_KINDS as readonly string[]).includes(kindOf(b) as string)) throw new Error(`outcome ${o.decision_id}: branch ${b.id} has no §7.2 kind`);
-      const controls = o.branches.filter((b) => kindOf(b) === "no-trade-control");
-      if (controls.length !== 1 || !controls[0].is_control || o.branches.some((b) => b.is_control && kindOf(b) !== "no-trade-control"))
-        throw new Error(`outcome ${o.decision_id}: a branch set needs exactly one no-trade-control branch, and it is the only control`);
+      const controls = o.branches.filter((b) => kindOf(b) === CONTROL_KIND);
+      if (controls.length !== 1 || !controls[0].is_control || o.branches.some((b) => b.is_control && kindOf(b) !== CONTROL_KIND))
+        throw new Error(`outcome ${o.decision_id}: a branch set needs exactly one ${CONTROL_KIND} branch, and it is the only control`);
       const ids = new Set(o.branches.map((b) => b.id));
       for (const t of o.paperTrades) if (!ids.has(t.branch_id)) throw new Error(`outcome ${o.decision_id}: paper trade ${t.id} is not on one of its branches`);
     }
@@ -636,7 +636,7 @@ export class Store {
         for (const b of o.branches) {
           this.insert("branches", {
             id: b.id, opportunity_id: op.id, dependence_group: op.dependence_group ?? op.id, kind: b.kind, is_control: b.is_control, params_json: b.params,
-            branch_kind: kindOf(b), variant: b.variant ?? b.params?.variant ?? "",
+            arm: kindOf(b), variant: b.variant ?? b.params?.variant ?? "",
           }, prov);
         }
         for (const t of o.paperTrades) this.insert("paper_trades", { ...t }, prov);

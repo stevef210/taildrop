@@ -73,7 +73,7 @@
     b = b || D.books[0];
     var pct = Math.round(b.n / b.need * 100);
     return panel('book', 'Paper book <small>' + b.name + '</small>',
-      '<div class="book-row"><div><span class="k">Balance</span><b class="v">' + b.bal + '</b></div><div><span class="k">vs no-trade control</span><b class="v">' + b.pnl + '</b><span class="s">95 % CI ' + b.ci + '</span></div></div>' +
+      '<div class="book-row"><div><span class="k">Balance</span><b class="v">' + b.bal + '</b></div><div><span class="k">vs sell-now control</span><b class="v">' + b.pnl + '</b><span class="s">95 % CI ' + b.ci + '</span></div></div>' +
       '<div class="bar" role="progressbar" aria-valuenow="' + b.n + '" aria-valuemin="0" aria-valuemax="' + b.need + '" aria-label="Outcomes"><i style="width:' + pct + '%"></i></div>' +
       '<p class="note">' + b.n + ' of ≥ ' + b.need + ' outcomes before any verdict. Simulated; not real profit. ' + src(b.src) + '</p>');
   };
@@ -104,7 +104,7 @@
     return panel('exp', 'Experiment ' + E.id + ' <small>' + E.name + '</small>',
       '<p>Decision <code>' + E.decision + '</code> on ' + E.pool + ': ' + E.task + '. Branches share everything up to the fill and are compared in pairs, never counted as separate outcomes.</p>' +
       '<div class="scroll"><table class="tbl"><thead><tr><th>Branch</th><th>What it simulates</th><th>vs control</th><th>95 % CI</th></tr></thead><tbody>' +
-      E.branches.map(function (b) { return '<tr' + (b.b === 'no-trade-control' ? ' class="ctl"' : '') + '><td><code>' + b.b + '</code></td><td>' + b.what + '</td><td>' + b.pnl + '</td><td>' + b.ci + '</td></tr>'; }).join('') +
+      E.branches.map(function (b) { return '<tr' + (b.b === 'sell-now-control' ? ' class="ctl"' : '') + '><td><code>' + b.b + '</code></td><td>' + b.what + '</td><td>' + b.pnl + '</td><td>' + b.ci + '</td></tr>'; }).join('') +
       '</tbody></table></div><p class="note">Simulated fills (sim@0.3). ' + src(E.src) + '</p>');
   };
   P.books = function () { return D.books.map(P.book).join(''); };

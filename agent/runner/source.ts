@@ -13,6 +13,8 @@ export interface ObservationSource {
   latest(pool: string, t: string): ObsMeta | null;
   /** research-valid snapshots of this pool with after < available_at ≤ t, oldest first, at most n */
   following(pool: string, after: string, t: string, n: number): ObsMeta[];
+  /** the latest research-valid snapshot of this pool with available_at < before (and ≤ t), or null */
+  previous(pool: string, before: string, t: string): ObsMeta | null;
   load(id: number): PoolSnapshot;
 }
 
@@ -27,6 +29,10 @@ export class StoreSource implements ObservationSource {
   }
   following(pool: string, after: string, t: string, n: number) {
     return (this.store.db.prepare("SELECT id, pool, observed_at, available_at, quality_tier FROM observations WHERE kind = 'pool-snapshot' AND pool = ? AND quality_tier = 'research-valid' AND available_at > ? AND available_at <= ? ORDER BY available_at, id LIMIT ?").all(pool, after, t, n) as any[]).map(this.row);
+  }
+  previous(pool: string, before: string, t: string) {
+    const r = this.store.db.prepare("SELECT id, pool, observed_at, available_at, quality_tier FROM observations WHERE kind = 'pool-snapshot' AND pool = ? AND quality_tier = 'research-valid' AND available_at < ? AND available_at <= ? ORDER BY available_at DESC, id DESC LIMIT 1").get(pool, before, t);
+    return r ? this.row(r) : null;
   }
   load(id: number) {
     let s = this.cache.get(id);
@@ -52,6 +58,11 @@ export class MemorySource implements ObservationSource {
   }
   following(pool: string, after: string, t: string, n: number) {
     return this.rows.filter((r) => r.meta.pool === pool && r.meta.qualityTier === "research-valid" && r.meta.availableAt > after && r.meta.availableAt <= t).slice(0, n).map((r) => r.meta);
+  }
+  previous(pool: string, before: string, t: string) {
+    let best: ObsMeta | null = null;
+    for (const r of this.rows) if (r.meta.pool === pool && r.meta.qualityTier === "research-valid" && r.meta.availableAt < before && r.meta.availableAt <= t) best = r.meta;
+    return best;
   }
   load(id: number) {
     const r = this.rows.find((x) => x.meta.id === id);

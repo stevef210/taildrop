@@ -14,7 +14,7 @@
     "taken": [
      "1bc0704d79871b1d6275e3ba7beb49421ebd47b310b8db91feffb9ea551c473c"
     ],
-    "no-trade-control": [
+    "sell-now-control": [
      "1bc0704d79871b1d6275e3ba7beb49421ebd47b310b8db91feffb9ea551c473c"
     ],
     "cf-size:0.5x": [
@@ -47,7 +47,7 @@
     "taken": [
      "ed0b64ba2aa0b49d5bd22f0362c1656512e78c5b701f5d410afcd22d7ffba4da"
     ],
-    "no-trade-control": [
+    "sell-now-control": [
      "ed0b64ba2aa0b49d5bd22f0362c1656512e78c5b701f5d410afcd22d7ffba4da"
     ],
     "cf-size:0.5x": [
@@ -78,7 +78,7 @@
     "taken": [
      "3cc170db906be253a232552156c3f840bc0756484e3910817f052fa13cd030f0"
     ],
-    "no-trade-control": [
+    "sell-now-control": [
      "3cc170db906be253a232552156c3f840bc0756484e3910817f052fa13cd030f0"
     ],
     "cf-size:0.5x": [
@@ -108,7 +108,7 @@
     "taken": [
      "72a2deafb16336ac6f9e10aced802899d35dda928bc80f67b52301196c3f4190"
     ],
-    "no-trade-control": [
+    "sell-now-control": [
      "72a2deafb16336ac6f9e10aced802899d35dda928bc80f67b52301196c3f4190"
     ],
     "cf-size:0.5x": [
@@ -136,7 +136,7 @@
     "taken": [
      "e66d0899d9804f8be7e1d0183232db29da9131d5604f8f292001fdbdbec34e12"
     ],
-    "no-trade-control": [
+    "sell-now-control": [
      "e66d0899d9804f8be7e1d0183232db29da9131d5604f8f292001fdbdbec34e12"
     ],
     "cf-size:0.5x": [
@@ -164,7 +164,7 @@
     "taken": [
      "981a6fa5d9eae2048653d6176b5e075fbe8a2c8f94acb4e5b00c95fab19f7274"
     ],
-    "no-trade-control": [
+    "sell-now-control": [
      "981a6fa5d9eae2048653d6176b5e075fbe8a2c8f94acb4e5b00c95fab19f7274"
     ],
     "cf-size:0.5x": [
@@ -194,7 +194,7 @@
     "taken": [
      "0d46edec3b2c82f6549dae002548e701a28258d250050aaf78929bdaaf1ff6c1"
     ],
-    "no-trade-control": [
+    "sell-now-control": [
      "0d46edec3b2c82f6549dae002548e701a28258d250050aaf78929bdaaf1ff6c1"
     ],
     "cf-size:0.5x": [

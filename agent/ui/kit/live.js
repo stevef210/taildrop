@@ -220,7 +220,7 @@
   var LIVE_BUILD = {
     home: function () {
       return liveTiles() + '<div class="cols"><div class="col-a">' + ebbSays() + quorumPanel(8) + ladderEmpty() + '</div><div class="col-b">' +
-        emptyPanel('book', 'Paper book', ['paper_trades'], 'No paper trades yet, so there is no balance and no comparison with the no-trade control.') +
+        emptyPanel('book', 'Paper book', ['paper_trades'], 'No paper trades yet, so there is no balance and no comparison with the sell-now control.') +
         emptyPanel('pipe', 'Research progress', ['hypotheses'], 'No hypotheses are registered.') + eventsPanel(6) + '</div></div>';
     },
     rankings: function () { return ladderEmpty() + poolsPanel(); },

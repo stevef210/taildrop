@@ -45,6 +45,11 @@ export interface DecisionInputs {
   /** Exit Quorum at this size (null: no finite quorum) */
   Q: number | null;
   controllers: number | null;
+  /** the previous research-valid read of the pool (available before the decision observation, at most
+   *  DRAIN_MAX_GAP_SEC older) and R_1 on it, same side and eps; null when there is none */
+  prevObservationId: number | null;
+  prevAvailableAt: string | null;
+  R1Prev: number | null;
 }
 
 export interface DecisionRow {

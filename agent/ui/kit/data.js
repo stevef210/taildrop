@@ -55,7 +55,7 @@
       id: 'E-007', h: 'H-007', name: 'Seller execution: 3 slices while Q ≥ 2', decision: 'D-48213', pool: 'KLED/SOL', task: 'sell $2,000 of KLED within 2 h',
       branches: [
         { b: 'taken', what: 'Policy: 3 slices, 40 min apart', pnl: '+$3.20', ci: '−$6.10 to +$12.40' },
-        { b: 'no-trade-control', what: 'Sell everything now (baseline)', pnl: '$0.00', ci: 'by definition' },
+        { b: 'sell-now-control', what: 'Sell everything now (baseline)', pnl: '$0.00', ci: 'by definition' },
         { b: 'cf-size ½×', what: 'Same policy at $1,000', pnl: '+$1.10', ci: '−$2.90 to +$5.00' },
         { b: 'cf-size 2×', what: 'Same policy at $4,000', pnl: '−$14.80', ci: '−$31.00 to +$1.20' },
         { b: 'cf-delay', what: 'Filled one observation late', pnl: '−$2.60', ci: '−$12.00 to +$6.70' },
@@ -65,7 +65,7 @@
     },
     books: [
       { name: 'Book A · seller execution', bal: '$10,000 simulated', pnl: '−$3.10', ci: '−$11.40 to +$5.20', n: 37, need: 100, open: 1, src: 'SAMPLE' },
-      { name: 'Book 0 · no-trade control', bal: '$10,000 simulated', pnl: '$0.00', ci: 'control', n: 37, need: 100, open: 0, src: 'SAMPLE' }
+      { name: 'Book 0 · sell-now control', bal: '$10,000 simulated', pnl: '$0.00', ci: 'control', n: 37, need: 100, open: 0, src: 'SAMPLE' }
     ],
     trades: [
       { id: 'T-0193', st: 'open', pool: 'KLED/SOL', what: 'Slice 2 of 3, sell $667 (paper)', vs: 'pending', src: 'SAMPLE' },

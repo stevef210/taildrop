@@ -375,7 +375,23 @@ First feature set (all `chain` or `derived` unless marked):
 
 ### 7.1 First experiment family: seller execution
 
-A **seller task** is "sell q of token T in pool P within horizon H". The baseline is "sell all now at the simulated price". Policies under test choose when and how to sell: wait while the variable fee decays, split over observations, sell only while Q at the remaining size stays ≥ 2, route part through another venue. The outcome is simulated proceeds relative to the baseline, in quote units, measured on Undertow's own later observations. Every pool and observation can host a seller task, so outcomes are dense, and the "no-trade" counterpart is the baseline itself. These experiments do not need anyone to predict a price, and they exercise exactly what TailDrop measures.
+A **seller task** is "sell q of token T in pool P within horizon H". The control is **sell now**: sell all of q on the decision observation, at the simulated price. Policies under test choose when and how to sell instead: wait one observation, split over observations, condition either on the fee or on the depth curve, or later route part through another venue. Every pool and observation can host a seller task, so outcomes are dense. These experiments do not need anyone to predict a price, and they exercise exactly what TailDrop measures. The control is a sale, not abstention: in this family there is no no-trade arm, because the task says the sale must happen.
+
+**Estimand.** The family estimates the **execution advantage against the sell-now control**: for one decision observation, a rule's simulated net proceeds (pool, transfer and network fees deducted) minus the sell-now control's net proceeds for the same q of the same token on the same observation, in that pool's quote units. One decision observation is one unit, whatever number of branches or strategies share it, since they share its state (the dependence group). Every rule is compared with the control on the same decision observation, and two rules are compared with each other through their advantages on the observations both cover. The estimand is the average of this per-observation difference over the registered population of seller tasks. It is not trading profit: there is no position before or after, no price view, and a positive advantage says that a way of selling beat selling now under the simulator, not that anything earned money. Pooling across pools with different quote tokens, intervals and the decision rule belong to the evaluator (§8 and its estimand note), which uses this same definition.
+
+**Strategies of v1** (`agent/runner/strategies.ts`). Each strategy names an exit rule from one registry (`all-at-once`, `split-3`, `wait-1`), so every branch set also holds every other rule as `cf-exit-rule` and the comparisons below are within a decision observation. Thresholds are registered constants and are never tuned on outcomes; a new threshold is a new strategy version.
+
+| Strategy | Role | Rule | Hypothesis, and its falsifier |
+|---|---|---|---|
+| `sell-now@1` | sanity check | `all-at-once`: the control's own rule. | Its advantage is ≈ 0 by construction. |
+| `split-3@1` | baseline | Three equal slices over three observations, always. | The unconditional split margin-split is measured against. |
+| `wait-one@1` | baseline | `wait-1`: everything on the next observation, always. | Plain delay at the horizon of fee-wait and depth-drain (one observation, about 30 min), so conditional timing can be told apart from waiting. |
+| `fee-wait@1` | policy | `wait-1` when the active-bin fee is ≥ 1.05 × the base fee, else `all-at-once`. | An elevated variable fee decays within one observation. Falsified if wait-1's advantage is not larger on elevated-fee observations than on the others (fee-wait does not beat wait-one and sell-now on the same observations). |
+| `depth-drain@1` | policy | `all-at-once` when R_1 fell ≥ 10 % since the previous research-valid read of the pool (at most 90 min older), or when there is no such read; otherwise `wait-1`. | Falling worst-case depth persists for at least one more observation. Falsified if wait-1's advantage after such a fall is not below its advantage otherwise (depth-drain does not beat wait-one on the same observations). Uses information no gate uses: R_1 on an earlier read (`eq.worst1` on both reads; the registry's `chg.attribution` change vector). |
+| `margin-split@1` | policy | `split-3` while R_1 ≥ 10·q, else `all-at-once`. | Splitting cuts impact but exposes later slices to withdrawals, which cost more when one withdrawal leaves little depth. Falsified if split-3's advantage is not larger when R_1 ≥ 10·q than when R_1 < 10·q (margin-split does not beat split-3 on the same observations). Uses the distance to the k = 1 failure boundary, R_1/q, to choose the rule, not to admit the task. |
+| `quorum-guard@1` | sanity check | `all-at-once` while Q ≥ 2 at this size. | Redundant by construction, see below. It decides exactly as sell-now does, and ledger check L7 asserts it. |
+
+**Why quorum-guard is not a policy.** The common liquidity gate (§7.3) admits a task only when q ≤ 0.25·R_1. R_0 ≥ R_1 ≥ 4q > q, so no budget k ≤ 1 makes the sale fail and Q = min{k : R_k < q} is at least 2, or infinite. Q ≥ 2 is computed on the same curve, at the same size, side and eps, and with the same tolerance, so no scenario or rounding mismatch can separate the two. An Exit Quorum floor of 2 therefore rejects nothing the gate admits. The Phase 4 replay confirms it: no decision fails the floor while passing the gate (agent/runner/README.md). Other uses of the quorum are left for later versions, each needing information the gate does not already hold: a fall in Q against a recent read, the persistence of the same necessary wallets across reads (`anat.common_wallets`), or the concentration of the failing coalitions (`anat.failing_fraction_rel`). The anatomy features are computed only where Q ≤ 4 and at their own size (f = 0.5·R_0), and decisions admitted at 1 % and 5 % of R_0 rarely meet both conditions, so they are not v1 policies.
 
 Directional hypotheses ("pools where the LP part explains most of a depth drop underperform over the next 24 h") are evaluated first as **signals** on every observation (rank correlation with the later outcome, clustered by pool and day), and become paper **strategies** only after the signal passes §8.1.
 
@@ -384,21 +400,21 @@ Directional hypotheses ("pools where the LP part explains most of a depth drop u
 | Branch | What it simulates |
 |---|---|
 | `taken` | The policy's action, filled against the observation at `t_avail + latency` (latency default 2 s, recorded). |
-| `no-trade-control` | Doing nothing (for a seller task: the sell-now baseline). Every P&L is reported against it. |
+| `sell-now-control` | The control: all of q sold on the decision observation, same latency. Every advantage is reported against it. It is an immediate sale, not a no-trade arm; branch sets stored under store migration 4 call it `no-trade-control`, and from migration 5 the store reads them under the new name without rewriting them. |
 | `cf-size` | The same action at ½× and 2× size (impact curvature). |
 | `cf-delay` | The same action filled against the *next* observation (pessimistic: the state moved before the fill). |
-| `cf-exit-rule` | The same entry with the other registered exit rules. |
+| `cf-exit-rule` | The same task with the other registered exit rules (`all-at-once`, `split-3`, `wait-1`). These give every rule's advantage on every decision observation that has a branch set. |
 | `cf-worst-k` | The same action after the worst k-coalition at this size withdraws, k = 1 and k = Q − 1 (from `dualCurve` / the envelope). TailDrop's own stress test, applied to a paper trade. |
 
 Branches of one decision share everything up to the fill, so they are compared pairwise and never counted as independent outcomes.
 
 ### 7.3 Rejections
 
-Every candidate the runner considers and does not act on is a `decision` with `action = rejected` and a `rejection` row naming the gate: `data-quality` (observation not research-valid), `liquidity` (size above a share of R_1), `exit-quorum` (Q at the position size below the floor, default 2), `risk-limit`, `budget`, `kill-switch`, `holdout-seal` (the experiment's holdout window is open and this strategy is not the registered one), `duplicate`. Rejections are outcomes too: the marker closes a "would-have" branch for a sample of them so the cost of each gate can be measured.
+Every candidate the runner considers and does not act on is a `decision` with `action = rejected` and a `rejection` row naming the gate: `data-quality` (observation not research-valid), `liquidity` (size above a share of R_1, default 0.25), `exit-quorum` (Q at the position size below a strategy's floor; only `quorum-guard@1` sets one, 2, which the liquidity gate already implies, so this gate never decides alone and check L7 asserts that), `risk-limit`, `budget`, `kill-switch`, `holdout-seal` (the experiment's holdout window is open and this strategy is not the registered one), `duplicate`. Rejections are outcomes too: the marker closes a "would-have" branch for a sample of them so the cost of each gate can be measured.
 
 ### 7.4 Randomization
 
-A registered share (default 10 %) of a strategy's eligible decisions is decided by a seeded coin with a recorded propensity, so off-policy estimates (IPS, doubly robust) of other rules are possible, and the no-trade control is a real control. Seeds and propensities are in the ledger.
+A registered share (default 10 %) of a strategy's eligible decisions is decided by a seeded coin with a recorded propensity, so off-policy estimates (IPS, doubly robust) of other rules are possible. The sell-now control is filled on every branch set, so it needs no randomization of its own. Seeds and propensities are in the ledger.
 
 ---
 

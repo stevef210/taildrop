@@ -1,7 +1,7 @@
 /**
- * The runner's Ledger on observe's store (migration 4: ticks, decisions, gated rejections, decision_outcomes).
+ * The runner's Ledger on observe's store (migrations 4 and 5: ticks, decisions, gated rejections, decision_outcomes).
  * The store enforces the ledger invariants itself (one decision per tick/strategy/candidate, a gate per rejection,
- * a propensity per taken decision, exactly one no-trade-control control per branch set); this adapter only maps.
+ * a propensity per taken decision, exactly one sell-now-control control per branch set); this adapter only maps.
  *
  * Call `closeBatch` after each tick and each mark: it writes the audit link that covers the rows just written.
  */

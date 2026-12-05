@@ -6,7 +6,8 @@
  *            a share of taken decisions over the registered exit rules and records the propensity (§7.4).
  *   mark(t)  for each taken decision, and a seeded sample of rejected ones, once `horizonObs` research-valid
  *            observations of the pool are available after the decision observation (or `maxMarkWaitSec` has
- *            passed): agent/sim's branches() (taken, no-trade-control, cf-size, cf-delay, cf-exit-rule, cf-worst-k).
+ *            passed): agent/sim's branches() (taken, sell-now-control, cf-size, cf-delay, cf-exit-rule, cf-worst-k).
+ *            The control is an immediate sale of the whole size on the decision observation, not a no-trade arm.
  *
  * Deterministic: no wall clock, no Math.random. The same observations, config and seed give the same ledger.
  * Paper only. A paper result is not evidence of real profitability.
@@ -16,7 +17,7 @@ import { buildMarket } from "../../src/model/build.js";
 import { dualCurve, quorumFromCurve } from "../../src/engine/quorum.js";
 import { longTailSide } from "../checks/snapshots.js";
 import { branches, canonicalJson, toStoreRows, type BranchSet } from "../sim/branches.js";
-import { EXIT_RULES, RULE_IDS, key, type Strategy } from "./strategies.js";
+import { DRAIN_MAX_GAP_SEC, EXIT_RULES, RULE_IDS, key, type Strategy } from "./strategies.js";
 import type { ObservationSource } from "./source.js";
 import { GATES, type Candidate, type DecisionInputs, type DecisionRow, type Gate, type Ledger, type OutcomeRow, type RejectionRow } from "./types.js";
 
@@ -81,25 +82,50 @@ export class Runner {
 
   /** What a candidate's decision sees at t. Shared by every strategy at this tick. */
   inputs(c: Candidate, t: string): { x: DecisionInputs; problem: string | null } {
-    const empty: DecisionInputs = { observationId: null, observedAt: null, availableAt: null, qualityTier: null, side: null, spot: null, activeFee: null, baseFee: null, R0: null, R1: null, qUi: null, amountInRaw: null, Q: null, controllers: null };
+    const empty: DecisionInputs = { observationId: null, observedAt: null, availableAt: null, qualityTier: null, side: null, spot: null, activeFee: null, baseFee: null, R0: null, R1: null, qUi: null, amountInRaw: null, Q: null, controllers: null, prevObservationId: null, prevAvailableAt: null, R1Prev: null };
     const m = this.source.latest(c.pool, t);
     if (!m) return { x: empty, problem: "no observation of this pool available" };
     const x: DecisionInputs = { ...empty, observationId: m.id, observedAt: m.observedAt, availableAt: m.availableAt, qualityTier: m.qualityTier };
     if (sec(t) - sec(m.observedAt) > this.cfg.maxStalenessSec) return { x, problem: `latest observation is ${Math.round(sec(t) - sec(m.observedAt))} s old (limit ${this.cfg.maxStalenessSec} s)` };
     if (m.qualityTier !== "research-valid") return { x, problem: `latest observation is ${m.qualityTier ?? "unrated"}` };
-    const snap = this.source.load(m.id);
-    const side = longTailSide(snap);
-    const b = buildMarket(snap, { side, partition: "address", unknown: "fixed", nowSec: sec(m.observedAt) });
-    const R = b.market.prices.length ? dualCurve(b.market, b.spotPrice * (1 - this.cfg.eps)).worstDepth : new Float64Array([0]);
+    const cur = this.curve(m.id, m.observedAt);
+    const { side, b, R } = cur;
     const R0 = R[0], R1 = R.length > 1 ? R[1] : R[0];
     const qUi = R0 * c.sizeFraction;
     const raw = BigInt(Math.floor(qUi * 10 ** b.soldToken.decimals));
+    // the previous read (depth-drain@1): research-valid, available before the decision observation, at most
+    // DRAIN_MAX_GAP_SEC older, read on the same side; R_1 on it by the same solver and eps
+    const p = this.source.previous(c.pool, m.availableAt, t);
+    let prev: { id: number; availableAt: string; R1: number } | null = null;
+    if (p && sec(m.observedAt) - sec(p.observedAt) <= DRAIN_MAX_GAP_SEC && sec(m.observedAt) > sec(p.observedAt)) {
+      const pc = this.curve(p.id, p.observedAt);
+      if (pc.side === side) prev = { id: p.id, availableAt: p.availableAt, R1: pc.R.length > 1 ? pc.R[1] : pc.R[0] };
+    }
     Object.assign(x, {
-      side, spot: b.spotPrice, activeFee: b.activeFee, baseFee: baseFeeOf(snap), R0, R1, qUi, amountInRaw: raw.toString(),
+      side, spot: b.spotPrice, activeFee: b.activeFee, baseFee: baseFeeOf(cur.snap), R0, R1, qUi, amountInRaw: raw.toString(),
       Q: raw > 0n ? quorumFromCurve(R, qUi) : null, controllers: b.market.controllers.length,
+      prevObservationId: prev?.id ?? null, prevAvailableAt: prev?.availableAt ?? null, R1Prev: prev?.R1 ?? null,
     });
     if (raw <= 0n) return { x, problem: "no sellable depth to −eps on the long-tail side" };
     return { x, problem: null };
+  }
+
+  /** The worst-case depth curve of one observation at eps, on its long-tail side. Memoized: every candidate size and
+   *  the next tick's depth-drain comparison read the same curve. */
+  private curves = new Map<string, { snap: any; side: "sellX" | "sellY"; b: ReturnType<typeof buildMarket>; R: Float64Array }>();
+  private curve(id: number, observedAt: string) {
+    const k = `${id}|${observedAt}`;
+    let v = this.curves.get(k);
+    if (!v) {
+      const snap = this.source.load(id);
+      const s = longTailSide(snap);
+      const b = buildMarket(snap, { side: s, partition: "address", unknown: "fixed", nowSec: sec(observedAt) });
+      const R = b.market.prices.length ? dualCurve(b.market, b.spotPrice * (1 - this.cfg.eps)).worstDepth : new Float64Array([0]);
+      v = { snap, side: s, b, R };
+      this.curves.set(k, v);
+      if (this.curves.size > 512) this.curves.delete(this.curves.keys().next().value!);
+    }
+    return v;
   }
 
   /** One tick: exactly one decision per (strategy, candidate). */
