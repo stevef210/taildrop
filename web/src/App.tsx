@@ -1730,7 +1730,7 @@ function BuildTests() {
   const [m, setM] = useState<Awaited<ReturnType<typeof api.status>>["releaseManifest"]>(undefined);
   useEffect(() => { api.status().then((s) => setM(s.releaseManifest ?? null)).catch(() => setM(null)); }, []);
   if (!m) return null;
-  return <p className="muted">{m.check.state === "current" ? m.check.note : `Test results: ${m.check.note}.`} Built {m.builtAt.slice(0, 10)}; details in <a href="/api/status">/api/status</a>.</p>;
+  return <p className="muted">{m.check.state === "current" ? `${m.check.note}.` : `Test results: ${m.check.note}.`} Built {m.builtAt.slice(0, 10)}; details in <a href="/api/status">/api/status</a>.</p>;
 }
 
 function Method() {
