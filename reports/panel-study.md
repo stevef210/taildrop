@@ -1,6 +1,6 @@
 # Method study: largest-LP stress test and greedy vs the exact worst case
 
-Generated 2026-12-04T21:00:18.849Z. Source: the collector panel (8092 snapshots = one per pool and cycle, 191 pools, 43 cycles from 2026-12-03T00:00:00.000Z to 2026-12-04T20:30:00.000Z; 265 duplicate rows from a collector restart dropped). Every comparison is on the same pool, snapshot, sale and tolerance; only the method that picks the withdrawing LPs differs.
+Generated 2026-12-05T02:55:48.534Z. Source: the collector panel (8092 snapshots = one per pool and cycle, 191 pools, 43 cycles from 2026-12-03T00:00:00.000Z to 2026-12-04T20:30:00.000Z; 265 duplicate rows from a collector restart dropped; input pinned to cycles up to 2026-12-04T20:30:00.000Z and rows whose capture completed by 2026-12-04T21:00:10.000Z, 8357 rows before deduplication). Every comparison is on the same pool, snapshot, sale and tolerance; only the method that picks the withdrawing LPs differs.
 
 Definitions: *false reassurance at k* = the method leaves at least the sale after k exits while the exact worst k leave less. *Quorum overstated* = the method's Exit Quorum is higher than the exact one (it needs more exits to break the sale, or finds none within k ≤ 10). Depth gap = method depth ÷ exact depth − 1 after Q exits (Q = the exact Exit Quorum), where the exact depth is above zero.
 
@@ -50,22 +50,53 @@ Largest disagreements, $2,000 within 5%:
 
 ## k = 1 and 2 over every cycle (8092 snapshots)
 
-Conditional: of the snapshots where the exact worst k exits break the sale, the share where the largest-LP test says it survives. Unconditional: the same misses as a share of every snapshot. Snapshots of one pool are not independent (a pool appears once per cycle), so read the pool counts alongside the rates.
+An observation is *comparable* at k when both the exact depth and the largest-LP depth after k exits are recorded. The collector stores a curve only up to the pool's number of LPs, so an observation of a pool with fewer than k LPs has no value at k: per cell, 88 observations have no value at k = 1 (no LP) and 486 have none at k = 2 (at most one LP); 0 values are missing for any other reason across all cells. *Modeled failure* at k: the exact worst k exits leave less than the sale. *Disagreement*: a modeled failure where the largest-LP test leaves at least the sale (it calls the sale safe). Rates are of modeled failures (conditional miss rate) and of comparable observations; an unavailable comparison is counted as missing, never as "not missed", and no rate is taken over all snapshots.
 
-| ε | Sale | Snapshots | Breakable by 1 | Largest-LP says safe (conditional / unconditional) | Breakable by 2 | Largest-LP says safe (conditional / unconditional) | Pools ever affected |
-|---|---|---|---|---|---|---|---|
-| 2% | $500 | 8092 | 3587 | 240 (6.7% / 3.0%) | 4338 | 480 (11.1% / 5.9%) | 57 / 191 |
-| 2% | $2,000 | 8092 | 5495 | 348 (6.3% / 4.3%) | 5831 | 344 (5.9% / 4.3%) | 55 / 191 |
-| 2% | $10,000 | 8092 | 7035 | 98 (1.4% / 1.2%) | 7017 | 147 (2.1% / 1.8%) | 21 / 191 |
-| 2% | $50,000 | 8092 | 7807 | 13 (0.2% / 0.2%) | 7472 | 5 (0.1% / 0.1%) | 5 / 191 |
-| 5% | $500 | 8092 | 2326 | 210 (9.0% / 2.6%) | 2771 | 409 (14.8% / 5.1%) | 40 / 191 |
-| 5% | $2,000 | 8092 | 4008 | 242 (6.0% / 3.0%) | 4653 | 368 (7.9% / 4.5%) | 53 / 191 |
-| 5% | $10,000 | 8092 | 6396 | 132 (2.1% / 1.6%) | 6528 | 128 (2.0% / 1.6%) | 27 / 191 |
-| 5% | $50,000 | 8092 | 7560 | 20 (0.3% / 0.2%) | 7373 | 58 (0.8% / 0.7%) | 4 / 191 |
-| 10% | $500 | 8092 | 1735 | 85 (4.9% / 1.1%) | 2056 | 210 (10.2% / 2.6%) | 23 / 191 |
-| 10% | $2,000 | 8092 | 3003 | 197 (6.6% / 2.4%) | 3706 | 294 (7.9% / 3.6%) | 37 / 191 |
-| 10% | $10,000 | 8092 | 5593 | 109 (1.9% / 1.3%) | 5760 | 150 (2.6% / 1.9%) | 21 / 191 |
-| 10% | $50,000 | 8092 | 7240 | 8 (0.1% / 0.1%) | 7054 | 32 (0.5% / 0.4%) | 7 / 191 |
+**After 1 vs after 2 withdrawals, on one population.** Only observations comparable at both k = 1 and k = 2 (pools with at least two LPs). On this set breakable-by-2 ≥ breakable-by-1 by construction (the exact worst depth is non-increasing in k); observations breakable by 1 but not by 2: 0 (must be 0). The disagreement counts equal those of the per-budget table in every cell: with one LP the largest-LP test removes the same LP as the exact worst case, so the excluded observations hold no disagreement; excluding them changes the breakable counts and the rates, not the misses. Snapshots of one pool are not independent (a pool appears once per cycle), so read the pool counts alongside the rates.
+
+| ε | Sale | Observations | Comparable at both | Excluded | Breakable by 1 | Largest-LP says safe (of failures / of comparable) | Breakable by 2 | Largest-LP says safe (of failures / of comparable) | Pools ever affected |
+|---|---|---|---|---|---|---|---|---|---|
+| 2% | $500 | 8092 | 7606 | 486 | 3189 | 240 (7.5% / 3.2%) | 4338 | 480 (11.1% / 6.3%) | 57 / 185 |
+| 2% | $2,000 | 8092 | 7606 | 486 | 5097 | 348 (6.8% / 4.6%) | 5831 | 344 (5.9% / 4.5%) | 55 / 185 |
+| 2% | $10,000 | 8092 | 7606 | 486 | 6637 | 98 (1.5% / 1.3%) | 7017 | 147 (2.1% / 1.9%) | 21 / 185 |
+| 2% | $50,000 | 8092 | 7606 | 486 | 7409 | 13 (0.2% / 0.2%) | 7472 | 5 (0.1% / 0.1%) | 5 / 185 |
+| 5% | $500 | 8092 | 7606 | 486 | 1928 | 210 (10.9% / 2.8%) | 2771 | 409 (14.8% / 5.4%) | 40 / 185 |
+| 5% | $2,000 | 8092 | 7606 | 486 | 3610 | 242 (6.7% / 3.2%) | 4653 | 368 (7.9% / 4.8%) | 53 / 185 |
+| 5% | $10,000 | 8092 | 7606 | 486 | 5998 | 132 (2.2% / 1.7%) | 6528 | 128 (2.0% / 1.7%) | 27 / 185 |
+| 5% | $50,000 | 8092 | 7606 | 486 | 7162 | 20 (0.3% / 0.3%) | 7373 | 58 (0.8% / 0.8%) | 4 / 185 |
+| 10% | $500 | 8092 | 7606 | 486 | 1337 | 85 (6.4% / 1.1%) | 2056 | 210 (10.2% / 2.8%) | 23 / 185 |
+| 10% | $2,000 | 8092 | 7606 | 486 | 2605 | 197 (7.6% / 2.6%) | 3706 | 294 (7.9% / 3.9%) | 37 / 185 |
+| 10% | $10,000 | 8092 | 7606 | 486 | 5195 | 109 (2.1% / 1.4%) | 5760 | 150 (2.6% / 2.0%) | 21 / 185 |
+| 10% | $50,000 | 8092 | 7606 | 486 | 6842 | 8 (0.1% / 0.1%) | 7054 | 32 (0.5% / 0.4%) | 7 / 185 |
+
+**Each budget on its own comparable set.** Every observation that has both values at that k, so the k = 2 rows can hold fewer observations than the k = 1 rows. These counts are over different populations at k = 1 and k = 2: do not compare them across k (use the table above).
+
+| ε | Sale | k | Observations | Comparable | Missing (fewer than k LPs / other) | Modeled failures | Disagreements | Disagreement rate (of failures / of comparable) | Pools ever affected |
+|---|---|---|---|---|---|---|---|---|---|
+| 2% | $500 | 1 | 8092 | 8004 | 88 (88 / 0) | 3587 | 240 | 6.7% / 3.0% | 36 / 191 |
+| 2% | $500 | 2 | 8092 | 7606 | 486 (486 / 0) | 4338 | 480 | 11.1% / 6.3% | 54 / 191 |
+| 2% | $2,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 5495 | 348 | 6.3% / 4.3% | 41 / 191 |
+| 2% | $2,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 5831 | 344 | 5.9% / 4.5% | 37 / 191 |
+| 2% | $10,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 7035 | 98 | 1.4% / 1.2% | 15 / 191 |
+| 2% | $10,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 7017 | 147 | 2.1% / 1.9% | 18 / 191 |
+| 2% | $50,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 7807 | 13 | 0.2% / 0.2% | 4 / 191 |
+| 2% | $50,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 7472 | 5 | 0.1% / 0.1% | 2 / 191 |
+| 5% | $500 | 1 | 8092 | 8004 | 88 (88 / 0) | 2326 | 210 | 9.0% / 2.6% | 27 / 191 |
+| 5% | $500 | 2 | 8092 | 7606 | 486 (486 / 0) | 2771 | 409 | 14.8% / 5.4% | 38 / 191 |
+| 5% | $2,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 4008 | 242 | 6.0% / 3.0% | 33 / 191 |
+| 5% | $2,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 4653 | 368 | 7.9% / 4.8% | 44 / 191 |
+| 5% | $10,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 6396 | 132 | 2.1% / 1.6% | 17 / 191 |
+| 5% | $10,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 6528 | 128 | 2.0% / 1.7% | 17 / 191 |
+| 5% | $50,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 7560 | 20 | 0.3% / 0.2% | 4 / 191 |
+| 5% | $50,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 7373 | 58 | 0.8% / 0.8% | 4 / 191 |
+| 10% | $500 | 1 | 8092 | 8004 | 88 (88 / 0) | 1735 | 85 | 4.9% / 1.1% | 15 / 191 |
+| 10% | $500 | 2 | 8092 | 7606 | 486 (486 / 0) | 2056 | 210 | 10.2% / 2.8% | 22 / 191 |
+| 10% | $2,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 3003 | 197 | 6.6% / 2.5% | 24 / 191 |
+| 10% | $2,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 3706 | 294 | 7.9% / 3.9% | 31 / 191 |
+| 10% | $10,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 5593 | 109 | 1.9% / 1.4% | 16 / 191 |
+| 10% | $10,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 5760 | 150 | 2.6% / 2.0% | 17 / 191 |
+| 10% | $50,000 | 1 | 8092 | 8004 | 88 (88 / 0) | 7240 | 8 | 0.1% / 0.1% | 2 / 191 |
+| 10% | $50,000 | 2 | 8092 | 7606 | 486 (486 / 0) | 7054 | 32 | 0.5% / 0.4% | 6 / 191 |
 
 ## What greedy shows (a negative finding for the exact method)
 
