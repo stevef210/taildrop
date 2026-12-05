@@ -66,11 +66,21 @@ export const FEATURES = [
       };
     },
   }),
-  define<any>({ ...parts, name: "chg.market_part_k1", version: 1, unit: "sold units", definition: "Market (price) part of the change in R_1 since the previous read (Shapley).", compute: part("market") }),
-  define<any>({ ...parts, name: "chg.fees_part_k1", version: 1, unit: "sold units", definition: "Fee part of the change in R_1 since the previous read (Shapley).", compute: part("fees") }),
-  define<any>({ ...parts, name: "chg.lps_part_k1", version: 1, unit: "sold units", definition: "LP part of the change in R_1 since the previous read (Shapley): deposits, withdrawals and moves.", compute: part("lps") }),
+  define<any>({ ...parts, name: "chg.market_part_k1", version: 1, range: { nullable: false }, unit: "sold units", definition: "Market (price) part of the change in R_1 since the previous read (Shapley).", compute: part("market") }),
+  define<any>({ ...parts, name: "chg.fees_part_k1", version: 1, range: { nullable: false }, unit: "sold units", definition: "Fee part of the change in R_1 since the previous read (Shapley).", compute: part("fees") }),
+  define<any>({ ...parts, name: "chg.lps_part_k1", version: 1, range: { nullable: false }, unit: "sold units", definition: "LP part of the change in R_1 since the previous read (Shapley): deposits, withdrawals and moves.", compute: part("lps") }),
   define<any>({
-    ...base, name: "chg.quorum_delta", version: 1, unit: "wallets", definition: "Q after − Q before for the same sale; null when either side has no finite quorum.",
+    ...base, name: "chg.quorum_delta", version: 1, range: { integer: true }, unit: "wallets", definition: "Q after − Q before for the same sale; null when either side has no finite quorum.",
     compute: (c: FeatureCtx, p: P) => { const a = attribution(c, p); if (!a) return undefined; return a.before.quorum === null || a.after.quorum === null ? null : a.after.quorum - a.before.quorum; },
+  }),
+  define<{ eps: number; rel: number }>({
+    ...parts, name: "chg.quorum_delta_rel", version: 1, range: { integer: true }, unit: "wallets",
+    definition: "Chain-only chg.quorum_delta: Q after − Q before for a sale of rel·R_0 of the EARLIER read (sold units); null when either side has no finite quorum.",
+    compute: (c: FeatureCtx, p: P) => { const a = attribution(c, p); if (!a) return undefined; return a.before.quorum === null || a.after.quorum === null ? null : a.after.quorum - a.before.quorum; },
+  }),
+  define<{ eps: number; rel: number }>({
+    ...parts, name: "chg.r0_delta_rel", version: 1, range: { min: -1 }, unit: "fraction of earlier R_0",
+    definition: "Change in R_0 since the previous read as a fraction of the earlier R_0 (chain-only; same solver and eps as chg.attribution).",
+    compute: (c: FeatureCtx, p: P) => { const a = attribution(c, p); if (!a) return undefined; const r0 = c.memo(`prevR0:${p.eps}`, () => curveOfBuilt(c, p.eps)); return r0 > 0 ? r8(a.delta[0] / r0) : null; },
   }),
 ];

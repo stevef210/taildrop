@@ -77,6 +77,11 @@ writer.
   - Times: `inputs_at`, `available_at`, `computed_at`.
   - Links: `observation_id` and `input_obs_json` point to the observations the value was computed from.
   - `expires_at`: set when the computation read CoinGecko data, directly or through a shared derivation (the engine tracks which inputs each value actually read). The value is deleted at that time. Values whose data is already past retention are not stored at all.
+  - `quality_flags` (migration 3): the contract invariants the value breaks, as a JSON array (`below-min: …`, `above-max: …`, `not-integer`, `not-finite`, `increases-at[k]`, `null-not-allowed`). The value is stored as computed, never corrected. Null when it breaks none.
+- **`feature_contracts`** (migration 3): one contract per `(name, version)`, append-only.
+  - `contract_json` holds sourceClass (`chain`, `chain-derived`, `coingecko`, `mixed`, inferred from the inputs), unit, range and invariants, null policy, `maxStalenessSec`, the availability rule, `tierRequired`, the CoinGecko expiry rule, and `codeHash` (sha256 of the compute source). `contract_hash` is its sha256.
+  - Registering a version whose contract differs from the stored one is refused, like a changed definition. Versions registered before migration 3 get their contract the first time they are registered after it.
+- **`feature_tiers`** (view): each value with its observation's quality tier, the contract's `tierRequired` and sourceClass, and `research_valid`: 0 when the value has quality flags, 1 when the tier meets `tierRequired` (or it is `any`), null when either is unknown.
 
 ### Research
 

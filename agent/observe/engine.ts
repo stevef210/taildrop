@@ -9,6 +9,7 @@
 import { cgExpiry, type Prov, type Store } from "../store/db.js";
 import { paramsKey, type Cost, type FeatureCtx, type FeatureInputs, type InputName } from "./features/types.js";
 import type { RegisteredFeature } from "./registry.js";
+import { checkValue, contractOf, type FeatureContract } from "./contract.js";
 
 export interface ComputedValue {
   def: RegisteredFeature;
@@ -21,6 +22,8 @@ export interface ComputedValue {
   ms: number;
   /** set when the computation read CoinGecko data (directly or through a memo): purged 24 h after that data's fetch */
   expiresAt: string | null;
+  /** contract invariants the value breaks (stored with it as quality_flags) */
+  flags: string[];
 }
 
 export interface ComputeResult {
@@ -44,15 +47,25 @@ export interface ComputeOptions {
   now?: () => number;
 }
 
-export function computeFeatures(defs: RegisteredFeature[], inputs: FeatureInputs, opts: ComputeOptions): ComputeResult {
+export function computeFeatures(defs: RegisteredFeature[], allInputs: FeatureInputs, opts: ComputeOptions): ComputeResult {
   const now = opts.now ?? Date.now;
   const start = now();
   const out: ComputeResult = { values: [], skipped: [], errors: [] };
   const memo = new Map<string, { value: unknown; used: Set<InputName> }>();
   const trackers: Array<Set<InputName>> = [];
-  const timeOf = (n: InputName) => (inputs[n] ? inputs[n]!.at : null);
+  const contracts = new Map<RegisteredFeature, FeatureContract>();
 
   for (const def of defs) {
+    const contract = contracts.get(def) ?? contractOf(def);
+    contracts.set(def, contract);
+    // an input older than the contract's staleness limit, measured against the chain read, counts as absent
+    let inputs = allInputs;
+    if (contract.maxStalenessSec !== null && allInputs.snapshot) {
+      const ref = Date.parse(allInputs.snapshot.at), lim = contract.maxStalenessSec * 1000;
+      const stale = (["coingecko"] as const).filter((n) => allInputs[n] && Math.abs(Date.parse(allInputs[n]!.at) - ref) > lim);
+      if (stale.length) { inputs = { ...allInputs }; for (const n of stale) inputs[n] = null; }
+    }
+    const timeOf = (n: InputName) => (inputs[n] ? inputs[n]!.at : null);
     if (opts.only && !opts.only(def.name)) continue;
     if (opts.maxCost && COST_RANK[def.cost] > COST_RANK[opts.maxCost]) { out.skipped.push({ name: def.name, params: "*", reason: `cost ${def.cost} above ${opts.maxCost}` }); continue; }
     if (opts.budgetMs !== undefined && now() - start > opts.budgetMs) { out.skipped.push({ name: def.name, params: "*", reason: "pool time budget spent" }); continue; }
@@ -109,7 +122,7 @@ export function computeFeatures(defs: RegisteredFeature[], inputs: FeatureInputs
           ? new Date(Math.max(t1, Date.parse(inputsAt))).toISOString()
           : new Date(Date.parse(inputsAt) + def.latencyMs).toISOString();
         const expiresAt = used.has("coingecko") && inputs.coingecko ? cgExpiry(inputs.coingecko.at) : null;
-        out.values.push({ def, params, paramsKey: pk, value, inputsAt, availableAt, computedAt, ms: t1 - t0, expiresAt });
+        out.values.push({ def, params, paramsKey: pk, value, inputsAt, availableAt, computedAt, ms: t1 - t0, expiresAt, flags: checkValue(contract, value) });
       } catch (e) {
         out.errors.push({ name: def.name, params: pk, error: (e as Error).message.slice(0, 300) });
       } finally {
@@ -131,7 +144,7 @@ export function persistFeatures(store: Store, pool: string | null, values: Compu
       if (v.expiresAt && Date.parse(v.expiresAt) <= now) { expired++; continue; }
       const r = store.insertFeature({
         ...prov, name: v.def.name, version: v.def.version, params_key: v.paramsKey, pool, observation_id: link.observationId ?? null,
-        value: v.value, inputs_at: v.inputsAt, available_at: v.availableAt, computed_at: v.computedAt, input_obs: link.inputObs, expires_at: v.expiresAt,
+        value: v.value, inputs_at: v.inputsAt, available_at: v.availableAt, computed_at: v.computedAt, input_obs: link.inputObs, expires_at: v.expiresAt, quality_flags: v.flags,
       }, now);
       if (r.inserted) inserted++;
     }

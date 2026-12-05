@@ -223,10 +223,10 @@ export function killRequested(killFile: string, signal?: AbortSignal) {
 const HAS_PAYLOAD = "(blob_sha256 IS NOT NULL OR payload_ref IS NOT NULL OR payload_json IS NOT NULL)";
 
 /** Latest stored snapshot of a pool (for "what changed" across runs), if recent enough and kept. */
-function lastStoredSnapshot(store: Store, pool: string, before: number): PoolSnapshot | null {
+function lastStoredSnapshot(store: Store, pool: string, before: number): { snap: PoolSnapshot; obsId: number } | null {
   const r = store.db.prepare(`SELECT id, observed_at FROM observations WHERE kind = 'pool-snapshot' AND pool = ? AND ${HAS_PAYLOAD} ORDER BY observed_at DESC LIMIT 1`).get(pool) as any;
   if (!r || before - Date.parse(r.observed_at) > MAX_GAP_MIN * 60_000) return null;
-  try { const p = store.observationPayload(r.id); return p ? decodeSnapshot(p) : null; } catch { return null; }
+  try { const p = store.observationPayload(r.id); return p ? { snap: decodeSnapshot(p), obsId: r.id } : null; } catch { return null; }
 }
 
 /** Delta base for a pool: the observer's latest stored read and its latest keyframe time. */
@@ -352,7 +352,8 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
     sum.pools = pools;
     log(`run ${runId}: ${pools.length} pools, ${defs.length} features, cadence ${o.cadenceSec}s, up to ${caps.maxCycles} cycles`);
 
-    const prev = new Map<string, PoolSnapshot>();
+    // the previous read of each pool and its observation id (recorded in input_obs, so every value's inputs are traceable)
+    const prev = new Map<string, { snap: PoolSnapshot; obsId: number }>();
     for (const p of pools) { const s = lastStoredSnapshot(store, p, now()); if (s) prev.set(p, s); }
     const bases = new Map<string, DeltaBase | null>();
     const perPool = defs.filter((d) => !d.inputs.includes("cohort"));
@@ -401,14 +402,14 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
       sum.purged.payloads += pr.payloads; sum.purged.features += pr.features;
 
       // 1. CoinGecko, one batched read for the cohort (kept 24 h at most)
-      const cg = new Map<string, { at: string; value: PoolSummary }>();
+      const cg = new Map<string, { at: string; value: PoolSummary; obsId: number }>();
       if (!dailyCap("coingecko")) {
         try {
           const r = await src.coingecko(pools);
           const at = r.at ?? new Date(now()).toISOString();
           for (const p of r.pools) {
-            cg.set(p.address, { at, value: p });
-            store.insertObservation({ ...prov, kind: "cg-pool", pool: p.address, observed_at: at, available_at: at, payload: p, retention: { kind: "coingecko", fetchedAt: at, expiresAt: cgExpiry(at) } }, now());
+            const o = store.insertObservation({ ...prov, kind: "cg-pool", pool: p.address, observed_at: at, available_at: at, payload: p, retention: { kind: "coingecko", fetchedAt: at, expiresAt: cgExpiry(at) } }, now());
+            cg.set(p.address, { at, value: p, obsId: o.id });
             sum.observations++;
           }
         } catch (e) {
@@ -446,6 +447,10 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
         // keyframe every KEYFRAME_MS, deltas on the previous stored read in between; the delta is verified to rebuild
         // the full snapshot byte for byte (canonical JSON) before it is used
         const encoded = canonicalize(encodeSnapshot(snap));
+        // features see the read as it is stored (canonical key order, no SDK objects), never the live object: a value
+        // then recomputes bit for bit from the store, and a live read compares with a stored one like with like
+        // (src/attribution.ts compares limit-order bins as JSON, which depends on key order)
+        const view = decodeSnapshot(encoded);
         const fullJson = canonicalJson(encoded);
         const contentHash = sha256(fullJson);
         if (!bases.has(pool)) bases.set(pool, keep ? lastObserverBase(store, pool) : null);
@@ -482,20 +487,21 @@ export async function runObserver(o: ObserverOptions): Promise<ObserverSummary> 
         sum.snapshots++; sum.observations++;
 
         const g = cg.get(pool) ?? null;
+        const pv = prev.get(pool) ?? null;
         const inputs: FeatureInputs = {
           pool,
-          snapshot: { at: snap.fetchedAt, value: snap },
-          "prev-snapshot": prev.has(pool) ? { at: prev.get(pool)!.fetchedAt, value: prev.get(pool)! } : null,
+          snapshot: { at: view.fetchedAt, value: view },
+          "prev-snapshot": pv ? { at: pv.snap.fetchedAt, value: pv.snap } : null,
           coingecko: g,
         };
         const res = computeFeatures(perPool, inputs, { mode: "live", maxCost: caps.maxCost, budgetMs: caps.poolFeatureBudgetMs, now });
-        const w = persistFeatures(store, pool, res.values, { ...prov, slot, read_at: snap.fetchedAt }, { observationId: obs.id, inputObs: [obs.id] }, now());
+        const w = persistFeatures(store, pool, res.values, { ...prov, slot, read_at: snap.fetchedAt }, { observationId: obs.id, inputObs: [obs.id, ...(pv ? [pv.obsId] : []), ...(g ? [g.obsId] : [])] }, now());
         sum.features += w.inserted; sum.expiredSkipped += w.expired;
         sum.featureErrors += res.errors.length;
         for (const e of res.errors) log(`${pool}: feature ${e.name} ${e.params}: ${e.error}`);
         log(`${pool}: slot ${slot}, ${quality.tier}, ${storage.storage}${deltaGz !== null ? ` ${deltaGz} B gz vs ${fullGz} B full` : ""}, ${res.values.length} feature values, ${res.skipped.length} skipped, ${res.errors.length} errors`);
-        prev.set(pool, snap);
-        cohort.push({ pool, snapshot: snap, obsId: obs.id });
+        prev.set(pool, { snap: view, obsId: obs.id });
+        cohort.push({ pool, snapshot: view, obsId: obs.id });
       }
 
       // 3. cohort-level features: knowable only once every pool of the cycle is read

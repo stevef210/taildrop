@@ -40,6 +40,11 @@ export interface FeatureCtx {
 }
 
 export type Cost = "cheap" | "medium" | "expensive";
+/** see agent/observe/contract.ts */
+export type SourceClass = "chain" | "chain-derived" | "coingecko" | "mixed";
+export type TierRequired = "research-valid" | "sensitivity-only" | "any";
+/** invariants checked when a value is written; numbers and every element of number vectors */
+export interface ValueRange { min?: number; max?: number; integer?: boolean; nonIncreasing?: boolean; nullable?: boolean; allowInfinite?: boolean }
 
 export interface FeatureDef<P extends Record<string, number | string> = Record<string, number | string>> {
   name: string;
@@ -54,6 +59,13 @@ export interface FeatureDef<P extends Record<string, number | string> = Record<s
   cost: Cost;
   /** a number, null (a real "none", e.g. no finite quorum), a JSON-able structure, or undefined when not computable */
   compute(ctx: FeatureCtx, params: P): unknown;
+  /* ---- contract (agent/observe/contract.ts); defaults are filled there ---- */
+  /** must match what the inputs make it (inferred when absent) */
+  sourceClass?: SourceClass;
+  range?: ValueRange;
+  nullPolicy?: string;
+  maxStalenessSec?: number;
+  tierRequired?: TierRequired;
 }
 
 export const define = <P extends Record<string, number | string>>(f: FeatureDef<P>) => f as unknown as FeatureDef;

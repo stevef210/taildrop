@@ -17,24 +17,24 @@ const snapOnly = { inputs: ["snapshot" as const], latencyMs: 1_000, cost: "cheap
 const pair = { inputs: ["snapshot" as const, "prev-snapshot" as const], latencyMs: 1_000, cost: "cheap" as const };
 
 export const FEATURES = [
-  define({ ...snapOnly, name: "lp.owners", version: 1, unit: "wallets", definition: "Distinct position owners in the pool.", compute: (c) => ownersOf(c, "snapshot").size }),
-  define({ ...snapOnly, name: "lp.max_positions_per_owner", version: 1, unit: "positions", definition: "Most positions held by one owner.", compute: (c) => Math.max(0, ...ownersOf(c, "snapshot").values()) }),
-  define({ ...snapOnly, name: "lp.multi_position_owners", version: 1, unit: "wallets", definition: "Owners holding more than one position.", compute: (c) => [...ownersOf(c, "snapshot").values()].filter((n) => n > 1).length }),
+  define({ ...snapOnly, name: "lp.owners", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "wallets", definition: "Distinct position owners in the pool.", compute: (c) => ownersOf(c, "snapshot").size }),
+  define({ ...snapOnly, name: "lp.max_positions_per_owner", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "positions", definition: "Most positions held by one owner.", compute: (c) => Math.max(0, ...ownersOf(c, "snapshot").values()) }),
+  define({ ...snapOnly, name: "lp.multi_position_owners", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "wallets", definition: "Owners holding more than one position.", compute: (c) => [...ownersOf(c, "snapshot").values()].filter((n) => n > 1).length }),
   define({
-    ...snapOnly, name: "lp.operator_delegated_positions", version: 1, unit: "positions",
+    ...snapOnly, name: "lp.operator_delegated_positions", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "positions",
     definition: "Positions whose operator or fee owner differs from the owner (delegated management).",
     compute: (c) => c.snapshot!.positions.filter((p) => (p.operator !== p.owner && p.operator !== "11111111111111111111111111111111") || (p.feeOwner !== p.owner && p.feeOwner !== "11111111111111111111111111111111")).length,
   }),
   define({
-    ...pair, name: "lp.new_owners", version: 1, unit: "wallets", definition: "Owners present now and absent at the previous read of this pool.",
+    ...pair, name: "lp.new_owners", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "wallets", definition: "Owners present now and absent at the previous read of this pool.",
     compute: (c) => { if (!c.prevSnapshot) return undefined; const a = ownersOf(c, "prevSnapshot"); return [...ownersOf(c, "snapshot").keys()].filter((o) => !a.has(o)).length; },
   }),
   define({
-    ...pair, name: "lp.exited_owners", version: 1, unit: "wallets", definition: "Owners present at the previous read and absent now.",
+    ...pair, name: "lp.exited_owners", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "wallets", definition: "Owners present at the previous read and absent now.",
     compute: (c) => { if (!c.prevSnapshot) return undefined; const b = ownersOf(c, "snapshot"); return [...ownersOf(c, "prevSnapshot").keys()].filter((o) => !b.has(o)).length; },
   }),
   define({
-    ...pair, name: "lp.position_churn", version: 1, unit: "positions", definition: "Position accounts opened plus closed since the previous read.",
+    ...pair, name: "lp.position_churn", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "positions", definition: "Position accounts opened plus closed since the previous read.",
     compute: (c) => {
       if (!c.prevSnapshot) return undefined;
       const a = new Set(c.prevSnapshot.positions.map((p) => p.address)), b = new Set(c.snapshot!.positions.map((p) => p.address));
@@ -42,7 +42,7 @@ export const FEATURES = [
     },
   }),
   define({
-    inputs: ["snapshot", "cohort"], latencyMs: 1_000, cost: "cheap", name: "cohort.shared_owners", version: 1, unit: "wallets",
+    inputs: ["snapshot", "cohort"], latencyMs: 1_000, cost: "cheap", name: "cohort.shared_owners", version: 1, range: { min: 0, integer: true, nullable: false }, unit: "wallets",
     definition: "Owners of this pool who also hold a position in another pool read in the same cycle.",
     compute: (c) => {
       if (!c.cohort) return undefined;
