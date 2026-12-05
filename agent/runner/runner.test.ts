@@ -137,3 +137,12 @@ describe("Undertow runner (Phase 4)", () => {
     expect(victim).toBeTruthy();
   }, 120_000);
 });
+
+describe("Undertow runner: run independence", () => {
+  it("randomization and marking do not depend on the run id", () => {
+    const pick = (L: MemoryLedger) => L.decisions.map((d) => [d.decided_at, d.strategy, d.candidate_key, d.action, d.logged_rule, d.randomized, d.propensity, L.rejections.get(d.id)?.marked ?? null].join("|"));
+    const a = run(source(), { runId: "run-a", randomShare: 0.5 }, 2).L, b = run(source(), { runId: "run-b", randomShare: 0.5 }, 2).L;
+    expect(pick(a)).toEqual(pick(b));
+    expect(a.hash()).not.toBe(b.hash()); // ids differ (they carry the run), choices do not
+  }, 120_000);
+});

@@ -114,6 +114,8 @@ export class Runner {
       for (const s of this.cfg.strategies) {
         const sk = key(s);
         const id = "dec:" + sha(`${tickId}|${sk}|${c.key}`).slice(0, 32);
+        // coins are keyed by what is decided, not by the run: a replay under another run id draws the same
+        const draw = `${t}|${sk}|${c.key}`;
         const failing: Array<{ gate: Gate; detail: string }> = [];
         if (kill) failing.push({ gate: "kill-switch", detail: "kill switch set at this tick" });
         if (problem) failing.push({ gate: "data-quality", detail: problem });
@@ -132,12 +134,12 @@ export class Runner {
         const policy = problem ? null : s.choose(x);
         const base = { id, tick_id: tickId, experiment_id: this.cfg.experimentId, strategy: sk, candidate_key: c.key, pool: c.pool, decided_at: t, policy_rule: policy, seed: this.cfg.seed, inputs: x, input_hash: sha(canonicalJson(x)) };
         if (failing.length) {
-          const r: RejectionRow = { decision_id: id, gate: failing[0].gate, detail: failing[0].detail, failing: failing.map((f) => f.gate), marked: !problem && coin(this.cfg.seed, `${id}|mark`) < this.cfg.markShare };
+          const r: RejectionRow = { decision_id: id, gate: failing[0].gate, detail: failing[0].detail, failing: failing.map((f) => f.gate), marked: !problem && coin(this.cfg.seed, `${draw}|mark`) < this.cfg.markShare };
           this.ledger.addDecision({ ...base, action: "rejected", logged_rule: null, randomized: false, propensity: null }, r);
           continue;
         }
-        const randomized = coin(this.cfg.seed, `${id}|coin`) < this.cfg.randomShare;
-        const logged = randomized ? RULE_IDS[Math.min(n - 1, Math.floor(coin(this.cfg.seed, `${id}|draw`) * n))] : policy!;
+        const randomized = coin(this.cfg.seed, `${draw}|coin`) < this.cfg.randomShare;
+        const logged = randomized ? RULE_IDS[Math.min(n - 1, Math.floor(coin(this.cfg.seed, `${draw}|draw`) * n))] : policy!;
         const propensity = (1 - this.cfg.randomShare) * (logged === policy ? 1 : 0) + this.cfg.randomShare / n;
         this.ledger.addDecision({ ...base, action: "taken", logged_rule: logged, randomized, propensity }, null);
         takenThisTick++;

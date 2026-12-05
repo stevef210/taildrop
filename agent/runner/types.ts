@@ -6,7 +6,7 @@
  * (agent/sim/branches.ts) once enough following observations exist, for every taken decision and a seeded sample of
  * rejected ones ("would-have"). Paper only: nothing here signs or sends anything.
  */
-import type { PaperTradeRow } from "../sim/branches.js";
+import type { PaperTradeRow, StoreBranchKind } from "../sim/branches.js";
 
 /** §7.3 gates, in the order they are checked. The first that fails names the rejection. */
 export const GATES = ["kill-switch", "data-quality", "duplicate", "holdout-seal", "budget", "risk-limit", "liquidity", "exit-quorum"] as const;
@@ -88,7 +88,7 @@ export interface OutcomeRow {
   reason: string | null;
   following_observation_ids: number[];
   opportunity: { id: string; experiment_id: string | null; pool: string; decided_at: string; features: unknown; dependence_group: string } | null;
-  branches: Array<{ id: string; kind: string; is_control: boolean; params: any }>;
+  branches: Array<{ id: string; kind: StoreBranchKind; is_control: boolean; params: any }>;
   paperTrades: PaperTradeRow[];
   quorum: { eps: number; q: number; Q: number | null; controllers: number } | null;
 }
