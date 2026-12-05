@@ -164,3 +164,31 @@ describe("impact basis", async () => {
     expect(a.after.quorum).toBe(page.quorum);
   });
 });
+
+// The same limit orders read from two sources (a live read vs a stored file whose store sorted object keys) must not
+// count as an LP change; a real change in an order's amount must.
+describe("unchanged limit orders are not an LP change", () => {
+  for (const f of fixtures.filter((x) => (x.snap as PoolSnapshot).limitOrders.length)) {
+    const A = f.snap as PoolSnapshot;
+    const side = sideOf(f);
+    const p = { side, eps: 0.05, size: sizeFor(curve(A, side, 0.05, Date.parse(A.fetchedAt) / 1000).R), kMax: 5 };
+
+    it(`${f.name}: limit-order bins with other key and bin order → no owner changed`, () => {
+      const B = clone(A);
+      B.limitOrders = B.limitOrders.map((o) => ({ ...o, bins: [...o.bins].reverse().map((b) => ({ isAsk: b.isAsk, age: b.age, amount: b.amount, binId: b.binId })) }));
+      expect(JSON.stringify(Object.keys(B.limitOrders[0].bins[0]))).not.toBe(JSON.stringify(Object.keys(A.limitOrders[0].bins[0])));
+      const a = attributeChange(A, at(B, 10), p);
+      expect(a.observed.ownersChanged).toBe(0);
+      expect(a.owners).toEqual([]);
+    });
+
+    it(`${f.name}: one limit order's amount changes → that owner, and only it, changed`, () => {
+      const B = clone(A);
+      const o = B.limitOrders[0];
+      o.bins = o.bins.map((b, i) => (i === 0 ? { ...b, amount: b.amount + 1n } : b));
+      const a = attributeChange(A, at(B, 10), p);
+      expect(a.observed.ownersChanged).toBe(1);
+      expect(a.owners.map((x) => x.owner)).toEqual([o.owner]);
+    });
+  }
+});
