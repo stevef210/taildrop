@@ -3,6 +3,12 @@
  * committed snapshots (10 baselines of 9 pools and the 4 example certificates) with no error and no value that
  * breaks its contract's invariants. Plus the contract rules themselves: refusal of a changed contract without a
  * version bump, stale CoinGecko inputs counted as absent, and the invariant checks.
+ *
+ * Value pins (agent/checks/golden/feature-values.json): a hash per feature version of every value it computes on those
+ * snapshots. A feature version names one function of its inputs, but its definition hash covers only the compute
+ * closure, not the helpers and TailDrop engine code it calls; engine edits changed chg.attribution@1 and anat.summary@1
+ * values that way without anyone deciding to. A changed pin fails here: bump the version, or, when the definition is
+ * meant to stay as it is, regenerate the pins with UNDERTOW_UPDATE_PINS=1 and say why in the commit.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -12,6 +18,7 @@ import { loadSnapshotFile } from "../../src/history.js";
 import type { PoolSnapshot } from "../../src/data/meteora.js";
 import type { PoolSummary } from "../../src/data/coingecko.js";
 import { Store } from "../store/db.js";
+import { canonicalJson, sha256 } from "../store/provenance.js";
 import { checkValue, contractHash, contractOf, inferSourceClass } from "./contract.js";
 import { computeFeatures, type ComputeResult } from "./engine.js";
 import { loadFeatures, registerAll, type RegisteredFeature } from "./registry.js";
@@ -46,6 +53,9 @@ function committed(): Array<{ id: string; snap: PoolSnapshot }> {
 const defs: RegisteredFeature[] = await loadFeatures();
 /** per feature: values and errors over every committed snapshot (each with its previous read of the pool, CoinGecko, the cohort) */
 const results = new Map<string, { values: number; nulls: number; flags: string[]; errors: string[] }>();
+/** per feature version: every computed value as [snapshot id, params, value] */
+const computed = new Map<string, Array<[string, string, unknown]>>();
+const PINS = path.join(ROOT, "agent", "checks", "golden", "feature-values.json");
 beforeAll(async () => {
   for (const d of defs) results.set(d.name, { values: 0, nulls: 0, flags: [], errors: [] });
   const all = committed();
@@ -62,6 +72,9 @@ beforeAll(async () => {
     for (const v of r.values) {
       const x = results.get(v.def.name)!;
       x.values++; if (v.value === null) x.nulls++;
+      const key = `${v.def.name}@${v.def.version}`;
+      if (!computed.has(key)) computed.set(key, []);
+      computed.get(key)!.push([id, v.paramsKey, v.value]);
       for (const f of v.flags) x.flags.push(`${id} ${v.paramsKey}: ${f}`);
     }
     for (const e of r.errors) results.get(e.name)!.errors.push(`${id} ${e.params}: ${e.error}`);
@@ -90,6 +103,22 @@ describe("every feature has a complete contract and computes within it", () => {
     expect(r.errors, d.name).toEqual([]);
     expect(r.flags, d.name).toEqual([]);
     expect(r.values, `${d.name} computed no value on the committed snapshots`).toBeGreaterThan(0);
+  });
+});
+
+describe("value pins", () => {
+  test("every feature version computes the values pinned for it on the committed snapshots", () => {
+    const now: Record<string, { values: number; hash: string }> = {};
+    for (const [k, rows] of [...computed].sort(([a], [b]) => a.localeCompare(b))) now[k] = { values: rows.length, hash: sha256(canonicalJson(rows)) };
+    if (process.env.UNDERTOW_UPDATE_PINS === "1") {
+      const doc = { format: "undertow-feature-pins/1", rule: "sha256 of canonical JSON [[snapshot id, params, value], ...] per feature version, over the committed snapshots as agent/observe/contracts.test.ts computes them", pins: now };
+      fs.writeFileSync(PINS, JSON.stringify(doc, null, 1) + "\n");
+    }
+    const pinned: Record<string, { values: number; hash: string }> = JSON.parse(fs.readFileSync(PINS, "utf8")).pins;
+    const changed = Object.keys(now).filter((k) => pinned[k] && (pinned[k].hash !== now[k].hash || pinned[k].values !== now[k].values));
+    const unpinned = Object.keys(now).filter((k) => !pinned[k]);
+    expect(changed, "values changed under the same feature version: bump the version (see the header)").toEqual([]);
+    expect(unpinned, "new feature versions: pin them with UNDERTOW_UPDATE_PINS=1").toEqual([]);
   });
 });
 

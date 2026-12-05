@@ -42,7 +42,7 @@ export interface ComputeOptions {
   maxCost?: Cost;
   /** only these feature names */
   only?: (name: string) => boolean;
-  /** stop starting new features after this wall time (ms) for this pool */
+  /** stop starting new features after this wall time (ms) for this pool; features run cheapest cost tier first */
   budgetMs?: number;
   now?: () => number;
 }
@@ -55,7 +55,10 @@ export function computeFeatures(defs: RegisteredFeature[], allInputs: FeatureInp
   const trackers: Array<Set<InputName>> = [];
   const contracts = new Map<RegisteredFeature, FeatureContract>();
 
-  for (const def of defs) {
+  // cheap features first: the pool time budget (budgetMs) then cuts the expensive tail, never the cheap state features
+  // (defs arrive sorted by name, which would put anat.* first). Values do not depend on the order; only live stamps do.
+  const ordered = defs.map((d, i) => ({ d, i })).sort((a, b) => COST_RANK[a.d.cost] - COST_RANK[b.d.cost] || a.i - b.i).map((x) => x.d);
+  for (const def of ordered) {
     const contract = contracts.get(def) ?? contractOf(def);
     contracts.set(def, contract);
     // an input older than the contract's staleness limit, measured against the chain read, counts as absent
