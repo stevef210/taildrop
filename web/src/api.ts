@@ -359,8 +359,16 @@ async function get<T>(url: string): Promise<T> {
   return j as T;
 }
 
+/** /api/status releaseManifest (src/release-manifest.ts releaseManifestForStatus): tests is null unless check.state is "current" */
+export interface ReleaseManifestStatus {
+  check: { state: "current" | "other-commit" | "uncommitted-changes" | "running-commit-unknown"; note: string; runningCommit: string; manifestCommit: string };
+  builtAt: string;
+  git: { commit: string; short: string };
+  tests: { ok: boolean; total: number; passed: number; failed: number; skipped: number } | null;
+}
+
 export const api = {
-  status: () => get<{ coingeckoTier: string; coingeckoCalls: number; rpc: string; slot: number | null }>("/api/status"),
+  status: () => get<{ coingeckoTier: string; coingeckoCalls: number; rpc: string; slot: number | null; gitCommit?: string; releaseManifest?: ReleaseManifestStatus | null }>("/api/status"),
   discover: (min: number, max: number, limit: number) => get<PoolSummary[]>(`/api/discover?min=${min}&max=${max}&limit=${limit}`),
   pool: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
