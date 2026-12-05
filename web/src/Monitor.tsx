@@ -190,7 +190,7 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
         <p className="mon-lede">Watch an execution requirement, not a price: <b>sell this much, within this discount, even after a chosen number of LP wallets withdraw</b>. Each watch shows whether it holds now, by how much, and who it depends on, and can tell you when that changes.</p>
         <p className="mon-scope" role="note">
           Checks run only while this page is open in your browser: when it opens, then every {st.intervalMin} min. Watches are stored in this browser only, with no account.
-          Every status is a modelled worst case on the latest Solana read of the pool, not a forecast of what LPs will do.
+          Every status is a modeled worst case on the latest Solana read of the pool, not a forecast of what LPs will do.
         </p>
       </div>
 
@@ -295,7 +295,7 @@ function WatchCard({ w, r, err, now, store, busy, onCheck, onRemove }: { w: Watc
           </div>
           {cost && (
             <div className="mw-cost">
-              <b>Cost realism.</b> A fixed {pct(cost.fixed, 2)} per sale ({cost.basis === "all-in" ? "50 bps slippage + 25 bps fee" : "50 bps slippage"}, a common backtest assumption) against this pool's modelled average discount for {usd(w.sizeUsd)}:
+              <b>Cost realism.</b> A fixed {pct(cost.fixed, 2)} per sale ({cost.basis === "all-in" ? "50 bps slippage + 25 bps fee" : "50 bps slippage"}, a common backtest assumption) against this pool's modeled average discount for {usd(w.sizeUsd)}:
               <ul>
                 <li>now: {legText(cost.now, cost.fixed, w.sizeUsd)}</li>
                 {w.k > 0 && <li>after the worst {w.k} withdrawal{w.k === 1 ? "" : "s"}: {legText(cost.afterK, cost.fixed, w.sizeUsd)}</li>}
