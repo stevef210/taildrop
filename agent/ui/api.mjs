@@ -4,15 +4,23 @@
 // Read-only by construction: the database is opened with { readOnly: true } and `PRAGMA query_only`, one
 // connection per request, closed straight after. Every query is a plain SELECT. In WAL mode (the store's mode) a
 // reader never blocks the writer, and a read-only connection never checkpoints or deletes the WAL. The kill switch is
-// only tested with existsSync. Nothing here writes a file, a row or a lock beyond SQLite's shared read lock.
+// only tested with existsSync, and the verify-audit record (a small JSON file) is only read. Nothing here writes a
+// file, a row or a lock beyond SQLite's shared read lock.
 import { DatabaseSync } from 'node:sqlite';
-import { existsSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** The soak store this GUI watches by default (the 7-day Phase 1 run, pinned checkout). */
 export const DEFAULT_DB = 'C:\\exit quorum\\.claude\\worktrees\\undertow-soak\\agent\\data\\undertow-soak.sqlite';
 /** The observer's kill file sits at <repo>/agent/data/KILL, which is the store's own folder for both default paths. */
 export const defaultKillFile = (dbFile) => join(dirname(dbFile), 'KILL');
+/**
+ * Where `npx tsx agent/observe/verify-audit-record.ts --db <store>` writes its result for a store: this checkout's
+ * agent/data/verify-audit/<store file name>.json (gitignored; never next to the live store).
+ */
+export const defaultVerifyFile = (dbFile) => join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'verify-audit', basename(dbFile) + '.json');
+export const VERIFY_FORMAT = 'undertow-verify-audit/1';
 
 /**
  * Which roadmap phase (docs/agent/UNDERTOW-ARCHITECTURE.md §13) fills each table or view that is still empty.
@@ -123,6 +131,44 @@ export function nextSlot(run, now) {
   return iso(t);
 }
 
+const utcTime = (t) => (t ? `${t.slice(0, 10)} ${t.slice(11, 16)} UTC` : '—');
+
+/**
+ * What a recorded verify-audit says about this store's chain. The record names the link it verified through (id and
+ * hash); it counts for this store only if this store has that link with that hash. Links appended since then are
+ * linkage-checked only.
+ */
+export function readVerification(db, file) {
+  const base = { file: file ?? null, recorded: false, matches: null, ok: null, at: null, throughId: null, throughHead: null, linksSince: null, problems: null, uncovered: null, error: null };
+  if (!file || !existsSync(file)) return base;
+  let rec;
+  try { rec = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return { ...base, error: 'unreadable record' }; }
+  if (!rec || rec.format !== VERIFY_FORMAT || !rec.sourceHead) return { ...base, error: 'not a verify-audit record' };
+  const row = rec.sourceHead.id == null ? null : one(db, 'SELECT id, hash FROM audit_log WHERE id = ?', rec.sourceHead.id);
+  const matches = !!row && row.hash === rec.sourceHead.hash;
+  return {
+    ...base, recorded: true, matches, ok: !!rec.result?.ok, at: rec.verifiedAt ?? null, throughId: Number(rec.sourceHead.id),
+    throughHead: rec.sourceHead.hash ? `${rec.sourceHead.hash.slice(0, 4)}…${rec.sourceHead.hash.slice(-4)}` : null,
+    linksSince: matches ? Number(one(db, 'SELECT count(*) AS n FROM audit_log WHERE id > ?', rec.sourceHead.id).n) : null,
+    problems: rec.result?.problemCount ?? (rec.result?.problems?.length ?? null), uncovered: rec.result?.uncovered ?? null,
+  };
+}
+
+/** The two integrity levels, in words the GUI shows as they are: what was checked, by what, and when. */
+export function integrityLabels(audit, v) {
+  const linkage = audit.ok ? `linkage checked (${audit.linked.toLocaleString('en-US')} links)` : `linkage BROKEN at link ${audit.breaks.join(', ')}`;
+  let content, contentState;
+  if (!v || !v.recorded) { content = 'content not verified: no verify-audit record'; contentState = 'none'; }
+  else if (!v.matches) { content = `content not verified: the verify-audit record (${utcTime(v.at)}) is for another chain`; contentState = 'mismatch'; }
+  else if (!v.ok) { content = `verify-audit FAILED at ${utcTime(v.at)}: ${v.problems ?? '?'} problems`; contentState = 'failed'; }
+  else {
+    content = `content verified at ${utcTime(v.at)}, by verify-audit`;
+    contentState = 'verified';
+  }
+  const since = contentState === 'verified' ? (v.linksSince ? `through link ${v.throughId}; ${v.linksSince} newer links linkage-checked only` : `through link ${v.throughId}, the head`) : null;
+  return { linkage, content, contentState, since };
+}
+
 /** Audit chain head and a linkage check (each link's prev_hash is the previous link's hash). Digests are not recomputed here. */
 export function auditInfo(db) {
   const rows = all(db, 'SELECT id, at, action, prev_hash, hash FROM audit_log ORDER BY id');
@@ -137,7 +183,8 @@ export function auditInfo(db) {
   return {
     links: rows.length, linked, legacy, breaks, ok: breaks.length === 0,
     head: last?.hash ?? null, headShort: last?.hash ? `${last.hash.slice(0, 4)}…${last.hash.slice(-4)}` : null, lastAt: last?.at ?? null,
-    checked: 'prev_hash linkage only; hashes and batch digests are recomputed by `npx tsx agent/store/cli.ts verify-audit` (run it on a copy, not the live store)',
+    level: 'linkage',
+    checked: 'here: prev_hash linkage only. Hashes and batch digests are recomputed by verify-audit: `npx tsx agent/observe/verify-audit-record.ts --db <store>` runs it on a VACUUM INTO copy and records the result for this view',
   };
 }
 
@@ -167,10 +214,45 @@ function pairName(db, pool, have) {
   return r && r.b && r.q ? `${r.b}/${r.q}` : null;
 }
 
+/**
+ * The current observer run on its own: its completed cycles' scheduled reads, reads captured and skipped by budget,
+ * and its 429s. The day ledger mixes every run of the day; the Phase 1 criteria are judged per run.
+ */
+function runStats(db, cur) {
+  if (!cur) return null;
+  const cyc = cycles(db, cur.run.id);
+  let scheduled = 0, captured = 0, count = 0, longest = 0;
+  for (const c of cyc) {
+    scheduled += Number(c.pools ?? 0) * (1 + Number(c.missedSlots ?? 0));
+    captured += Number(c.read ?? 0);
+    if (c.rpc429) { count = Math.max(count, Number(c.rpc429.count ?? 0)); longest = Math.max(longest, Number(c.rpc429.longestStreak ?? 0)); }
+  }
+  const s = cur.run.summary;
+  if (s?.rpc429) { count = Math.max(count, Number(s.rpc429.count ?? 0)); longest = Math.max(longest, Number(s.rpc429.longestStreak ?? 0)); }
+  const lastAt = cyc.at(-1)?.at ?? null;
+  const skipped = lastAt ? Number(one(db, "SELECT count(*) AS n FROM observations WHERE run_id = ? AND kind = 'pool-skipped' AND available_at <= ?", cur.run.id, lastAt).n) : 0;
+  return {
+    runId: cur.run.id, cycles: cyc.length, since: cyc[0]?.slot ?? cyc[0]?.at ?? cur.run.started_at,
+    scheduled, captured, skipped, captureRate: scheduled ? (captured + skipped) / scheduled : null,
+    rpc429: { count, longestStreak: longest },
+  };
+}
+
+/** Which runs reached the day ledger's longest 429 streak (each run's streak is the longest of its process). */
+function dayStreakRuns(db, day, dayLongest) {
+  if (!day || !dayLongest) return [];
+  const best = new Map();
+  for (const c of cycles(db, null)) {
+    if (!c.at || c.at.slice(0, 10) !== day || !c.rpc429) continue;
+    best.set(c.run_id, Math.max(best.get(c.run_id) ?? 0, Number(c.rpc429.longestStreak ?? 0)));
+  }
+  return [...best].filter(([, n]) => n >= dayLongest).map(([run]) => run);
+}
+
 function staleAfterSec(cur) { return cur?.run?.cadenceSec ? cur.run.cadenceSec * 2 + 300 : 3900; }
 
 /** Data health: runs, daily budget against caps, RPC reads and 429s, capture rate, audit head, stale pools, kill switch, retention. */
-export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null } = {}) {
+export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null, verifyFile = null } = {}) {
   const have = objects(db);
   const cur = currentRun(db);
   const today = iso(now).slice(0, 10);
@@ -193,6 +275,7 @@ export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null
     deltaChecksOk: L['delta-checks-ok'] ?? 0, deltaChecksFailed: L['delta-checks-failed'] ?? 0,
     readErrors24h: Number(one(db, "SELECT count(*) AS n FROM observations WHERE kind = 'pool-read-error' AND observed_at >= ?", iso(now - 86_400_000)).n),
   };
+  rpc.longest429StreakRuns = dayStreakRuns(db, day, rpc.longest429Streak);
   const staleSec = staleAfterSec(cur);
   const pools = watchlist(db, cur).map((p) => {
     const s = latestSnapshot(db, p);
@@ -210,15 +293,67 @@ export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null
     const size = (f) => { try { return statSync(f).size; } catch { return null; } };
     file = { path: dbFile, bytes: size(dbFile), walBytes: size(dbFile + '-wal') };
   }
+  const audit = auditInfo(db);
+  const vf = verifyFile ?? (dbFile ? defaultVerifyFile(dbFile) : null);
+  audit.content = readVerification(db, vf);
+  audit.labels = integrityLabels(audit, audit.content);
   return {
-    now: iso(now), run: cur?.run ?? null, budget, rpc, staleAfterSec: staleSec,
+    now: iso(now), run: cur?.run ?? null, budget, rpc, thisRun: runStats(db, cur), staleAfterSec: staleSec,
     pools, stalePools: pools.filter((p) => p.stale).map((p) => p.pool), tiers,
-    audit: auditInfo(db),
+    audit,
     kill: { file: kf, present: kf ? existsSync(kf) : null, note: 'the observer also stops on UNDERTOW_KILL=1 in its own environment, which this GUI cannot see' },
     retention: { lastPurge: lastPurge ?? null, overduePayloads: overdue, overdueFeatures },
     blobs: blobs && { n: Number(blobs.n), rawBytes: Number(blobs.raw), storedBytes: Number(blobs.gz) },
     store: file,
   };
+}
+
+/**
+ * Ebb's mood: a research state, never a market or P&L state (agent/ui/mascot/EBB.md, "Moods"). In order:
+ *   fail   an experiment rejected (status 'abandoned') or a model invalidated (promoted to 'retired'), last 7 days
+ *   warn   insufficient evidence (a hypothesis 'inconclusive') or a data-quality concern in the observer's own record
+ *   party  a pre-registered validation criterion met: a hypothesis 'supported' or 'refuted' (its falsifier met), last 7 days
+ *   think  a hypothesis under evaluation ('active'), or an experiment registered or running
+ *   idle   observing
+ * It reads hypotheses, experiments, promotions and the health record. It never reads paper_trades, evaluations or any
+ * P&L, so simulated profit going up or down cannot move it.
+ */
+export const MOODS = {
+  idle: 'observing', think: 'a hypothesis under evaluation', warn: 'insufficient evidence or a data-quality concern',
+  fail: 'an experiment rejected or a model invalidated', party: 'a pre-registered validation criterion met',
+};
+export function researchMood(db, health, now = Date.now()) {
+  const have = objects(db);
+  const since = iso(now - 7 * 86_400_000);
+  const count = (t, where, ...a) => (have.get(t) === 'table' ? Number(one(db, `SELECT count(*) AS n FROM "${t}" WHERE ${where}`, ...a).n) : 0);
+  const out = (mood, reason, evidence = []) => ({ mood, meaning: MOODS[mood], reason, evidence });
+  // hypotheses and experiments are mutable: when one reached a status is the audit link that wrote it
+  const reached = (t, statuses) => Number(one(db, `SELECT count(DISTINCT row_key) AS n FROM audit_log WHERE tbl = ? AND action IN ('insert', 'update') AND at >= ?
+    AND json_extract(after_json, '$.status') IN (${statuses.map(() => '?').join(', ')})`, t, since, ...statuses).n);
+  const rejected = count('experiments', "status = 'abandoned'") ? reached('experiments', ['abandoned']) : 0;
+  const retired = count('promotions', "to_stage = 'retired' AND decided_at >= ?", since);
+  if (rejected || retired) {
+    return out('fail', [rejected && `${rejected} experiment${rejected > 1 ? 's' : ''} rejected`, retired && `${retired} model version${retired > 1 ? 's' : ''} invalidated`].filter(Boolean).join(' and ') + ' in the last 7 days.');
+  }
+  const concerns = [];
+  const H = health, T = H.thisRun;
+  if (!H.run || H.run.status !== 'running') concerns.push('no observer run is going');
+  if (T && T.rpc429.longestStreak > 3) concerns.push(`this run hit ${T.rpc429.longestStreak} consecutive 429s (the Phase 1 limit is 3)`);
+  if (T && T.captureRate != null && T.captureRate < 0.95) concerns.push(`this run captured ${(T.captureRate * 100).toFixed(1)} % of its scheduled reads (target 95 %)`);
+  if (H.rpc.deltaChecksFailed) concerns.push(`${H.rpc.deltaChecksFailed} delta reconstructions failed today`);
+  if (H.stalePools.length) concerns.push(`${H.stalePools.length} pool${H.stalePools.length > 1 ? 's have' : ' has'} no fresh read`);
+  if (!H.audit.ok) concerns.push('the audit chain linkage is broken');
+  if (H.audit.labels && (H.audit.labels.contentState === 'failed' || H.audit.labels.contentState === 'mismatch')) concerns.push(H.audit.labels.content);
+  if (H.retention.overduePayloads || H.retention.overdueFeatures) concerns.push('CoinGecko data is past its 24 h retention');
+  if (H.kill.present) concerns.push('the KILL file is present');
+  const inconclusive = count('hypotheses', "status = 'inconclusive'");
+  if (inconclusive) concerns.push(`${inconclusive} hypothesis${inconclusive > 1 ? 'es are' : ' is'} inconclusive (not enough evidence)`);
+  if (concerns.length) return out('warn', concerns[0].charAt(0).toUpperCase() + concerns[0].slice(1) + '.', concerns);
+  const met = count('hypotheses', "status IN ('supported', 'refuted')") ? reached('hypotheses', ['supported', 'refuted']) : 0;
+  if (met) return out('party', `${met} hypothesis${met > 1 ? 'es' : ''} met a pre-registered criterion (supported, or refuted by its falsifier) in the last 7 days.`);
+  const active = count('hypotheses', "status = 'active'") + count('experiments', "status IN ('registered', 'running')");
+  if (active) return out('think', `${active} hypothes${active > 1 ? 'es and experiments are' : 'is or experiment is'} under evaluation.`);
+  return out('idle', 'Observing. Nothing is under evaluation yet.');
 }
 
 /** Everything the status bar and the empty states need, in one call. */
@@ -240,7 +375,7 @@ export function getState(db, opts = {}) {
     run: cur?.run ?? null, runs: getRuns(db),
     cycle: last && { n: last.cycle ?? cyc.length, slot: last.slot ?? null, at: last.at, pools: last.pools ?? null, read: last.read ?? null, missedSlots: last.missedSlots ?? null, rpc429: last.rpc429 ?? null },
     cyclesTotal: allCycles.length, lastRead, next: nextSlot(cur?.run, now),
-    audit: health.audit, kill: health.kill, counts, empty, roadmap: ROADMAP,
+    audit: health.audit, kill: health.kill, counts, empty, roadmap: ROADMAP, ebb: researchMood(db, health, now),
     champion: counts.promotions ? one(db, "SELECT model_version_id FROM promotions WHERE to_stage = 'paper' ORDER BY rowid DESC LIMIT 1")?.model_version_id ?? null : null,
     health,
   };

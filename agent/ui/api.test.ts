@@ -5,7 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Store, cgExpiry } from "../store/db.js";
-import { getHealth, getLogs, getPools, getRuns, getState, handleApi, nextSlot, openReadOnly, tableCounts, withStore, defaultKillFile, RESEARCH_TABLES, PREVIEW_CHARS } from "./api.mjs";
+import { getHealth, getLogs, getPools, getRuns, getState, handleApi, nextSlot, openReadOnly, tableCounts, withStore, defaultKillFile, defaultVerifyFile, researchMood, MOODS, VERIFY_FORMAT, RESEARCH_TABLES, PREVIEW_CHARS } from "./api.mjs";
+import type { Health } from "./api.mjs";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "undertow-ui-"));
 const file = path.join(dir, "fixture.sqlite");
@@ -70,7 +71,7 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-const opts = () => ({ dbFile: file, killFile: path.join(dir, "KILL"), now: NOW });
+const opts = () => ({ dbFile: file, killFile: path.join(dir, "KILL"), verifyFile: path.join(dir, "verify.json"), now: NOW });
 const ro = <T>(fn: (db: ReturnType<typeof openReadOnly>) => T) => withStore(file, fn);
 
 describe("state", () => {
@@ -141,6 +142,96 @@ describe("health", () => {
     fs.writeFileSync(path.join(dir, "KILL"), "");
     try { expect(ro((db) => getHealth(db, opts())).kill.present).toBe(true); } finally { fs.rmSync(path.join(dir, "KILL")); }
     expect(defaultKillFile(file)).toBe(path.join(dir, "KILL"));
+  });
+});
+
+describe("integrity labels: what was checked, by what, when", () => {
+  const vf = path.join(dir, "verify.json");
+  const head = () => ro((db) => db.prepare("SELECT id, hash FROM audit_log ORDER BY id DESC LIMIT 1").get() as any);
+  const write = (rec: unknown) => fs.writeFileSync(vf, JSON.stringify(rec));
+  const record = (over: Record<string, unknown> = {}) => ({ format: VERIFY_FORMAT, verifiedAt: "2026-12-05T12:20:00.000Z", sourceHead: { id: Number(head().id), hash: head().hash }, result: { ok: true, problemCount: 0, uncovered: {} }, ...over });
+  afterAll(() => fs.rmSync(vf, { force: true }));
+
+  test("without a verify-audit record the GUI says linkage checked, content not verified", () => {
+    fs.rmSync(vf, { force: true });
+    const a = ro((db) => getHealth(db, opts())).audit;
+    expect(a.level).toBe("linkage");
+    expect(a.labels!.linkage).toBe(`linkage checked (${a.linked} links)`);
+    expect(a.labels!.contentState).toBe("none");
+    expect(a.labels!.content).toBe("content not verified: no verify-audit record");
+    expect(JSON.stringify(a.labels)).not.toMatch(/✓|verified at/);
+  });
+  test("a passing record for this chain's head: content verified at <time>, by verify-audit", () => {
+    write(record());
+    const a = ro((db) => getHealth(db, opts())).audit;
+    expect(a.content).toMatchObject({ recorded: true, matches: true, ok: true, linksSince: 0 });
+    expect(a.labels!.content).toBe("content verified at 2026-12-05 12:20 UTC, by verify-audit");
+    expect(a.labels!.contentState).toBe("verified");
+  });
+  test("links after the recorded one are linkage-checked only; a record for another chain or a failed one is not 'verified'", () => {
+    write(record({ sourceHead: { id: Number(head().id) - 2, hash: (ro((db) => db.prepare("SELECT hash FROM audit_log WHERE id = ?").get(Number(head().id) - 2)) as any).hash } }));
+    const a = ro((db) => getHealth(db, opts())).audit;
+    expect(a.content!.linksSince).toBe(2);
+    expect(a.labels!.since).toMatch(/2 newer links linkage-checked only/);
+    write(record({ sourceHead: { id: Number(head().id), hash: "f".repeat(64) } }));
+    expect(ro((db) => getHealth(db, opts())).audit.labels).toMatchObject({ contentState: "mismatch" });
+    write(record({ result: { ok: false, problemCount: 3 } }));
+    const f = ro((db) => getHealth(db, opts())).audit.labels!;
+    expect(f).toMatchObject({ contentState: "failed" });
+    expect(f.content).toMatch(/verify-audit FAILED at 2026-12-05 12:20 UTC: 3 problems/);
+    fs.rmSync(vf);
+  });
+  test("the default record lives in this checkout's agent/data/verify-audit, never next to the store", () => {
+    const d = defaultVerifyFile("C:/elsewhere/agent/data/undertow-soak.sqlite");
+    expect(d).toBe(path.resolve(__dirname, "..", "data", "verify-audit", "undertow-soak.sqlite.json"));
+  });
+});
+
+describe("this run, apart from the day", () => {
+  test("capture and 429s of the current run come from its own cycles, not the day ledger", () => {
+    const h = ro((db) => getHealth(db, opts()));
+    expect(h.thisRun).toMatchObject({ runId: "observe-NOW", cycles: 1, scheduled: 3, captured: 2, skipped: 0, rpc429: { count: 5, longestStreak: 2 } });
+    expect(h.thisRun!.captureRate).toBeCloseTo(2 / 3);
+    expect(h.rpc.longest429Streak).toBe(2); // the day, all runs
+  });
+});
+
+describe("Ebb's mood is a research state", () => {
+  const healthy = (): Health => ({ ...ro((db) => getHealth(db, opts())), stalePools: [], run: { status: "running" } as any, thisRun: { rpc429: { count: 0, longestStreak: 0 }, captureRate: 1 } as any });
+  test("the fixture store warns about its data (a stale pool), and says which", () => {
+    const s = ro((db) => getState(db, opts()));
+    expect(s.ebb.mood).toBe("warn");
+    expect(s.ebb.meaning).toBe(MOODS.warn);
+    expect(s.ebb.evidence.join(" ")).toMatch(/no fresh read/);
+  });
+  test("idle → think → party → fail from hypotheses and experiments; simulated profit never moves it", () => {
+    const f = path.join(dir, "mood.sqlite");
+    const s = new Store(f, { commit: "fixturecommit0001" });
+    const mood = () => withStore(f, (db) => researchMood(db, healthy(), Date.now()).mood);
+    try {
+      expect(mood()).toBe("idle");
+      const prov = { source: "test" };
+      s.insert("hypotheses", { id: "H-1", version: 1, statement: "s", falsification: "f", status: "draft", author: "human", created_at: new Date().toISOString() }, prov);
+      expect(mood()).toBe("idle");
+      s.update("hypotheses", { id: "H-1", version: 1 }, { status: "active" }, "test");
+      expect(mood()).toBe("think");
+      // simulated profit: a paper trade with a large P&L, written with foreign keys off (no branches needed)
+      s.db.exec("PRAGMA foreign_keys = OFF");
+      const cols = s.db.prepare("PRAGMA table_info(paper_trades)").all() as any[];
+      const row: Record<string, unknown> = {};
+      for (const c of cols) if (c.notnull && c.dflt_value == null && !c.pk) row[c.name] = /_at$/.test(c.name) ? new Date().toISOString() : c.type === "TEXT" ? (c.name === "side" ? "sell" : c.name === "status" ? "closed" : "x") : 1;
+      row.pnl_quote = 1e9; row.pnl_usd = 1e9;
+      const keys = Object.keys(row).filter((k) => cols.some((c) => c.name === k));
+      s.db.prepare(`INSERT INTO paper_trades (${keys.join(", ")}) VALUES (${keys.map(() => "?").join(", ")})`).run(...(keys.map((k) => row[k]) as any[]));
+      expect(mood()).toBe("think");
+      s.update("hypotheses", { id: "H-1", version: 1 }, { status: "refuted" }, "test: falsifier met");
+      expect(mood()).toBe("party");
+      s.insert("experiments", { id: "E-1", design_json: "{}", design_hash: "h", status: "registered", registered_at: new Date().toISOString() }, prov);
+      expect(mood()).toBe("party");
+      s.update("experiments", { id: "E-1" }, { status: "abandoned" }, "test: rejected");
+      expect(mood()).toBe("fail");
+    } finally { s.close(); }
+    expect(researchMood.toString()).not.toMatch(/paper_trades|pnl|evaluations/);
   });
 });
 
