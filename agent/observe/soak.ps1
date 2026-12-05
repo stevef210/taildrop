@@ -8,7 +8,7 @@
 
   Read-only and paper research only: the observer's RPC guard allows only read methods.
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File agent\observe\soak.ps1 -PoolsFile <file> -Until <iso> [-Db <file>]
+    powershell -NoProfile -ExecutionPolicy Bypass -File agent\observe\soak.ps1 -PoolsFile <file> -Until <iso> [-Store <file>]
 
   Logs: agent\data\soak\watchdog.log (one line per start and exit) and agent\data\soak\observe-<stamp>.log/.err
   (each observer process). agent\data\soak\observer.pid holds the current observer's PID.
@@ -17,7 +17,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$PoolsFile,
   [Parameter(Mandatory = $true)][string]$Until,
-  [string]$Db = "",
+  [string]$Store = "",
   [int]$Cadence = 1800,
   [int]$DayGpa = 10000,
   [string]$Node = "",
@@ -55,7 +55,7 @@ $runMinutes = [int][Math]::Ceiling(($untilUtc - (Get-Date).ToUniversalTime()).To
 $argList = @(('"' + $tsx + '"'), "agent/observe/cli.ts", "--pools-file", ('"' + $PoolsFile + '"'), "--align", "--cadence", "$Cadence",
   "--until", $untilUtc.ToString("yyyy-MM-ddTHH:mm:ssZ"), "--on-day-cap", "skip", "--cycles", "500", "--max-pools", "25",
   "--max-minutes", "$runMinutes", "--max-rpc", "300000", "--max-cg", "3000", "--day-gpa", "$DayGpa")
-if ($Db) { $argList += @("--db", ('"' + $Db + '"')) }
+if ($Store) { $argList += @("--db", ('"' + $Store + '"')) }
 
 Write-WatchLog ("watchdog pid $PID started: until " + $untilUtc.ToString("o") + ", pools " + $PoolsFile)
 while ($true) {
