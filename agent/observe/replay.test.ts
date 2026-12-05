@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { loadSnapshotFile } from "../../src/history.js";
 import type { PoolSnapshot } from "../../src/data/meteora.js";
 import type { PoolSummary } from "../../src/data/coingecko.js";
@@ -30,6 +30,8 @@ beforeAll(async () => {
   series = { [DIY8]: [A, B], [OTHER]: [C] };
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "undertow-replay-"));
 });
+// best effort: on Windows a store the test left open keeps its file locked, and the OS temp cleanup gets it later
+afterAll(() => { try { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); } catch { /* still open */ } });
 
 const cgFor = (s: PoolSnapshot, i: number): PoolSummary => ({
   address: s.pool, name: "test", dex: "meteora", baseToken: s.tokenX.mint, quoteToken: s.tokenY.mint, reserveUsd: 1e5 + i, volume24hUsd: 1e4,
