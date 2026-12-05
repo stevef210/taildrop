@@ -53,6 +53,8 @@ export interface Task {
   followingObs: number;
   /** branch sets on this task that disagreed with the chosen one on a rule outcome (should be 0) */
   inconsistentSets: number;
+  /** no branch carried the control's own rule, so read-ledger copied the control into it (control-vs-control is trivial here) */
+  controlRuleFromControl?: boolean;
   /** network fees are converted into quote units in `proceeds` */
   networkFeesIncluded: boolean;
   /** ledger row ids behind this task (decisions and branches), for the row-set hash */

@@ -82,9 +82,15 @@ export class RecordStore {
     return true;
   }
 
-  /** Seal a holdout window. It must be sealed before it starts. */
+  /**
+   * Seal a holdout window. It must be sealed before it starts. Times are stored in one canonical ISO format (the
+   * table's CHECK compares strings, and "…T00:30Z" sorts after "…T00:30:30.000Z"). The seal time is the later of the
+   * evaluation's as-of time and this store's clock, so an as-of time set in the past cannot backdate a seal.
+   */
   seal(h: SealedHoldout, sealedAt: string) {
-    this.db.prepare("INSERT INTO holdout_seals (holdout_id, experiment_id, window_start, window_end, sealed_at) VALUES (?,?,?,?,?)").run(h.id, h.experimentId, h.start, h.end, sealedAt);
+    const start = iso(h.start), end = iso(h.end), at = new Date(Math.max(Date.parse(iso(sealedAt)), Date.parse(iso(this.now())))).toISOString();
+    if (!(Date.parse(at) <= Date.parse(start))) throw new Error(`holdout ${h.id} starts ${start}; it cannot be sealed at ${at}`);
+    this.db.prepare("INSERT INTO holdout_seals (holdout_id, experiment_id, window_start, window_end, sealed_at) VALUES (?,?,?,?,?)").run(h.id, h.experimentId, start, end, at);
   }
   seals(): SealedHoldout[] {
     return (this.db.prepare("SELECT holdout_id, experiment_id, window_start, window_end FROM holdout_seals ORDER BY holdout_id").all() as any[])
@@ -95,27 +101,25 @@ export class RecordStore {
   }
 
   /**
-   * Open a sealed holdout for its one reading. Logs the read first (in a transaction with `evaluate`), so a crash
-   * mid-evaluation still counts as the read. A second call throws HoldoutAlreadyRead.
+   * Open a sealed holdout for its one reading. The read row is COMMITTED before `evaluate` runs, so an attempt that
+   * throws, or a process killed mid-evaluation, still counts as the read. (An earlier version held the row in a
+   * transaction around `evaluate`: a killed process rolled it back and the holdout could be read again.) The row
+   * says "read" from the start; the append-only table cannot later mark it failed. A second call throws
+   * HoldoutAlreadyRead, and the primary key refuses a second row.
    */
   readHoldoutOnce<T>(holdoutId: string, asOf: string, codeHash: string, evaluate: (h: SealedHoldout) => T): T {
     const h = this.seals().find((s) => s.id === holdoutId);
     if (!h) throw new Error(`holdout ${holdoutId} is not sealed`);
-    if (asOf < h.end) throw new Error(`holdout ${holdoutId} ends ${h.end}; it cannot be read at ${asOf}`);
+    if (Date.parse(iso(asOf)) < Date.parse(h.end)) throw new Error(`holdout ${holdoutId} ends ${h.end}; it cannot be read at ${asOf}`);
     if (this.db.prepare("SELECT 1 FROM holdout_reads WHERE holdout_id = ?").get(holdoutId)) throw new HoldoutAlreadyRead(`holdout ${holdoutId} has already been read`);
-    this.db.exec("BEGIN");
-    try {
-      this.db.prepare("INSERT INTO holdout_reads (holdout_id, read_at, code_hash, status, written_at) VALUES (?,?,?,?,?)").run(holdoutId, asOf, codeHash, "read", this.now());
-      const result = evaluate(h);
-      this.db.exec("COMMIT");
-      return result;
-    } catch (e) {
-      // the read row is committed even if the evaluation fails: an attempted read is a read
-      this.db.exec("ROLLBACK");
-      this.db.prepare("INSERT INTO holdout_reads (holdout_id, read_at, code_hash, status, written_at) VALUES (?,?,?,?,?)").run(holdoutId, asOf, codeHash, "failed", this.now());
-      throw e;
-    }
+    this.db.prepare("INSERT INTO holdout_reads (holdout_id, read_at, code_hash, status, written_at) VALUES (?,?,?,?,?)").run(holdoutId, iso(asOf), codeHash, "read", this.now());
+    return evaluate(h);
   }
 }
 
+const iso = (s: string) => {
+  const ms = Date.parse(s);
+  if (!Number.isFinite(ms)) throw new Error(`not a time: ${s}`);
+  return new Date(ms).toISOString();
+};
 const finite = (x: number | undefined | null) => (x === undefined || x === null || !Number.isFinite(x) ? null : x);

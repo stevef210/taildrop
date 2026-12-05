@@ -128,7 +128,11 @@ export function tQuantile(p: number, df: number): number {
   return q;
 }
 function tQuantileRaw(p: number, df: number): number {
-  let lo = -1e3, hi = 1e3;
+  if (!(p > 0 && p < 1)) return p === 0 ? -Infinity : p === 1 ? Infinity : NaN;
+  // widen the bracket until it holds the quantile (a fixed ±1,000 clipped small-df, small-alpha quantiles: t_1(0.9999) ≈ 3,183)
+  let lo = -1, hi = 1;
+  while (tCdf(lo, df) > p && lo > -1e300) lo *= 2;
+  while (tCdf(hi, df) < p && hi < 1e300) hi *= 2;
   for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (tCdf(m, df) < p) lo = m; else hi = m; }
   return (lo + hi) / 2;
 }

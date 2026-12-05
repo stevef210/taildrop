@@ -55,7 +55,7 @@ What θ is **not**:
 
 ### 1.5 Population and window
 
-The population is the eligible tasks (§1.3) of the experiment whose decision time falls in the window `[start, end)`, excluding any sealed holdout window (§5). A task enters only after it **matures**: it has an outcome, or the marker's wait (4 h) has passed without one, which makes it missing (§4).
+The population is the eligible tasks (§1.3) of the experiment whose decision time falls in the window `[start, end)`, excluding any sealed holdout window (§5). The evaluator reads only what the runner had written by the **as-of time** (default: the ledger's last tick): a decision made after it is not read, and an outcome marked after it (`decision_outcomes.marked_at`) counts as not yet marked. A task enters only after it **matures**: it has an outcome, or the marker's wait (4 h) has passed without one, which makes it missing (§4).
 
 ---
 
@@ -107,7 +107,8 @@ A finer primary unit can be adopted later only by a pre-registered amendment to 
 | Conservative companion | The predictable plug-in empirical-Bernstein CS (Waudby-Smith & Ramdas 2024) on day values clipped to ±1,000 bps. Non-asymptotic. Reported only. |
 | Fixed-n intervals | The cluster bootstrap over days (2,000 resamples, percentile) and the t interval. Valid for **one** look only, so they are descriptive in development windows. With 30 day units the percentile bootstrap runs slightly liberal (7–8.5 % at a nominal 5 %, §7); the t interval holds (5.5–6 %). |
 | Holdout windows | Read once (§5), so a fixed-n interval is valid there. The **t interval** on the day values gives the holdout verdict; the bootstrap is reported. |
-| Multiplicity | Bonferroni over the experiment's strategies, counted from the ledger (`α_policy = 0.05 / k`; k = 4 today). Placebos are not counted. Promotion gates (DSR, PBO, §8.2) count every variant ever tried; that is a separate, later step. |
+| Multiplicity | Bonferroni over the experiment's strategies, counted from the ledger (`α_policy = 0.05 / k`). k counts every strategy with a decision in the experiment, the sanity checks included: k = 7 in `exp-seller-execution-2` (α_policy ≈ 0.0071), which is conservative. Placebos are not counted. Power at that level is lower than the α = 0.05 table in §7 (see the evaluator README). Promotion gates (DSR, PBO, §8.2) count every variant ever tried; that is a separate, later step. |
+| Empty CS | The running intersection can come out empty (lower bound above upper bound). That happens with probability ≤ α when the mean is constant, so it says the day values contradict the model. It gives no verdict (`insufficient-evidence`, with the reason), never a one-sided exclusion of 0. |
 | Minimum units | 20 complete days before any verdict. The CS's validity is asymptotic, and the simulation (§7) measures its error at these sizes. |
 | Naive per-task interval | Every task treated as independent. Computed and stored with an `invalid` label so the gap stays visible. Never used. |
 
@@ -134,13 +135,15 @@ Every record reports:
 - **Manski bounds**: θ with every missing task set to −1,000 bps and to +1,000 bps;
 - the **sensitivity CS**, with missing tasks imputed as in the table.
 
-A verdict needs **coverage ≥ 90 %** and **the same sign from the sensitivity CS**.
+A verdict needs **coverage ≥ 90 %** and **the same sign from the sensitivity CS** (on a holdout, from the sensitivity t interval: the imputed series is judged by the interval that gives the verdict).
 
 ---
 
 ## 5. Holdouts
 
-A holdout window is sealed in the evaluator's record store **before it starts**; the database refuses a seal dated after the window's start. Development windows exclude its tasks. After the window ends it is read **once**. The read is logged in `holdout_reads` (primary key = holdout id) before the evaluation runs, so a failed or second attempt is refused by the database itself.
+A holdout window is sealed in the evaluator's record store **before it starts**; the database refuses a seal dated after the window's start. Development windows exclude its tasks. After the window ends it is read **once**. The read is logged in `holdout_reads` (primary key = holdout id) and committed before the evaluation runs, so a failed, killed or second attempt is refused by the database itself. Seal, window and read times are compared as instants, never as strings, and the seal time is the later of the as-of time and the record store's clock, so an as-of time in the past cannot backdate a seal.
+
+**Holdout length.** A holdout verdict also needs `minUnits` (20) complete day units. The 7-day holdout of spec §8.1 therefore always ends `insufficient-evidence` under evaluator v1. Before the first holdout is sealed, pre-register one of the two: a holdout of at least 20 days, or a holdout-specific minimum for the t interval (with its own calibration at that size).
 
 ---
 
@@ -148,9 +151,9 @@ A holdout window is sealed in the evaluator's record store **before it starts**;
 
 These run in every window. If any of them fails, the window's records get the verdict `invalid`:
 
-1. **Control against itself.** The control's own rule, read from the full-information branches, minus the control branch must be exactly 0 on every task (|A| ≤ 1e-9 bps). These are two simulator calls with identical inputs, so any difference means the pipeline is broken. Each window also gets its own placebo record, `placebo:control-vs-control`. The `sell-now@1` strategy is the same comparison and must also come out exactly 0.
+1. **Control against itself.** The control's own rule, read from the full-information branches, minus the control branch must be exactly 0 on every task (|A| ≤ 1e-9 bps). These are two simulator calls with identical inputs, so any difference means the pipeline is broken. The two must also agree on whether the sale filled: a status disagreement fails the control even when no bps difference can be computed. The record counts tasks with no own-rule branch (`vacuous`), where the check is trivial. Each window also gets its own placebo record, `placebo:control-vs-control`. The `sell-now@1` strategy is the same comparison and must also come out exactly 0.
 2. **Random relabelling.** In each of 200 seeded relabellings, flip the sign of each day unit's value at random, then run the CS. The rejection rate must be ≤ α + 3 Monte Carlo standard errors. The same draws give a sign-flip permutation p-value, which is reported.
-3. **Consistency.** Two branch sets of the same task that saw the same following observations must agree on every rule's outcome.
+3. **Consistency.** Two branch sets of the same task that saw the same following observations must agree on every rule's outcome: the same status and the same proceeds.
 
 ---
 
