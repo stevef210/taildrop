@@ -13,6 +13,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 
 export const MANIFEST_FILE = "release-manifest.json";
 export const MANIFEST_FORMAT = "taildrop-release-manifest/2";
@@ -49,6 +50,16 @@ export function summarizeVitest(j: any, durationMs: number): TestSummary {
     files: Array.isArray(j?.testResults) ? j.testResults.length : 0,
     total, passed: n(j?.numPassedTests), failed, skipped: n(j?.numPendingTests) + n(j?.numTodoTests), durationMs,
   };
+}
+
+/**
+ * sha256 of the lockfile as committed: CRLF line endings are read as LF first. A Windows checkout with
+ * core.autocrlf has CRLF in the working tree while the repository (and Render's Linux build) has LF, so
+ * hashing the raw bytes there gave a digest that matched no committed lockfile.
+ */
+export function lockfileSha256(raw: Buffer | string): string {
+  const text = Buffer.isBuffer(raw) ? raw.toString("utf8") : raw;
+  return createHash("sha256").update(text.replace(/\r\n/g, "\n"), "utf8").digest("hex");
 }
 
 /** The locked version of each direct dependency (package.json) in package-lock.json (lockfile v2/v3 `packages`). */
