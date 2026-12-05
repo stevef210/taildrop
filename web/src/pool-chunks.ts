@@ -21,6 +21,7 @@ export function preloadPoolChunks() {
 }
 
 export const SideHero = lazy(() => overview().then((m) => ({ default: m.SideHero })));
+export const ExitCard = lazy(() => overview().then((m) => ({ default: m.ExitCard })));
 export const OverviewEvidence = lazy(() => overview().then((m) => ({ default: m.OverviewEvidence })));
 export const WorstExecution = lazy(() => overview().then((m) => ({ default: m.WorstExecution })));
 export const HoldersTab = lazy(() => holders().then((m) => ({ default: m.HoldersTab })));

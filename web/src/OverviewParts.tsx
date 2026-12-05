@@ -60,7 +60,7 @@ export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToU
     ? <>Current liquidity cannot complete {sale} within a {within}, even with every wallet present.</>
     : q === null
       ? <>No set of modeled wallet withdrawals can breach this sale's price constraint: fixed liquidity completes {sale} within a {within}.</>
-      : <>{q === 1 ? "A single wallet" : `A coalition of ${wallets(q)}`} can breach this sale's price constraint: after {q === 1 ? "its" : "their"} withdrawal, {sale} cannot complete within a {within}.</>;
+      : <>{q === 1 ? "One LP wallet" : `${q} LP wallets`} withdrawing {q === 1 ? "" : "together "}could stop {sale} from completing within a {within}.</>;
   const basisNote = a.params.epsBasis === "impact" ? " (price impact only)" : "";
   // the sale on the same scale as the bar (share of depth now), so the bar reads against the decision
   const saleAt = a.params.size !== null && a.baselineDepth > 0 ? a.params.size / a.baselineDepth : null;
@@ -99,6 +99,46 @@ export function SideHero({ a, toUsd, sizeUsd, stale }: { a: Analysis; toUsd: ToU
 }
 
 /* ---------------- Overview ---------------- */
+
+/**
+ * The exit card: the pool page's answer in plain words, before any chart. Three numbers (sellable now,
+ * still sellable after the worst single LP wallet leaves, how many wallets could stop the sale) and one
+ * sentence. On a live read it also sets the exit against the reserve CoinGecko reports for the pool, both
+ * read in the same minute; a recorded read whose CoinGecko figures are withheld (over 24 h old) leaves
+ * that line out.
+ */
+export function ExitCard({ a, toUsd, recorded }: { a: Analysis; toUsd: ToUsd; recorded: boolean }) {
+  const q = a.quorum;
+  const now = toUsd(a.baselineDepth), after1 = a.worstDepth[1] !== undefined ? toUsd(a.worstDepth[1]) : null;
+  const reserve = a.market.coingecko?.reserveUsd ?? null;
+  const eps = pct(a.params.eps, 1);
+  const qLabel = q === 0 ? "the sale fails with every LP present" : q === null ? "no set of LP wallets can stop it" : q === 1 ? "LP wallet could stop this sale" : "LP wallets could stop this sale";
+  // complements the header's sentence (which names the sale) rather than repeating it
+  const verdict = q === 0
+    ? <>This pool can't take the sale even with every LP present.</>
+    : q === null
+      ? <>No combination of LP withdrawals stops this sale: liquidity that can't be withdrawn covers it.</>
+      : q === 1
+        ? <>The worst single LP wallet leaving stops this sale.</>
+        : <>Survives any {q - 1} LP wallets leaving. The worst {q} together stop it.</>;
+  return (
+    <section className="panel exit-card" aria-label="The answer">
+      <div className="exit-stats">
+        <div><b>{usd(now)}</b><span>Sellable now within {eps}</span></div>
+        <div><b>{after1 === null ? "—" : usd(after1)}</b><span>Still sellable if the worst LP wallet leaves</span></div>
+        <div className="exit-q"><b>{quorumText(q)}</b><span>{qLabel}</span></div>
+      </div>
+      <p className="exit-verdict">{verdict}</p>
+      {reserve !== null && reserve > 0 && now !== null
+        ? <p className="exit-reality" title="CoinGecko's reserve counts both tokens of the pool at every price; sellable depth is what one sale of this token can actually get within the tolerance.">
+            <span className="ov-label">CoinGecko vs the exit</span> CoinGecko reports a <b>{usd(reserve)}</b> reserve for this pool. <b>{pct(now / reserve, now / reserve < 0.1 ? 2 : 1)}</b> of it is sellable within {eps} now{after1 !== null ? <>, <b>{pct(after1 / reserve, after1 / reserve < 0.1 ? 2 : 1)}</b> if the worst LP wallet leaves</> : null}.
+          </p>
+        : recorded
+          ? <p className="exit-reality faint">Use <b>Analyze live</b> to set this exit against the reserve CoinGecko reports for the pool now.</p>
+          : null}
+    </section>
+  );
+}
 
 export function DataQualityWarning({ violations }: { violations: Violation[] }) {
   if (!violations.length) return null;
@@ -482,24 +522,25 @@ export function WorstExecution({ a, toUsd, qsym }: { a: Analysis; toUsd: ToUsd; 
  * gives the wrong answer, then the exact decision boundary (R_{Q−1} / R_Q), then what fixes it (`facts`,
  * the pool's TailFacts). Otherwise the TailFacts lead and the boundary sits under the charts.
  */
-export function OverviewEvidence({ a, toUsd, sym, facts }: { a: Analysis; toUsd: ToUsd; sym: string; facts?: ReactNode }) {
+export function OverviewEvidence({ a, toUsd, sym, facts, more }: { a: Analysis; toUsd: ToUsd; sym: string; facts?: ReactNode; more?: ReactNode }) {
   const { violations, bench } = useCurveChecks(a);
   const invalid = violations.length > 0;
   const disagree = stressTestDisagrees(a);
   return (
     <>
-      {disagree ? <>
-        <FalseReassurance a={a} toUsd={toUsd} />
-        <ThresholdEvidence a={a} toUsd={toUsd} />
-        {facts}
-      </> : facts}
+      {disagree && <FalseReassurance a={a} toUsd={toUsd} />}
       <h2>{depthTakeaway(a.quorum, a.params.size !== null ? usd(toUsd(a.params.size) ?? a.params.size) : null)}</h2>
-      <p className="sub">Executable depth as wallets withdraw: the largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst possible</i> k liquidity providers (by wallet) withdraw, next to the usual stress test that removes the ones with the largest sell-side liquidity. Hover a k to see its worst coalition.</p>
+      <p className="sub">The largest {sym} sale within {pct(a.params.eps, 1)} after the <i>worst</i> k LP wallets withdraw, next to the usual stress test that removes the biggest LPs. Hover a k to see which wallets.</p>
       <DataQualityWarning violations={violations} />
       <DepthCharts a={a} toUsd={toUsd} bench={bench} invalid={invalid} />
-      <DepthTable a={a} toUsd={toUsd} />
-      {!disagree && <ThresholdEvidence a={a} toUsd={toUsd} />}
-      <MethodBenchmark a={a} toUsd={toUsd} bench={bench} />
+      {facts}
+      <details className="more-numbers">
+        <summary>The numbers behind it</summary>
+        <ThresholdEvidence a={a} toUsd={toUsd} />
+        <DepthTable a={a} toUsd={toUsd} />
+        <MethodBenchmark a={a} toUsd={toUsd} bench={bench} />
+        {more}
+      </details>
     </>
   );
 }

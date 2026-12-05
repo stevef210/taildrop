@@ -9,8 +9,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pct, usd } from "./format";
 import "./poolnav.css";
 
-export function PoolTabBar<T extends string>({ tabs, tab, onSelect, disabled }: {
-  tabs: Array<[T, string]>; tab: T; onSelect: (t: T) => void; disabled: boolean;
+/** `split`: the index of the first tab after a divider (the deeper analysis), labelled `splitLabel` */
+export function PoolTabBar<T extends string>({ tabs, tab, onSelect, disabled, split, splitLabel }: {
+  tabs: Array<[T, string]>; tab: T; onSelect: (t: T) => void; disabled: boolean; split?: number; splitLabel?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: true });
@@ -50,9 +51,10 @@ export function PoolTabBar<T extends string>({ tabs, tab, onSelect, disabled }: 
   return (
     <div className={`tabs-wrap${edge.start ? "" : " more-start"}${edge.end ? "" : " more-end"}`} style={top !== null ? { top } : undefined}>
       <div className="tabs" role="tablist" aria-label="Pool analysis" ref={ref} onScroll={measure}>
-        {tabs.map(([id, label]) => (
-          <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="pool-tabpanel" className={tab === id ? "active" : ""} onClick={() => onSelect(id)} disabled={disabled}>{label}</button>
-        ))}
+        {tabs.map(([id, label], i) => [
+          i === split && i > 0 && <span key="split" className="tabs-split" role="presentation">{splitLabel}</span>,
+          <button key={id} id={`tab-${id}`} role="tab" aria-selected={tab === id} aria-controls="pool-tabpanel" className={tab === id ? "active" : ""} onClick={() => onSelect(id)} disabled={disabled}>{label}</button>,
+        ])}
       </div>
       {!edge.end && (
         <button type="button" className="tabs-more" aria-label="More tabs" title={`${tabs.length} tabs: scroll for more`}

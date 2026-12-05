@@ -34,3 +34,6 @@
   .tabs-count { display: block; text-align: right; padding: 3px 2px 2px; font-size: 10.5px; line-height: 1.2; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
   .tabs-wrap::before, .tabs-wrap::after { bottom: 19px; }
 }
+
+/* the divider between the answer's tabs and the deeper analysis */
+.tabs .tabs-split { flex: none; align-self: center; margin: 0 4px 0 10px; padding-left: 12px; border-left: 1px solid var(--border); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-tertiary); white-space: nowrap; }

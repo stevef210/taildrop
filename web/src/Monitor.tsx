@@ -167,6 +167,8 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
         </p>
       </div>
 
+      <AskPanel />
+
       <section className="mon-card mon-add" aria-labelledby="mon-add-h">
         <h2 id="mon-add-h">{fromLink ? "Watch this sale" : "Add a watch"}</h2>
         {fromLink && <p className="note">From the pool page{form.name ? <> of <b>{form.name}</b></> : null}. Choose how many withdrawals the sale must survive, then add it.</p>}
@@ -237,7 +239,6 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
         </section>
       )}
 
-      <AskPanel />
     </div>
   );
 }

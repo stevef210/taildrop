@@ -946,3 +946,17 @@ p, .site-footer li { text-wrap: pretty; }
   background: var(--surface-3); color: var(--text-secondary); border: 1px solid transparent; }
 .asset-tag.k-bridged { background: transparent; border-color: var(--text-tertiary); }
 .asset-note .asset-tag { margin-left: 0; cursor: default; }
+
+/* the scenario form's expert settings, folded */
+.side-card details.advanced { margin-top: 4px; }
+.side-card details.advanced > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-secondary); padding: 4px 0; }
+.side-card details.advanced[open] > summary { margin-bottom: 6px; }
+
+/* homepage: the ranking opens on demand; secondary sections folded */
+.explore-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 4px; }
+.home-fold { margin-top: 4px; border-top: 1px solid var(--border); padding: 12px 0 0; }
+.home-fold > summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--text-primary); }
+.home-fold[open] > summary { margin-bottom: 12px; }
+.cta-row .ask-link { align-self: center; }
+a.demo-name { color: inherit; text-decoration: none; }
+a.demo-name:hover b { text-decoration: underline; }

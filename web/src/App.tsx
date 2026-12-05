@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, type Analysis, type CompareRow, type MarketContext, type PoolSummary, type QuoteCheck, type Section, type TokenQuorum, type TokenScenario, type Featured, type FeaturedPair, type ArchitectResult, type ArchitectStep, type RouteResult, type PanelLatest, type PoolAssetTags, type RecordedManifest, type ApiError, SETTLEMENT_MINTS, SNAPSHOT_EXPIRED_EVENT, downloadEvidence, setRecordedMode, isRecordedMode } from "./api";
 import { PoolTailFacts, TailFactsSection } from "./TailFacts";
-import { AnatomyTab, ChangesPanel, HoldersTab, OverviewEvidence, ProtectionPanel, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
+import { AnatomyTab, ChangesPanel, ExitCard, HoldersTab, OverviewEvidence, ProtectionPanel, QuorumMapPanel, SideHero, StrengthenLine, StrengthenPanel, WorstExecution, preloadPoolChunks } from "./pool-chunks";
 import { DEFS, QDistribution, RetainedChart, ScanTable, soldTag, taggedKind, tip, type TableSection } from "./ScanParts";
 import { bandSections, countDisagreements, distribution, fromCompare, fromPanel, rankRows, RANK_VIEWS as VIEWS, readSpan, scanScenario, segmentRows, type Band, type RankView, type ScanRow, type Segment } from "./scan-model";
 import { num, pct, quorumText, short, usd } from "./format";
@@ -208,7 +208,7 @@ function DemoPools() {
           const q = `sizeUsd=${m.scenario.sizeUsd}&eps=${m.scenario.eps}`;
           return (
             <li className="demo-card" key={m.pool}>
-              <span className="demo-name"><b>{m.name}</b></span>
+              <a className="demo-name" href={`#/pool/${m.pool}?recorded=1`} title={`Open the committed read of ${utcTime(m.read.fetchedAt)}`}><b>{m.name}</b></a>
               <span className="demo-q" title={`Exit Quorum for selling ${usd(m.scenario.sizeUsd)} within ${pct(m.scenario.eps, 0)}, read ${utcTime(m.read.fetchedAt)}`}>Q <b>{quorumText(m.quorum)}</b></span>
               <span className="demo-prov" title={`Read from Solana ${utcTime(m.read.fetchedAt)} at slot ${m.read.slot.toLocaleString()}${m.build ? `; engine ${m.build.release}, commit ${m.build.gitCommit}` : ""}; Exit Certificate sha256 ${m.certificateDigest}`}>
                 {utcTime(m.read.fetchedAt)} · {usd(m.scenario.sizeUsd)} within {pct(m.scenario.eps, 0)} · slot {m.read.slot.toLocaleString()}{m.build ? <> · v{m.build.release} <code>{m.build.gitCommit.slice(0, 7)}</code></> : null} · cert <code>{m.certificateDigest.slice(0, 8)}</code>
@@ -359,6 +359,8 @@ function ScanView() {
   const [source, setSource] = useState<"recorded" | "live">(saved?.rows.length ? "live" : "recorded");
   const [view, setView] = useState<RankView>("exposed");
   const [seg, setSeg] = useState<Segment | null>(null);
+  /** the ranking table opens on demand: the homepage leads with the distribution, not 30 rows */
+  const [showTable, setShowTable] = useState(false);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const stop = useRef(false);
   useEffect(() => { api.panelLatest().then(setPanel).catch(() => setPanel(null)); }, []);
@@ -530,18 +532,17 @@ function ScanView() {
           <h1>Same headline liquidity. Very different exits.</h1>
           <p className="lead lead-plain">TailDrop shows how much of a token you can sell, and how that changes when liquidity providers withdraw.</p>
           <p className="lead lead-tech">
-            It reads every Meteora DLMM position on Solana and computes the <b>Exit Quorum</b>: the fewest liquidity-provider wallets whose withdrawal
-            stops your sale within your price tolerance, solved exactly and checked against Meteora's own quote engine. <a href="#/method">How it's computed</a>
+            <b>Exit Quorum</b> = how many LP wallets withdrawing would stop your sale. TailDrop proves it from every Meteora DLMM position on Solana,
+            checks it against Meteora's own quote engine, and prices the cheapest fix. <a href="#/method">How it's computed</a>
           </p>
           <div className="cta-row">
             <FeaturedCta />
+            <a className="link-pill ask-link" href="#/monitor" title="Ask the 191-pool panel in plain words, for example: pools where one wallet breaks a $2k sale">Ask in plain words</a>
           </div>
           {!phone && <DemoPools />}
         </div>
         <div className="hero-side">
           <HeroDiscovery />
-          {/* on a phone the matched pair and the demo pools fold below the ranking */}
-          {!phone && <FeaturedPairs />}
         </div>
       </section>
 
@@ -611,6 +612,12 @@ function ScanView() {
         {live && incomplete && !changed && <div className="warn">This scan stopped after {rows?.length} of {pools?.length} pools. The figures above count only the {dist.computed} computed pool{dist.computed === 1 ? "" : "s"}.</div>}
         {err && <div className="error">{err}</div>}
 
+        {!(showTable || live || phone || seg !== null || view !== "exposed") ? (base.length > 0 && (
+          <div className="explore-row">
+            <button type="button" className="btn" onClick={() => setShowTable(true)}>Explore all {dist.computed} pools →</button>
+            <span className="faint small">Ranked by how few LP wallets can stop the sale, with the usual stress test beside each.</span>
+          </div>
+        )) : <>
         {base.length > 0 && (
           <div className="rank-bar">
             <div className="pill-tabs" role="group" aria-label="Rank by">
@@ -674,13 +681,20 @@ function ScanView() {
         ) : panel === undefined ? (
           <div className="table-card rank-loading" aria-busy="true"><span className="spinner" />Loading the latest collector cycle…</div>
         ) : null}
+        </>}
         {live && liveRows.length > 0 && <RetainedChart rows={liveRows} sizeUsd={sp.sizeUsd} />}
       </section>
 
-      {phone && <Fold phone title="Matched pair: same reserve, same depth, different exits"><FeaturedPairs /></Fold>}
       {phone && <Fold phone title="Demo pools: recorded and live"><DemoPools /></Fold>}
       <Fold phone={phone} title="Discoveries: certificate-backed claims"><DiscoveriesSection /></Fold>
-      <Fold phone={phone} title="Market insights: one fact per pool"><TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={liveSale.sizeUsd} eps={liveSale.eps} /></Fold>
+      <details className="home-fold">
+        <summary>Market insights: one shareable fact per pool</summary>
+        <TailFactsSection panel={panel ?? null} rows={rows} sizeUsd={liveSale.sizeUsd} eps={liveSale.eps} />
+      </details>
+      <details className="home-fold">
+        <summary>A matched pair: same reserve, same depth, different exits</summary>
+        <FeaturedPairs />
+      </details>
     </div>
   );
 }
@@ -697,10 +711,12 @@ function QBadge({ q, bounds, lg }: { q: number | null | undefined; bounds?: { lo
 /* ---------------- Pool view ---------------- */
 
 type PoolTab = "overview" | "sensitivity" | "holders" | "anatomy" | "strengthen" | "changes" | "market" | "verification";
+/** the answer first (Overview, the fix, the proof), then the deeper analysis behind a divider (POOL_TABS_SPLIT) */
 const POOL_TABS: Array<[PoolTab, string]> = [
-  ["overview", "Overview"], ["sensitivity", "Sensitivity"], ["holders", "Who holds the exit"], ["anatomy", "Exit anatomy"], ["strengthen", "Strengthen"],
-  ["changes", "What changed"], ["market", "Market & venues"], ["verification", "Verification"],
+  ["overview", "Overview"], ["strengthen", "Strengthen"], ["verification", "Verification"],
+  ["holders", "Who holds the exit"], ["anatomy", "Exit anatomy"], ["sensitivity", "Sensitivity"], ["changes", "What changed"], ["market", "Market & venues"],
 ];
+const POOL_TABS_SPLIT = 3;
 const asPoolTab = (t: string | null): PoolTab => (POOL_TABS.some(([id]) => id === t) ? (t as PoolTab) : "overview");
 
 /** The pool page's shareable URL: #/pool/<address>?tab=…&sizeUsd=…&eps=… (plus sell, ref, basis when not the default, and recorded=1 for a recorded pool). */
@@ -917,6 +933,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
               <span className="slider-head"><span>Max average discount</span><span className="val">{pct(eps, 1)}</span></span>
               <input type="range" min={0.005} max={0.3} step={0.005} value={eps} onChange={(e) => setEps(+e.target.value)} />
             </label>
+            <details className="advanced">
+            <summary>Advanced</summary>
             <label className="field">Reference price
               <select value={reference} onChange={(e) => setReference(e.target.value as "pool" | "market")}>
                 <option value="pool">Pool active bin</option>
@@ -930,6 +948,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
               </select>
             </label>
             <label className="field check"><input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} /> Verify against Meteora SDK</label>
+            </details>
             {loading && <span className="busy inline"><span className="spinner" />{recorded ? "Loading the recording…" : "Reading Solana…"}</span>}
           </fieldset>
 
@@ -949,7 +968,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
         </aside>
 
         <div className="coin-main" ref={mainRef}>
-          <PoolTabBar tabs={POOL_TABS} tab={tab} onSelect={selectTab} disabled={!a} />
+          <PoolTabBar tabs={POOL_TABS} tab={tab} onSelect={selectTab} disabled={!a} split={POOL_TABS_SPLIT} splitLabel="Deeper analysis" />
 
           {err && <div className="error">{err}</div>}
           {!a && !err && <div className="loading-main"><div className="busy"><span className="spinner" />{recorded ? "Loading the recorded read…" : "Reading every position in this pool from Solana…"}</div></div>}
@@ -957,7 +976,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
           {a && aReq && a.pool === address && (
             <div id="pool-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
               <Suspense fallback={<div className="loading-main"><div className="busy"><span className="spinner" />Loading this tab…</div></div>}>
-              {tab === "overview" && <OverviewTab a={a} toUsd={toUsd} sym={sym} arch={arch?.key === archKey ? arch : null} certUrl={certUrl} passportUrl={passportUrl} onTab={selectTab} />}
+              {tab === "overview" && <OverviewTab a={a} toUsd={toUsd} sym={sym} arch={arch?.key === archKey ? arch : null} certUrl={certUrl} passportUrl={passportUrl} onTab={selectTab} sizeUsd={Number(aReq.sizeUsd ?? sizeUsd)} recorded={recorded} />}
 
               {tab === "sensitivity" && (
                 <>
@@ -1030,19 +1049,22 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 }
 
 /** Overview: the answer, the contradiction with the usual test, the curve, what survives each k, the fix and the evidence. */
-function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab }: {
-  a: Analysis; toUsd: (x: number) => number | null; sym: string; arch: ArchState | null; certUrl: string; passportUrl: string; onTab: (t: PoolTab) => void;
+function OverviewTab({ a, toUsd, sym, arch, certUrl, passportUrl, onTab, sizeUsd, recorded }: {
+  a: Analysis; toUsd: (x: number) => number | null; sym: string; arch: ArchState | null; certUrl: string; passportUrl: string; onTab: (t: PoolTab) => void; sizeUsd: number; recorded: boolean;
 }) {
   return (
     <>
-      <section className="panel overview">
-        <OverviewEvidence a={a} toUsd={toUsd} sym={sym} facts={<PoolTailFacts a={a} arch={arch?.r ?? null} />} />
-        <RobustCapacity a={a} toUsd={toUsd} />
-        <WorstExecution a={a} toUsd={toUsd} qsym={a.tokens.quote.symbol ?? undefined} />
-      </section>
-      <section className="panel overview-foot">
+      <ExitCard a={a} toUsd={toUsd} recorded={recorded} />
+      <section className="panel overview-foot overview-next">
         <StrengthenLine a={a} arch={arch} onOpen={() => onTab("strengthen")} />
         <VerificationBadges a={a} certUrl={certUrl} onOpen={() => onTab("verification")} />
+      </section>
+      <section className="panel overview">
+        <OverviewEvidence a={a} toUsd={toUsd} sym={sym} facts={<PoolTailFacts a={a} arch={arch?.r ?? null} />}
+          more={<WorstExecution a={a} toUsd={toUsd} qsym={a.tokens.quote.symbol ?? undefined} />} />
+        <RobustCapacity a={a} toUsd={toUsd} />
+      </section>
+      <section className="panel overview-foot">
         <Downloads certUrl={certUrl} passportUrl={passportUrl} />
       </section>
     </>
