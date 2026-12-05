@@ -22,11 +22,13 @@ import { fromSnapshot, snapshotSec, binPriceYperX, withdrawOwners, type SimPool 
 import { swapExactIn, type SwapResult, type BinFill } from "./swap.js";
 import { networkCost, type NetworkCostConfig, type NetworkCost } from "./costs.js";
 import { replaySdkQuote, type SdkQuote } from "./sdk-replay.js";
+import { SIM_VERSION } from "./version.js";
 
 export { fromSnapshot, snapshotSec, withdrawOwners } from "./pool.js";
 export { swapExactIn, applySwap, transferFee } from "./swap.js";
 export { networkCost, WSOL_MINT } from "./costs.js";
 export { replaySdkQuote, liveSdkQuote } from "./sdk-replay.js";
+export { SIM_VERSION } from "./version.js";
 export type { SimPool } from "./pool.js";
 export type { SwapResult, BinFill } from "./swap.js";
 export type { NetworkCostConfig, NetworkCost } from "./costs.js";
@@ -86,6 +88,8 @@ export type FailureKind = "insufficient-liquidity" | "slippage" | "zero-output" 
 
 export interface FillRecord {
   kind: "entry" | "exit" | "exit-under-withdrawals";
+  /** the simulator version that priced it (agent/sim/version.ts) */
+  simVersion: string;
   status: "filled" | "failed";
   failure: FailureKind | null;
   /** why it failed, then notes (stale quote, fee conversion missing, replay unavailable, …) */
@@ -273,6 +277,7 @@ function runCore(c: Core): { rec: FillRecord; swap: SwapResult } {
   const poolFee = swap.lpFee + swap.protocolFee;
   const rec: FillRecord = {
     kind: c.kind,
+    simVersion: SIM_VERSION,
     status: ok ? "filled" : "failed",
     failure,
     reasons,
@@ -390,19 +395,47 @@ export function exitUnderWithdrawals(position: Position, snapshot: PoolSnapshot,
 }
 
 /** exitUnderWithdrawals for k = 0..maxK (or the listed ks), sharing one model build. */
+function modelBoundCore(snapshot: PoolSnapshot, baseToken: BaseToken, qUi: number, maxK: number, cfg: SimConfig) {
+  const nowSec = cfg.nowSec ?? snapshotSec(snapshot);
+  const partition: Partition = cfg.partition ?? "address";
+  const built = buildMarket(snapshot, { side: baseToken === "X" ? "sellX" : "sellY", partition, unknown: "fixed", nowSec });
+  const n = built.market.controllers.length;
+  const kMax = Math.min(maxK, n);
+  const env = buildEnvelope(built.market, { maxK: kMax });
+  const V = worstProceeds(env, qUi);
+  return { built, env, V, n, kMax, partition };
+}
+
+export interface ModelBound {
+  /** sold amount, base UI */
+  q: number;
+  /** V[k] = worst proceeds (quote UI) after the worst k controllers withdraw, k = 0..min(maxK, controllers); null where q cannot be sold */
+  V: (number | null)[];
+  /** controllers on the sell side */
+  controllers: number;
+  /** the coalition behind each V[k] (controller ids) */
+  witness: string[][];
+}
+
+/**
+ * The continuous-model bound behind exitUnderWithdrawals, at an exact UI size (no integer rounding of q).
+ * V[k] = min over coalitions of size k of the proceeds of selling q, on TailDrop's bin model (src/engine/envelope.ts).
+ */
+export function modelBound(snapshot: PoolSnapshot, baseToken: BaseToken, qUi: number, maxK: number, cfg: SimConfig = {}): ModelBound {
+  if (!(maxK >= 0) || !Number.isInteger(maxK)) throw new Error("k must be a non-negative integer");
+  const { built, env, V, n, kMax } = modelBoundCore(snapshot, baseToken, qUi, maxK, cfg);
+  const witness = Array.from({ length: kMax + 1 }, (_, k) => (k > 0 && V[k] != null ? worstCoalitionForProceeds(env, qUi, k) : []).map((i) => built.controllers[i].id));
+  return { q: qUi, V: Array.from({ length: kMax + 1 }, (_, k) => (V[k] == null || !Number.isFinite(V[k] as number) ? null : (V[k] as number))), controllers: n, witness };
+}
+
 export function realizableCurve(position: Position, snapshot: PoolSnapshot, maxK: number, cfg: SimConfig = {}, ks?: number[]): FillRecord[] {
   if (!(maxK >= 0) || !Number.isInteger(maxK)) throw new Error("k must be a non-negative integer");
   if (snapshot.pool !== position.pool) throw new Error("snapshot is a different pool from the position's");
   if (!Array.isArray((snapshot as any).positions)) throw new Error("exitUnderWithdrawals needs a PoolSnapshot with positions, not a SimPool");
   const pool = fromSnapshot(snapshot);
   const nowSec = cfg.nowSec ?? snapshotSec(snapshot);
-  const partition: Partition = cfg.partition ?? "address";
-  const built = buildMarket(snapshot, { side: position.baseToken === "X" ? "sellX" : "sellY", partition, unknown: "fixed", nowSec });
-  const n = built.market.controllers.length;
-  const kMax = Math.min(maxK, n);
   const q = ui(position.baseRaw, position.base.decimals);
-  const env = buildEnvelope(built.market, { maxK: kMax });
-  const V = worstProceeds(env, q);
+  const { built, env, V, n, kMax, partition } = modelBoundCore(snapshot, position.baseToken, q, maxK, cfg);
   const swapForY = position.baseToken === "X";
   const none = swapExactIn(pool, swapForY, position.baseRaw, nowSec);
   const t = tokens(pool, position.baseToken);

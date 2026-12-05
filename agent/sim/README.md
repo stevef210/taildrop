@@ -25,8 +25,12 @@ if (entry.status === "filled") {
 | `simulateExit(position, laterSnapshot, cfg)` | Sells the whole position the same way. `pnl` is the realized exit; the mark is reported separately. |
 | `exitUnderWithdrawals(position, snapshot, k, cfg?)` | Values the exit after the `k` LP controllers whose withdrawal leaves this sale the least proceeds have withdrawn. Takes a `PoolSnapshot`, which carries the positions. |
 | `realizableCurve(position, snapshot, maxK, cfg?)` | The same for k = 0..maxK, sharing one model build. |
+| `modelBound(snapshot, baseToken, qUi, maxK, cfg?)` | The continuous-model bound behind `exitUnderWithdrawals` at an exact UI size: V_k(q) for k = 0..maxK and the coalition behind each. |
 | `positionFromEntry(fill)` | Turns a filled buy into a `Position`. |
 | `toJSONSafe(record)` | Converts bigint to string, for storage. |
+| `branches(decision, following, action, ctx)` (`branches.ts`) | Every §7.2 branch of one seller decision, sharing one dependence group. See [Branches, versions and replay](#branches-versions-and-replay). |
+| `toStoreRows(set, prov)`, `replayFill(row, load)` (`branches.ts`) | Rows for observe's `store.addOpportunity` and `paper_trades`; recompute a stored row's fill and its hash. |
+| `SIM_VERSION` (`version.ts`) | The simulator version stamped on every record. |
 | `swapExactIn`, `applySwap`, `withdrawOwners`, `networkCost`, `replaySdkQuote`, `liveSdkQuote` | Lower-level building blocks. |
 
 `snapshot` is a `PoolSnapshot`: live from `loadPoolSnapshot` (`src/data/meteora.ts`), or decoded with `decodeSnapshot` (`src/fixture.ts`) from a baseline, fixture or certificate. A `SimPool` also works for entries and exits, which lets fills be chained inside one state.
@@ -141,6 +145,70 @@ The sample covers:
 
 The replay set rebuilds the SDK's inputs from the same decoded bins, so it checks the traversal, fees and transfer fees, not the decoding. The live and recorded sets use the real accounts.
 
+## Branches, versions and replay
+
+`branches(decision, following, action, ctx)` builds every branch of one seller decision (spec §7.2). The decision is "sell `amountIn` raw of the base token", made on `decision`. `following` are the same pool's later observations in time order. Each branch is a list of call descriptors, one per slice; each descriptor names the simulator function and its inputs. The builder runs them through `runCall`, and so does `replayFill`.
+
+| Branch | Fill | Store `kind` |
+|---|---|---|
+| `taken` | The action with its exit rule, landing `latencySec` (default 2) after the decision's t_avail. | `immediate` |
+| `no-trade-control` | The sell-now baseline: everything on the decision observation, same latency. | `no-trade` (control) |
+| `cf-size` `0.5x`, `2x` | The taken rule at half and double the size. | `immediate` |
+| `cf-delay` | Each slice decided on its observation (quote and minimum output from it) and filled on the next one. Unavailable, with a reason, when there is no next observation. | `delayed` |
+| `cf-exit-rule` | Every other registered exit rule (`EXIT_RULES`: `all-at-once`, `split-3`). A rule that needs more observations than there are is unavailable, with a reason. | `exit-variant` |
+| `cf-worst-k` `k=1`, `k=Q-1` | `exitUnderWithdrawals` at this size. Q is the Exit Quorum at this size, by observe's `eq.quorum` rule: `dualCurve` at τ = spot·(1 − eps), eps default 0.05. `k=Q-1` is skipped, with a reason, when Q is null, Q ≤ 1, or Q = 2 (where it is the k = 1 branch). | `immediate` |
+
+The store's `branches.kind` has four values, so the §7.2 kind is kept in `params.kind`. Every branch carries:
+- `simVersion`;
+- `inputHash`: the hash of its call descriptors, which name each snapshot by observation id and content hash;
+- the `toJSONSafe` fill of each slice and its `fillHash`;
+- an outcome: sold, received, average price, fees, and status (`filled` | `partial` | `failed` | `unavailable`).
+
+`toStoreRows(set, { source: "sim", run_id })` returns:
+- the opportunity, with `dependence_group` = the opportunity id;
+- the branch rows for `store.addOpportunity`;
+- one `paper_trades` row per slice. Its `sim_json` holds the call descriptor, the fill and its hash.
+
+For a seller task the sale is the trade, so `exit_*` stay null and `status` is `closed` or `failed`. `pnl_quote` is the slice's proceeds after its network fee, minus the control's net price × the quantity sold: the slice against selling the same quantity now. The control row's `pnl_quote` is 0. The test inserts the rows into observe's table definitions, CHECK constraints included, in `node:sqlite`.
+
+`replayFill(row, load)` re-runs a stored row's call. `load` resolves each snapshot reference, normally `decodeSnapshot(store.observationPayload(id))`. `replayFill` refuses a snapshot whose content hash differs from the stored one. It returns the recomputed hash, whether it matches, and whether the row was priced by the current `SIM_VERSION`. Build branches from the decoded stored snapshot, not from a live object, so that the hashes match on replay.
+
+**Versioning (spec §8.2).** `SIM_VERSION` (`version.ts`) is on every fill record and every branch. `golden/fills.json` pins the fill hashes of every branch of 7 fixed decisions: the Diy8bJ baseline pair at 1 %, 25 % and 90 % of capacity, and the 4 example certificates. A test fails if a pinned hash moves while `SIM_VERSION` stays the same. To fix it:
+- if an amount moved, bump `SIM_VERSION`;
+- if only a field or note changed, re-pin with `npx tsx agent/sim/pin-fills.ts` and say so in the commit.
+
+## cf-worst-k against the golden worst-k file
+
+`golden/worst-k-golden.json` is a verbatim copy of the architecture branch's `agent/checks/golden/worst-k-golden.json` (commit 2a83669). It covers 14 snapshots, q at 5/25/50 % of capacity, and k = 0..10. `golden.test.ts` checks two things.
+
+1. **The continuous bound.** `modelBound` at the golden q equals V_k(q) on all 411 (q, k) cases, to 0 relative error against a tolerance of 1e-9. The 169 unsellable cases are null in both. The worst coalitions are identical.
+2. **The integer fill.** It is checked after the worst k withdrawals (k = 0, 1, 2, 5, 10; 131 sellable cases). The fill is never above the bound by more than 1 raw unit, and is at most 3 raw quote units per bin crossed below it. The observed worst is 2.1 raw/bin; the slack comes from per-bin integer rounding. The exception is FJs4LN, a limit-order-type pool (`functionType` 2). There the fill is up to 2.5e-6 relative (about 120 raw/bin) below the bound, and the test allows 5e-6. The fill matches the SDK to the raw unit on that pool; the gap is in TailDrop's static model (`src/model/build.ts`), which treats that pool type's bins differently from the SDK. That is a finding about the static model, not the simulator.
+
+The "2–4 raw units of slack" in limit 7 below is a different check: brute-force coalitions, all filled in integers.
+
+## cf-delay pessimism
+
+`npx tsx agent/sim/delay-study.ts --root baselines --root data/history [--root …]` writes [delay/DELAY.md](delay/DELAY.md) and `delay/results.json`. The study takes consecutive snapshots of one pool: the committed baselines plus local `data/history` files from this and sibling worktrees. It never reads `data/collector` and refuses any root that names it. On each pair, the same sell order, decided on t, is filled on t and on t+1. This run used 20 pairs on 7 pools, 5 sizes each (0.1–50 % of capacity), with gaps from 8.5 min to 28.5 h (median 2.1 h).
+
+- The delayed fill was worse in 63 % of orders: median −0.28 %, p10 −9.5 %, p90 +4.5 %.
+- 47 % of delayed fills reverted, almost all on the 50 bps minimum output.
+- The gap drives the result:
+  - ≤ 15 min: median −0.15 %, p10 −1.0 %;
+  - > 12 h: median −5.1 %, 86 % worse.
+- Size matters less than the gap, except in the tail at 50 % of capacity (p10 −24 %, plus liquidity failures).
+
+The sample is small and the gaps are not the soak's cadence. Re-run the study on soak observations.
+
+## Live calibration (spec §13)
+
+`npx tsx agent/sim/calibrate.ts --run <undertow.sqlite> <runId>` (or `--pools a,b,…`) quotes 25 sizes per side, from 0.05 % to 95 % of capacity, on each watchlist pool. It compares the simulator with `swapQuote` on the same live read; a pool passes when every quote is within 1e-4 relative and fill/no-fill agrees. The run:
+- loads one snapshot per pool, once;
+- reads only, through a copy of observe's read-only guard (`rpc-guard.ts`, from commit ca6e5af);
+- uses background priority and 2 retries;
+- stops after HTTP 429s on two pools in a row.
+
+Output: [calibration/CALIBRATION.md](calibration/CALIBRATION.md) and `calibration.json`. Status: waiting for the soak's frozen 25-pool watchlist (see the calibration file once run).
+
 ## What is not modelled (known limits)
 
 1. **The SDK is the reference, not the chain.** Agreement is with `swapQuote`, which is itself a model of the program. Some on-chain failures are not checked:
@@ -158,6 +226,7 @@ The replay set rebuilds the SDK's inputs from the same decoded bins, so it check
 6. **Account costs.** ATA creation rent, wSOL wrap and unwrap, and position or account rent are not counted.
 7. **Worst-k.**
    - The coalition is exact on TailDrop's continuous bin model and then filled in integers, so the integer worst case can differ by rounding. Brute force over every single controller (k = 1) on four pools and every pair (k = 2) on one pool found none worse. The tests allow 2–4 raw units of slack.
+   - The integer fill sits at most 1 raw unit above the continuous bound and at most 3 raw units per bin below it, except on limit-order-type pools (`functionType` 2), where the static model can be up to 2.5e-6 relative above the fill (see the golden check).
    - Controllers are owner wallets by default; one person with many wallets counts as many controllers.
    - When some k-coalition leaves less than the position, the k largest holders are removed, as in TailDrop's model.
 8. **Exact-in only.** There are no exact-out swaps.
@@ -173,7 +242,7 @@ npx vitest run --config agent/sim/vitest.config.ts
 npx tsc -p agent/sim/tsconfig.json
 ```
 
-There are 31 tests, offline, on committed snapshots. They cover:
+There are 44 tests, offline, on committed snapshots (`sim.test.ts` 31, `golden.test.ts` 3, `branches.test.ts` 10). They cover:
 - raw-unit equality with the recorded and replayed SDK quotes, and the 1e-6 agreement with TailDrop's continuous model;
 - the variable fee, restated independently, bin by bin, and its decay;
 - transfer fees and their per-transfer cap (input, output, partial-fill gross-up, SDK replay with a capped mint);
@@ -183,6 +252,8 @@ There are 31 tests, offline, on committed snapshots. They cover:
 - PnL against the mark, and the round-trip loss;
 - worst-k monotonicity and the model bound, and brute-force worst-k (k = 1, k = 2);
 - partial exits and locked positions;
-- determinism, and that no snapshot is mutated.
+- determinism, and that no snapshot is mutated;
+- cf-worst-k against the golden V_k(q) file;
+- every §7.2 branch kind, the rows in observe's table definitions, `replayFill` hash equality on every stored row, and the `SIM_VERSION` pin.
 
 The root `npm test` does not include these tests, so the hackathon suite is unchanged.
