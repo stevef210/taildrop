@@ -48,7 +48,7 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
   const [store, update] = useMonitorStore();
   const [now, setNow] = useState(() => new Date());
   const [notify, setNotify] = useState<NotifyState>(notifyState);
-  const [progress, setProgress] = useState<{ done: number; total: number; current: string | null } | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number; current: string | null; currentId: string | null } | null>(null);
   const running = useRef(false);
   /** single watches asked for while a cycle runs: checked right after it */
   const pending = useRef<Watch[]>([]);
@@ -93,7 +93,7 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
     const list = only ? [only] : s.watches;
     try {
       for (let i = 0; i < list.length; i++) {
-        setProgress({ done: i, total: list.length, current: list[i].name ?? short(list[i].pool) });
+        setProgress({ done: i, total: list.length, current: list[i].name ?? short(list[i].pool), currentId: list[i].id });
         const r = await checkOne(list[i]);
         if (r === "rate-limited") break; // the rest wait for the next cycle
       }
@@ -172,7 +172,7 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
         <div className="mon-form">
           <label className="field mon-pool">Meteora DLMM pool address<input value={form.pool} onChange={(e) => setForm({ ...form, pool: e.target.value.trim(), name: "", sell: undefined })} placeholder="Pool address" spellCheck={false} /></label>
           <label className="field">Sale size (USD)<input type="number" min={1} value={form.sizeUsd} onChange={(e) => setForm({ ...form, sizeUsd: e.target.value })} /></label>
-          <label className="field">Max average discount (%)<input type="number" min={0.1} max={99} step={0.5} value={form.epsPct} onChange={(e) => setForm({ ...form, epsPct: e.target.value })} /></label>
+          <label className="field">Max average discount (%)<input type="number" min={0.1} max={99} step={0.1} value={form.epsPct} onChange={(e) => setForm({ ...form, epsPct: e.target.value })} /></label>
           <label className="field">Must survive any k withdrawals<input type="number" min={0} max={25} step={1} value={form.k} onChange={(e) => setForm({ ...form, k: e.target.value })} /></label>
           <button onClick={addWatch}>Add watch</button>
         </div>
@@ -214,7 +214,7 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
           ? <p className="note mon-empty">No watches yet. Open a pool and press <b>Watch this sale</b>, or paste a pool address above.</p>
           : <div className="mon-list">{store.watches.map((w) => (
             <WatchCard key={w.id} w={w} r={store.reads[w.id]} err={store.errors[w.id]?.message ?? null} now={now} store={store}
-              busy={progress?.current === (w.name ?? short(w.pool))} onCheck={() => void runCycle(w)} onRemove={() => remove(w)} />
+              busy={progress?.currentId === w.id} onCheck={() => void runCycle(w)} onRemove={() => remove(w)} />
           ))}</div>}
       </section>
 
@@ -261,7 +261,7 @@ function WatchCard({ w, r, err, now, store, busy, onCheck, onRemove }: { w: Watc
         <span className={`mw-verdict ${s.verdict}`}>{label}</span>
         <h3><a href={watchHref(w)} title="Open the pool page with this scenario">{name}</a></h3>
         <span className="spacer" />
-        <button className="small ghost" onClick={onCheck} disabled={busy}>{busy ? "Checking…" : "Check now"}</button>
+        <button className="small ghost" onClick={onCheck} disabled={busy} aria-label={busy ? `Checking ${name}` : `Check ${name} now`}>{busy ? "Checking…" : "Check now"}</button>
         <button className="small ghost" onClick={onRemove} aria-label={`Stop watching ${name}`}>Remove</button>
       </div>
       <p className="mw-req">{requirementText(w, r?.soldSymbol)}.</p>
@@ -314,6 +314,7 @@ function AskPanel() {
   const ans = useMemo(() => (panel ? answerFromPanel(parsed, panel) : null), [parsed, panel]);
   const [showAll, setShowAll] = useState(false);
   const live = (m: PanelMatch) => `#/pool/${m.row.pool}?sizeUsd=${parsed.sizeUsd}&eps=${parsed.eps}`;
+  const panelScenario = panel ? `${usd(panel.sizeUsd)} / ${pct(panel.eps, 0)}` : "";
   const settledNo = ans ? ans.total - ans.matches.length - ans.undetermined.length - ans.errors - ans.filteredOut : 0;
   return (
     <section className="mon-card mon-ask" id="ask" aria-labelledby="mon-ask-h">
@@ -359,12 +360,12 @@ function AskPanel() {
             {ans.filteredOut > 0 && <span><b>{ans.filteredOut}</b> outside the filters</span>}
             {ans.errors > 0 && <span><b>{ans.errors}</b> had no read in this cycle</span>}
           </div>
-          {ans.matches.length > 0 && <PanelTable rows={showAll ? ans.matches : ans.matches.slice(0, 15)} live={live} kind="match" />}
+          {ans.matches.length > 0 && <PanelTable rows={showAll ? ans.matches : ans.matches.slice(0, 15)} live={live} kind="match" scenario={panelScenario} />}
           {ans.matches.length > 15 && <button className="small ghost" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${ans.matches.length}`}</button>}
           {ans.undetermined.length > 0 && (
             <details className="mon-undet">
               <summary>{ans.undetermined.length} pools the panel cannot settle for this scenario</summary>
-              <PanelTable rows={ans.undetermined.slice(0, 50)} live={live} kind="undetermined" />
+              <PanelTable rows={ans.undetermined.slice(0, 50)} live={live} kind="undetermined" scenario={panelScenario} />
               {ans.undetermined.length > 50 && <p className="note">First 50 by reported reserve.</p>}
             </details>
           )}
@@ -374,11 +375,12 @@ function AskPanel() {
   );
 }
 
-function PanelTable({ rows, live, kind }: { rows: PanelMatch[]; live: (m: PanelMatch) => string; kind: "match" | "undetermined" }) {
+/** scenario: the panel's own sale (its Q column is for that sale, whatever the query asks) */
+function PanelTable({ rows, live, kind, scenario }: { rows: PanelMatch[]; live: (m: PanelMatch) => string; kind: "match" | "undetermined"; scenario: string }) {
   return (
     <div className="table-card"><div className="table-wrap">
       <table className="mon-table">
-        <thead><tr><th>Pool</th><th className="r">Reported reserve</th><th className="r">Q at $2K / 5 %</th><th className="r">Depth</th><th className="r">After worst 1</th><th className="r">LPs</th><th /></tr></thead>
+        <thead><tr><th>Pool</th><th className="r">Reported reserve</th><th className="r">Q at {scenario}</th><th className="r">Depth</th><th className="r">After worst 1</th><th className="r">LPs</th><th /></tr></thead>
         <tbody>{rows.map((m) => (
           <tr key={m.row.pool}>
             <td>{m.row.name}</td>

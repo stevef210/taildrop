@@ -31,7 +31,7 @@ import { thresholdFor } from "./analysis.js";
 export const SETTLEMENT: Record<string, string> = {
   So11111111111111111111111111111111111111112: "SOL",
   EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC",
-  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCzqbBkm1PN: "USDT",
+  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT",
 };
 
 /** Leg-2 tolerance that keeps the whole route within eps when leg 1 uses eps1. */

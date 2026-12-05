@@ -3,7 +3,8 @@ export interface QuoteCheck { amountIn: number; sdkOut: number | null; sdkConsum
 export interface PoolSummary {
   address: string; name: string; dex: string; baseToken: string; quoteToken: string; baseSymbol?: string; quoteSymbol?: string;
   reserveUsd: number | null; volume24hUsd: number | null; baseTokenPriceUsd: number | null; createdAt: string | null; transactions24h: number | null;
-  supported?: boolean; reserveShare?: number | null; marketCapUsd?: number | null; fdvUsd?: number | null;
+  /** /api/venues (src/venues.ts): a Meteora DLMM pool, decided by its owner program or, when that could not be read, by the dex label */
+  supported?: boolean; supportedBy?: "program" | "dex-label"; reserveShare?: number | null; marketCapUsd?: number | null; fdvUsd?: number | null;
 }
 export interface Bucket { priceHigh: number; priceLow: number; total: number; worst1: number; worst2: number; worst3: number; locked: number; unattributed: number; limitOrders: number; bins: number }
 /**
@@ -166,7 +167,7 @@ export interface ChangesSeries {
 export const SETTLEMENT_MINTS: Record<string, string> = {
   So11111111111111111111111111111111111111112: "SOL",
   EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC",
-  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCzqbBkm1PN: "USDT",
+  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT",
 };
 export interface RouteStep { k: number; k1: number; k2: number; eps1: number; eps2: number; binding: "leg1" | "leg2"; depth: number }
 /** src/engine/quorum.ts QuorumResult: what a curve says about the quorum */

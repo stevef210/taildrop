@@ -208,7 +208,8 @@ export async function collectVenues(
     const isDlmm = owners.get(p.address) === DLMM_PROGRAM_ID;
     const quoteMint = p.baseToken === mint ? p.quoteToken : p.baseToken;
     const quoteUsd = usdOf(c, quoteMint);
-    const v = { pool: p.address, name: p.name, dex: p.dex, reserveUsd: c.reserveUsd ?? p.reserveUsd, model: "", note: "" as string | undefined };
+    // dlmm: the pool account's owner program, so a recording says which pools are DLMM (src/venues.ts)
+    const v = { pool: p.address, name: p.name, dex: p.dex, reserveUsd: c.reserveUsd ?? p.reserveUsd, model: "", note: "" as string | undefined, dlmm: isDlmm };
     if (LAUNCHPAD.test(p.dex)) { v.model = "excluded"; v.note = "launchpad bonding curve"; venues.push(v); continue; }
     if (PROP_AMM.test(p.dex)) { v.model = "excluded"; v.note = "proprietary AMM, quotes not derivable from balances"; venues.push(v); continue; }
     if (!quoteUsd) { v.model = "excluded"; v.note = "no quote USD price"; venues.push(v); continue; }

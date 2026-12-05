@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import {
   DEFAULT_SETTINGS, emptyAlertState, emptyStore, evaluateAlerts, makeWatch, normaliseSpec, parseStore, readFromAnalysis, requirementMet,
-  serializeStore, staleAfterFor, statusOf, watchHref, worstSingleExits, type AlertState, type Watch, type WatchRead,
+  serializeStore, staleAfterFor, statusOf, unusableReason, watchHref, worstSingleExits, type AlertState, type Watch, type WatchRead,
 } from "../web/src/monitor-model.js";
 import type { Analysis } from "../web/src/api.js";
 
@@ -366,5 +366,27 @@ describe("readFromAnalysis", () => {
       if (r.margin !== null && a.worstDepth[1] !== undefined) expect(requirementMet(r.quorum, 1)).toBe(r.margin >= 0);
       if (r.stressedDepthUsd !== null) expect(r.stressedDepthUsd).toBeCloseTo((a.worstDepth[1] / a.params.size!) * sizeUsd, 6);
     }
+  });
+});
+
+describe("answers that cannot settle a requirement", () => {
+  const rec = () => JSON.parse(fs.readFileSync("examples/kled-sol/pool.json", "utf8")) as Analysis;
+
+  it("refuses an answer with no sale size: its null quorum is not Q = ∞, so it is not 'met'", () => {
+    // what the server sends when CoinGecko has no USD price for the token sold: no size, so no quorum
+    const a = rec();
+    const unpriced = { ...a, quorum: null, params: { ...a.params, size: null }, market: { ...a.market, soldUsd: null } } as Analysis;
+    expect(() => readFromAnalysis(unpriced, watch(1), T0)).toThrow(/no USD price/);
+    expect(unusableReason(unpriced, watch(1))).toMatch(/could not be evaluated/);
+    // the same answer with a size is read as before
+    expect(readFromAnalysis(a, watch(1), T0).quorum).toBe(a.quorum);
+  });
+
+  it("refuses an answer that fell back to the pool's price when the watch asks for the market reference", () => {
+    const a = rec();
+    const w = makeWatch({ ...watch(1), ref: "market" }, T0);
+    expect(a.market.referenceUsed).toBe("pool");
+    expect(() => readFromAnalysis(a, w, T0)).toThrow(/market price was not available/);
+    expect(unusableReason({ ...a, market: { ...a.market, referenceUsed: "market" } }, w)).toBeNull();
   });
 });

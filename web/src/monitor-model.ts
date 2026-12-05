@@ -162,7 +162,27 @@ export function watchQuery(w: WatchSpec): Record<string, string | number | undef
 
 /* ---------------- reads ---------------- */
 
+/**
+ * Why a pool answer cannot settle a watch's requirement, or null when it can. Without a USD price the
+ * server cannot turn the sale into tokens: it then has no sale, and its quorum is null, the same value
+ * as Q = ∞. Read as ∞, an unpriced pool showed "Met" and "no set of withdrawals breaks it". And when the
+ * market price is missing, the server falls back to the pool's own price, which is not the watch's reference.
+ */
+export function unusableReason(a: Pick<Analysis, "params" | "market">, w: Pick<WatchSpec, "ref">): string | null {
+  const size = a.params.size;
+  if (!(typeof size === "number" && size > 0 && Number.isFinite(size))) {
+    return "CoinGecko gave no USD price for the token sold, so the sale size could not be converted to tokens and the requirement could not be evaluated";
+  }
+  if (w.ref === "market" && a.market.referenceUsed !== "market") {
+    return "CoinGecko's market price was not available, so the server used the pool's own price, not the market reference this watch asks for";
+  }
+  return null;
+}
+
+/** Throws (with unusableReason) when the answer cannot settle the requirement: no read is better than a wrong one. */
 export function readFromAnalysis(a: Analysis, w: WatchSpec, checkedAt: Date): WatchRead {
+  const why = unusableReason(a, w);
+  if (why) throw new Error(why);
   const size = a.params.size;
   const soldUsd = a.market.soldUsd;
   const toUsd = (sold: number | null | undefined) => (sold == null || !Number.isFinite(sold) ? null : size && size > 0 ? (sold / size) * w.sizeUsd : soldUsd ? sold * soldUsd : null);
