@@ -420,36 +420,63 @@ A registered share (default 10 %) of a strategy's eligible decisions is decided 
 
 ## 8. Evaluation and promotion
 
+### 8.0 The evaluator, estimands and units (Phase 6, built 2026-12-05)
+
+The evaluator lives in [`agent/evaluator/`](../../agent/evaluator/). [ESTIMANDS.md](ESTIMANDS.md) defines, for each experiment family, the exact quantity estimated, the unit treated as independent, and the verdict rules. Five points apply to everything below.
+
+- **Estimand, not profit.** For seller execution (family F1), the estimand is the execution advantage of a policy over the **sell-now control** (an immediate full sale on the decision observation). It is measured in bps of the control, per decision observation, averaged over days. Quote units are reported per quote mint.
+- **Full information.** The simulator gives every registered rule's outcome on the same recorded path. The primary estimator is therefore the paired full-information value `V_full = (1/N) Σ Y_t(π(X_t))` minus the control on the same task, not inverse-propensity weighting. IPS is reported only for comparison. The logged propensities stay in the ledger for families with incomplete feedback.
+- **One independent outcome = one independence unit**, never a fill, a branch or a decision. For F1 the unit is the **UTC day across the watchlist**, with a 90-minute purge at the day's end. Branches, sizes and strategies share a state; consecutive observations share outcome windows; pools share tokens; and the evaluator's simulation shows that a market-wide daily shock invalidates token-group-day units. "Independent outcomes", wherever they are counted below, means these units.
+- **Anytime-valid verdicts.** A development window's go/no-go is a confidence sequence over day units, looked at after each day. Running the evaluator daily, forever, does not inflate error. Fixed-n intervals (t, cluster bootstrap) are valid only for a sealed holdout, which is read once; its verdict uses the t interval.
+- **Missing outcomes are explicit.**
+  - Every record carries coverage, the missing counts by reason, Manski bounds, and a sensitivity CS with missing outcomes imputed.
+  - A verdict needs coverage ≥ 90 % and the same sign under the imputation.
+  - Pending outcomes keep their day provisional.
+
+The verdicts are `evidence-of-advantage`, `evidence-of-disadvantage`, `insufficient-evidence` and `invalid` (a negative control failed). A verdict is evidence about the modeled market, not a statement of profitability.
+
 ### 8.1 Signal (observation level), candidate → challenger
 
-All of these, fixed in the pre-registration:
+All of these are fixed in the pre-registration:
 
-- At least **14 days** and **30 pools** of research-valid observations after registration; outcome windows with a gap are censored (T1 A5 rule).
+- At least **14 days** and **30 pools** of research-valid observations after registration. Outcome windows with a gap are censored (T1 A5 rule).
 - Walk-forward with a **purge** of one horizon and an **embargo** of one horizon between training and test folds.
-- Effect (rank correlation or ΔAUC against the registered baseline) with a **pool-and-day clustered bootstrap** 95 % CI that excludes zero; the same sign in at least two-thirds of weekly folds.
+- The effect (rank correlation or ΔAUC against the registered baseline) needs a 95 % interval that excludes zero, resampling **day units** (ESTIMANDS.md §9). The pool × day two-way clustered bootstrap is reported as a sensitivity. The effect must also have the same sign in at least two-thirds of weekly folds.
 - **Benjamini–Hochberg** at q = 0.10 across all hypotheses whose tests concluded that calendar month.
-- The **sealed holdout** (the last 7 days before the evaluation date, sealed at registration) is evaluated **once**; failing it ends the hypothesis.
+- The **sealed holdout** (the last 7 days before the evaluation date, sealed at registration in the evaluator's record store) is evaluated **once**. Failing it ends the hypothesis.
 
 ### 8.2 Strategy (paper), candidate → challenger
 
-- Simulator version unchanged across all arms and the whole window; simulator calibration (Phase 3) passing on the same days.
-- At least the number of independent outcomes that the E3 table gives for the strategy's estimated Sharpe and the family's trial count, and never fewer than 100.
-- **DSR ≥ 0.95**, with N = every variant ever evaluated in the strategy family (the trial counter is a ledger query, not a number someone types).
-- **PBO ≤ 0.20** by CSCV over the family (S = 10 blocks).
-- Mean P&L against the sell-now control positive in the walk-forward folds and on the sealed holdout.
-- `cf-delay` and `cf-worst-k` branches also positive on average (the edge survives a one-observation delay and the stress test), or the strategy is labelled "fragile" and stays a challenger.
+- The simulator version is unchanged across all arms and the whole window, and the simulator calibration (Phase 3) passes on the same days.
+- The evaluator's verdict on the development window is `evidence-of-advantage`. Its negative controls must pass (the control against itself exactly 0; random relabelling null), with coverage ≥ 90 %.
+- At least the number of independent units that the E3 table gives for the strategy's estimated Sharpe (per unit) and the family's trial count, and never fewer than 100. With day units, that is 100 days or more. The only way to shorten it is a pre-registered finer unit backed by a measured within-day ICC near 0 (ESTIMANDS.md §2.3).
+- **DSR ≥ 0.95**, with N = every variant ever evaluated in the strategy family. The trial counter is a ledger query, not a number someone types. (DSR, PBO and the Python cross-check are not built yet; see §8.4.)
+- **PBO ≤ 0.20** by CSCV over the family (S = 10 blocks of day units).
+- Advantage against the sell-now control positive in the walk-forward folds and on the sealed holdout (the holdout's fixed-n t interval on day units, read once).
+- The `cf-delay` and `cf-worst-k` branches must also be positive on average: the edge survives a one-observation delay and the stress test. Otherwise the strategy is labelled "fragile" and stays a challenger.
 
 ### 8.3 Challenger → champion, and rollback
 
 - **Shadow for at least 21 days** beside the champion on the same decisions.
-- An **anytime-valid confidence sequence** (Howard et al. 2021) on (challenger − champion) per-outcome P&L, with its lower bound above zero at the end of the shadow; using a confidence sequence lets the monitor look every day without inflating error.
+- An **anytime-valid confidence sequence** on (challenger − champion) per **day unit**, with its lower bound above zero at the end of the shadow. The evaluator uses the asymptotic normal-mixture CS (Waudby-Smith et al. 2024), plus a non-asymptotic empirical-Bernstein CS as a check. A confidence sequence lets the monitor look every day without inflating error. Both arms are read from the same tasks with full information, so the comparison is paired.
 - No drift alarm open on the challenger's inputs.
 - Until Phase 8, a human approves the promotion (`decided_by = human`).
-- **Rollback** is automatic: a new `promotion` event restores the previous champion when the confidence sequence of (champion − control) falls below zero, when a drift alarm stays open for 24 h, or when the simulator version changes (then everything is re-evaluated).
+- **Rollback** is automatic. A new `promotion` event restores the previous champion when:
+  - the confidence sequence of (champion − control) falls below zero;
+  - a drift alarm stays open for 24 h; or
+  - the simulator version changes (then everything is re-evaluated).
 
 ### 8.4 Independence of the evaluator
 
-The evaluator imports nothing from the strategy runner or the feature pipeline. It reads the ledger, recomputes outcomes from stored observations and fills, and writes `evaluation` rows with the hash of the row set and its own code hash. From Phase 6 an optional Python check (scipy / statsmodels) recomputes DSR, PBO and bootstrap intervals from an exported CSV; the two must agree to 1e-6. This copies the pattern of `src/verify/independent.ts`.
+The evaluator is a separate module (`agent/evaluator/`), enforced by its tests.
+
+- **No imports from the generator.** It imports nothing from `agent/runner`, `agent/sim`, `agent/store`, `agent/observe` or `src/`. A test scans its imports. Its own copies of canonical JSON and the seeded generator mean nothing in the generator can shift its results.
+- **Read-only ledger.** It opens the ledger read-only (`node:sqlite` `readOnly`) and reads plain SQL. The CLI checks that the ledger file is byte-identical afterwards. It never writes decisions, fills or anything else into the ledger.
+- **Separate, append-only record store.** It writes one evaluation record per (policy, window) to its own SQLite file, where every table is append-only by trigger. Each record carries the hash of the exact ledger row set it used, the evaluator's code hash, the seed and the full configuration.
+- **Holdouts.** A holdout is sealed before its window starts, excluded from development windows, and read exactly once. The `holdout_reads` table's primary key makes the database refuse a second read; the read is logged before the evaluation runs.
+- **Strategies are read only through their records.** A strategy is evaluated only through the rule its decisions recorded. The control is named through one constant, so `no-trade-control` and `sell-now-control` both work.
+
+Still to build, as specified: DSR and PBO over the family's trial count, and the optional Python check (scipy / statsmodels) that recomputes DSR, PBO and the bootstrap intervals from the records' unit series. The two must agree to 1e-6, the pattern of `src/verify/independent.ts`.
 
 ---
 

@@ -1,0 +1,576 @@
+{
+  "quick": false,
+  "audit": {
+    "design": {
+      "datasets": 5000,
+      "nObs": 100,
+      "m": 24,
+      "icc": 0.95,
+      "effect": 0,
+      "alpha": 0.05,
+      "looksFrom": 20
+    },
+    "naivePerOutcome": {
+      "rejections": 3454,
+      "runs": 5000,
+      "rate": 0.6908,
+      "mcSe": 0.006535982864114624
+    },
+    "perObservationT": {
+      "rejections": 277,
+      "runs": 5000,
+      "rate": 0.0554,
+      "mcSe": 0.0032351457463304493
+    },
+    "perObservationBootstrap": {
+      "rejections": 26,
+      "runs": 500,
+      "rate": 0.052,
+      "mcSe": 0.00992935043192655
+    },
+    "perObservationPeekingT": {
+      "rejections": 1196,
+      "runs": 5000,
+      "rate": 0.2392,
+      "mcSe": 0.006032965439980574
+    },
+    "perObservationCS": {
+      "rejections": 142,
+      "runs": 5000,
+      "rate": 0.0284,
+      "mcSe": 0.002349188796159219
+    }
+  },
+  "pipeline": [
+    {
+      "scenario": "null",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 30
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 30
+      },
+      "naivePerTask": {
+        "rejections": 156,
+        "runs": 400,
+        "rate": 0.39,
+        "mcSe": 0.024387496796514398
+      },
+      "observationUnitCS": {
+        "rejections": 250,
+        "runs": 400,
+        "rate": 0.625,
+        "mcSe": 0.024206145913796356
+      },
+      "tokenGroupDayCS": {
+        "rejections": 3,
+        "runs": 400,
+        "rate": 0.0075,
+        "mcSe": 0.00431385848168435
+      },
+      "unitFixedN": {
+        "rejections": 24,
+        "runs": 400,
+        "rate": 0.06,
+        "mcSe": 0.011874342087037916
+      },
+      "unitBootstrap": {
+        "rejections": 31,
+        "runs": 400,
+        "rate": 0.0775,
+        "mcSe": 0.013369157602481915
+      },
+      "unitPeekingDaily": {
+        "rejections": 42,
+        "runs": 400,
+        "rate": 0.105,
+        "mcSe": 0.015327671055969333
+      },
+      "verdict": {
+        "rejections": 7,
+        "runs": 400,
+        "rate": 0.0175,
+        "mcSe": 0.006556247020971678
+      },
+      "meanEstimateBps": 0.0554905710677071,
+      "meanIpsNoiseRatio": 1.4289547447998807
+    },
+    {
+      "scenario": "null, no persistent pool effects",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 30,
+        "poolSd": 0
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 30
+      },
+      "naivePerTask": {
+        "rejections": 181,
+        "runs": 400,
+        "rate": 0.4525,
+        "mcSe": 0.02488693181169587
+      },
+      "observationUnitCS": {
+        "rejections": 282,
+        "runs": 400,
+        "rate": 0.705,
+        "mcSe": 0.022802138057647137
+      },
+      "tokenGroupDayCS": {
+        "rejections": 9,
+        "runs": 400,
+        "rate": 0.0225,
+        "mcSe": 0.007415144974981945
+      },
+      "unitFixedN": {
+        "rejections": 24,
+        "runs": 400,
+        "rate": 0.06,
+        "mcSe": 0.011874342087037916
+      },
+      "unitBootstrap": {
+        "rejections": 34,
+        "runs": 400,
+        "rate": 0.085,
+        "mcSe": 0.013944084767384343
+      },
+      "unitPeekingDaily": {
+        "rejections": 42,
+        "runs": 400,
+        "rate": 0.105,
+        "mcSe": 0.015327671055969333
+      },
+      "verdict": {
+        "rejections": 9,
+        "runs": 400,
+        "rate": 0.0225,
+        "mcSe": 0.007415144974981945
+      },
+      "meanEstimateBps": 0.08904676319789238,
+      "meanIpsNoiseRatio": 1.3809927084757814
+    },
+    {
+      "scenario": "null, fat tails (t3 noise)",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 30,
+        "tailDf": 3,
+        "noiseSd": 40
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 30
+      },
+      "naivePerTask": {
+        "rejections": 159,
+        "runs": 400,
+        "rate": 0.3975,
+        "mcSe": 0.02446904932767107
+      },
+      "observationUnitCS": {
+        "rejections": 234,
+        "runs": 400,
+        "rate": 0.585,
+        "mcSe": 0.024636101558485266
+      },
+      "tokenGroupDayCS": {
+        "rejections": 2,
+        "runs": 400,
+        "rate": 0.005,
+        "mcSe": 0.0035266839949164713
+      },
+      "unitFixedN": {
+        "rejections": 22,
+        "runs": 400,
+        "rate": 0.055,
+        "mcSe": 0.011399013115177999
+      },
+      "unitBootstrap": {
+        "rejections": 28,
+        "runs": 400,
+        "rate": 0.07,
+        "mcSe": 0.012757350822173075
+      },
+      "unitPeekingDaily": {
+        "rejections": 47,
+        "runs": 400,
+        "rate": 0.1175,
+        "mcSe": 0.01610075696978251
+      },
+      "verdict": {
+        "rejections": 5,
+        "runs": 400,
+        "rate": 0.0125,
+        "mcSe": 0.0055551215108222435
+      },
+      "meanEstimateBps": 0.021000116396793646,
+      "meanIpsNoiseRatio": 1.4338526283701487
+    },
+    {
+      "scenario": "null, market-wide daily shock (sd 10 bps)",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 30,
+        "marketDaySd": 10
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 30
+      },
+      "naivePerTask": {
+        "rejections": 288,
+        "runs": 400,
+        "rate": 0.72,
+        "mcSe": 0.02244994432064365
+      },
+      "observationUnitCS": {
+        "rejections": 399,
+        "runs": 400,
+        "rate": 0.9975,
+        "mcSe": 0.002496873044429746
+      },
+      "tokenGroupDayCS": {
+        "rejections": 208,
+        "runs": 400,
+        "rate": 0.52,
+        "mcSe": 0.024979991993593593
+      },
+      "unitFixedN": {
+        "rejections": 16,
+        "runs": 400,
+        "rate": 0.04,
+        "mcSe": 0.009797958971132711
+      },
+      "unitBootstrap": {
+        "rejections": 28,
+        "runs": 400,
+        "rate": 0.07,
+        "mcSe": 0.012757350822173075
+      },
+      "unitPeekingDaily": {
+        "rejections": 38,
+        "runs": 400,
+        "rate": 0.095,
+        "mcSe": 0.01466074691139575
+      },
+      "verdict": {
+        "rejections": 4,
+        "runs": 400,
+        "rate": 0.01,
+        "mcSe": 0.0049749371855331
+      },
+      "meanEstimateBps": 0.010174114761346666,
+      "meanIpsNoiseRatio": 1.1012458549142778
+    },
+    {
+      "scenario": "null, 60 days (more daily looks)",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 60
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 60
+      },
+      "naivePerTask": {
+        "rejections": 171,
+        "runs": 400,
+        "rate": 0.4275,
+        "mcSe": 0.02473579137606072
+      },
+      "observationUnitCS": {
+        "rejections": 262,
+        "runs": 400,
+        "rate": 0.655,
+        "mcSe": 0.023768413914268656
+      },
+      "tokenGroupDayCS": {
+        "rejections": 8,
+        "runs": 400,
+        "rate": 0.02,
+        "mcSe": 0.007
+      },
+      "unitFixedN": {
+        "rejections": 22,
+        "runs": 400,
+        "rate": 0.055,
+        "mcSe": 0.011399013115177999
+      },
+      "unitBootstrap": {
+        "rejections": 31,
+        "runs": 400,
+        "rate": 0.0775,
+        "mcSe": 0.013369157602481915
+      },
+      "unitPeekingDaily": {
+        "rejections": 82,
+        "runs": 400,
+        "rate": 0.205,
+        "mcSe": 0.020185081124434453
+      },
+      "verdict": {
+        "rejections": 13,
+        "runs": 400,
+        "rate": 0.0325,
+        "mcSe": 0.008866192813152667
+      },
+      "meanEstimateBps": -0.00955749259930566,
+      "meanIpsNoiseRatio": 1.436975244408998
+    },
+    {
+      "scenario": "planted edge 3 bps",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 30,
+        "edgeBps": {
+          "split-3": 3
+        }
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 30
+      },
+      "naivePerTask": {
+        "rejections": 399,
+        "runs": 400,
+        "rate": 0.9975,
+        "mcSe": 0.002496873044429746
+      },
+      "observationUnitCS": {
+        "rejections": 399,
+        "runs": 400,
+        "rate": 0.9975,
+        "mcSe": 0.002496873044429746
+      },
+      "tokenGroupDayCS": {
+        "rejections": 185,
+        "runs": 400,
+        "rate": 0.4625,
+        "mcSe": 0.02492958834397391
+      },
+      "unitFixedN": {
+        "rejections": 365,
+        "runs": 400,
+        "rate": 0.9125,
+        "mcSe": 0.014128318194321646
+      },
+      "unitBootstrap": {
+        "rejections": 373,
+        "runs": 400,
+        "rate": 0.9325,
+        "mcSe": 0.0125442965127583
+      },
+      "unitPeekingDaily": {
+        "rejections": 380,
+        "runs": 400,
+        "rate": 0.95,
+        "mcSe": 0.010897247358851688
+      },
+      "verdict": {
+        "rejections": 293,
+        "runs": 400,
+        "rate": 0.7325,
+        "mcSe": 0.02213276699827656
+      },
+      "meanEstimateBps": 3.0098859118806978,
+      "meanIpsNoiseRatio": 1.4485656864346133
+    },
+    {
+      "scenario": "planted edge 6 bps",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 30,
+        "edgeBps": {
+          "split-3": 6
+        }
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 30
+      },
+      "naivePerTask": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "observationUnitCS": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "tokenGroupDayCS": {
+        "rejections": 399,
+        "runs": 400,
+        "rate": 0.9975,
+        "mcSe": 0.002496873044429746
+      },
+      "unitFixedN": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitBootstrap": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitPeekingDaily": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "verdict": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "meanEstimateBps": 6.097289107978977,
+      "meanIpsNoiseRatio": 1.4383154637023943
+    },
+    {
+      "scenario": "planted edge 10 bps",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 30,
+        "edgeBps": {
+          "split-3": 10
+        }
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 30
+      },
+      "naivePerTask": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "observationUnitCS": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "tokenGroupDayCS": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitFixedN": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitBootstrap": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitPeekingDaily": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "verdict": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "meanEstimateBps": 9.952182067656665,
+      "meanIpsNoiseRatio": 1.4587304612317076
+    },
+    {
+      "scenario": "planted edge 6 bps, 60 days",
+      "synthetic": {
+        "obsPerDay": 12,
+        "sizes": 1,
+        "days": 60,
+        "edgeBps": {
+          "split-3": 6
+        }
+      },
+      "policy": "split-3@1",
+      "units": {
+        "kind": "day",
+        "perDataset": 60
+      },
+      "naivePerTask": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "observationUnitCS": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "tokenGroupDayCS": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitFixedN": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitBootstrap": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "unitPeekingDaily": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "verdict": {
+        "rejections": 400,
+        "runs": 400,
+        "rate": 1,
+        "mcSe": 0
+      },
+      "meanEstimateBps": 5.990520273614394,
+      "meanIpsNoiseRatio": 1.4501803244448248
+    }
+  ],
+  "seconds": 546.9963436
+}
