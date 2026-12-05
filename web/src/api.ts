@@ -157,6 +157,8 @@ export interface ChangesResult {
   from: KeptSnapshot | null;
   attribution: ChangeAttribution | null; message?: string;
   snapshot?: SnapshotStamp; reportedNow?: ReportedAtCapture | null; model?: { release: string; gitCommit: string };
+  /** set when CoinGecko's reported figures were withheld because the recording's read is over 24 h old (src/cg-retention.ts) */
+  retention?: string;
 }
 export interface ChangesSeries {
   pool: string; side: string; size: number; soldUsd: number | null; quoteUsd: number | null;
@@ -210,6 +212,8 @@ export interface CompareRow {
 export type Section<T> = T | { error: string };
 export interface MarketContext {
   token: string;
+  /** set when CoinGecko's sections were withheld because the recording's read is over 24 h old (src/cg-retention.ts) */
+  retention?: string;
   risk: Section<{
     symbol?: string | null; name?: string | null; coingeckoCoinId?: string | null;
     gtScore: number | null; gtScoreDetails: { pool: number | null; transaction: number | null; creation: number | null; info: number | null; holders: number | null } | null;

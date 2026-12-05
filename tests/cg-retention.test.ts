@@ -56,6 +56,7 @@ describe.each(dirs)("recording %s, served after 24 h", (dir) => {
   it("context: token record, top holders, holder trend, tickers and indexed balances are withheld with the reason; computed flow and volatility stay", () => {
     const raw = read(dir, "context"), out = redactRecorded("context", raw);
     for (const k of ["risk", "pressure", "holdersTrend", "otherExits", "composition"]) expect(out[k]).toEqual({ error: WITHHELD });
+    expect(out.retention).toBe(WITHHELD); // Market context shows the reason once, visibly
     expect(rawLeft(out)).toEqual([]);
     if (raw.flow && !raw.flow.error) expect(out.flow.sellUsd).toEqual(raw.flow.sellUsd);
     if (raw.volatility && !raw.volatility.error) expect(out.volatility.vol24hHourly).toBe(raw.volatility.vol24hHourly);
@@ -74,6 +75,7 @@ describe.each(dirs)("recording %s, served after 24 h", (dir) => {
     const c = read(dir, "changes"), co = redactRecorded("changes", c);
     expect(co.reportedNow ?? null).toBeNull();
     expect(co.from?.reported ?? null).toBeNull();
+    expect(co.retention).toBe(WITHHELD); // the Changes tab says "withheld", not "not recorded"
     expect(rawLeft(co)).toEqual([]);
     expect(co.observed ?? null).toEqual(c.observed ?? null);
   });

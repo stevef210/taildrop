@@ -1353,6 +1353,7 @@ function MarketContextPanel({ ctx, err, sym }: { ctx: MarketContext | null; err:
       </div>
       <p className="sub">Who could want to sell into this exit, how trades actually flow, and whether CoinGecko's view of the pool matches the chain.</p>
       {err && <div className="error">Market context unavailable: {err}</div>}
+      {ctx?.retention && <p className="faint">CoinGecko's token record, holders, tickers and pool balances in this recording are over 24 h old and are not shown (CoinGecko API Terms 6.1.1). Trade flow and volatility computed from its trades and OHLCV stay. Analyze the pool live for current values.</p>}
       {!ctx && !err && <div className="busy"><span className="spinner" />Loading CoinGecko market context…</div>}
       {ctx && (
         <>

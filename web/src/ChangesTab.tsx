@@ -317,14 +317,15 @@ function ValueVsExecution({ a, r, kk, sym, qsym, qUsd }: { a: Analysis; r: Chang
       <div className="table-card"><div className="table-wrap"><table className="vtable">
         <thead><tr><th>Measure</th><th className="r">Before</th><th className="r">Now</th><th className="r">Change</th></tr></thead>
         <tbody>
-          {row("CoinGecko reported reserve", "USD", before?.reserveUsd, now?.reserveUsd, (x) => usd(x), "not recorded")}
-          {row(`CoinGecko ${sym} price`, "USD", priceOf(before), priceOf(now), (x) => usd(x, 6), "not recorded")}
+          {row("CoinGecko reported reserve", "USD", before?.reserveUsd, now?.reserveUsd, (x) => usd(x), r.retention ? "withheld" : "not recorded")}
+          {row(`CoinGecko ${sym} price`, "USD", priceOf(before), priceOf(now), (x) => usd(x, 6), r.retention ? "withheld" : "not recorded")}
           {row("Pool value on chain", qsym, t.observed.poolValueQuoteBefore, t.observed.poolValueQuoteAfter, (x) => num(x))}
           {row("Pool price on chain", `${qsym} per ${sym}`, t.observed.spotBefore, t.observed.spotAfter, (x) => num(x, 6))}
           {row(<>Executable depth R<sub>{kk}</sub></>, sym, t.before.worstDepth[kk], t.after.worstDepth[kk], (x) => num(x))}
         </tbody>
       </table></div></div>
-      {!before && <p className="faint" style={{ marginTop: 6 }}>CoinGecko's reported reserve was not kept with this earlier snapshot (snapshots kept before Dec 4, 2026 hold chain state only); the on-chain pool value is shown instead{now?.reserveUsd != null ? `, and CoinGecko reports ${usd(now.reserveUsd)} now (${usd(qUsd(t.observed.poolValueQuoteAfter))} on chain)` : ""}.</p>}
+      {r.retention && <p className="faint" style={{ marginTop: 6 }}>CoinGecko's reported reserve and price are not shown: this recording's CoinGecko read is over 24 h old (CoinGecko API Terms 6.1.1). The on-chain pool value is compared instead. Analyze the pool live for current CoinGecko figures.</p>}
+      {!before && !r.retention && <p className="faint" style={{ marginTop: 6 }}>CoinGecko's reported reserve was not kept with this earlier snapshot (snapshots kept before Dec 4, 2026 hold chain state only); the on-chain pool value is shown instead{now?.reserveUsd != null ? `, and CoinGecko reports ${usd(now.reserveUsd)} now (${usd(qUsd(t.observed.poolValueQuoteAfter))} on chain)` : ""}.</p>}
       {fact ? (
         <div className="tf-pool changes-fact"><FactCard fact={fact} here /></div>
       ) : (moreThan || opposite) ? (

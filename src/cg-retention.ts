@@ -73,6 +73,7 @@ export function redactRecorded(name: string, body: J): J {
       if ("reportedNow" in b) b.reportedNow = null;
       if (isObj(b.from) && "reported" in b.from) b.from.reported = null;
       if (Array.isArray(b.available)) b.available = b.available.map((a: J) => (isObj(a) && "reported" in a ? { ...a, reported: null } : a));
+      b.retention = WITHHELD;
       break;
     case "passport":
       if ("reported" in b) b.reported = null;
