@@ -326,8 +326,14 @@ function AskPanel() {
 
       <div className="mon-read" aria-live="polite">
         <div className="mon-read-row"><span className="mon-read-k">Read as</span>
-          <span>{parsed.understood.length ? parsed.understood.map((u, i) => <span key={i} className="mon-token used" title={u.meaning}><q>{u.text}</q> → {u.meaning}</span>) : <span className="faint">nothing recognised</span>}</span>
+          <span>{parsed.understood.length ? parsed.understood.map((u, i) => (
+            <span key={i} className="mon-token used" title={u.meaning}>
+              <q>{u.text}</q> → {u.reading && <b className="mon-reading">{u.reading}:</b>} {u.meaning}
+              {u.alt && <button type="button" className="mon-alt" onClick={() => setText(u.alt!.input)} title={u.alt.input}>{u.alt.label}</button>}
+            </span>
+          )) : <span className="faint">nothing recognised</span>}</span>
         </div>
+        {parsed.notRead && <div className="mon-read-row"><span className="mon-read-k">Not read</span><span><span className="mon-token ignored">{parsed.notRead}</span></span></div>}
         {parsed.defaults.length > 0 && <div className="mon-read-row"><span className="mon-read-k">Assumed</span><span>{parsed.defaults.map((d, i) => <span key={i} className="mon-token">{d}</span>)}</span></div>}
         {parsed.ignored.length > 0 && <div className="mon-read-row"><span className="mon-read-k">Ignored</span><span>{parsed.ignored.map((d, i) => <span key={i} className="mon-token ignored">{d}</span>)} <span className="faint">not understood, so they change nothing</span></span></div>}
         {parsed.filler.length > 0 && <div className="mon-read-row"><span className="mon-read-k">Filler</span><span className="faint">{parsed.filler.join(", ")}</span></div>}

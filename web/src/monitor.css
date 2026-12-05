@@ -66,6 +66,8 @@ button.small, .btn.small { height: 30px; padding: 0 10px; font-size: 12.5px; }
 .mon-token { display: inline-block; margin: 0 6px 4px 0; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
 .mon-token.used { background: var(--brand-soft); color: var(--brand-soft-ink); border-color: transparent; }
 .mon-token.used q { font-weight: 700; quotes: "“" "”"; }
+.mon-token .mon-reading { font-weight: 700; }
+.mon-token .mon-alt { height: auto; min-height: 22px; margin-left: 6px; padding: 1px 8px; font-size: 12px; font-weight: 600; background: var(--surface-1); color: var(--text-primary); border-color: var(--border); white-space: normal; }
 .mon-token.ignored { background: color-mix(in srgb, var(--warning) 18%, transparent); border-color: transparent; text-decoration: line-through; text-decoration-color: var(--text-tertiary); }
 .mon-query { margin: 2px 0 0; font-size: 13.5px; }
 .mon-panel-scope { border-top: 1px solid var(--border); padding-top: 10px; }
