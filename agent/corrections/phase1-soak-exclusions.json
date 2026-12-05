@@ -1,0 +1,438 @@
+{
+ "format": "undertow-exclusions/1",
+ "generatedAt": "2026-12-05T02:25:40.799Z",
+ "codeCommit": "39fb9346ab7c4d197eb18dafedb77c9cfe51e0d8-dirty",
+ "store": "undertow-soak.sqlite",
+ "legacyLineage": true,
+ "rule": "Values that do not recompute bit for bit from the observations they name (agent/observe/replay.ts). Exclude them from analysis; the store is append-only and keeps them.",
+ "replay": {
+  "checked": 5050,
+  "identical": 5032,
+  "mismatched": 18,
+  "leaks": 0,
+  "skipped": {
+   "retention": 4275,
+   "unknownDefinition": 0,
+   "noInputs": 0
+  },
+  "inferredPrev": 100
+ },
+ "observerRuns": [
+  {
+   "id": "observe-20261205T003001Z-95b52c90",
+   "started_at": "2026-12-05T00:30:01.542Z",
+   "ended_at": "2026-12-05T01:03:54.834Z",
+   "status": "killed",
+   "code_commit": "42f14232528e20730e4049f810752017da372647"
+  },
+  {
+   "id": "observe-20261205T010407Z-ab2a6474",
+   "started_at": "2026-12-05T01:04:07.494Z",
+   "ended_at": null,
+   "status": "running",
+   "code_commit": "ca405300c89678720ba3465bc722785a68874cdb"
+  }
+ ],
+ "restarts": 1,
+ "leaks": [],
+ "exclusions": [
+  {
+   "featureId": 1821,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+   "inputsAt": "2026-12-05T01:00:18.479Z",
+   "availableAt": "2026-12-05T01:00:20.121Z",
+   "runId": "observe-20261205T003001Z-95b52c90",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 3658,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+   "inputsAt": "2026-12-05T01:15:04.426Z",
+   "availableAt": "2026-12-05T01:15:07.234Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 3733,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+   "inputsAt": "2026-12-05T01:15:07.779Z",
+   "availableAt": "2026-12-05T01:15:09.643Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 3808,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+   "inputsAt": "2026-12-05T01:15:10.221Z",
+   "availableAt": "2026-12-05T01:15:15.018Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 3883,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+   "inputsAt": "2026-12-05T01:15:16.484Z",
+   "availableAt": "2026-12-05T01:15:20.885Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 3958,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+   "inputsAt": "2026-12-05T01:15:21.979Z",
+   "availableAt": "2026-12-05T01:15:23.038Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 4339,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "DLZhgwhLVCQWucBVSmY7QwKgcDCQaVvNwQ3DnAoatYzy",
+   "inputsAt": "2026-12-05T01:15:34.296Z",
+   "availableAt": "2026-12-05T01:15:35.424Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 4492,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "BrxKsMhe5cweBWC1RLzWMmH5ufKLCU1FpygTkSiapnHN",
+   "inputsAt": "2026-12-05T01:15:47.762Z",
+   "availableAt": "2026-12-05T01:15:48.317Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 4570,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+   "inputsAt": "2026-12-05T01:15:48.747Z",
+   "availableAt": "2026-12-05T01:15:49.057Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 4645,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+   "inputsAt": "2026-12-05T01:15:49.714Z",
+   "availableAt": "2026-12-05T01:15:51.550Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 4720,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "6qz7THwQvcjF3HyDGLuKaLBUk6EyJKeZXZMWLAeiwfjd",
+   "inputsAt": "2026-12-05T01:15:51.923Z",
+   "availableAt": "2026-12-05T01:15:52.326Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 4795,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "7o3bfXjeDL6Wzuwk1VR8nvEwSJTA2hHJhBgUA95nFDDa",
+   "inputsAt": "2026-12-05T01:15:58.356Z",
+   "availableAt": "2026-12-05T01:15:59.112Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 4945,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "HbjYfcWZBjCBYTJpZkLGxqArVmZVu3mQcRudb6Wg1sVh",
+   "inputsAt": "2026-12-05T01:16:01.019Z",
+   "availableAt": "2026-12-05T01:16:02.176Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 5095,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+   "inputsAt": "2026-12-05T01:16:08.879Z",
+   "availableAt": "2026-12-05T01:16:09.743Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 5398,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ",
+   "inputsAt": "2026-12-05T01:16:19.456Z",
+   "availableAt": "2026-12-05T01:16:20.894Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 5573,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+   "inputsAt": "2026-12-05T01:45:04.389Z",
+   "availableAt": "2026-12-05T01:45:07.671Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 6557,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+   "inputsAt": "2026-12-05T01:45:44.315Z",
+   "availableAt": "2026-12-05T01:45:46.289Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  },
+  {
+   "featureId": 7941,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;rel=0.25",
+   "pool": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+   "inputsAt": "2026-12-05T02:15:31.042Z",
+   "availableAt": "2026-12-05T02:15:33.014Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "value differs"
+  }
+ ],
+ "siblings": [
+  {
+   "featureId": 1820,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+   "inputsAt": "2026-12-05T01:00:18.479Z",
+   "availableAt": "2026-12-05T01:00:19.535Z",
+   "runId": "observe-20261205T003001Z-95b52c90",
+   "reason": "same read pair as excluded value 1821; not replayed itself"
+  },
+  {
+   "featureId": 3657,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+   "inputsAt": "2026-12-05T01:15:04.426Z",
+   "availableAt": "2026-12-05T01:15:06.219Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 3658; not replayed itself"
+  },
+  {
+   "featureId": 3732,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+   "inputsAt": "2026-12-05T01:15:07.779Z",
+   "availableAt": "2026-12-05T01:15:09.101Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 3733; not replayed itself"
+  },
+  {
+   "featureId": 3807,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+   "inputsAt": "2026-12-05T01:15:10.221Z",
+   "availableAt": "2026-12-05T01:15:13.102Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 3808; not replayed itself"
+  },
+  {
+   "featureId": 3882,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+   "inputsAt": "2026-12-05T01:15:16.484Z",
+   "availableAt": "2026-12-05T01:15:19.323Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 3883; not replayed itself"
+  },
+  {
+   "featureId": 3957,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+   "inputsAt": "2026-12-05T01:15:21.979Z",
+   "availableAt": "2026-12-05T01:15:22.706Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 3958; not replayed itself"
+  },
+  {
+   "featureId": 4338,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "DLZhgwhLVCQWucBVSmY7QwKgcDCQaVvNwQ3DnAoatYzy",
+   "inputsAt": "2026-12-05T01:15:34.296Z",
+   "availableAt": "2026-12-05T01:15:35.060Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 4339; not replayed itself"
+  },
+  {
+   "featureId": 4491,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "BrxKsMhe5cweBWC1RLzWMmH5ufKLCU1FpygTkSiapnHN",
+   "inputsAt": "2026-12-05T01:15:47.762Z",
+   "availableAt": "2026-12-05T01:15:48.189Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 4492; not replayed itself"
+  },
+  {
+   "featureId": 4569,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+   "inputsAt": "2026-12-05T01:15:48.747Z",
+   "availableAt": "2026-12-05T01:15:49.014Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 4570; not replayed itself"
+  },
+  {
+   "featureId": 4644,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+   "inputsAt": "2026-12-05T01:15:49.714Z",
+   "availableAt": "2026-12-05T01:15:51.032Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 4645; not replayed itself"
+  },
+  {
+   "featureId": 4719,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "6qz7THwQvcjF3HyDGLuKaLBUk6EyJKeZXZMWLAeiwfjd",
+   "inputsAt": "2026-12-05T01:15:51.923Z",
+   "availableAt": "2026-12-05T01:15:52.238Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 4720; not replayed itself"
+  },
+  {
+   "featureId": 4794,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "7o3bfXjeDL6Wzuwk1VR8nvEwSJTA2hHJhBgUA95nFDDa",
+   "inputsAt": "2026-12-05T01:15:58.356Z",
+   "availableAt": "2026-12-05T01:15:58.878Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 4795; not replayed itself"
+  },
+  {
+   "featureId": 4944,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "HbjYfcWZBjCBYTJpZkLGxqArVmZVu3mQcRudb6Wg1sVh",
+   "inputsAt": "2026-12-05T01:16:01.019Z",
+   "availableAt": "2026-12-05T01:16:01.838Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 4945; not replayed itself"
+  },
+  {
+   "featureId": 5094,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+   "inputsAt": "2026-12-05T01:16:08.879Z",
+   "availableAt": "2026-12-05T01:16:09.463Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 5095; not replayed itself"
+  },
+  {
+   "featureId": 5397,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ",
+   "inputsAt": "2026-12-05T01:16:19.456Z",
+   "availableAt": "2026-12-05T01:16:20.375Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 5398; not replayed itself"
+  },
+  {
+   "featureId": 5572,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+   "inputsAt": "2026-12-05T01:45:04.389Z",
+   "availableAt": "2026-12-05T01:45:06.343Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 5573; not replayed itself"
+  },
+  {
+   "featureId": 6556,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
+   "inputsAt": "2026-12-05T01:45:44.315Z",
+   "availableAt": "2026-12-05T01:45:45.661Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 6557; not replayed itself"
+  },
+  {
+   "featureId": 7940,
+   "name": "chg.attribution",
+   "version": 1,
+   "params": "eps=0.05;usd=2000",
+   "pool": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+   "inputsAt": "2026-12-05T02:15:31.042Z",
+   "availableAt": "2026-12-05T02:15:32.252Z",
+   "runId": "observe-20261205T010407Z-ab2a6474",
+   "reason": "same read pair as excluded value 7941; not replayed itself"
+  }
+ ]
+}
