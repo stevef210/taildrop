@@ -1722,6 +1722,17 @@ const METHOD_TOC: Array<[string, string]> = [
   ["m-changes", "What changed"], ["m-home", "Homepage ranking"], ["m-facts", "TailFacts"], ["m-discoveries", "Discoveries"], ["m-data", "CoinGecko and Solana"], ["m-limits", "What this does not claim"],
 ];
 
+/**
+ * One line from /api/status: the test results in this deployment's release manifest, only when the
+ * manifest was produced for the running commit (the server checks; otherwise its note says why).
+ */
+function BuildTests() {
+  const [m, setM] = useState<Awaited<ReturnType<typeof api.status>>["releaseManifest"]>(undefined);
+  useEffect(() => { api.status().then((s) => setM(s.releaseManifest ?? null)).catch(() => setM(null)); }, []);
+  if (!m) return null;
+  return <p className="muted">{m.check.state === "current" ? `${m.check.note}.` : `Test results: ${m.check.note}.`} Built {m.builtAt.slice(0, 10)}; details in <a href="/api/status">/api/status</a>.</p>;
+}
+
 function Method() {
   return (
     <div className="stack">
@@ -1824,6 +1835,8 @@ function Method() {
           <pre>npx tsx scripts/verify-certificate.ts &lt;file&gt;</pre>
           <p>The verifier checks the digest and the slot window, and rebuilds the bin market from the snapshot. From there it uses only its own code, which imports nothing from the engine. It re-derives the curve, Q, the witness and the bound R<sub>Q−1</sub> ≥ q, and brute-forces every one- and two-LP coalition. It checks the recorded SDK quotes, including the decisive Q−1 and Q states, and the Strengthen answer: the reinforced pool survives, and its dual weights prove no cheaper placement exists in the permitted bins. The four recorded pools' certificates are in <code>examples/&lt;pool&gt;/certificate.json</code>, and all four pass.</p>
           <p>What a certificate does not establish: that the snapshot is the chain state at those slots (re-read them with an archive RPC to check), on-chain execution, or whether the reference price is fair. The <b>Liquidity Passport</b> is a short JSON summary of the same result that carries the certificate's digest.</p>
+
+          <BuildTests />
 
           <h2 id="m-strengthen">Strengthen: the inverse question</h2>
           <p>Exit Quorum asks how many withdrawals break a sale. TailDrop Architect asks what would make it survive them: the least <i>protected</i> liquidity (for example a locked position) to add, and in which bins, so that R<sub>k</sub> ≥ q. Added liquidity cannot withdraw, so by the same duality the least-cost answer is a covering linear program over the same breakpoints:</p>
