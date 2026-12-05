@@ -142,7 +142,7 @@ form input{font:13px/1.2 var(--mono);padding:5px 6px;border:2px solid;border-col
 <body>
 <canvas id="stars" width="480" height="270" aria-hidden="true"></canvas>
 <div class="kg" role="dialog" aria-labelledby="kgt">
-  <div class="tb"><span id="kgt">ABOUT UNDERTOW · v0.1 PAPER</span><span class="sp"></span><a href="index.html" aria-label="Close">×</a></div>
+  <div class="tb"><span id="kgt">ABOUT UNDERTOW · v0.1 PAPER</span><span class="sp"></span><a href="d-shareware-lab.html" aria-label="Close, back to the control centre">×</a></div>
   <div class="hero"><canvas id="plasma" width="130" height="30" aria-hidden="true"></canvas><div class="over"><span id="ebb"></span><span id="logo"></span></div></div>
   <div class="nfo" id="nfo" tabindex="0" aria-label="Release notes"></div>
   <form id="f" autocomplete="off">
@@ -154,7 +154,7 @@ form input{font:13px/1.2 var(--mono);padding:5px 6px;border:2px solid;border-col
   <div class="btns">
     <button type="button" id="gen">GENERATE</button>
     <button type="button" id="snd" aria-pressed="false">♪ MUSIC: OFF</button>
-    <a href="index.html">CLOSE</a>
+    <a href="d-shareware-lab.html">CLOSE</a>
   </div>
   <div class="scroll2"><div class="ticker" tabindex="0" aria-label="Scroller, click to pause"><div class="ticker-in" id="sc"></div></div></div>
   <p class="fine">Paper trading only. No wallet, no keys, no real money. Not investment advice. Market data: CoinGecko API; TailDrop and Undertow are not affiliated with or endorsed by CoinGecko.</p>
@@ -822,7 +822,8 @@ form input{font:13px/1.2 var(--mono);padding:5px 6px;border:2px solid;border-col
     '   4. a falsified hypothesis is a result. celebrate.',
     '   5. paper results are not real profit',
     '',
-    '  TODAY’S EXIT, ' + K.pair,
+    '  A RECORDED EXIT, ' + K.pair + ' (TailDrop read,',
+    '   ' + K.read + '; not from this store)',
     '   Q = ' + K.q + '. ' + K.fail + ' of ' + K.total + ' eight-wallet',
     '   coalitions fail. ' + K.common + ' wallets in every failure.',
     '',
@@ -835,7 +836,7 @@ form input{font:13px/1.2 var(--mono);padding:5px 6px;border:2px solid;border-col
     '  Not investment advice.'
   ];
   document.getElementById('nfo').innerHTML = n.join('\n');
-  document.getElementById('sc').textContent = '*** UNDERTOW ***  the hidden current under a calm surface  ***  EBB says: zero executable is a valid answer  ***  H-004 falsified: one less thing to believe  ***  ' + UT.DATA.disclaimer + '  ***';
+  document.getElementById('sc').textContent = '*** UNDERTOW ***  the hidden current under a calm surface  ***  EBB says: zero executable is a valid answer  ***  a falsified hypothesis is a result: one less thing to believe  ***  ' + UT.DATA.disclaimer + '  ***';
   UT.marquee(document.querySelector('.scroll2 .ticker'));
   function norm(s) { return s.trim().replace(/\s+/g, ' ').toLowerCase(); }
   document.getElementById('gen').addEventListener('click', function () {

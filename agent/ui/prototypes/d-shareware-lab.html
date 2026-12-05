@@ -171,7 +171,8 @@ nav.tabsheet a[aria-current]{top:0;padding-bottom:6px;font-weight:700;z-index:1}
 .menu .pop .dis{color:var(--lo);cursor:default;text-shadow:1px 1px 0 var(--hi)}
 .menu .pop hr{width:100%;border:0;border-top:1px solid var(--lo);border-bottom:1px solid var(--hi);margin:2px 0}
 .status2 span:first-child{display:flex;align-items:center;gap:6px}
-@media (max-width:700px){body{padding:0}.menubar{display:none}.status2 span:nth-child(n+3){display:none}}
+/* phones: the menus stay (View holds the skin switch, File the kill-switch state) and the status bar wraps rather than hiding the run and kill-switch fields */
+@media (max-width:700px){body{padding:0}.menubar{flex-wrap:wrap}.menu:last-child .pop{left:auto;right:0}.menu .pop{max-width:calc(100vw - 16px)}.status2{flex-wrap:wrap}.status2 span{flex:1 1 45%;white-space:normal}}
 /* live layer (kit/live.js): provenance stamps, empty states, mock fallback */
 .livechip{font-weight:700;padding:3px 8px;border:1px solid #000;margin-left:auto}
 .livechip.on{background:#e6f4e6;color:#004d00}
@@ -190,6 +191,12 @@ details.pool[open]>summary{border-bottom:1px solid var(--rule)}
 details.pool .tbl{font-size:.85em}
 .tbl td.val code{word-break:break-all;font-size:.85em}
 .tbl tr.stale td{color:var(--warn)}
+.panel.noview .empty-lead{font-weight:700}
+.panel.noview{outline:2px dashed var(--warn);outline-offset:-2px}
+.src-no-view{color:var(--warn);border-color:var(--warn)}
+/* long ids and paths (run ids, store paths) wrap instead of widening the page on phones */
+.kv li>*{min-width:0;overflow-wrap:anywhere}
+.kv code,.note code{word-break:break-all}
 /* ---- Decora skin (direction E, agent/ui/prototypes/e-decora-deck.html) on this page's chrome ----
    Switch: View → Skin, stored in localStorage "undertow-skin", or ?skin=decora|lab. Scoped under [data-skin="decora"],
    so light/dark (data-theme) still works on its own. Decoration on chrome only: numbers, tables, logs and the
@@ -275,7 +282,7 @@ details.pool .tbl{font-size:.85em}
 </head>
 <body>
 <div class="app">
-  <div class="titlebar"><span class="clip a deco-only" aria-hidden="true"></span><span class="clip b deco-only" aria-hidden="true"></span><span class="clip c deco-only" aria-hidden="true"></span><span class="star deco-only" style="right:120px;bottom:-9px" aria-hidden="true"></span><span class="ebb" id="title-ebb" data-ebb="idle" data-scale="1"></span><span id="decologo" class="deco-only" aria-hidden="true"></span><span>Undertow Research Lab — Control Centre<small class="deco-only deco-hello">Paper trading lab for Solana long-tail pools. Nothing here is advice.</small></span><span class="sp"></span><span class="sticker p deco-only">NO KEYS</span><span class="sticker m deco-only">ZERO = OK</span><button type="button" class="lab-only" aria-label="Minimise (decorative)">_</button><button type="button" class="lab-only" aria-label="Maximise (decorative)">□</button><button type="button" class="lab-only" aria-label="Close (decorative)">×</button></div>
+  <div class="titlebar"><span class="clip a deco-only" aria-hidden="true"></span><span class="clip b deco-only" aria-hidden="true"></span><span class="clip c deco-only" aria-hidden="true"></span><span class="star deco-only" style="right:120px;bottom:-9px" aria-hidden="true"></span><span class="ebb" id="title-ebb" data-ebb="idle" data-scale="1"></span><span id="decologo" class="deco-only" aria-hidden="true"></span><span>Undertow Research Lab — Control Centre<small class="deco-only deco-hello">Paper trading lab for Solana long-tail pools. Nothing here is advice.</small></span><span class="sp"></span><span class="sticker p deco-only">NO KEYS</span><span class="sticker m deco-only">ZERO = OK</span><button type="button" class="lab-only" tabindex="-1" aria-hidden="true">_</button><button type="button" class="lab-only" tabindex="-1" aria-hidden="true">□</button><button type="button" class="lab-only" tabindex="-1" aria-hidden="true">×</button></div>
   <div class="menubar" id="menus">
     <details class="menu"><summary>File</summary><div class="pop"><a href="#logs">Open log</a><span class="dis" title="Not built: the GUI is read-only">Export ledger…</span><hr><span class="dis" id="killmenu" title="Read from the store's KILL file; the GUI cannot set it">Kill switch: unknown</span></div></details>
     <details class="menu"><summary>View</summary><div class="pop"><a href="#home">Control centre</a><a href="#rankings">Rankings</a><a href="#anomalies">Anomalies</a><a href="#health">Regime &amp; health</a><hr><button type="button" id="theme2">Toggle dark mode</button><hr><button type="button" data-skin-pick="lab" aria-pressed="true">Skin: Shareware Lab</button><button type="button" data-skin-pick="decora" aria-pressed="false">Skin: Decora</button></div></details>

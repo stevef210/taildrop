@@ -1,5 +1,5 @@
 /** The GUI's read-only API against a small fixture store built with agent/store. */
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -31,6 +31,11 @@ function reg(s: Store, name: string, unit: string, inputs: string[], params: unk
 }
 
 beforeAll(() => {
+  // the store stamps audit links, runs and purges with the wall clock: pin it to the fixture clock, so tests that
+  // compare a cycle time with --until (2026-12-12) or the ledger day do not change with the date they run on
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOW);
+  try {
   const s = new Store(file, { commit: "fixturecommit0001" });
   // an older run that the kill switch stopped
   const old = s.beginRun("observe", { cadenceSec: 1800, align: true, pools: [A] }, "observe-OLD");
@@ -75,6 +80,7 @@ beforeAll(() => {
   for (const [c, n] of [["gpa", 12], ["rpc-other", 40], ["coingecko", 3], ["scheduled-pool-slots", 6], ["pool-reads", 5], ["rpc-429", 5], ["delta-checks-ok", 3]] as const) s.ledgerAdd(DAY, c, n);
   s.ledgerMax(DAY, "rpc-429-longest-streak", 2);
   s.close();
+  } finally { vi.useRealTimers(); }
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
@@ -133,6 +139,9 @@ describe("a run whose process died (reboot): never closed, so the row still says
     expect(s.health.thisRun!.captureRate).toBeLessThan(0.95);
     expect(s.ebb.mood).toBe("warn");
     expect(s.ebb.reason).toMatch(/stalled/);
+    // the runs list agrees with the health view
+    expect(s.runs.find((r) => r.id === "observe-NOW")?.status).toBe("stalled");
+    expect(s.runs.find((r) => r.id === "observe-OLD")?.status).toBe("killed");
     // inside two cadences and 5 min it is still running
     expect(ro((db) => getState(db, { ...opts(), now: Date.parse(lastAt) + 60 * 60_000 })).run?.status).toBe("running");
   });
@@ -165,9 +174,13 @@ describe("health", () => {
     expect(h.audit.head).toMatch(/^[0-9a-f]{64}$/);
     expect(h.retention.overduePayloads).toBe(0);
     expect(h.retention.lastPurge?.scope).toBe("expired");
-    // a day later the CoinGecko payload and the two CoinGecko-derived values are overdue
-    const late = ro((db) => getHealth(db, { ...opts(), now: NOW + 86_400_000 }));
-    expect(late.retention).toMatchObject({ overduePayloads: 1, overdueFeatures: 2 });
+    // 24 h 10 min later the payload (12:15:00) and the two values (12:15:10) have expired, but the observer purges at
+    // the start of each cycle, so up to one cadence past expiry they are awaiting the next purge, not overdue
+    const soon = ro((db) => getHealth(db, { ...opts(), now: NOW + 86_400_000 }));
+    expect(soon.retention).toMatchObject({ overduePayloads: 0, overdueFeatures: 0, awaitingPurge: { payloads: 1, features: 2 }, purgeGraceSec: 2100 });
+    // once a cycle should have purged them (one cadence and 5 min past expiry) they are overdue
+    const late = ro((db) => getHealth(db, { ...opts(), now: NOW + 86_400_000 + 30 * 60_000 }));
+    expect(late.retention).toMatchObject({ overduePayloads: 1, overdueFeatures: 2, awaitingPurge: { payloads: 0, features: 0 } });
   });
   test("kill switch: only the presence of the file", () => {
     expect(ro((db) => getHealth(db, opts())).kill.present).toBe(false);
@@ -225,6 +238,65 @@ describe("this run, apart from the day", () => {
     expect(h.thisRun).toMatchObject({ runId: "observe-NOW", cycles: 1, scheduled: 3, captured: 2, skipped: 0, rpc429: { count: 5, longestStreak: 2 } });
     expect(h.thisRun!.captureRate).toBeCloseTo(2 / 3);
     expect(h.rpc.longest429Streak).toBe(2); // the day, all runs
+  });
+});
+
+describe("whose run, whose gap, whose pools", () => {
+  // a store where an older observer run watched pool X, the current one restarted after a gap and watches A and B,
+  // and a runner replay ran afterwards
+  const f = path.join(dir, "runs.sqlite");
+  const T = Date.parse("2026-12-05T12:25:00Z");
+  const X = "PoolXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(T);
+    try {
+    const s = new Store(f, { commit: "fixturecommit0001" });
+    const started = (id: string, t: string) => s.db.prepare("UPDATE runs SET started_at = ? WHERE id = ?").run(t, id);
+    const old = s.beginRun("observe", { align: true, cadenceSec: 1800, offsetSec: 900, pools: [X] }, "observe-OLD");
+    started(old, "2026-12-05T08:00:00.000Z");
+    s.insertObservation({ source: "observer", run_id: old, kind: "pool-snapshot", pool: X, observed_at: at("2026-12-05T08:15:05Z"), available_at: at("2026-12-05T08:15:05Z"), payload: { x: 1 }, quality_tier: "research-valid", summary: { quality: { tier: "research-valid" } } });
+    s.endRun(old, "ok", { reason: "end time reached", cycles: 1 });
+    const cur = s.beginRun("observe", { align: true, cadenceSec: 1800, offsetSec: 900, until: "2026-12-12T00:30:00.000Z", pools: [A, B] }, "observe-CUR");
+    started(cur, "2026-12-05T11:40:00.000Z");
+    for (const [slot, missed] of [["2026-12-05T11:45:00.000Z", 6], ["2026-12-05T12:15:00.000Z", 0]] as const) {
+      for (const p of [A, B]) s.insertObservation({ source: "observer", run_id: cur, kind: "pool-snapshot", pool: p, observed_at: at(slot.replace(":00.000Z", ":05.000Z")), available_at: at(slot.replace(":00.000Z", ":05.000Z")), payload: { p, slot }, quality_tier: "research-valid", summary: { quality: { tier: "research-valid" } } });
+      s.auditBatch("observe-cycle", { run_id: cur, summary: { cycle: missed ? 1 : 2, slot, pools: 2, read: 2, missedSlots: missed, rpc429: { count: 0, longestStreak: 0 } } });
+    }
+    // the day ledger: 4 reads due by the cycles plus the 12 of the 6 slots the restart found missed; 4 read
+    for (const [c, n] of [["scheduled-pool-slots", 4], ["missed-pool-slots", 12], ["pool-reads", 4]] as const) s.ledgerAdd(DAY, c, n);
+    const runner = s.beginRun("runner", { experiment: "exp-1" }, "runner-REPLAY");
+    started(runner, "2026-12-05T12:20:00.000Z"); // still running: a replay in progress
+    s.close();
+    } finally { vi.useRealTimers(); }
+  });
+  const st = () => withStore(f, (db) => getState(db, { dbFile: f, killFile: path.join(dir, "KILL"), verifyFile: path.join(dir, "verify.json"), now: T }));
+
+  test("a runner replay in the same store is not the observer run", () => {
+    const s = st();
+    expect(s.run?.id).toBe("observe-CUR");
+    expect(s.run?.status).toBe("running");
+    expect(s.health.thisRun?.runId).toBe("observe-CUR");
+    expect(s.next).toBe("2026-12-05T12:45:00.000Z");
+  });
+  test("this run is not charged the slots missed before it started; the day and the campaign are", () => {
+    const T2 = st().health;
+    expect(T2.thisRun).toMatchObject({ cycles: 2, scheduled: 4, captured: 4, gapBeforeRun: 6, since: "2026-12-05T11:45:00.000Z" });
+    expect(T2.thisRun!.captureRate).toBe(1);
+    // the day: (reads + skipped-by-budget) / (scheduled + missed), as agent/observe/acceptance.ts judges capture
+    expect(T2.rpc).toMatchObject({ scheduledSlots: 4, missedReads: 12, skippedReads: 0, dueReads: 16, poolReads: 4 });
+    expect(T2.rpc.captureRate).toBeCloseTo(4 / 16);
+  });
+  test("the watchlist is the current run's: a pool only an earlier run watched is not stale forever", () => {
+    const s = st();
+    expect(s.health.pools.map((p) => p.pool)).toEqual([A, B]);
+    expect(s.health.stalePools).toEqual([]);
+    expect(withStore(f, (db) => getPools(db, { now: T })).pools.map((p) => p.pool)).toEqual([A, B]);
+  });
+  test("an empty table under a built phase says what is built and what would fill it", () => {
+    const s = st();
+    expect(s.built.paper_trades).toMatch(/Phase 4 is built \(agent\/runner\)/);
+    expect(s.built.evaluations).toMatch(/own file/);
   });
 });
 

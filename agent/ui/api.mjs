@@ -56,6 +56,21 @@ export const KEY_FEATURES = [
   { key: 'dq', name: 'chg.quorum_delta', params: 'eps=0.05;usd=2000', label: 'ΔQ since last read', unit: 'wallets' },
 ];
 
+/**
+ * What is already built for a research table that is still empty, and what would fill it: an empty table under a
+ * built phase is not the same as one waiting for a phase. Shown after the ROADMAP line in the empty states.
+ */
+export const BUILT = {
+  strategies: 'Nothing writes this table yet: the Phase 4 runner keeps its strategies in code (agent/runner/strategies.ts).',
+  experiments: 'Phase 4 is built (agent/runner): this fills when the runner runs against this store, as agent/runner/replay.ts --ledger store does on a copy.',
+  opportunities: 'Phase 4 is built (agent/runner): this fills when the runner runs against this store.',
+  branches: 'Phase 4 is built (agent/runner): this fills when the runner marks its decisions.',
+  paper_trades: 'Phase 4 is built (agent/runner): this fills when the runner marks its decisions, with fills from the Phase 3 simulator.',
+  rejections: 'Phase 4 is built (agent/runner): this fills when the runner runs against this store.',
+  evaluations: 'The Phase 6 evaluator is built (agent/evaluator), but it writes its records to its own file (--records), never to this store, and this GUI does not read that file.',
+  model_versions: 'Nothing writes this table yet.',
+};
+
 /** Open a store for reading only. Throws if the file does not exist (SQLite would otherwise create nothing, but say so). */
 export function openReadOnly(file) {
   if (!existsSync(file)) throw new Error(`store not found: ${file}`);
@@ -109,7 +124,11 @@ export function getRuns(db) {
 }
 
 function currentRun(db, now = Date.now()) {
-  const r = one(db, "SELECT * FROM runs WHERE status = 'running' ORDER BY started_at DESC LIMIT 1") ?? one(db, 'SELECT * FROM runs ORDER BY started_at DESC LIMIT 1');
+  // the observer's run: a runner replay (kind 'runner') or any other kind of run in the same store is not the observer,
+  // and must not take its place in the health view (a store with no observer run at all falls back to any run)
+  const r = one(db, "SELECT * FROM runs WHERE kind = 'observe' AND status = 'running' ORDER BY started_at DESC LIMIT 1")
+    ?? one(db, "SELECT * FROM runs WHERE kind = 'observe' ORDER BY started_at DESC LIMIT 1")
+    ?? one(db, "SELECT * FROM runs WHERE status = 'running' ORDER BY started_at DESC LIMIT 1") ?? one(db, 'SELECT * FROM runs ORDER BY started_at DESC LIMIT 1');
   if (!r) return null;
   const cur = { row: r, run: runRow(r), config: parse(r.config_json) || {} };
   // a process that dies (reboot, power loss) never closes its run: the row says 'running' forever. The store cannot
@@ -212,10 +231,16 @@ export function auditInfo(db) {
   };
 }
 
+/**
+ * The current run's watchlist: its configured pools, plus pools it read itself (a discovering run has no list). Pools
+ * that only an earlier run watched are not on it: they would read as stale forever once a watchlist changes. With no
+ * run at all, every pool the store has read.
+ */
 function watchlist(db, cur) {
-  const fromRun = Array.isArray(cur?.config?.pools) ? cur.config.pools : [];
-  const seen = all(db, "SELECT DISTINCT pool FROM observations WHERE kind IN ('pool-snapshot', 'pool-read-error') AND pool IS NOT NULL").map((r) => r.pool);
-  return [...new Set([...fromRun, ...seen])];
+  const read = (runId) => all(db, `SELECT DISTINCT pool FROM observations WHERE kind IN ('pool-snapshot', 'pool-read-error') AND pool IS NOT NULL${runId ? ' AND run_id = ?' : ''}`, ...(runId ? [runId] : [])).map((r) => r.pool);
+  if (!cur) return read(null);
+  const fromRun = Array.isArray(cur.config?.pools) ? cur.config.pools : [];
+  return [...new Set([...fromRun, ...read(cur.run.id)])];
 }
 
 function latestSnapshot(db, pool) {
@@ -246,8 +271,12 @@ function runStats(db, cur) {
   if (!cur) return null;
   const cyc = cycles(db, cur.run.id);
   let scheduled = 0, captured = 0, count = 0, longest = 0;
-  for (const c of cyc) {
-    scheduled += Number(c.pools ?? 0) * (1 + Number(c.missedSlots ?? 0));
+  // the first cycle's missedSlots are the slots between the store's previous read and this run's first slot: all of
+  // them before this run started (a restart's gap, or another campaign's). They are not this run's; the per-day
+  // figure and agent/observe/acceptance.ts count them for the campaign.
+  const gapBeforeRun = Number(cyc[0]?.missedSlots ?? 0);
+  for (const [i, c] of cyc.entries()) {
+    scheduled += Number(c.pools ?? 0) * (1 + (i === 0 ? 0 : Number(c.missedSlots ?? 0)));
     captured += Number(c.read ?? 0);
     if (c.rpc429) { count = Math.max(count, Number(c.rpc429.count ?? 0)); longest = Math.max(longest, Number(c.rpc429.longestStreak ?? 0)); }
   }
@@ -259,7 +288,7 @@ function runStats(db, cur) {
   const skipped = lastAt ? Number(one(db, "SELECT count(*) AS n FROM observations WHERE run_id = ? AND kind = 'pool-skipped' AND available_at <= ?", cur.run.id, lastAt).n) : 0;
   return {
     runId: cur.run.id, cycles: cyc.length, since: cyc[0]?.slot ?? cyc[0]?.at ?? cur.run.started_at,
-    scheduled, captured, skipped, captureRate: scheduled ? (captured + skipped) / scheduled : null,
+    scheduled, captured, skipped, captureRate: scheduled ? (captured + skipped) / scheduled : null, gapBeforeRun,
     rpc429: { count, longestStreak: longest },
   };
 }
@@ -294,9 +323,14 @@ export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null
     { counter: 'rpc-other', label: 'other RPC requests', n: L['rpc-other'] ?? 0, cap: caps.rpcOther ?? null },
     { counter: 'coingecko', label: 'CoinGecko calls', n: L.coingecko ?? 0, cap: caps.cg ?? null },
   ];
+  // the Phase 1 capture criterion (agent/observe/acceptance.ts): reads captured or skipped by budget, over reads due.
+  // Due = the cycles' scheduled reads plus the reads of slots a restart found missed ('missed-pool-slots', booked on the
+  // day of the restart). Slots missed while no observer runs are not in the ledger until one starts again.
   const slots = L['scheduled-pool-slots'] ?? null, reads = L['pool-reads'] ?? null;
+  const missedReads = L['missed-pool-slots'] ?? 0, skippedReads = L['pool-skipped-by-budget'] ?? 0;
+  const due = slots == null ? null : slots + missedReads;
   const rpc = {
-    day, poolReads: reads, scheduledSlots: slots, captureRate: slots ? reads / slots : null,
+    day, poolReads: reads, scheduledSlots: slots, missedReads, skippedReads, dueReads: due, captureRate: due ? ((reads ?? 0) + skippedReads) / due : null,
     rpc429: L['rpc-429'] ?? 0, longest429Streak: L['rpc-429-longest-streak'] ?? 0,
     deltaChecksOk: L['delta-checks-ok'] ?? 0, deltaChecksFailed: L['delta-checks-failed'] ?? 0,
     readErrors24h: Number(one(db, "SELECT count(*) AS n FROM observations WHERE kind = 'pool-read-error' AND observed_at >= ?", iso(now - 86_400_000)).n),
@@ -310,8 +344,14 @@ export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null
   });
   const tiers = Object.fromEntries(all(db, "SELECT ifnull(quality_tier, 'none') AS t, count(*) AS n FROM observations WHERE kind IN ('pool-snapshot', 'pool-read-error') GROUP BY 1").map((r) => [r.t, Number(r.n)]));
   const lastPurge = have.has('purges') ? one(db, 'SELECT at, scope, payloads_deleted, features_deleted FROM purges ORDER BY id DESC LIMIT 1') : null;
-  const overdue = have.has('ephemeral_payloads') ? Number(one(db, 'SELECT count(*) AS n FROM ephemeral_payloads WHERE expires_at <= ?', iso(now)).n) : 0;
-  const overdueFeatures = Number(one(db, 'SELECT count(*) AS n FROM features WHERE expires_at IS NOT NULL AND expires_at <= ?', iso(now)).n);
+  // The observer purges at the start of each cycle, so a CoinGecko row lives up to one cadence past its 24 h expiry by
+  // design. It is overdue only once a cycle should have purged it: expired more than one cadence and 5 min ago.
+  const purgeGraceSec = (cur?.run?.cadenceSec ?? 1800) + 300;
+  const overdueAt = iso(now - purgeGraceSec * 1000);
+  const ret = (t) => (have.has(t) ? one(db, `SELECT count(*) AS n, ifnull(sum(expires_at <= ?), 0) AS late FROM "${t}" WHERE expires_at IS NOT NULL AND expires_at <= ?`, overdueAt, iso(now)) : { n: 0, late: 0 });
+  const pay = ret('ephemeral_payloads'), fv = ret('features');
+  const overdue = Number(pay.late), overdueFeatures = Number(fv.late);
+  const awaitingPurge = { payloads: Number(pay.n) - overdue, features: Number(fv.n) - overdueFeatures };
   const blobs = have.has('blobs') ? one(db, 'SELECT count(*) AS n, ifnull(sum(size), 0) AS raw, ifnull(sum(length(bytes)), 0) AS gz FROM blobs') : null;
   const kf = killFile ?? (dbFile ? defaultKillFile(dbFile) : null);
   let file = null;
@@ -328,7 +368,7 @@ export function getHealth(db, { now = Date.now(), dbFile = null, killFile = null
     pools, stalePools: pools.filter((p) => p.stale).map((p) => p.pool), tiers,
     audit,
     kill: { file: kf, present: kf ? existsSync(kf) : null, note: 'the observer also stops on UNDERTOW_KILL=1 in its own environment, which this GUI cannot see' },
-    retention: { lastPurge: lastPurge ?? null, overduePayloads: overdue, overdueFeatures },
+    retention: { lastPurge: lastPurge ?? null, overduePayloads: overdue, overdueFeatures, awaitingPurge, purgeGraceSec },
     blobs: blobs && { n: Number(blobs.n), rawBytes: Number(blobs.raw), storedBytes: Number(blobs.gz) },
     store: file,
   };
@@ -403,10 +443,11 @@ export function getState(db, opts = {}) {
   return {
     now: iso(now), mode: 'PAPER ONLY',
     store: { ...(health.store || {}), schemaVersion: mig ? Number(mig.v) : null, sqlite: one(db, 'SELECT sqlite_version() AS v').v, readOnly: true },
-    run: cur?.run ?? null, runs: getRuns(db),
+    // the current run as the health view sees it (a 'running' row whose process died shows as stalled here too)
+    run: cur?.run ?? null, runs: getRuns(db).map((r) => (cur && r.id === cur.run.id ? cur.run : r)),
     cycle: last && { n: last.cycle ?? cyc.length, slot: last.slot ?? null, at: last.at, pools: last.pools ?? null, read: last.read ?? null, missedSlots: last.missedSlots ?? null, rpc429: last.rpc429 ?? null },
     cyclesTotal: allCycles.length, lastRead, next: nextSlot(cur?.run, now),
-    audit: health.audit, kill: health.kill, counts, empty, roadmap: ROADMAP, ebb: researchMood(db, health, now),
+    audit: health.audit, kill: health.kill, counts, empty, roadmap: ROADMAP, built: BUILT, ebb: researchMood(db, health, now),
     champion: counts.promotions ? one(db, "SELECT model_version_id FROM promotions WHERE to_stage = 'paper' ORDER BY rowid DESC LIMIT 1")?.model_version_id ?? null : null,
     health,
   };
