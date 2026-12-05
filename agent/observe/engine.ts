@@ -6,7 +6,7 @@
  *   computed_at   the wall clock of this computation.
  * Memoized derivations are shared between features only when the reader declared every input the memo read.
  */
-import type { Prov, Store } from "../store/db.js";
+import { cgExpiry, type Prov, type Store } from "../store/db.js";
 import { paramsKey, type Cost, type FeatureCtx, type FeatureInputs, type InputName } from "./features/types.js";
 import type { RegisteredFeature } from "./registry.js";
 
@@ -19,6 +19,8 @@ export interface ComputedValue {
   availableAt: string;
   computedAt: string;
   ms: number;
+  /** set when the computation read CoinGecko data (directly or through a memo): purged 24 h after that data's fetch */
+  expiresAt: string | null;
 }
 
 export interface ComputeResult {
@@ -96,6 +98,8 @@ export function computeFeatures(defs: RegisteredFeature[], inputs: FeatureInputs
     for (const params of def.params ?? [{}]) {
       const pk = paramsKey(params);
       const t0 = now();
+      const used = new Set<InputName>();
+      trackers.push(used);
       try {
         const value = def.compute(ctx, params as any);
         if (value === undefined) { out.skipped.push({ name: def.name, params: pk, reason: "not computable from these inputs" }); continue; }
@@ -104,26 +108,33 @@ export function computeFeatures(defs: RegisteredFeature[], inputs: FeatureInputs
         const availableAt = opts.mode === "live"
           ? new Date(Math.max(t1, Date.parse(inputsAt))).toISOString()
           : new Date(Date.parse(inputsAt) + def.latencyMs).toISOString();
-        out.values.push({ def, params, paramsKey: pk, value, inputsAt, availableAt, computedAt, ms: t1 - t0 });
+        const expiresAt = used.has("coingecko") && inputs.coingecko ? cgExpiry(inputs.coingecko.at) : null;
+        out.values.push({ def, params, paramsKey: pk, value, inputsAt, availableAt, computedAt, ms: t1 - t0, expiresAt });
       } catch (e) {
         out.errors.push({ name: def.name, params: pk, error: (e as Error).message.slice(0, 300) });
+      } finally {
+        trackers.pop();
       }
     }
   }
   return out;
 }
 
-/** Write computed values; idempotent (same feature, params, pool and inputs_at is one row). */
-export function persistFeatures(store: Store, pool: string | null, values: ComputedValue[], prov: Prov, link: { observationId?: number | null; inputObs?: number[] } = {}) {
-  let inserted = 0;
+/**
+ * Write computed values; idempotent (same feature, params, pool and inputs_at is one row). Values derived from
+ * CoinGecko data already past its 24 h retention are not stored; they are counted in `expired`.
+ */
+export function persistFeatures(store: Store, pool: string | null, values: ComputedValue[], prov: Prov, link: { observationId?: number | null; inputObs?: number[] } = {}, now = Date.now()) {
+  let inserted = 0, expired = 0;
   store.tx(() => {
     for (const v of values) {
+      if (v.expiresAt && Date.parse(v.expiresAt) <= now) { expired++; continue; }
       const r = store.insertFeature({
         ...prov, name: v.def.name, version: v.def.version, params_key: v.paramsKey, pool, observation_id: link.observationId ?? null,
-        value: v.value, inputs_at: v.inputsAt, available_at: v.availableAt, computed_at: v.computedAt, input_obs: link.inputObs,
-      });
+        value: v.value, inputs_at: v.inputsAt, available_at: v.availableAt, computed_at: v.computedAt, input_obs: link.inputObs, expires_at: v.expiresAt,
+      }, now);
       if (r.inserted) inserted++;
     }
   });
-  return inserted;
+  return { inserted, expired };
 }

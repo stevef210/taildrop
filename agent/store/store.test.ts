@@ -148,7 +148,7 @@ describe("experiments", () => {
   test("updates to mutable rows are audited; there is no live promotion stage", () => {
     const s = setup();
     s.update("experiments", { id: "e1" }, { status: "running", started_at: T(1) }, "start");
-    const a = s.db.prepare("SELECT * FROM audit_log").get() as any;
+    const a = s.db.prepare("SELECT * FROM audit_log WHERE action = 'update'").get() as any;
     expect(JSON.parse(a.before_json).status).toBe("registered");
     expect(JSON.parse(a.after_json).status).toBe("running");
     expect(a.reason).toBe("start");
@@ -163,7 +163,10 @@ describe("experiments", () => {
     s.endRun(id, "killed", { reason: "kill switch" });
     const r = s.db.prepare("SELECT status, ended_at FROM runs WHERE id = ?").get(id) as any;
     expect(r.status).toBe("killed");
-    expect(s.counts().audit_log).toBe(1);
+    // insert and update of the runs row, plus the batch link endRun closes first
+    const acts = (s.db.prepare("SELECT action FROM audit_log WHERE tbl = 'runs' ORDER BY id").all() as any[]).map((x) => x.action);
+    expect(acts).toEqual(["insert", "update"]);
+    expect(s.verifyAudit().ok).toBe(true);
   });
 });
 

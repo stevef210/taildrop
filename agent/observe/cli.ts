@@ -6,13 +6,15 @@
  *
  * Options: --db <file> (default agent/data/undertow.sqlite or UNDERTOW_DB), --max-rpc <n> (400),
  * --max-cg <n> (60), --max-minutes <n> (30), --max-pools <n> (8), --no-anatomy (skip expensive features),
- * --no-keep (do not keep full snapshots), --kill-file <path>.
+ * --no-keep (do not keep snapshots), --kill-file <path>.
+ * Per-UTC-day caps, shared by every run on the same store: --day-gpa <n> (10000 getProgramAccounts),
+ * --day-rpc <n> (50000 other RPC requests), --day-cg <n> (5000 CoinGecko calls).
  * Stop it: Ctrl-C, or create the kill file (default agent/data/KILL), or set UNDERTOW_KILL=1.
  * RPC_URL and COINGECKO_API_KEY come from the environment / .env (never printed).
  */
 import "dotenv/config";
 import { openStore } from "../store/db.js";
-import { runObserver, DEFAULT_CAPS } from "./loop.js";
+import { runObserver, DEFAULT_CAPS, DEFAULT_DAILY_CAPS } from "./loop.js";
 
 const args = process.argv.slice(2);
 const val = (n: string) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
@@ -36,6 +38,7 @@ const summary = await runObserver({
     maxCycles: num("cycles", 1), maxPools: num("max-pools", DEFAULT_CAPS.maxPools), maxRpcRequests: num("max-rpc", DEFAULT_CAPS.maxRpcRequests),
     maxCgCalls: num("max-cg", DEFAULT_CAPS.maxCgCalls), maxRunMs: num("max-minutes", 30) * 60_000, maxCost: args.includes("--no-anatomy") ? "medium" : "expensive",
   },
+  dailyCaps: { gpa: num("day-gpa", DEFAULT_DAILY_CAPS.gpa), rpcOther: num("day-rpc", DEFAULT_DAILY_CAPS.rpcOther), cg: num("day-cg", DEFAULT_DAILY_CAPS.cg) },
   keepSnapshots: !args.includes("--no-keep"),
   killFile: val("kill-file"),
   signal: ac.signal,

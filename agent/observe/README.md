@@ -14,7 +14,15 @@ npx tsx agent/observe/cli.ts --discover 3 --cycles 2 --cadence 120     # CoinGec
 - Endpoints: `RPC_URL` and `COINGECKO_API_KEY` come from `.env`. Neither is printed or stored; runs record the RPC host and limiter profile only.
 - Rate limits: the observer uses TailDrop's limiter (`src/data/rpc.ts`) at background priority, with the profile for the endpoint (public, Helius Free, or generic). The public endpoint's budget is per IP and shared with the collector, so keep runs short and small.
 - `--no-anatomy` skips the expensive tier.
-- `--no-keep` does not store full snapshots. They are needed for What changed across runs.
+- `--no-keep` does not store snapshots. They are needed for What changed across runs.
+
+### Read-only RPC
+
+The Connection is wrapped by `rpc-guard.ts`. Only `getProgramAccounts`, `getMultipleAccounts`, `getAccountInfo` and
+`getSlot` reach the network; any other method, in a single or batch request, is rejected before it is sent, and
+websocket calls are blocked. `getSignaturesForAddress` and `getTransaction` are planned reads, allowed only when a
+caller passes them explicitly. A test scans `agent/**/*.ts` for key pairs, secret keys, key pair files, signing and
+sending transactions, and fails on any match.
 
 ### Kill switch
 
@@ -44,14 +52,46 @@ When a cap is reached, the run ends with status `stopped` and the reason in `run
 
 Options above a ceiling are refused, not clamped.
 
+### Daily caps
+
+Per UTC day, across every run and process using the same store (`budget_ledger`):
+
+| Counter | Default | Flag |
+|---|---|---|
+| getProgramAccounts | 10,000 | `--day-gpa` |
+| other RPC requests | 50,000 | `--day-rpc` |
+| CoinGecko calls | 5,000 | `--day-cg` |
+
+Before each cycle and each pool the observer checks the ledger, counting a pool read as its worst case (6
+getProgramAccounts). A run that would pass a cap does not start the read; it ends `stopped` with the reason.
+`npx tsx agent/store/cli.ts budget` shows today's counts. For scale: the public endpoint allows about 69k
+getProgramAccounts per IP per day, and the TailDrop collector already uses about 18k of them.
+
 ## One cycle
 
-1. **CoinGecko**: one batched `poolsMulti` read for the cohort, stored as `cg-pool` observations. Its time is when the response arrived.
+0. **Purge**: CoinGecko payloads and CoinGecko-derived values past 24 h are deleted (see `agent/store/SCHEMA.md`).
+1. **CoinGecko**: one batched `poolsMulti` read for the cohort, stored as `cg-pool` observations whose payload is kept 24 h. Its time is when the response arrived.
 2. **Each pool**:
-   - `loadPoolSnapshot` reads the chain. The read is stored as a `pool-snapshot` observation with its slot and a gzip blob of the full snapshot.
-   - Every registered feature is computed and stored.
-   - A failed read is stored as `pool-read-error`, and the cycle goes on.
+   - `loadPoolSnapshot` reads the chain. The read is stored as a `pool-snapshot` observation with its slot, its quality tier, and either a keyframe (the full snapshot, at least every 6 h per pool) or a delta on the previous stored read.
+   - Every registered feature is computed and stored. Values that read CoinGecko carry a 24 h expiry.
+   - A failed read is stored as `pool-read-error` with tier `capture-error`, and the cycle goes on.
 3. **Cohort features** are computed once the whole cycle is read. Their inputs time is the cycle's latest read.
+4. **Audit**: one hash-chain link with a digest of every row the cycle wrote.
+
+### Quality tier
+
+Each read gets a tier from `quality.ts`, using the collector's flag names and the gates G1–G7 of
+`docs/RESEARCH-GATES.md`:
+
+| Tier | When |
+|---|---|
+| `capture-error` | the read failed, or there is no sale-side depth curve (G1) |
+| `rejected` | unknown code commit (G3), `share-mismatch` (G5), or a depth curve that is not finite, negative or increasing in k (G6) |
+| `sensitivity-only` | `attribution-below-99pct`, `traversal-violation`, `slot-spread-over-150`, `transfer-fee-cap-binds`, or uncommitted code (G7) |
+| `research-valid` | all gates pass |
+
+The tier never depends on CoinGecko data, so it survives the purge. `transfer-fee-cap-binds` is checked at the largest
+sale the depth curves consider, in sold units.
 
 What changed compares a pool with its previous read: from this run, or the latest stored snapshot up to 24 h old, committed baselines included.
 
@@ -109,7 +149,10 @@ Wallet addresses are public. The features count behaviour and do not identify an
 ## Backfill
 
 `npx tsx agent/store/cli.ts backfill` ingests the committed `baselines/`, `examples/` and `reports/` with provenance. It
-also computes every snapshot-only feature for each baseline, in backfill mode.
+also computes every snapshot-only feature for each baseline, in backfill mode. Report rows are stored as pointers into
+the committed report, not copies. If a baseline's metadata carries CoinGecko figures
+(`meta.reported`; none of the committed ones do today), values derived from them are older than 24 h, so they are
+computed, found expired and not stored.
 
 The collector's history (`data/collector/*.jsonl`) is read only when its directory is passed with `--collector <dir>`.
 Ask the user first. It is read-only, and derived copies stay in the uncommitted store.
@@ -129,4 +172,10 @@ The tests run offline on the committed baselines with fake sources. They cover:
 - caps and ceilings;
 - failed reads;
 - idempotent backfill;
-- report and collector timing.
+- report and collector timing;
+- the RPC guard (allowlisted reads pass; everything else is rejected before the network) and the static signing-code scan;
+- quality tiers;
+- the daily cap across runs and UTC days;
+- CoinGecko retention: nothing CoinGecko-derived older than 24 h survives a purge, and `--all-coingecko` removes all of it;
+- the audit chain verifies, and detects edited or deleted data rows and audit links;
+- keyframe + delta storage rebuilds every snapshot byte for byte, with a matching sha256.

@@ -20,7 +20,7 @@ import { execFileSync } from "node:child_process";
 import { decodeSnapshot } from "../../src/fixture.js";
 import type { PoolSnapshot } from "../../src/data/meteora.js";
 import type { PoolSummary } from "../../src/data/coingecko.js";
-import type { Prov, Store } from "./db.js";
+import { cgExpiry, type Prov, type Store } from "./db.js";
 import { canonicalJson, REPO_ROOT, repoPath, sha256 } from "./provenance.js";
 import { computeFeatures, persistFeatures } from "../observe/engine.js";
 import { loadFeatures, registerAll, type RegisteredFeature } from "../observe/registry.js";
@@ -40,8 +40,8 @@ function fileCommit(abs: string): { commit: string; at: string } | null {
   } catch { return null; }
 }
 
-export interface BackfillCounts { files: number; observations: number; inserted: number; features: number; featureErrors: number; skippedFiles: string[] }
-const counts = (): BackfillCounts => ({ files: 0, observations: 0, inserted: 0, features: 0, featureErrors: 0, skippedFiles: [] });
+export interface BackfillCounts { files: number; observations: number; inserted: number; features: number; featureErrors: number; expiredSkipped: number; skippedFiles: string[] }
+const counts = (): BackfillCounts => ({ files: 0, observations: 0, inserted: 0, features: 0, featureErrors: 0, expiredSkipped: 0, skippedFiles: [] });
 
 /* ---------------- baselines ---------------- */
 
@@ -69,15 +69,18 @@ export async function backfillBaselines(store: Store, runId: string, opts: { dir
       const prov: Prov = { source: "baseline", source_ref: repoPath(file), read_at: at, slot, run_id: runId };
       const obs = store.insertObservation({
         ...prov, kind: "pool-snapshot", pool, observed_at: at, available_at: at, payload_ref: repoPath(file), content_hash: sha256(canonicalJson(raw)),
-        summary: { slots: meta.slots, positions: snap.positions.length, limitOrders: snap.limitOrders.length, bins: snap.bins.size, activeId: snap.activeId, fileCommit: fc?.commit ?? null, fileCommittedAt: fc?.at ?? null, reported: meta.reported ?? null },
+        summary: { slots: meta.slots, positions: snap.positions.length, limitOrders: snap.limitOrders.length, bins: snap.bins.size, activeId: snap.activeId, fileCommit: fc?.commit ?? null, fileCommittedAt: fc?.at ?? null, reportedAt: iso(meta.reported?.at) },
       });
       c.observations++; if (obs.inserted) c.inserted++;
-      // CoinGecko figures recorded at capture time (newer baselines), knowable when CoinGecko returned them
+      // CoinGecko figures recorded at capture time (newer baselines), knowable when CoinGecko returned them. Values
+      // derived from them carry a 24 h expiry from that time (CoinGecko API Terms 6.1.1), so for old baselines they
+      // are computed, found expired and not stored (counted in expiredSkipped).
       const rep = meta.reported;
       const cg = rep && iso(rep.at) ? { at: iso(rep.at)!, value: { address: pool, name: "", dex: "meteora", baseToken: rep.baseToken, quoteToken: rep.quoteToken, baseTokenPriceUsd: rep.baseTokenPriceUsd, quoteTokenPriceUsd: rep.quoteTokenPriceUsd, reserveUsd: rep.reserveUsd, volume24hUsd: null, priceChange24h: null, createdAt: null, fdvUsd: null, marketCapUsd: null, transactions24h: null } as PoolSummary } : null;
       const usePrev = prev && Date.parse(at) - Date.parse(prev.fetchedAt) <= MAX_GAP_MIN * 60_000 ? prev : null;
       const res = computeFeatures(perPool, { pool, snapshot: { at, value: snap }, "prev-snapshot": usePrev ? { at: usePrev.fetchedAt, value: usePrev } : null, coingecko: cg }, { mode: "backfill" });
-      c.features += persistFeatures(store, pool, res.values, prov, { observationId: obs.id, inputObs: [obs.id] });
+      const w = persistFeatures(store, pool, res.values, prov, { observationId: obs.id, inputObs: [obs.id] });
+      c.features += w.inserted; c.expiredSkipped += w.expired;
       c.featureErrors += res.errors.length;
       prev = snap;
     }
@@ -193,8 +196,12 @@ export function backfillReports(store: Store, runId: string, dir = path.join(REP
         const rowAt = ROW_TIME_KEYS.map((k) => iso(x.row?.[k])).find(Boolean) ?? null;
         // the row describes state at rowAt (when it says so) but was knowable only when the report was generated
         const observed = rowAt && Date.parse(rowAt) <= Date.parse(t.available) ? rowAt : t.observed;
+        // a pointer into the committed report, not a copy (rows may carry CoinGecko figures, which the store must
+        // not keep past 24 h); the hash is the canonical row's, checked when the pointer is resolved
+        const pointer = [...(x.path === "$" ? [] : x.path.split(".")), String(x.i)].join("/");
         const rr = store.insertObservation({
-          ...prov, read_at: rowAt, kind: "report-row", pool: x.pool, observed_at: observed, available_at: t.available, key: `${name}:${x.path}:${x.i}`, payload: x.row,
+          ...prov, read_at: rowAt, kind: "report-row", pool: x.pool, observed_at: observed, available_at: t.available, key: `${name}:${x.path}:${x.i}`,
+          payload_ref: `${repoPath(file)}#/${pointer}`, content_hash: sha256(canonicalJson(x.row)),
           summary: { report: name, path: x.path, index: x.i },
         });
         c.observations++; if (rr.inserted) c.inserted++;
@@ -207,13 +214,13 @@ export function backfillReports(store: Store, runId: string, dir = path.join(REP
 /* ---------------- collector history (only with the user's permission) ---------------- */
 
 const COL_FEATURES = [
-  { name: "col.quorum", unit: "wallets", definition: "Exit Quorum Q as recorded by scripts/collector.ts (row.eps[].q[].Q): sale of `usd` dollars at loss tolerance eps; null = no finite quorum.", params: "eps,usd" },
+  { name: "col.quorum", unit: "wallets", definition: "Exit Quorum Q as recorded by scripts/collector.ts (row.eps[].q[].Q): sale of `usd` dollars at loss tolerance eps; null = no finite quorum.", params: "eps,usd", coingecko: true },
   { name: "col.worst_depth", unit: "sold units (vector k=0..10)", definition: "R_k for k = 0..10 as recorded by scripts/collector.ts (row.eps[].Rk).", params: "eps" },
-  { name: "col.sold_usd", unit: "USD per sold unit", definition: "Sold-token USD price as recorded by scripts/collector.ts (row.chain.soldUsd).", params: "" },
+  { name: "col.sold_usd", unit: "USD per sold unit", definition: "Sold-token USD price as recorded by scripts/collector.ts (row.chain.soldUsd).", params: "", coingecko: true },
   { name: "col.hhi", unit: "0-10000", definition: "Sale-side HHI as recorded by scripts/collector.ts (row.chain.hhi).", params: "" },
   { name: "col.controllers", unit: "count", definition: "Sale-side controllers as recorded by scripts/collector.ts (row.chain.controllers).", params: "" },
   { name: "col.top1_share", unit: "fraction", definition: "Largest controller's share as recorded by scripts/collector.ts (row.chain.top1).", params: "" },
-  { name: "col.reserve_usd", unit: "USD", definition: "CoinGecko reserve as recorded by scripts/collector.ts (row.cg.reserveUsd), read in the same cycle.", params: "" },
+  { name: "col.reserve_usd", unit: "USD", definition: "CoinGecko reserve as recorded by scripts/collector.ts (row.cg.reserveUsd), read in the same cycle.", params: "", coingecko: true },
 ];
 
 /**
@@ -245,12 +252,19 @@ export async function backfillCollector(store: Store, runId: string, dir: string
       const done = iso(row.captureCompletedAt) ?? (typeof row.ms === "number" ? new Date(Date.parse(ts) + row.ms).toISOString() : ts);
       const slot = typeof row.chain?.slot === "number" ? row.chain.slot : null;
       const prov: Prov = { source: "collector", source_ref: `data/collector/${f}:${line}`, read_at: ts, slot, run_id: runId };
+      // a collector row mixes chain figures with CoinGecko ones (row.cg, USD prices): the row and the USD figures are
+      // kept 24 h from the CoinGecko fetch at most; the observation keeps its hash, and the chain-only figures stay
+      const cgAt = iso(row.cg?.fetchedAt) ?? iso(row.cgFetchedAt) ?? ts;
+      const expires = cgExpiry(cgAt);
+      const now = Date.now();
       batch.push(() => {
-        const obs = store.insertObservation({ ...prov, kind: "collector-row", pool: row.pool, observed_at: ts, available_at: done, key: String(row.cycle ?? ""), payload: row, summary: { schema: row.schema ?? null, cycle: row.cycle ?? null, flags: row.qualityFlags ?? null, error: row.error ?? null, solverCommit: row.solverCommit ?? null } });
+        const obs = store.insertObservation({ ...prov, kind: "collector-row", pool: row.pool, observed_at: ts, available_at: done, key: String(row.cycle ?? ""), payload: row, retention: { kind: "coingecko", fetchedAt: cgAt, expiresAt: expires }, summary: { schema: row.schema ?? null, cycle: row.cycle ?? null, flags: row.qualityFlags ?? null, error: row.error ?? null, solverCommit: row.solverCommit ?? null } }, now);
         c.observations++; if (obs.inserted) c.inserted++;
         const put = (name: string, params_key: string, value: unknown) => {
           if (value === undefined) return;
-          const r = store.insertFeature({ ...prov, name, version: 1, params_key, pool: row.pool, observation_id: obs.id, value, inputs_at: done, available_at: done, input_obs: [obs.id] });
+          const cg = COL_FEATURES.find((x) => x.name === name)?.coingecko;
+          if (cg && Date.parse(expires) <= now) { c.expiredSkipped++; return; }
+          const r = store.insertFeature({ ...prov, name, version: 1, params_key, pool: row.pool, observation_id: obs.id, value, inputs_at: done, available_at: done, input_obs: [obs.id], expires_at: cg ? expires : null }, now);
           if (r.inserted) c.features++;
         };
         if (row.chain) {
@@ -268,6 +282,7 @@ export async function backfillCollector(store: Store, runId: string, dir: string
       if (batch.length >= 500) flush();
     }
     flush();
+    store.auditBatch("backfill-collector", { run_id: runId, summary: { file: f } });
   }
   return c;
 }
@@ -278,8 +293,11 @@ export async function backfillAll(store: Store, opts: { collectorDir?: string } 
   const runId = store.beginRun("backfill", { collectorDir: opts.collectorDir ?? null });
   try {
     const baselines = await backfillBaselines(store, runId);
+    store.auditBatch("backfill-baselines", { run_id: runId });
     const examples = backfillExamples(store, runId);
+    store.auditBatch("backfill-examples", { run_id: runId });
     const reports = backfillReports(store, runId);
+    store.auditBatch("backfill-reports", { run_id: runId });
     const collector = opts.collectorDir ? await backfillCollector(store, runId, opts.collectorDir) : null;
     const summary = { baselines, examples, reports, collector };
     store.endRun(runId, "ok", summary);

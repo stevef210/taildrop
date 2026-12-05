@@ -124,8 +124,8 @@ function fakeSources(series: Record<string, PoolSnapshot[]>, opts: { onSnapshot?
       const at = new Date(Math.max(...pools.map((p) => Date.parse(series[p]?.[idx[p] + 1 >= series[p].length ? series[p].length - 1 : (idx[p] ?? -1) + 1]?.fetchedAt ?? 0)))).toISOString();
       return { at, pools: pools.filter((p) => series[p]).map((p) => cgFor(series[p][0])) };
     },
-    rpcRequests: () => rpc,
-    cgCalls: () => cg,
+    // a pool read is mostly getProgramAccounts: count 4 of 6 as gPA
+    usage: () => ({ gpa: Math.round(rpc * 4 / 6), rpcOther: rpc - Math.round(rpc * 4 / 6), cg }),
     describe: () => ({ fake: true }),
   };
   return src;

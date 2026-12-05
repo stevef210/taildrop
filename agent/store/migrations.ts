@@ -290,4 +290,90 @@ CREATE VIEW branch_groups AS
 ${APPEND_ONLY.map(guards).join("\n")}
 `,
   },
+  {
+    version: 2,
+    name: "retention, budget ledger, audit chain, snapshot codec, quality tier",
+    sql: `
+-- CoinGecko API Terms 6.1.1 / 6.2 / 6.1.4: CoinGecko data and values derived from it are kept at most 24 h and
+-- deleted when access ends. Their payloads live in a deletable table; the observation keeps its hash and identity.
+ALTER TABLE observations ADD COLUMN retention TEXT;       -- null = permanent; 'coingecko' = payload deletable
+ALTER TABLE observations ADD COLUMN expires_at TEXT;      -- when the payload must be gone
+ALTER TABLE observations ADD COLUMN payload_codec TEXT;   -- null = full payload; 'snapshot-delta/1' = delta on another observation
+ALTER TABLE observations ADD COLUMN quality_tier TEXT;    -- pool-snapshot: research-valid | sensitivity-only | rejected | capture-error
+
+CREATE TABLE ephemeral_payloads (
+  observation_id INTEGER PRIMARY KEY REFERENCES observations(id),
+  retention      TEXT NOT NULL,
+  payload_json   TEXT NOT NULL,
+  fetched_at     TEXT NOT NULL,
+  expires_at     TEXT NOT NULL
+);
+CREATE INDEX ephemeral_payloads_expires ON ephemeral_payloads(expires_at);
+
+ALTER TABLE features ADD COLUMN expires_at TEXT;          -- set when the value read CoinGecko data
+CREATE INDEX features_expires ON features(expires_at) WHERE expires_at IS NOT NULL;
+DROP TRIGGER features_no_delete;
+
+-- Stores created before this migration hold CoinGecko data without an expiry. Bring it under the same rule:
+--   cg-pool / cg-discovery payloads move to ephemeral_payloads (24 h from the fetch; blob-stored ones are dropped now);
+--   values of features that declare a CoinGecko input are deleted (backfill recomputes the chain-only ones);
+--   CoinGecko figures in baseline summaries are removed; report rows become pointers into the committed report.
+DROP TRIGGER observations_no_update;
+DROP TRIGGER blobs_no_delete;
+INSERT INTO ephemeral_payloads (observation_id, retention, payload_json, fetched_at, expires_at)
+  SELECT id, 'coingecko', payload_json, observed_at, strftime('%Y-%m-%dT%H:%M:%fZ', observed_at, '+1 day')
+  FROM observations WHERE kind IN ('cg-pool', 'cg-discovery') AND payload_json IS NOT NULL;
+UPDATE observations SET retention = 'coingecko', expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', observed_at, '+1 day'), payload_json = NULL, blob_sha256 = NULL
+  WHERE kind IN ('cg-pool', 'cg-discovery');
+DELETE FROM blobs WHERE sha256 NOT IN (SELECT blob_sha256 FROM observations WHERE blob_sha256 IS NOT NULL);
+UPDATE observations SET summary_json = json_remove(summary_json, '$.reported')
+  WHERE kind = 'pool-snapshot' AND json_type(summary_json, '$.reported') IS NOT NULL;
+UPDATE observations SET payload_json = NULL,
+  payload_ref = source_ref || '#/' || CASE json_extract(summary_json, '$.path') WHEN '$' THEN '' ELSE replace(json_extract(summary_json, '$.path'), '.', '/') || '/' END || json_extract(summary_json, '$.index')
+  WHERE kind = 'report-row' AND payload_json IS NOT NULL AND source_ref IS NOT NULL;
+DELETE FROM features WHERE (name, version) IN (SELECT name, version FROM feature_registry WHERE inputs_json LIKE '%"coingecko"%');
+CREATE TRIGGER observations_no_update BEFORE UPDATE ON observations BEGIN SELECT RAISE(ABORT, 'observations is append-only'); END;
+CREATE TRIGGER blobs_no_delete BEFORE DELETE ON blobs BEGIN SELECT RAISE(ABORT, 'blobs is append-only'); END;
+
+CREATE TRIGGER features_no_delete BEFORE DELETE ON features WHEN OLD.expires_at IS NULL
+  BEGIN SELECT RAISE(ABORT, 'features is append-only (only values with an expiry can be purged)'); END;
+
+CREATE TABLE purges (
+  id               INTEGER PRIMARY KEY,
+  at               TEXT NOT NULL,
+  scope            TEXT NOT NULL,                       -- expired | all-coingecko
+  cutoff           TEXT,
+  payloads_deleted INTEGER NOT NULL,
+  features_deleted INTEGER NOT NULL,
+  run_id           TEXT,
+  code_commit      TEXT NOT NULL
+);
+-- tombstones: which observation payloads were purged, and by which purge
+CREATE TABLE purged_payloads (
+  observation_id INTEGER PRIMARY KEY REFERENCES observations(id),
+  purge_id       INTEGER NOT NULL REFERENCES purges(id),
+  purged_at      TEXT NOT NULL
+);
+
+-- per-UTC-day usage across runs and processes (gpa, rpc-other, coingecko)
+CREATE TABLE budget_ledger (
+  day        TEXT NOT NULL,
+  counter    TEXT NOT NULL,
+  n          INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (day, counter)
+);
+
+-- hash chain over audit rows; digest_json covers the append-only rows a batch wrote
+ALTER TABLE audit_log ADD COLUMN prev_hash TEXT;
+ALTER TABLE audit_log ADD COLUMN hash TEXT;
+ALTER TABLE audit_log ADD COLUMN digest_json TEXT;
+
+CREATE VIEW snapshot_quality AS
+  SELECT id, pool, observed_at, available_at, slot, quality_tier,
+         json_extract(summary_json, '$.quality.flags') AS flags, json_extract(summary_json, '$.quality.reasons') AS reasons
+  FROM observations WHERE kind = 'pool-snapshot';
+${["purges", "purged_payloads"].map(guards).join("\n")}
+`,
+  },
 ];
