@@ -144,7 +144,8 @@ export function mountXRoutes(app: express.Express, opts: { panelFile: string; we
     const file = path.join(opts.webDist, "index.html");
     if (indexHtml === null && fs.existsSync(file)) indexHtml = fs.readFileSync(file, "utf8");
     const page = indexHtml
-      ? indexHtml.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`).replace("</head>", `    ${meta}\n  </head>`)
+      // the site's own link preview (index.html's og:default block) gives way to this card's tags
+      ? indexHtml.replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`).replace(/\s*<!-- og:default[\s\S]*?<!-- \/og:default -->/, "").replace("</head>", `    ${meta}\n  </head>`)
       : `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>\n    ${meta}\n</head><body><a href="/${esc(hash)}">Open in TailDrop</a></body></html>`;
     res.type("html").send(page);
   });

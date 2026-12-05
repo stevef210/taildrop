@@ -3,8 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TailDrop — Exit Quorum analytics for Solana long-tail pools</title>
-    <meta name="description" content="TailDrop computes the Exit Quorum of Meteora DLMM pools: the fewest liquidity providers whose withdrawal makes your sale impossible within your price tolerance. Market data: CoinGecko API." />
+    <title>TailDrop — Can you still sell if the LPs leave?</title>
+    <meta name="description" content="For any Meteora DLMM pool on Solana, TailDrop counts how many liquidity-provider wallets would have to withdraw to stop your sale (the Exit Quorum), checks it against Meteora's own quote engine, and prices the cheapest fix. Pools and prices from the CoinGecko API." />
+    <!-- og:default: the link preview for the site itself. /p/<pool> share links strip this block and add their own card (src/xpost/routes.ts). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="TailDrop" />
+    <meta property="og:title" content="TailDrop — Can you still sell if the LPs leave?" />
+    <meta property="og:description" content="The Exit Quorum: the fewest LP wallets whose withdrawal stops your sale on a Solana long-tail pool. Exact, checked against Meteora's SDK, with a certificate anyone can re-check. Data: CoinGecko API." />
+    <meta property="og:url" content="https://taildrop-vlsp.onrender.com/" />
+    <meta property="og:image" content="https://taildrop-vlsp.onrender.com/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="675" />
+    <meta property="og:image:alt" content="TailDrop: Exit Quorum, the fewest LP wallets whose exit stops your sale" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="TailDrop — Can you still sell if the LPs leave?" />
+    <meta name="twitter:description" content="The fewest LP wallets whose withdrawal stops your sale on a Solana long-tail pool: exact, verified, with the cheapest fix." />
+    <meta name="twitter:image" content="https://taildrop-vlsp.onrender.com/og-card.png" />
+    <!-- /og:default -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- Inter (SIL Open Font License): the same open typeface coingecko.com uses. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
