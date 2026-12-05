@@ -1,9 +1,9 @@
 /**
  * Exit Anatomy where it is cheap (src/anatomy.ts): for the $2,000 sale at eps 0.05, how many of the modeled
  * k-coalitions (k = Q…Q+1) make the sale fail, and which wallets are in every failing Q-coalition. Run only
- * when Q is small and the pool has few controllers, with a hard node budget (and a wall-clock ceiling only against
- * runaways, see ANATOMY_LIMITS); an unresolved census
- * is stored as unresolved, never as a guess. Fractions are fractions of modeled coalitions, not probabilities.
+ * when Q is small and the pool has few controllers, under work budgets only (no wall clock, see ANATOMY_LIMITS); an
+ * unresolved census is stored as unresolved, never as a guess. Fractions are fractions of modeled coalitions, not
+ * probabilities.
  */
 import { exitAnatomy, type ExitAnatomy } from "../../../src/anatomy.js";
 import { quorumFromCurve } from "../../../src/engine/quorum.js";
@@ -11,13 +11,16 @@ import { builtOf, curveOf, soldUsdOf } from "./common.js";
 import { define, type FeatureCtx } from "./types.js";
 
 /**
- * maxNodes (census) and the engine's cell and per-stage node caps are the budget, so a value does not depend on how
- * fast or busy the host is. maxMs is only a runaway ceiling: src/anatomy.ts (format 2) runs EVERY stage under it and
- * gives the census the deadline minus min(1.5 s, maxMs/4), so a tight clock would make an exact census come out
- * unresolved on a slow or loaded host and the same read store a different value on replay. On the soak cohort the
- * whole anatomy took at most 0.64 s (n = 241 controllers), far under the ceiling.
+ * The budget is work, never time, so a value is a function of the read alone and replays bit for bit on any host
+ * under any load. src/anatomy.ts (format 2) runs every stage under one wall-clock deadline (maxMs): any finite one
+ * makes a stage stop earlier on a slow or busy host, and the same read then stores a different value (1.5 s turned an
+ * exact census into null at a 10x slowdown; 10 s did under full-suite load). So maxMs is Infinity, and what bounds
+ * the work is deterministic: the census node pool (maxNodes), the engine's cap on any table's BigInt cells, the
+ * protection search (80 rounds, 300k nodes per size, k = Q..Q+2) and the Karp–Luby node cap (1M per unresolved
+ * level), on at most maxControllers controllers with Q ≤ maxQ. A level the nodes cannot settle is "unresolved"
+ * (reason "nodes"), the same on every host. On the soak cohort the whole anatomy took at most 0.64 s (n = 241).
  */
-export const ANATOMY_LIMITS = { maxQ: 4, maxControllers: 300, maxNodes: 200_000, maxMs: 10_000, extra: 1, samples: 1_000 };
+export const ANATOMY_LIMITS = { maxQ: 4, maxControllers: 300, maxNodes: 200_000, maxMs: Infinity, extra: 1, samples: 1_000 };
 const grid = [{ eps: 0.05, usd: 2_000 }];
 
 function anatomy(c: FeatureCtx, p: { eps: number; usd: number }): ExitAnatomy | undefined {

@@ -2,7 +2,7 @@
  * Observer and feature-math audit (ua-features-math): regressions for what the audit found.
  *   - the pool time budget cuts the expensive tail, never the cheap state features (features used to run in name order,
  *     which put anat.* first);
- *   - Exit Anatomy values do not depend on how fast the host is (the wall clock is a runaway ceiling, not the budget),
+ *   - Exit Anatomy values do not depend on how fast or busy the host is (work budgets only, no wall-clock deadline),
  *     and anat.summary carries no wall-clock time (v1 stored `ms`, so no replay could match it);
  *   - "what changed" is the same whether the previous read came from this run or back from the store after a restart,
  *     whatever key order the live read's limit orders have.
@@ -76,19 +76,20 @@ describe("Exit Anatomy features: deterministic", () => {
     }
   });
 
-  test("a host 10x slower gives the same values (the node budget binds, the clock is only a ceiling)", () => {
+  test("no wall clock: a clock that jumps an hour at every reading gives the same values", () => {
     for (const [name, ins] of cases()) {
-      const fast = values(ins);
-      // time runs 10x faster than it really does: a slow or busy host as the anatomy's clocks see it (FJs4 takes about
-      // 0.5 s here, so 5 s "slow"; with the old 1.5 s clock the census got 1.1 s and the value came out null)
-      const real = Date.now.bind(Date);
-      const t0 = real();
-      vi.spyOn(Date, "now").mockImplementation(() => t0 + (real() - t0) * 10);
+      const normal = values(ins);
+      // the slowest host imaginable as the anatomy's clocks see it: every Date.now() is an hour after the last. Any
+      // finite deadline is passed at once (a 10 s one failed this way under full-suite load with only a 10x clock),
+      // so equal values mean nothing in the anatomy stops on time; only work budgets do.
+      let t = Date.now();
+      vi.spyOn(Date, "now").mockImplementation(() => (t += 3_600_000));
       const slow = values(ins);
       vi.restoreAllMocks();
-      expect(slow, name).toEqual(fast);
+      expect(slow, name).toEqual(normal);
+      for (const [k, v] of Object.entries(slow)) if (k.startsWith("anat.summary")) expect(v, name).toMatchObject({ status: "complete", unfinished: [] });
     }
-    expect(ANATOMY_LIMITS.maxMs).toBeGreaterThanOrEqual(10_000);
+    expect(ANATOMY_LIMITS.maxMs).toBe(Infinity);
   });
 });
 
