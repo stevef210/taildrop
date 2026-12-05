@@ -3,9 +3,12 @@ import type { PoolSnapshot } from "../../src/data/meteora.js";
 import { sources } from "../checks/snapshots.js";
 import { checkLedger, ledgerSummary, quorumGuardAgreement } from "./checks.js";
 import { MemoryLedger } from "./ledger.js";
-import { Runner, coin, type RunnerConfig } from "./runner.js";
+import { Store } from "../store/db.js";
+import { Runner, coin, dependenceGroup, type RunnerConfig } from "./runner.js";
 import { MemorySource } from "./source.js";
 import { STRATEGIES } from "./strategies.js";
+import { StoreLedger } from "./store-ledger.js";
+import type { DecisionRow, RejectionRow } from "./types.js";
 
 // Three committed snapshots, each repeated as a 30-minute series (same state, later read time): structural tests only.
 const SNAPS = sources().filter((s) => ["examples/kled-sol", "examples/wnear-usdc", "examples/btc-sol"].includes(s.id)).map((s) => s.snap);
@@ -52,6 +55,10 @@ describe("Undertow runner (Phase 4)", () => {
     expect(s.pending).toBe(0);
     expect(c.find((x) => x.id === "L6")!.checked).toBeGreaterThan(50);
     expect(c.find((x) => x.id === "L4")!.checked).toBe(s.outcomesFilled);
+    // the dependence group is the UTC day of the decision (ESTIMANDS.md §2), not the decision observation
+    const dec = new Map(L.decisions.map((d) => [d.id, d]));
+    for (const o of L.outcomes.values()) if (o.opportunity) expect(o.opportunity.dependence_group).toBe(dependenceGroup(dec.get(o.decision_id)!.decided_at));
+    expect(dependenceGroup("2026-12-06T23:50:00.000Z")).toBe("day:2026-12-06");
   }, 120_000);
 
   it("is deterministic: two runs give the same ledger hash; another seed does not", () => {
@@ -159,6 +166,50 @@ describe("Undertow runner (Phase 4)", () => {
     expect(c).toMatchObject({ L1: false, L4: false, L6: false, L7: false });
     if (rj) expect(c.L2).toBe(false);
     expect(victim).toBeTruthy();
+  }, 120_000);
+});
+
+describe("Undertow runner: gates over a day, atomic writes, design", () => {
+  it("risk-limit: the default cap does not bind at the 30-minute cadence; the old cap (24 per pool-day) rejected from the 13th tick", () => {
+    const src = source({ steps: 14 });
+    const ticks = (over: Partial<RunnerConfig>) => { const L = new MemoryLedger(); const r = new Runner(cfg(over), src, L); for (let k = 0; k < 14; k++) r.tick(at(k, 300)); return { L, r }; };
+    const { L, r } = ticks({});
+    expect(r.cfg.riskMaxTakenPerPoolDay).toBe(96);
+    expect([...L.rejections.values()].filter((x) => x.failing.includes("risk-limit"))).toEqual([]);
+    const old = ticks({ riskMaxTakenPerPoolDay: 24 }).L;
+    const risk = old.decisions.filter((d) => old.rejections.get(d.id)?.gate === "risk-limit");
+    expect(risk.length).toBeGreaterThan(0);
+    expect(risk.every((d) => d.decided_at >= at(12, 300))).toBe(true);
+    // taken decisions of the same tick count: with a cap of 1 the second size of a pool is rejected in the same tick
+    const one = ticks({ riskMaxTakenPerPoolDay: 1 }).L;
+    for (const sk of STRATEGIES.map((x) => `${x.id}@${x.version}`)) for (const pool of SNAPS.map((x) => x.pool))
+      expect(one.decisions.filter((d) => d.strategy === sk && d.pool === pool && d.action === "taken").length).toBeLessThanOrEqual(1);
+  }, 120_000);
+
+  it("a tick is written whole, with its audit link, or not at all", () => {
+    const store = new Store(":memory:", { commit: "test" });
+    const runId = store.beginRun("runner", null, "run-atomic");
+    store.registerExperiment({ id: "exp-seller-1", design: {} }, { source: "runner", run_id: runId });
+    const empty = new MemorySource(); // no observation of any pool: every decision is a data-quality rejection
+    class Dying extends StoreLedger { n = 0; addDecision(d: DecisionRow, r: RejectionRow | null) { if (++this.n === 10) throw new Error("process died"); super.addDecision(d, r); } }
+    const prov = { source: "runner", run_id: runId };
+    expect(() => new Runner(cfg({ runId }), empty, new Dying(store, prov)).tick(at(0, 300))).toThrow(/process died/);
+    expect(store.ledgerChecks()).toMatchObject({ ticks: 0, decisions: 0 });
+    new Runner(cfg({ runId }), empty, new StoreLedger(store, prov)).tick(at(0, 300));
+    expect(store.ledgerChecks()).toMatchObject({ ticks: 1, decisions: SNAPS.length * 2 * STRATEGIES.length, tickGaps: 0, rejectionGaps: 0, foreignDecisions: 0 });
+    const v = store.verifyAudit();
+    expect(v.ok).toBe(true);
+    expect(v.uncovered).toEqual({});
+    expect((store.db.prepare("SELECT count(*) AS n FROM audit_log WHERE row_key = 'runner-tick'").get() as any).n).toBe(1);
+  }, 120_000);
+
+  it("the registered design holds every resolved setting; a strategy may only choose a registered exit rule", () => {
+    const r = new Runner(cfg(), source({ steps: 1 }), new MemoryLedger());
+    const d = r.design();
+    expect(d.config).toMatchObject({ experimentId: "exp-seller-1", seed: "seed-1", randomShare: 0.1, markShare: 0.25, liquidityShareOfR1: 0.25, riskMaxTakenPerPoolDay: 96, budgetMaxTakenPerTick: 500, horizonObs: 3, maxMarkWaitSec: 14400, maxStalenessSec: 2100, eps: 0.05, latencySec: 2 });
+    expect(d.strategies.map((x) => `${x.id}@${x.version}`)).toEqual(STRATEGIES.map((x) => `${x.id}@${x.version}`));
+    const rogue = { ...STRATEGIES[0], id: "rogue", choose: () => "hold-forever" };
+    expect(() => new Runner(cfg({ strategies: [rogue] }), source({ steps: 1 }), new MemoryLedger()).tick(at(0, 300))).toThrow(/not a registered exit rule/);
   }, 120_000);
 });
 

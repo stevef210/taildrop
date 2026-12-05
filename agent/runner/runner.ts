@@ -38,7 +38,9 @@ export interface RunnerConfig {
   markShare?: number;
   /** liquidity gate: the sale may be at most this share of R_1 (default 0.25) */
   liquidityShareOfR1?: number;
-  /** risk-limit gate: taken decisions per strategy, pool and UTC day (default 24) */
+  /** risk-limit gate: taken decisions per strategy, pool and UTC day. Default: one per candidate size per 30-min slot
+   *  (48 × sizes), so the gate binds only when ticks come faster than the cadence. A tighter cap would reject every
+   *  decision after the cap is reached each day, so the admitted decisions would cluster in the early UTC hours. */
   riskMaxTakenPerPoolDay?: number;
   /** budget gate: taken decisions per tick across all strategies (default 500) */
   budgetMaxTakenPerTick?: number;
@@ -60,6 +62,25 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export const coin = (seed: string, what: string) => parseInt(sha(`${seed}|${what}`).slice(0, 13), 16) / 2 ** 52;
 const sec = (iso: string) => Date.parse(iso) / 1000;
 
+/**
+ * The seller-execution experiment the runner registers. A design never changes under an id:
+ *   -2  sell-now-control, wait-one@1, depth-drain@1, margin-split@1
+ *   -3  risk-limit default 48 × sizes (was 24, which rejected every decision after about 06:00 UTC), dependence group
+ *       = UTC day, and the registered design holds every resolved config value (Runner.design)
+ */
+export const EXPERIMENT_ID = "exp-seller-execution-3";
+
+/** The independence unit a branch set belongs to (ESTIMANDS.md §2): the UTC day of the decision. */
+export const dependenceGroup = (decidedAt: string) => `day:${decidedAt.slice(0, 10)}`;
+
+/** Outcomes per write transaction in mark(): each carries ~13 audited paper trades. */
+const MARK_CHUNK = 25;
+
+/** Write through the ledger's transaction when it has one (the store), else directly. */
+function commit(L: Ledger, what: string, t: string, write: () => void) {
+  if (L.commit) L.commit(what, t, write); else write();
+}
+
 export function baseFeeOf(snap: any): number | null {
   const p = snap?.dlmm?.lbPair?.parameters;
   if (!p) return null;
@@ -72,7 +93,7 @@ export class Runner {
   constructor(cfg: RunnerConfig, readonly source: ObservationSource, readonly ledger: Ledger) {
     this.cfg = {
       sizes: DEFAULT_SIZES, eps: 0.05, maxStalenessSec: 35 * 60, randomShare: 0.1, markShare: 0.25, liquidityShareOfR1: 0.25,
-      riskMaxTakenPerPoolDay: 24, budgetMaxTakenPerTick: 500, horizonObs: 3, maxMarkWaitSec: 4 * 3600, latencySec: 2, sdkQuote: false,
+      riskMaxTakenPerPoolDay: 48 * (cfg.sizes ?? DEFAULT_SIZES).length, budgetMaxTakenPerTick: 500, horizonObs: 3, maxMarkWaitSec: 4 * 3600, latencySec: 2, sdkQuote: false,
       holdout: null, ...cfg,
     } as any;
     const ids = new Set<string>();
@@ -128,11 +149,17 @@ export class Runner {
     return v;
   }
 
-  /** One tick: exactly one decision per (strategy, candidate). */
+  /**
+   * One tick: exactly one decision per (strategy, candidate). Every decision is computed first (reads only), then the
+   * tick and all its decisions are written together (`Ledger.commit`): a process that dies mid-tick leaves no tick
+   * with missing decisions behind, and the store's audit link for the tick is in the same transaction.
+   */
   tick(t: string) {
     const tickId = `tick:${this.cfg.runId}:${t}`;
     const kill = this.cfg.killSwitch?.(t) ?? false;
-    this.ledger.addTick({ id: tickId, run_id: this.cfg.runId, tick_at: t, candidates: this.candidates.map((c) => c.key), strategies: this.cfg.strategies.map(key), kill_switch: kill });
+    const rows: Array<[DecisionRow, RejectionRow | null]> = [];
+    // taken decisions of this tick per (strategy, pool): the risk-limit gate counts them with the stored ones
+    const takenHere = new Map<string, number>();
     let takenThisTick = 0;
     const n = RULE_IDS.length;
     for (const c of this.candidates) {
@@ -150,7 +177,7 @@ export class Runner {
         const h = this.cfg.holdout;
         if (h && t >= h.start && t < h.end && sk !== h.registered) failing.push({ gate: "holdout-seal", detail: `holdout ${h.start}..${h.end} is sealed for ${h.registered}` });
         if (takenThisTick >= this.cfg.budgetMaxTakenPerTick) failing.push({ gate: "budget", detail: `${takenThisTick} decisions already taken this tick` });
-        const onDay = this.ledger.takenOnDay(sk, c.pool, t.slice(0, 10));
+        const onDay = this.ledger.takenOnDay(sk, c.pool, t.slice(0, 10)) + (takenHere.get(`${sk}|${c.pool}`) ?? 0);
         if (onDay >= this.cfg.riskMaxTakenPerPoolDay) failing.push({ gate: "risk-limit", detail: `${onDay} taken on ${t.slice(0, 10)} for this pool` });
         if (!problem) {
           if (x.qUi! > this.cfg.liquidityShareOfR1 * x.R1!) failing.push({ gate: "liquidity", detail: `size ${x.qUi} > ${this.cfg.liquidityShareOfR1} × R_1 ${x.R1}` });
@@ -158,28 +185,35 @@ export class Runner {
         }
         failing.sort((a, b) => GATES.indexOf(a.gate) - GATES.indexOf(b.gate));
         const policy = problem ? null : s.choose(x);
+        if (policy !== null && !RULE_IDS.includes(policy)) throw new Error(`strategy ${sk} chose ${policy}, which is not a registered exit rule`);
         const base = { id, tick_id: tickId, experiment_id: this.cfg.experimentId, strategy: sk, candidate_key: c.key, pool: c.pool, decided_at: t, policy_rule: policy, seed: this.cfg.seed, inputs: x, input_hash: sha(canonicalJson(x)) };
         if (failing.length) {
           const r: RejectionRow = { decision_id: id, gate: failing[0].gate, detail: failing[0].detail, failing: failing.map((f) => f.gate), marked: !problem && coin(this.cfg.seed, `${draw}|mark`) < this.cfg.markShare };
-          this.ledger.addDecision({ ...base, action: "rejected", logged_rule: null, randomized: false, propensity: null }, r);
+          rows.push([{ ...base, action: "rejected", logged_rule: null, randomized: false, propensity: null }, r]);
           continue;
         }
         const randomized = coin(this.cfg.seed, `${draw}|coin`) < this.cfg.randomShare;
         const logged = randomized ? RULE_IDS[Math.min(n - 1, Math.floor(coin(this.cfg.seed, `${draw}|draw`) * n))] : policy!;
         const propensity = (1 - this.cfg.randomShare) * (logged === policy ? 1 : 0) + this.cfg.randomShare / n;
-        this.ledger.addDecision({ ...base, action: "taken", logged_rule: logged, randomized, propensity }, null);
+        rows.push([{ ...base, action: "taken", logged_rule: logged, randomized, propensity }, null]);
         takenThisTick++;
+        takenHere.set(`${sk}|${c.pool}`, (takenHere.get(`${sk}|${c.pool}`) ?? 0) + 1);
       }
     }
+    commit(this.ledger, "runner-tick", t, () => {
+      this.ledger.addTick({ id: tickId, run_id: this.cfg.runId, tick_at: t, candidates: this.candidates.map((c) => c.key), strategies: this.cfg.strategies.map(key), kill_switch: kill });
+      for (const [d, r] of rows) this.ledger.addDecision(d, r);
+    });
+    return { tick: tickId, decisions: rows.length, taken: takenThisTick };
   }
 
   /** Mark every pending decision whose horizon is available at t. Returns how many were marked. */
   mark(t: string): number {
-    let marked = 0;
+    const out: OutcomeRow[] = [];
     for (const d of this.ledger.pendingOutcomes()) {
       const x = d.inputs;
       if (x.observationId === null || x.availableAt === null || x.amountInRaw === null || x.side === null) {
-        this.ledger.addOutcome(this.unavailable(d, t, "decision has no usable observation", [])); marked++; continue;
+        out.push(this.unavailable(d, t, "decision has no usable observation", [])); continue;
       }
       const fol = this.source.following(d.pool, x.availableAt, t, this.cfg.horizonObs);
       if (fol.length < this.cfg.horizonObs && sec(t) - sec(d.decided_at) < this.cfg.maxMarkWaitSec) continue;
@@ -192,22 +226,41 @@ export class Runner {
           { observationIds: { decision: x.observationId, following: fol.map((f) => f.id) }, decisionSec: sec(d.decided_at), latencySec: this.cfg.latencySec,
             eps: this.cfg.eps, exitRules: EXIT_RULES, experimentId: this.cfg.experimentId, features: { decision: d.id, inputHash: d.input_hash, wouldHave }, sdkQuote: this.cfg.sdkQuote });
       } catch (e: any) {
-        this.ledger.addOutcome(this.unavailable(d, t, `simulator: ${e?.message ?? e}`, fol.map((f) => f.id))); marked++; continue;
+        out.push(this.unavailable(d, t, `simulator: ${e?.message ?? e}`, fol.map((f) => f.id))); continue;
       }
-      // ids carry the decision (two strategies can log the same action on the same observation); the dependence group is
-      // the decision observation, shared by every decision made on it (conservative: they share the state)
+      // ids carry the decision (two strategies can log the same action on the same observation). The dependence group
+      // is the independence unit of ESTIMANDS.md §2: the UTC day of the decision, across the watchlist. A decision
+      // observation is not one: consecutive observations of a pool share outcome windows (wait-1 and split-3 fill on
+      // the next decision observation), and pools share a market-wide daily shock.
+      const group = dependenceGroup(d.decided_at);
       const prefix = `${d.id}/`;
-      set.opportunity = { ...set.opportunity, id: prefix + set.opportunity.id, dependence_group: `obs:${x.observationId}` };
+      set.opportunity = { ...set.opportunity, id: prefix + set.opportunity.id, dependence_group: group };
       for (const b of set.branches) b.id = prefix + b.id;
       const rows = toStoreRows(set, { source: "sim", run_id: this.cfg.runId });
-      this.ledger.addOutcome({
+      out.push({
         decision_id: d.id, would_have: wouldHave, marked_at: t, status: "filled", reason: fol.length < this.cfg.horizonObs ? `only ${fol.length} of ${this.cfg.horizonObs} following observations` : null,
-        following_observation_ids: fol.map((f) => f.id), opportunity: { ...rows.opportunity, dependence_group: `obs:${x.observationId}` },
+        following_observation_ids: fol.map((f) => f.id), opportunity: { ...rows.opportunity, dependence_group: group },
         branches: rows.branches, paperTrades: rows.paperTrades, quorum: set.quorum,
       });
-      marked++;
     }
-    return marked;
+    // outcomes are written in chunks, each one transaction with its audit link (see tick): a crash leaves no unaudited
+    // row, and no chunk holds the store's write lock long enough to time out the observer writing next to it
+    for (let i = 0; i < out.length; i += MARK_CHUNK) commit(this.ledger, "runner-mark", t, () => { for (const o of out.slice(i, i + MARK_CHUNK)) this.ledger.addOutcome(o); });
+    return out.length;
+  }
+
+  /** The registered design: everything that decides or marks, with every default resolved. A change here is a new
+   *  experiment id (Store.registerExperiment refuses a different design under the same id). */
+  design() {
+    const { runId: _r, killSwitch: _k, strategies, pools, ...c } = this.cfg;
+    return {
+      family: "seller-execution", pools,
+      strategies: strategies.map((s) => ({ id: s.id, version: s.version, role: s.role, description: s.description, hypothesis: s.hypothesis ?? null, falsifier: s.falsifier ?? null, exitQuorumFloor: s.exitQuorumFloor })),
+      exitRules: RULE_IDS, config: c, gates: GATES,
+      control: "sell-now-control: an immediate sale of the whole size on the decision observation",
+      estimand: "execution advantage against the sell-now control, in quote units per decision observation (spec §7.1)",
+      dependenceGroup: "UTC day of the decision, across the watchlist (ESTIMANDS.md §2)",
+    };
   }
 
   private unavailable(d: DecisionRow, t: string, reason: string, fol: number[]): OutcomeRow {

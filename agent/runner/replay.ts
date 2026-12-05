@@ -17,7 +17,7 @@ import { DatabaseSync } from "node:sqlite";
 import { openStore } from "../store/db.js";
 import { checkLedger, ledgerSummary, quorumGuardAgreement } from "./checks.js";
 import { MemoryLedger } from "./ledger.js";
-import { Runner, type RunnerConfig } from "./runner.js";
+import { EXPERIMENT_ID, Runner, type RunnerConfig } from "./runner.js";
 import { StoreSource } from "./source.js";
 import { STRATEGIES } from "./strategies.js";
 import { MirroredStoreLedger } from "./store-ledger.js";
@@ -47,8 +47,7 @@ const offsetMin = Number(arg("--offset-min", "20"));
 const ticks: string[] = [];
 for (let t = Math.floor(Date.parse(from) / 1_800_000) * 1_800_000 + (offsetMin % 30) * 60_000; t <= Date.parse(to); t += 1_800_000) if (t >= Date.parse(from)) ticks.push(new Date(t).toISOString());
 
-// -2: the design changed (sell-now-control, wait-one@1, depth-drain@1, margin-split@1); a design never changes under an id
-const runCfg: RunnerConfig = { runId: "replay", experimentId: "exp-seller-execution-2", seed: arg("--seed", "undertow-phase4")!, pools, strategies: STRATEGIES };
+const runCfg: RunnerConfig = { runId: "replay", experimentId: EXPERIMENT_ID, seed: arg("--seed", "undertow-phase4")!, pools, strategies: STRATEGIES };
 function once() {
   const L = new MemoryLedger();
   const r = new Runner(runCfg, source, L);
@@ -68,17 +67,12 @@ let storeOk = true;
 if (arg("--ledger", "memory") === "store") {
   const runId = store.beginRun("runner", { replay: true, from, to, ticks: ticks.length });
   const prov = { source: "runner", run_id: runId };
-  const design = {
-    family: "seller-execution", seed: runCfg.seed, pools, defaults: "agent/runner/runner.ts RunnerConfig defaults",
-    strategies: STRATEGIES.map((s) => ({ id: s.id, version: s.version, role: s.role, description: s.description, hypothesis: s.hypothesis ?? null, falsifier: s.falsifier ?? null, exitQuorumFloor: s.exitQuorumFloor })),
-    control: "sell-now-control: an immediate sale of the whole size on the decision observation",
-    estimand: "execution advantage against the sell-now control, in quote units per decision observation (spec §7.1)",
-  };
-  store.registerExperiment({ id: runCfg.experimentId, design }, prov);
   const SL = new MirroredStoreLedger(store, prov);
   const r = new Runner({ ...runCfg, runId }, source, SL);
+  store.registerExperiment({ id: runCfg.experimentId, design: r.design() }, prov);
   const t0 = performance.now();
-  for (const t of ticks) { r.tick(t); SL.closeBatch("runner-tick", { t }); r.mark(t); SL.closeBatch("runner-mark", { t }); }
+  // each tick and each mark is one transaction with its audit link (StoreLedger.commit)
+  for (const t of ticks) { r.tick(t); r.mark(t); }
   store.endRun(runId, "ok", ledgerSummary(SL.mirror));
   const audit = store.verifyAudit();
   const lc = store.ledgerChecks();
@@ -89,7 +83,7 @@ if (arg("--ledger", "memory") === "store") {
     runId, ms: Math.round(performance.now() - t0), ledgerChecks: lc, verifyAudit: { ok: audit.ok, links: audit.links, problems: audit.problems.slice(0, 5), uncovered: audit.uncovered },
     mirrorChecks: mirrorChecks.map((c) => `${c.id} ${c.pass ? "pass" : "FAIL"} ${c.checked}`), sameDecisionsAsMemoryRun: sig(SL.mirror) === sig(a.L),
   };
-  storeOk = audit.ok && !Object.keys(audit.uncovered).length && lc.tickGaps + lc.controlGaps + lc.rejectionGaps + lc.propensityGaps === 0 && mirrorChecks.every((c) => c.pass) && result.storeLedger.sameDecisionsAsMemoryRun;
+  storeOk = audit.ok && !Object.keys(audit.uncovered).length && lc.tickGaps + lc.controlGaps + lc.rejectionGaps + lc.propensityGaps + lc.foreignDecisions + lc.extraControls === 0 && mirrorChecks.every((c) => c.pass) && result.storeLedger.sameDecisionsAsMemoryRun;
 }
 const out = arg("--out");
 if (out) { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(result, null, 1)); }
