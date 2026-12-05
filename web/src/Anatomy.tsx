@@ -250,7 +250,9 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
   const st = useAnatomy(key, load);
   const p = st.r?.protection;
   const Q = st.r?.quorum.Q ?? null;
+  const touched = st.r?.lastTouched && Object.keys(st.r.lastTouched).length ? { map: st.r.lastTouched, readAt: st.r.fetchedAt } : null;
   return (
+    <Touched.Provider value={touched}>
     <section className="panel ax-protect">
       <h2>A different lever: keep existing liquidity in place <span className="tag">hypothetical</span></h2>
       <p className="sub">Instead of adding new liquidity, some of the liquidity already in the pool could be kept from leaving. This is a separate option, not a cheaper version of the one above: it needs the provider's consent, it costs that provider the use of the funds, and whether a given Meteora position can be locked this way is not verified here.</p>
@@ -264,11 +266,12 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
           {p.rows.length > 0 && (
             <div className="table-card"><div className="table-wrap">
               <table className="vtable">
-                <thead><tr><th>Provider</th><th className="r">Its sell-side liquidity</th><th className="r">Exit Quorum</th><th>With everyone else gone</th></tr></thead>
+                <thead><tr><th>Provider</th>{touched && <th className="r" title="How long before this read the DLMM program last updated one of this provider's positions (the position account's lastUpdatedAt)">Last touched</th>}<th className="r">Its sell-side liquidity</th><th className="r">Exit Quorum</th><th>With everyone else gone</th></tr></thead>
                 <tbody>
                   {p.rows.map((x) => (
                     <tr key={x.id}>
                       <td><Wallet w={x} /></td>
+                      {touched && <td className="r small">{(() => { const t = touchedBefore(touched.map[x.id], touched.readAt); return t ? <span title={t.title}>{t.text} before</span> : "—"; })()}</td>}
                       <td className="r">{x.inventoryUsd !== null ? usd(x.inventoryUsd) : `${x.inventoryQuote.toPrecision(4)} ${qsym}`}</td>
                       <td className="r"><b>{quorumText(Q)} → {quorumText(x.quorumAfter)}</b></td>
                       <td className="small">{x.quorumAfter === null && x.aloneAfterOthersLeave
@@ -284,7 +287,7 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
           <ul className="ax-min">
             {p.minimal.map((m) => (
               <li key={m.k}>Survive any {m.k} withdrawal{m.k === 1 ? "" : "s"}: {m.status === "optimal"
-                ? <><b>{m.protect.length} provider{m.protect.length === 1 ? "" : "s"}</b> ({m.protect.map((w, i) => <span key={w.id}>{i ? ", " : ""}<Wallet w={w} /></span>)}{m.inventoryUsd !== null ? `, holding ${usd(m.inventoryUsd)}` : ""}), Exit Quorum {quorumText(Q)} → {quorumText(m.quorumAfter)}</>
+                ? <><b>{m.protect.length} provider{m.protect.length === 1 ? "" : "s"}</b> ({m.protect.map((w, i) => <span key={w.id}>{i ? ", " : ""}<Wallet w={w} /><TouchedNote id={w.id} /></span>)}{m.inventoryUsd !== null ? `, holding ${usd(m.inventoryUsd)}` : ""}), Exit Quorum {quorumText(Q)} → {quorumText(m.quorumAfter)}</>
                 : m.status === "infeasible" ? "no set of providers is enough" : "not resolved within the search budget"}</li>
             ))}
           </ul>
@@ -293,5 +296,6 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
         </>
       )}
     </section>
+    </Touched.Provider>
   );
 }
