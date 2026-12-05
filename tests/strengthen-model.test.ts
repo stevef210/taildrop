@@ -54,3 +54,13 @@ describe("objective form inputs accept the values the page uses", async () => {
     for (const v of [1, 2000, 2500.5, 123456.78]) expect(numberInputAccepts(v, SIZE_INPUT)).toBe(true);
   });
 });
+
+// The Monitor form takes the same sale size and ε, so it uses the same attributes (not min 0.1 / step 0.5).
+describe("Monitor form inputs", () => {
+  it("use the shared size and ε attributes", () => {
+    const src = readFileSync(new URL("../web/src/Monitor.tsx", import.meta.url), "utf8");
+    expect(src).toContain("{...SIZE_INPUT} value={form.sizeUsd}");
+    expect(src).toContain("{...EPS_INPUT} value={form.epsPct}");
+    expect(src).not.toMatch(/step=\{0\.5\}/);
+  });
+});

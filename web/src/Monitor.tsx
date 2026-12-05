@@ -13,6 +13,7 @@ import {
 import { EXAMPLES, answerFromPanel, modeText, parseScenario, type PanelMatch } from "./scenario-parse";
 import { costRealism, legText } from "./cost-realism";
 import { pct, quorumText, short, usd } from "./format";
+import { EPS_INPUT, SIZE_INPUT } from "./inputs";
 import "./monitor.css";
 
 const load = (): MonitorStore => {
@@ -171,8 +172,8 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
         {fromLink && <p className="note">From the pool page{form.name ? <> of <b>{form.name}</b></> : null}. Choose how many withdrawals the sale must survive, then add it.</p>}
         <div className="mon-form">
           <label className="field mon-pool">Meteora DLMM pool address<input value={form.pool} onChange={(e) => setForm({ ...form, pool: e.target.value.trim(), name: "", sell: undefined })} placeholder="Pool address" spellCheck={false} /></label>
-          <label className="field">Sale size (USD)<input type="number" min={1} value={form.sizeUsd} onChange={(e) => setForm({ ...form, sizeUsd: e.target.value })} /></label>
-          <label className="field">Max average discount (%)<input type="number" min={0.1} max={99} step={0.5} value={form.epsPct} onChange={(e) => setForm({ ...form, epsPct: e.target.value })} /></label>
+          <label className="field">Sale size (USD)<input type="number" {...SIZE_INPUT} value={form.sizeUsd} onChange={(e) => setForm({ ...form, sizeUsd: e.target.value })} /></label>
+          <label className="field">Max average discount (%)<input type="number" {...EPS_INPUT} value={form.epsPct} onChange={(e) => setForm({ ...form, epsPct: e.target.value })} /></label>
           <label className="field">Must survive any k withdrawals<input type="number" min={0} max={25} step={1} value={form.k} onChange={(e) => setForm({ ...form, k: e.target.value })} /></label>
           <button onClick={addWatch}>Add watch</button>
         </div>
