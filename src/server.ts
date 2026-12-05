@@ -16,6 +16,7 @@ import { QueryCheck, RateBudget, InflightDedupe, checked, dedupeKey, scenario, K
 import { HttpError, PoolTooLargeError } from "./errors.js";
 import { anatomyInputFromCertificate, type ExitAnatomy } from "./anatomy.js";
 import { MAX_LINK_WALLETS } from "./wallet-links.js";
+import { correctRecordedVenues } from "./venues.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -110,6 +111,11 @@ app.get("/api/recorded/:name/:id", (req, res) => {
   const r = recordings.find((x) => (byMint ? x.m.soldMint : x.m.pool) === id);
   const body = r && RECORDED.has(name) ? recordedFile(r, name) : null;
   if (!r || !body) return res.status(404).json(notRecorded(r ? `This view of ${r.m.name}` : "This pool"));
+  // which venues are DLMM pools: decided from the recording's own token view, not CoinGecko's dex label (src/venues.ts)
+  if (name === "venues") {
+    const token = recordedFile(r, "token");
+    return res.json(correctRecordedVenues(JSON.parse(body), token ? JSON.parse(token) : null));
+  }
   if (name === "passport" && req.query.withCertificate === "1") {
     const cert = recordedFile(r, "certificate");
     if (!cert) return res.status(404).json({ error: `The recording of ${r.m.name} has no certificate.` });

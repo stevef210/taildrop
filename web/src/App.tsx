@@ -751,7 +751,8 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
   const [aReq, setAReq] = useState<Req | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [venues, setVenues] = useState<Awaited<ReturnType<typeof api.venues>> | null>(null);
+  // venues of one sold mint: a list loaded for another mint (before a switch of side) is never shown
+  const [venues, setVenues] = useState<{ mint: string; r: Awaited<ReturnType<typeof api.venues>> | null; err: string | null } | null>(null);
   const [ctx, setCtx] = useState<MarketContext | null>(null);
   const [ctxErr, setCtxErr] = useState<string | null>(null);
   const [marketOpened, setMarketOpened] = useState(tab === "market");
@@ -838,8 +839,14 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
 
   // Market & venues: CoinGecko requests (~3–8 s), made once that tab has been opened.
   useEffect(() => {
-    if (!marketOpened || !a?.tokens.sold.mint) return;
-    api.venues(a.tokens.sold.mint).then(setVenues).catch(() => setVenues(null));
+    const mint = a?.tokens.sold.mint;
+    if (!marketOpened || !mint) return;
+    let cancel = false;
+    setVenues(null);
+    api.venues(mint)
+      .then((r) => { if (!cancel) setVenues({ mint, r, err: null }); })
+      .catch((e) => { if (!cancel) setVenues({ mint, r: null, err: (e as Error).message }); });
+    return () => { cancel = true; };
   }, [marketOpened, a?.tokens.sold.mint]);
   const sellMint = sell ?? a?.tokens.sold.mint;
   useEffect(() => {
@@ -992,7 +999,11 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                   <MarketContextPanel ctx={ctx} err={ctxErr} sym={sym} />
                   {!(a.tokens.quote.mint in SETTLEMENT_MINTS) && <RoutePanel address={address} sell={sellMint} eps={eps} sizeUsd={sizeUsd} sym={sym} qsym={qsym} at={a.fetchedAt} reference={a.market.referenceUsed === "market" ? "market" : "pool"} basis={a.params.epsBasis === "impact" ? "impact" : "all-in"} />}
                   <TokenQuorumPanel mint={a.tokens.sold.mint} pool={address} eps={eps} sizeUsd={sizeUsd} sym={sym} />
-                  {venues ? <Venues venues={venues} current={address} sym={sym} /> : <section className="panel"><h2>Where else {sym} trades</h2><div className="busy"><span className="spinner" />Loading venues from CoinGecko…</div></section>}
+                  {venues?.mint === a.tokens.sold.mint && venues.r
+                    ? <Venues venues={venues.r} current={address} sym={sym} />
+                    : <section className="panel"><h2>Where else {sym} trades</h2>{venues?.mint === a.tokens.sold.mint && venues.err
+                      ? <div className="error">Venues unavailable: {venues.err}</div>
+                      : <div className="busy" role="status"><span className="spinner" />Loading venues from CoinGecko…</div>}</section>}
                 </>
               )}
 
@@ -1157,6 +1168,7 @@ function RoutePanel({ address, sell, eps, sizeUsd, sym, qsym, at, reference, bas
       {!r || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading {qsym} markets…</> : r ? "Recompute for current sale" : `Compute the route through ${qsym}`}</button>
+          {!isRecordedMode() && <span className="faint small" role="status">{busy ? `This reads ${qsym}'s own pools from Solana and CoinGecko: it can take about a minute.` : "Reads several pools: it can take about a minute."}</span>}
           {err && <div className="error">{err}</div>}
         </div>
       ) : null}
@@ -1637,6 +1649,7 @@ function TokenQuorumPanel({ mint, pool, eps, sizeUsd, sym }: { mint: string; poo
       {!t || loadedKey !== key ? (
         <div className="tq-actions">
           <button className="btn" onClick={run} disabled={busy}>{busy ? <><span className="spinner" /> Reading pools…</> : t ? "Recompute for current sale" : "Compute token-level quorum"}</button>
+          {!isRecordedMode() && <span className="faint small" role="status">{busy ? "Reading each modeled pool from Solana: this can take up to a minute." : "Reads several pools: it can take up to a minute."}</span>}
           {err && <div className="error">{err}</div>}
         </div>
       ) : null}
@@ -1691,7 +1704,7 @@ function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof ap
   return (
     <section className="panel">
       <h2>Where else {sym} trades</h2>
-      <p className="sub">CoinGecko indexes {venues.pools.length} pools with {usd(venues.totalReserveUsd)} total reserves. {pct(venues.totalReserveUsd ? modeled / venues.totalReserveUsd : 0)} sits in Meteora DLMM pools this engine models exactly; the token-level view above approximates the other AMMs.</p>
+      <p className="sub">CoinGecko indexes {venues.pools.length} pools with {usd(venues.totalReserveUsd)} total reserves. {pct(venues.totalReserveUsd ? modeled / venues.totalReserveUsd : 0)} sits in Meteora DLMM pools this engine models exactly{venues.pools.some((p) => p.dex.startsWith("meteora") && p.supportedBy !== "program") ? " (where the pool's program could not be read, by CoinGecko's dex label)" : " (decided by each pool's owner program, not CoinGecko's dex label, which also covers other Meteora pools)"}; the token-level view above approximates the other AMMs.</p>
       <div className="table-card">
         <div className="table-wrap">
           <table>
@@ -1789,7 +1802,7 @@ function Method() {
           <p><b>Counted strictly.</b> The stress test "gets the decision wrong" only when it says the sale survives more withdrawals than the exact worst case allows, in a pool that some withdrawals can break (Q ≥ 1 and finite). When it found no break within the withdrawals it tried (up to 10 in the collector panel), that counts as wrong only if Q is within that range. On the collector cycle of 3 Dec 2026, 19:30 UTC ($2,000 within 5 %, 191 pools), that is 40 of 142 pools.</p>
 
           <h2 id="m-greedy">Greedy and price-aware rankings against the exact worst case</h2>
-          <p>Another method sits between the two: <b>greedy removal</b>, which at each step removes the wallet whose exit lowers depth most. On the collector panel it is usually right. In the cycle of 3 Dec 2026, 18:30 UTC, it matched the exact Exit Quorum in 116 of 117 pools at $2,000 within 5 %. Over the 7 cycles with full curves, it matched in at least 99.5 % of snapshots in every size and tolerance tested. It differed in 9 snapshots, and every time it overstated Q. Its depth after k exits was up to 151 % above the exact worst case (<code>reports/panel-study.md</code>). On the four recorded pools it finds the same Q. On wNEAR/USDC its depth curve runs up to 8.7 % above the exact one.</p>
+          <p>Another method sits between the two: <b>greedy removal</b>, which at each step removes the wallet whose exit lowers depth most. On the collector panel it is usually right. In the study's latest cycle with full curves (4 Dec 2026, 20:30 UTC), it matched the exact Exit Quorum in all 116 pools with Q from 1 to 10 at $2,000 within 5 %. Over the 31 cycles with full curves, it matched in more than 99.4 % of snapshots in every size and tolerance tested. It differed in 38 snapshots, and every time it overstated Q. Its depth after Q exits was up to 579 % above the exact worst case (<code>reports/panel-study.md</code> and <code>.json</code>). On the four recorded pools it finds the same Q. On wNEAR/USDC its depth curve runs up to 8.7 % above the exact one.</p>
           <p><b>Price-aware rankings.</b> The largest-LP test ranks wallets by aggregate inventory, wherever it sits in price. Two simple rankings look at price instead, ranking once: by tokens held in bins within the tolerance (<b>in-band capacity</b>), and by the depth each wallet's exit alone removes (<b>solo impact</b>). On the KLED/SOL recording ($2,000 within 5 %), after 8 withdrawals the largest-LP test leaves $4,059.53 (its Q is 19); both price-aware rankings leave $1,821.93, the same as the exact worst case (Q 8). On all four recordings they find the exact Q, and every discovery's counterfactual shows them. On the 40-pool audit cohort of Dec 2 the in-band ranking gave a different Q in 45 of 236 cases.</p>
           <p>So the claim is narrow. The largest-LP stress test, which ranks by aggregate inventory, is often wrong: it misses execution-critical positions. Simple price-aware heuristics usually agree with the exact Q. On the panel's 120 pools with Q from 1 to 10 at $2,000 within 5 %, greedy found the exact Q in 120, in-band capacity in 119 and solo impact in 116; the largest-LP test in 76 (<code>reports/panel-study.md</code>). TailDrop does not claim that only the exact computation finds Q or the worst set. What only the exact engine gives is certification:</p>
           <ul>

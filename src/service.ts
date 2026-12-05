@@ -12,6 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readReleaseManifest, releaseManifestForStatus } from "./release-manifest.js";
 import { quoteRoute, SETTLEMENT } from "./route.js";
+import { markVenues } from "./venues.js";
 import { liquidityPassport, PASSPORT_FORMAT, type PassportContext } from "./passport.js";
 import { tokenQuorum, type SolveArgs, type Summary, type CurvesArgs } from "./token.js";
 import { loadPoolSnapshot, poolPrograms, walletDlmmAccounts, DLMM_PROGRAM_ID, type PoolSnapshot } from "./data/meteora.js";
@@ -607,12 +608,11 @@ export class ExitQuorumService {
   /** Every CoinGecko-indexed venue for a token, marking which ones this engine models. */
   async venues(mint: string) {
     const pools = this.remember(await this.cg.tokenPools(mint));
-    const total = pools.reduce((a, p) => a + (p.reserveUsd ?? 0), 0);
-    return {
-      mint,
-      totalReserveUsd: total,
-      pools: pools.map((p) => ({ ...p, supported: p.dex === "meteora", reserveShare: total > 0 ? (p.reserveUsd ?? 0) / total : null })),
-    };
+    // CoinGecko's "meteora" also labels Dynamic AMM pools: the owner program decides (one batched account read,
+    // Meteora-labelled pools only). If that read fails, the label decides and each pool says so (src/venues.ts).
+    const meteora = pools.filter((p) => p.dex.startsWith("meteora")).map((p) => p.address);
+    const owners = meteora.length ? await poolPrograms(this.conn, meteora).catch(() => null) : null;
+    return { mint, ...markVenues(pools, (a) => (owners?.has(a) ? owners.get(a) === DLMM_PROGRAM_ID : undefined)) };
   }
 
   /** Token-level Exit Quorum across every venue the token trades on (T3). */

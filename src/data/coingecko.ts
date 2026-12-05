@@ -140,12 +140,38 @@ export class CoinGecko {
     else if (tier) this.tier = tier;
   }
 
+  /** tiers whose endpoint answered the key with a definite refusal (4xx other than 429) */
+  private rejectedTiers = new Set<Tier>();
+  /** after a probe that could not decide (429, 5xx, network error): use the public API until then, and probe again after */
+  private probeAgainAt = 0;
+
+  /**
+   * The key's tier. Only a definite refusal rules a tier out: a probe that was rate limited or failed
+   * says nothing about the key, so it is not remembered (before, one 429 at startup put the whole
+   * process on the keyless API, without the core endpoints, until a restart).
+   */
   async getTier(): Promise<Tier> {
     if (this.tier) return this.tier;
+    if (Date.now() < this.probeAgainAt) return "public";
+    let undecided: string | null = null;
     for (const t of ["pro", "demo"] as const) {
-      const res = await fetch(`${BASES[t]}/networks?page=1`, { headers: this.headers(t) });
+      if (this.rejectedTiers.has(t)) continue;
+      let res: Response;
+      try {
+        res = await fetch(`${BASES[t]}/networks?page=1`, { headers: this.headers(t) });
+      } catch (e) {
+        undecided = (e as Error).message;
+        continue;
+      }
       this.calls++;
       if (res.ok) return (this.tier = t);
+      if (res.status === 429 || res.status >= 500) { undecided = `HTTP ${res.status}`; continue; }
+      this.rejectedTiers.add(t);
+    }
+    if (undecided) {
+      this.probeAgainAt = Date.now() + 60_000;
+      console.warn(`[coingecko] could not check the API key (${undecided}); using the public GeckoTerminal API for a minute, then checking again`);
+      return "public";
     }
     console.warn("[coingecko] API key rejected by pro and demo endpoints; falling back to public GeckoTerminal API");
     return (this.tier = "public");
