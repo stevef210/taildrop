@@ -30,6 +30,13 @@
  *   pool rows   cgFetchedAt   when this cycle's batched CoinGecko read returned (row.cg is that read)
  *               eps[].capacityK / eps[].soloK   one-shot baselines (b) in-band capacity and (c) solo
  *                             impact, k ≤ KMAX (scripts/lib/ranked-baselines.ts), for the method study
+ *               lpFlow        per-bin LP flow from bin arrays alone (scripts/lib/lp-flow.ts): bin liquidity
+ *                             valued at its own price, M_b = p_b x_b + y_b in token-Y units, is unchanged by
+ *                             swaps, so ΔM_b against the pool's previous capture in this run is the net LP
+ *                             flow per bin (sparse, delta-encoded ids). Summary: in / out / net, W1 between
+ *                             profiles, net flow inside the 2/5/10 % sale bands. A full M profile ("anchor")
+ *                             is written on the pool's first capture of a run and at 00/06/12/18 UTC. prev
+ *                             names the capture the flow is measured from (null: first capture, no flow).
  *   token rows  captureStartedAt / captureCompletedAt   ts is stamped BEFORE the holder, security and
  *                             exchange requests run; captureCompletedAt is when the last one returned
  * Times and quality tiers are read by scripts/lib/collector-dataset.ts (docs/RESEARCH-GATES.md).
@@ -50,6 +57,7 @@ import { dualCurve, largestByValueCurve, greedyCurve, quorumFromCurve, hhi } fro
 import { marginalDepth } from "../src/context.js";
 import { transferFeeCapBinds } from "../src/analysis.js";
 import { inBandCapacityCurve, soloImpactCurve } from "./lib/ranked-baselines.js";
+import { LP_FLOW_VERSION, lpFlowField, profileOf, type Profile } from "./lib/lp-flow.js";
 
 const args = process.argv.slice(2);
 const opt = (name: string, def: number) => {
@@ -70,6 +78,9 @@ const SCHEMA = 4;
 const MODEL_VERSION = "dlmm-static-bin/1 partition=address unknown=fixed tau=spot*(1-eps)";
 const SLOT_SPREAD_MAX = 150;
 const ATTRIBUTION_MIN = 0.99;
+
+/** each pool's last bin-liquidity profile in this run, for lpFlow (lost on restart: the next row is an anchor) */
+const lpPrev = new Map<string, { cycle: string; slot: number; profile: Profile }>();
 
 /** Provenance stamped on every row of this collector run. */
 type Provenance = { solverCommit: string; solverDirty: boolean | null; modelVersion: string; collectorRunId: string; panelId: string };
@@ -201,6 +212,15 @@ async function cycle(cg: CoinGecko, conn: ReturnType<typeof createConnection>["c
           q,
         };
       });
+      // per-bin LP flow (additive; a failure here never drops the row's other fields)
+      try {
+        const prof = profileOf(snap);
+        const yUsd = quoteUsd === null ? null : b.quoteToken.mint === snap.tokenY.mint ? quoteUsd : soldUsd;
+        row.lpFlow = lpFlowField(prof, lpPrev.get(p.address), { cycleId, activeId: snap.activeId, side, yUsd });
+        lpPrev.set(p.address, { cycle: cycleId, slot: snap.slots.binArrays, profile: prof });
+      } catch (e) {
+        row.lpFlow = { v: LP_FLOW_VERSION, error: (e as Error).message.slice(0, 160) };
+      }
       ok++;
     } catch (e) {
       row.error = (e as Error).message.slice(0, 200);

@@ -25,6 +25,7 @@ The two full panel reads are read in place from `TAILDROP_STUDY_DIR` (default `C
 | `e7_e8_factors_anomaly.py` | CP tensor factors; isolation forest out-of-sample; kNN MI with within-pool permutation null | `out/e7_e8.json` |
 | `e9_leads.py` | Fixed fee, thin pools, pegged pairs, KLED and BTC paths, robustness of Δdepth → return | `out/e9.json` |
 | `e10_shipped_rankings.py` | Top-20 stability of two homepage orderings | `out/e10.json` |
+| `check-lp-flow.ts` | The collector's `lpFlow` field (`scripts/lib/lp-flow.ts`) on the 2026-12-03 panel pair: no flow without share changes, W1 vs the exact LP part, bytes per row (`npx tsx`) | `out/check-lp-flow.json` |
 | `rank_eval.py` | Ranking architectures W, A1–A4 and baselines, walk-forward with costed exit at t+1 (`SALE_USD` env) | `out/rank_eval_2000.json`, `out/rank_eval_500.json` |
 
 Needs Python 3.12 with numpy, scipy, pandas and scikit-learn (no other dependencies). Run order and commands are in the doc's §12. The scripts take about 6 minutes in all on a laptop.

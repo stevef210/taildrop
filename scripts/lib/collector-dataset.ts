@@ -72,6 +72,8 @@ export type CollectorRow = {
   captureCompletedAt?: string;
   /** when the cycle's batched CoinGecko read (row.cg) returned (rows from 2026-12-04 on) */
   cgFetchedAt?: string | null;
+  /** per-bin LP flow from bin arrays (rows from 2026-12-05 on; scripts/lib/lp-flow.ts LpFlowField) */
+  lpFlow?: Record<string, any>;
   qualityFlags?: string[];
   /** added by the loader: Date.parse(ts) and Date.parse(cycle) */
   t: number;

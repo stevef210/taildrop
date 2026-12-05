@@ -306,7 +306,12 @@ Not done, and why: causal discovery (power), hypergraph dynamics (one full pair)
 
 ## 9. Roadmap
 
-1. **Now (no UI change needed):** add ΔM per bin to the collector row (bin arrays are already read). Cost is ~0, and it gives LP-flow history for every pool at 30-min resolution. This is the dataset every open question here needs.
+1. **Now (no UI change needed):** add ΔM per bin to the collector row (bin arrays are already read). It gives LP-flow history for every pool at 30-min resolution. This is the dataset every open question here needs.
+   - **Implemented in code, not yet running.** `scripts/lib/lp-flow.ts` writes an additive `lpFlow` field on each pool row (schema stays 4): sparse ΔM_b against the pool's previous capture in the same run, in/out/net totals, W1, net flow inside the 2/5/10% sale bands, and a full M profile ("anchor") on the pool's first capture of a run and at 00/06/12/18 UTC. Tests: `tests/lp-flow.test.ts`.
+   - **Checked on the 2026-12-03 panel pair** (`research/quant/check-lp-flow.ts`, `out/check-lp-flow.json`): 0 of 87 pools with no share change write any flow at FLOW_TOL = 10⁻⁶ of the pool's M; 99 of 104 pools with share changes do; Spearman(W1, |LP part|/R0) = 0.86 over 189 pools, matching E4.
+   - **Smoke run** (3 pools, 4 one-minute cycles, public RPC, scratch folder): BTC / SOL and JupSOL / INF wrote no flow; KLED / SOL wrote removals of 7.1 and 9.0 SOL in two cycles.
+   - **Cost:** about 1.2 KB per pool row on flow cycles (≈227 KB per panel cycle) and 8.8 KB with an anchor (≈1.6 MB per anchor cycle), about 16 MB a day more than today (44 flow cycles and 4 anchor cycles). It needs no extra RPC calls.
+   - The running collector picks it up only after this is merged and the collector is restarted. Rows before that have no `lpFlow`.
 2. **Once 7 days of uninterrupted schema-4 cycles exist:**
    - re-run E2, E2b, E6 and rank_eval with seven-plus folds;
    - fit regime-conditional coefficients;
