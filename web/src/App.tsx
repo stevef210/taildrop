@@ -255,7 +255,9 @@ function FeaturedPairs() {
           {after < 0.05 && <span className="fp-left">{usd(s.worst1)} left</span>}
         </span>
       <dl>
-        <dt title="Pool reserve as reported by CoinGecko">Reserve</dt><dd>{usd(s.reserve)}</dd>
+        {s.reserve !== null
+          ? <><dt title="Pool reserve as reported by CoinGecko">Reserve</dt><dd>{usd(s.reserve)}</dd></>
+          : p.reserveGap != null && <><dt title={p.reserveWithheld ?? "CoinGecko's reserve figures are not shown after 24 h"}>Reserves</dt><dd>within {pct(p.reserveGap, 0)}</dd></>}
         <dt>Sellable now</dt><dd>{usd(s.depth)}</dd>
         <dt title="Sellable after the single LP withdrawal that hurts the sale most">After worst exit</dt><dd>{usd(s.worst1)}</dd>
       </dl>
@@ -550,7 +552,7 @@ function ScanView() {
             <p className="rank-source">
               {live
                 ? <><span className="src-tag live">Live</span>{scanned ? <>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}Scan started {utcTime(scanned.at)}{span && span.n > 1 ? <> · a sequence of reads, one per pool, from {span.first.slice(11, 19)} to {span.last.slice(11, 19)} UTC</> : null} · {dist.computed} of {pools?.length ?? 0} CoinGecko-discovered pools (reserve {usd(min)}–{usd(max)}) computed from Solana{failedLive ? ` · ${failedLive} not computed` : ""}</> : <>CoinGecko discovers the cohort; each pool is then read from Solana</>}</>
-                : panel ? <><span className="src-tag">Recorded</span>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}A selected cohort, not all of Solana: {dist.computed} Meteora DLMM pools CoinGecko listed by 24 h volume (reserve $10K–$2M, majors left out), fixed when the collector started · cycle {utcTime(panel.cycle)} · {usd(reserve)} combined CoinGecko reserve</>
+                : panel ? <><span className="src-tag">Recorded</span>{fragile > 0 && <><b>{fragile} of {dist.computed}</b> in all · </>}A selected cohort, not all of Solana: {dist.computed} Meteora DLMM pools CoinGecko listed by 24 h volume (reserve $10K–$2M, majors left out), fixed when the collector started · cycle {utcTime(panel.cycle)}{reserve > 0 ? <> · {usd(reserve)} combined CoinGecko reserve</> : panel.reserveWithheld ? <> · <span title={panel.reserveWithheld}>CoinGecko reserves not shown after 24 h</span></> : null}</>
                 : panel === null ? <>The latest collector cycle is not available; run a live scan instead.</>
                 : <>Loading the latest collector cycle…</>}
             </p>
@@ -1722,11 +1724,12 @@ function RedundancyPremium({ own, dlmm, all }: { own?: { curveUsd?: number[] }; 
 }
 
 function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof api.venues>>; current: string; sym: string }) {
-  const modeled = venues.pools.filter((p) => p.supported).reduce((s, p) => s + (p.reserveUsd ?? 0), 0);
+  // the share comes from each venue's reserve share, which stays when CoinGecko's reserves are withheld (over 24 h old)
+  const modeledShare = venues.pools.filter((p) => p.supported).reduce((s, p) => s + (p.reserveShare ?? 0), 0);
   return (
     <section className="panel">
       <h2>Where else {sym} trades</h2>
-      <p className="sub">CoinGecko indexes {venues.pools.length} pools with {usd(venues.totalReserveUsd)} total reserves. {pct(venues.totalReserveUsd ? modeled / venues.totalReserveUsd : 0)} sits in Meteora DLMM pools this engine models exactly{venues.pools.some((p) => p.dex.startsWith("meteora") && p.supportedBy !== "program") ? " (where the pool's program could not be read, by CoinGecko's dex label)" : " (decided by each pool's owner program, not CoinGecko's dex label, which also covers other Meteora pools)"}; the token-level view above approximates the other AMMs.</p>
+      <p className="sub">CoinGecko indexes {venues.pools.length} pools{venues.totalReserveUsd != null ? <> with {usd(venues.totalReserveUsd)} total reserves</> : <span title={venues.retention}> (reserve figures not shown after 24 h)</span>}. {pct(modeledShare)} sits in Meteora DLMM pools this engine models exactly{venues.pools.some((p) => p.dex.startsWith("meteora") && p.supportedBy !== "program") ? " (where the pool's program could not be read, by CoinGecko's dex label)" : " (decided by each pool's owner program, not CoinGecko's dex label, which also covers other Meteora pools)"}; the token-level view above approximates the other AMMs.</p>
       <div className="table-card">
         <div className="table-wrap">
           <table>

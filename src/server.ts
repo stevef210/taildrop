@@ -17,6 +17,7 @@ import { HttpError, PoolTooLargeError } from "./errors.js";
 import { anatomyInputFromCertificate, type ExitAnatomy } from "./anatomy.js";
 import { MAX_LINK_WALLETS } from "./wallet-links.js";
 import { correctRecordedVenues } from "./venues.js";
+import { cgExpired, redactRecorded, redactPanel, redactFeaturedPair, redactDiscovery, retentionOn } from "./cg-retention.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -58,6 +59,10 @@ const recordedFile = (r: Recording, name: string): string | null => {
   return r.files.get(name)!;
 };
 const RECORDED = new Set(["pool", "architect", "changes", "context", "venues", "token", "passport", "certificate", "wallets"]);
+/** recorded views that hold CoinGecko figures: past 24 h they are served without them (src/cg-retention.ts) */
+const RECORDED_CG = new Set(["pool", "changes", "context", "venues", "token", "passport"]);
+const recordedCgExpired = (r: Recording) => retentionOn() && cgExpired((JSON.parse(r.raw) as { read?: { fetchedAt?: string } }).read?.fetchedAt, Date.now());
+const servedRecorded = (r: Recording, name: string, body: string) => (RECORDED_CG.has(name) && recordedCgExpired(r) ? JSON.stringify(redactRecorded(name, JSON.parse(body))) : body);
 const notRecorded = (what: string) => ({ error: `${what} is not recorded. Use "Analyze live" to compute it from Solana now.` });
 /** every recording's manifest, for the homepage's demo pools */
 app.get("/api/recorded/manifests", (_req, res) => {
@@ -109,13 +114,16 @@ app.get("/api/recorded/:name/:id", (req, res) => {
   // venues and token are keyed by the sold token's mint, the rest by the pool
   const byMint = name === "venues" || name === "token";
   const r = recordings.find((x) => (byMint ? x.m.soldMint : x.m.pool) === id);
-  const body = r && RECORDED.has(name) ? recordedFile(r, name) : null;
-  if (!r || !body) return res.status(404).json(notRecorded(r ? `This view of ${r.m.name}` : "This pool"));
-  // which venues are DLMM pools: decided from the recording's own token view, not CoinGecko's dex label (src/venues.ts)
+  const file = r && RECORDED.has(name) ? recordedFile(r, name) : null;
+  if (!r || !file) return res.status(404).json(notRecorded(r ? `This view of ${r.m.name}` : "This pool"));
+  // which venues are DLMM pools: decided from the recording's own token view, not CoinGecko's dex label (src/venues.ts);
+  // corrected first, so each venue's reserve share survives when CoinGecko's reserves are withheld
   if (name === "venues") {
     const token = recordedFile(r, "token");
-    return res.json(correctRecordedVenues(JSON.parse(body), token ? JSON.parse(token) : null));
+    const corrected = correctRecordedVenues(JSON.parse(file), token ? JSON.parse(token) : null);
+    return res.json(recordedCgExpired(r) ? redactRecorded(name, corrected) : corrected);
   }
+  const body = servedRecorded(r, name, file);
   if (name === "passport" && req.query.withCertificate === "1") {
     const cert = recordedFile(r, "certificate");
     if (!cert) return res.status(404).json({ error: `The recording of ${r.m.name} has no certificate.` });
@@ -142,10 +150,12 @@ const discoveries = (): Discovery[] => {
   // about 20 ms for four recordings, once per process
   return (discoveriesCache = allDiscoveries(recs, panel));
 };
+/** a discovery as served: its CoinGecko evidence withheld once the recording's read is over 24 h old */
+const servedDiscovery = (d: Discovery): Discovery => (retentionOn() && cgExpired(d.provenance.fetchedAt, Date.now()) ? redactDiscovery(d) : d);
 app.get("/api/discoveries", (_req, res) => {
   try {
     res.setHeader("Cache-Control", "public, max-age=300");
-    res.json({ format: DISCOVERY_FORMAT, items: discoveries() });
+    res.json({ format: DISCOVERY_FORMAT, items: discoveries().map(servedDiscovery) });
   } catch (e) { console.error(e); res.status(500).json({ error: (e as Error).message }); }
 });
 // /api/discoveries/<permanent id> resolves only to that exact evidence; /api/discoveries/latest/<dir>/<kind>
@@ -164,7 +174,7 @@ app.get("/api/discoveries/*path", (req, res) => {
       });
     }
     res.setHeader("Cache-Control", "public, max-age=300");
-    res.json(d);
+    res.json(servedDiscovery(d));
   } catch (e) { console.error(e); res.status(500).json({ error: (e as Error).message }); }
 });
 
@@ -350,19 +360,26 @@ app.get("/api/featured", wrap(async () => {
   const file = path.resolve(here, "../reports/matched-markets.json");
   if (!fs.existsSync(file)) return null;
   const j = JSON.parse(fs.readFileSync(file, "utf8"));
-  return { latestCycle: j.latestCycle, sizeUsd: j.sizeUsd, eps: j.eps, tol: j.tol, pools: j.pools, pairCount: j.pairs.length, invertedCount: j.inverted.length, top: j.pairs[0] ?? null, inverted: j.inverted[0] ?? null };
+  // CoinGecko reserves over 24 h old are replaced by how far apart they were (src/cg-retention.ts)
+  const served = (p: any) => (retentionOn() ? redactFeaturedPair(p ?? null, j.latestCycle, Date.now()) : p ?? null);
+  return { latestCycle: j.latestCycle, sizeUsd: j.sizeUsd, eps: j.eps, tol: j.tol, pools: j.pools, pairCount: j.pairs.length, invertedCount: j.inverted.length, top: served(j.pairs[0]), inverted: served(j.inverted[0]) };
 }));
 // The latest complete collector cycle (reports/panel-latest.json, written by scripts/panel-latest.ts), read
 // and parsed once per version of the file; its TailFacts are computed on first use and kept with it.
 const panelFile = path.resolve(here, "../reports/panel-latest.json");
 type PanelFile = { cycle: string; sizeUsd: number; eps: number; pools: Parameters<typeof panelInputs>[0]["pools"] };
-let panelCache: { mtimeMs: number; body: string; panel: PanelFile; facts: TailFact[] | null } | null = null;
+let panelCache: { mtimeMs: number; withheld: boolean; body: string; panel: PanelFile; facts: TailFact[] | null } | null = null;
+// Served view: CoinGecko reserves are withheld once the cycle is over 24 h old (src/cg-retention.ts); the
+// TailFacts and ticker facts are computed from that view. A cached fresh view is rebuilt when it expires.
 const loadPanel = () => {
   if (!fs.existsSync(panelFile)) return null;
   const mtimeMs = fs.statSync(panelFile).mtimeMs;
-  if (panelCache?.mtimeMs !== mtimeMs) {
-    const panel = JSON.parse(fs.readFileSync(panelFile, "utf8")) as PanelFile;
-    panelCache = { mtimeMs, body: JSON.stringify(panel), panel, facts: null };
+  const expiredNow = (cycle: string) => retentionOn() && cgExpired(cycle, Date.now());
+  if (panelCache?.mtimeMs !== mtimeMs || (!panelCache.withheld && expiredNow(panelCache.panel.cycle))) {
+    const raw = JSON.parse(fs.readFileSync(panelFile, "utf8")) as PanelFile;
+    const withheld = expiredNow(raw.cycle);
+    const panel = withheld ? redactPanel(raw, Date.now()) : raw;
+    panelCache = { mtimeMs, withheld, body: JSON.stringify(panel), panel, facts: null };
   }
   return panelCache;
 };
