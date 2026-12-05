@@ -1,0 +1,190 @@
+/**
+ * Undertow experiment runner (spec §7, Phase 4): ticks write decisions, the marker writes outcomes.
+ *
+ *   tick(t)  for every (strategy, candidate): exactly one decision, "taken" or "rejected" with the first failing
+ *            gate (§7.3). Inputs come from the latest observation with available_at ≤ t. A seeded coin randomizes
+ *            a share of taken decisions over the registered exit rules and records the propensity (§7.4).
+ *   mark(t)  for each taken decision, and a seeded sample of rejected ones, once `horizonObs` research-valid
+ *            observations of the pool are available after the decision observation (or `maxMarkWaitSec` has
+ *            passed): agent/sim's branches() (taken, no-trade-control, cf-size, cf-delay, cf-exit-rule, cf-worst-k).
+ *
+ * Deterministic: no wall clock, no Math.random. The same observations, config and seed give the same ledger.
+ * Paper only. A paper result is not evidence of real profitability.
+ */
+import { createHash } from "node:crypto";
+import { buildMarket } from "../../src/model/build.js";
+import { dualCurve, quorumFromCurve } from "../../src/engine/quorum.js";
+import { longTailSide } from "../checks/snapshots.js";
+import { branches, canonicalJson, toStoreRows, type BranchSet } from "../sim/branches.js";
+import { EXIT_RULES, RULE_IDS, key, type Strategy } from "./strategies.js";
+import type { ObservationSource } from "./source.js";
+import { GATES, type Candidate, type DecisionInputs, type DecisionRow, type Gate, type Ledger, type OutcomeRow, type RejectionRow } from "./types.js";
+
+export interface RunnerConfig {
+  runId: string;
+  experimentId: string;
+  seed: string;
+  pools: string[];
+  strategies: Strategy[];
+  /** seller task sizes as fractions of the sellable depth to −eps (R_0) */
+  sizes?: Array<{ bucket: string; fraction: number }>;
+  eps?: number;
+  /** an observation older than this at the tick fails data-quality (default 35 min) */
+  maxStalenessSec?: number;
+  /** share of taken decisions randomized over the exit rules (default 0.10) */
+  randomShare?: number;
+  /** share of rejected decisions that get a would-have branch set (default 0.25) */
+  markShare?: number;
+  /** liquidity gate: the sale may be at most this share of R_1 (default 0.25) */
+  liquidityShareOfR1?: number;
+  /** risk-limit gate: taken decisions per strategy, pool and UTC day (default 24) */
+  riskMaxTakenPerPoolDay?: number;
+  /** budget gate: taken decisions per tick across all strategies (default 500) */
+  budgetMaxTakenPerTick?: number;
+  /** holdout-seal gate: inside [start, end) only `registered` (id@version) may take decisions */
+  holdout?: { start: string; end: string; registered: string } | null;
+  killSwitch?: (t: string) => boolean;
+  /** following observations the marker waits for (default 3: split-3 delayed by one) */
+  horizonObs?: number;
+  /** mark with what exists after this long (default 4 h) */
+  maxMarkWaitSec?: number;
+  latencySec?: number;
+  /** replay the SDK quote on decision states in the sim (default false: the sim matches it, VALIDATION.md) */
+  sdkQuote?: boolean;
+}
+
+const DEFAULT_SIZES = [{ bucket: "r1pct", fraction: 0.01 }, { bucket: "r5pct", fraction: 0.05 }];
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+/** Seeded uniform in [0, 1). */
+export const coin = (seed: string, what: string) => parseInt(sha(`${seed}|${what}`).slice(0, 13), 16) / 2 ** 52;
+const sec = (iso: string) => Date.parse(iso) / 1000;
+
+export function baseFeeOf(snap: any): number | null {
+  const p = snap?.dlmm?.lbPair?.parameters;
+  if (!p) return null;
+  return (Number(p.baseFactor) * snap.binStep * 10 * 10 ** Number(p.baseFeePowerFactor ?? 0)) / 1e9;
+}
+
+export class Runner {
+  readonly cfg: Required<Omit<RunnerConfig, "holdout" | "killSwitch">> & Pick<RunnerConfig, "holdout" | "killSwitch">;
+  readonly candidates: Candidate[];
+  constructor(cfg: RunnerConfig, readonly source: ObservationSource, readonly ledger: Ledger) {
+    this.cfg = {
+      sizes: DEFAULT_SIZES, eps: 0.05, maxStalenessSec: 35 * 60, randomShare: 0.1, markShare: 0.25, liquidityShareOfR1: 0.25,
+      riskMaxTakenPerPoolDay: 24, budgetMaxTakenPerTick: 500, horizonObs: 3, maxMarkWaitSec: 4 * 3600, latencySec: 2, sdkQuote: false,
+      holdout: null, ...cfg,
+    } as any;
+    const ids = new Set<string>();
+    for (const s of cfg.strategies) { if (ids.has(key(s))) throw new Error(`strategy ${key(s)} registered twice`); ids.add(key(s)); }
+    this.candidates = cfg.pools.flatMap((pool) => this.cfg.sizes.map((z) => ({ key: `${pool}|${z.bucket}`, pool, sizeBucket: z.bucket, sizeFraction: z.fraction })));
+  }
+
+  /** What a candidate's decision sees at t. Shared by every strategy at this tick. */
+  inputs(c: Candidate, t: string): { x: DecisionInputs; problem: string | null } {
+    const empty: DecisionInputs = { observationId: null, observedAt: null, availableAt: null, qualityTier: null, side: null, spot: null, activeFee: null, baseFee: null, R0: null, R1: null, qUi: null, amountInRaw: null, Q: null, controllers: null };
+    const m = this.source.latest(c.pool, t);
+    if (!m) return { x: empty, problem: "no observation of this pool available" };
+    const x: DecisionInputs = { ...empty, observationId: m.id, observedAt: m.observedAt, availableAt: m.availableAt, qualityTier: m.qualityTier };
+    if (sec(t) - sec(m.observedAt) > this.cfg.maxStalenessSec) return { x, problem: `latest observation is ${Math.round(sec(t) - sec(m.observedAt))} s old (limit ${this.cfg.maxStalenessSec} s)` };
+    if (m.qualityTier !== "research-valid") return { x, problem: `latest observation is ${m.qualityTier ?? "unrated"}` };
+    const snap = this.source.load(m.id);
+    const side = longTailSide(snap);
+    const b = buildMarket(snap, { side, partition: "address", unknown: "fixed", nowSec: sec(m.observedAt) });
+    const R = b.market.prices.length ? dualCurve(b.market, b.spotPrice * (1 - this.cfg.eps)).worstDepth : new Float64Array([0]);
+    const R0 = R[0], R1 = R.length > 1 ? R[1] : R[0];
+    const qUi = R0 * c.sizeFraction;
+    const raw = BigInt(Math.floor(qUi * 10 ** b.soldToken.decimals));
+    Object.assign(x, {
+      side, spot: b.spotPrice, activeFee: b.activeFee, baseFee: baseFeeOf(snap), R0, R1, qUi, amountInRaw: raw.toString(),
+      Q: raw > 0n ? quorumFromCurve(R, qUi) : null, controllers: b.market.controllers.length,
+    });
+    if (raw <= 0n) return { x, problem: "no sellable depth to −eps on the long-tail side" };
+    return { x, problem: null };
+  }
+
+  /** One tick: exactly one decision per (strategy, candidate). */
+  tick(t: string) {
+    const tickId = `tick:${this.cfg.runId}:${t}`;
+    const kill = this.cfg.killSwitch?.(t) ?? false;
+    this.ledger.addTick({ id: tickId, run_id: this.cfg.runId, tick_at: t, candidates: this.candidates.map((c) => c.key), strategies: this.cfg.strategies.map(key), kill_switch: kill });
+    let takenThisTick = 0;
+    const n = RULE_IDS.length;
+    for (const c of this.candidates) {
+      const { x, problem } = this.inputs(c, t);
+      for (const s of this.cfg.strategies) {
+        const sk = key(s);
+        const id = "dec:" + sha(`${tickId}|${sk}|${c.key}`).slice(0, 32);
+        // coins are keyed by what is decided, not by the run: a replay under another run id draws the same
+        const draw = `${t}|${sk}|${c.key}`;
+        const failing: Array<{ gate: Gate; detail: string }> = [];
+        if (kill) failing.push({ gate: "kill-switch", detail: "kill switch set at this tick" });
+        if (problem) failing.push({ gate: "data-quality", detail: problem });
+        const prev = this.ledger.lastDecision(sk, c.key);
+        if (x.observationId !== null && prev && prev.inputs.observationId === x.observationId) failing.push({ gate: "duplicate", detail: `observation ${x.observationId} already decided at ${prev.decided_at}` });
+        const h = this.cfg.holdout;
+        if (h && t >= h.start && t < h.end && sk !== h.registered) failing.push({ gate: "holdout-seal", detail: `holdout ${h.start}..${h.end} is sealed for ${h.registered}` });
+        if (takenThisTick >= this.cfg.budgetMaxTakenPerTick) failing.push({ gate: "budget", detail: `${takenThisTick} decisions already taken this tick` });
+        const onDay = this.ledger.takenOnDay(sk, c.pool, t.slice(0, 10));
+        if (onDay >= this.cfg.riskMaxTakenPerPoolDay) failing.push({ gate: "risk-limit", detail: `${onDay} taken on ${t.slice(0, 10)} for this pool` });
+        if (!problem) {
+          if (x.qUi! > this.cfg.liquidityShareOfR1 * x.R1!) failing.push({ gate: "liquidity", detail: `size ${x.qUi} > ${this.cfg.liquidityShareOfR1} × R_1 ${x.R1}` });
+          if (s.exitQuorumFloor !== null && x.Q !== null && x.Q < s.exitQuorumFloor) failing.push({ gate: "exit-quorum", detail: `Q ${x.Q} < floor ${s.exitQuorumFloor}` });
+        }
+        failing.sort((a, b) => GATES.indexOf(a.gate) - GATES.indexOf(b.gate));
+        const policy = problem ? null : s.choose(x);
+        const base = { id, tick_id: tickId, experiment_id: this.cfg.experimentId, strategy: sk, candidate_key: c.key, pool: c.pool, decided_at: t, policy_rule: policy, seed: this.cfg.seed, inputs: x, input_hash: sha(canonicalJson(x)) };
+        if (failing.length) {
+          const r: RejectionRow = { decision_id: id, gate: failing[0].gate, detail: failing[0].detail, failing: failing.map((f) => f.gate), marked: !problem && coin(this.cfg.seed, `${draw}|mark`) < this.cfg.markShare };
+          this.ledger.addDecision({ ...base, action: "rejected", logged_rule: null, randomized: false, propensity: null }, r);
+          continue;
+        }
+        const randomized = coin(this.cfg.seed, `${draw}|coin`) < this.cfg.randomShare;
+        const logged = randomized ? RULE_IDS[Math.min(n - 1, Math.floor(coin(this.cfg.seed, `${draw}|draw`) * n))] : policy!;
+        const propensity = (1 - this.cfg.randomShare) * (logged === policy ? 1 : 0) + this.cfg.randomShare / n;
+        this.ledger.addDecision({ ...base, action: "taken", logged_rule: logged, randomized, propensity }, null);
+        takenThisTick++;
+      }
+    }
+  }
+
+  /** Mark every pending decision whose horizon is available at t. Returns how many were marked. */
+  mark(t: string): number {
+    let marked = 0;
+    for (const d of this.ledger.pendingOutcomes()) {
+      const x = d.inputs;
+      if (x.observationId === null || x.availableAt === null || x.amountInRaw === null || x.side === null) {
+        this.ledger.addOutcome(this.unavailable(d, t, "decision has no usable observation", [])); marked++; continue;
+      }
+      const fol = this.source.following(d.pool, x.availableAt, t, this.cfg.horizonObs);
+      if (fol.length < this.cfg.horizonObs && sec(t) - sec(d.decided_at) < this.cfg.maxMarkWaitSec) continue;
+      const wouldHave = d.action === "rejected";
+      const rule = d.logged_rule ?? d.policy_rule ?? "all-at-once";
+      let set: BranchSet;
+      try {
+        set = branches(this.source.load(x.observationId), fol.map((f) => this.source.load(f.id)),
+          { baseToken: x.side === "sellX" ? "X" : "Y", amountIn: BigInt(x.amountInRaw), exitRule: rule },
+          { observationIds: { decision: x.observationId, following: fol.map((f) => f.id) }, decisionSec: sec(d.decided_at), latencySec: this.cfg.latencySec,
+            eps: this.cfg.eps, exitRules: EXIT_RULES, experimentId: this.cfg.experimentId, features: { decision: d.id, inputHash: d.input_hash, wouldHave }, sdkQuote: this.cfg.sdkQuote });
+      } catch (e: any) {
+        this.ledger.addOutcome(this.unavailable(d, t, `simulator: ${e?.message ?? e}`, fol.map((f) => f.id))); marked++; continue;
+      }
+      // ids carry the decision (two strategies can log the same action on the same observation); the dependence group is
+      // the decision observation, shared by every decision made on it (conservative: they share the state)
+      const prefix = `${d.id}/`;
+      set.opportunity = { ...set.opportunity, id: prefix + set.opportunity.id, dependence_group: `obs:${x.observationId}` };
+      for (const b of set.branches) b.id = prefix + b.id;
+      const rows = toStoreRows(set, { source: "sim", run_id: this.cfg.runId });
+      this.ledger.addOutcome({
+        decision_id: d.id, would_have: wouldHave, marked_at: t, status: "filled", reason: fol.length < this.cfg.horizonObs ? `only ${fol.length} of ${this.cfg.horizonObs} following observations` : null,
+        following_observation_ids: fol.map((f) => f.id), opportunity: { ...rows.opportunity, dependence_group: `obs:${x.observationId}` },
+        branches: rows.branches, paperTrades: rows.paperTrades, quorum: set.quorum,
+      });
+      marked++;
+    }
+    return marked;
+  }
+
+  private unavailable(d: DecisionRow, t: string, reason: string, fol: number[]): OutcomeRow {
+    return { decision_id: d.id, would_have: d.action === "rejected", marked_at: t, status: "unavailable", reason, following_observation_ids: fol, opportunity: null, branches: [], paperTrades: [], quorum: null };
+  }
+}
