@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img">
+  <title>Ebb, celebrating a falsified hypothesis</title>
+  <defs>
+    <radialGradient id="glow-party"><stop offset="0" stop-color="#ffc2e0" stop-opacity=".95"/><stop offset=".45" stop-color="#ff6fb5" stop-opacity=".45"/><stop offset="1" stop-color="#ff6fb5" stop-opacity="0"/></radialGradient>
+    <linearGradient id="skin-party" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2387ab"/><stop offset="1" stop-color="#1b6f8f"/></linearGradient>
+    <clipPath id="bodyclip-party"><ellipse cx="136" cy="140" rx="76" ry="60"/></clipPath>
+  </defs>
+  <path d="M0 8 q16 -6 32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0 t32 0" fill="none" stroke="#8fd3ea" stroke-width="3" opacity=".7"/>
+  <path d="M72 140 L20 92 L42 140 L20 188 Z" fill="#2b93b0" stroke="#0d1b2a" stroke-width="6" stroke-linejoin="round"/>
+  <ellipse cx="136" cy="140" rx="76" ry="60" fill="url(#skin-party)"/>
+  <g clip-path="url(#bodyclip-party)">
+    <ellipse cx="146" cy="204" rx="96" ry="44" fill="#8fe0d0"/>
+    <g fill="none" stroke="#14566f" stroke-width="5" stroke-linecap="round">
+      <path d="M84 110 q16 -8 32 0 t32 0"/><path d="M68 140 q14 -7 28 0 t28 0"/><path d="M98 166 q12 -6 24 0"/>
+    </g>
+  </g>
+  <ellipse cx="118" cy="102" rx="38" ry="12" fill="#ffffff" opacity=".16" clip-path="url(#bodyclip-party)"/>
+  <path d="M132 168 q-28 4 -38 28 q24 -4 44 -16 z" fill="#2b93b0" stroke="#0d1b2a" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="136" cy="140" rx="76" ry="60" fill="none" stroke="#0d1b2a" stroke-width="7"/>
+  <path d="M160 128 q16 -20 32 0" fill="none" stroke="#0d1b2a" stroke-width="6" stroke-linecap="round"/>
+  <path d="M182 156 q12 18 26 -2 z" fill="#0d1b2a" stroke="#0d1b2a" stroke-width="4" stroke-linejoin="round"/><path d="M190 158 l4 7 l4 -6 z" fill="#f4fbff"/>
+  <path d="M150 82 C 146 46, 176 26, 204 40" fill="none" stroke="#0d1b2a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M150 82 C 146 46, 176 26, 204 40" fill="none" stroke="#4a86a3" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="214" cy="48" r="34" fill="url(#glow-party)"/>
+  <circle cx="214" cy="48" r="12" fill="#ff6fb5" stroke="#0d1b2a" stroke-width="4"/>
+  <circle cx="210" cy="44" r="3.5" fill="#fff"/>
+  <g fill="none" stroke="#4fb3d9" stroke-width="4" stroke-linecap="round" opacity=".85">
+    <path d="M40 226 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0"/><path d="M40 226 l10 -7 M40 226 l10 7"/>
+    <path d="M70 244 q20 -8 40 0 t40 0 t40 0 t40 0"/><path d="M70 244 l10 -7 M70 244 l10 7"/>
+  </g>
+  <g stroke="#0d1b2a" stroke-width="2"><rect x="40" y="30" width="10" height="10" fill="#c8f25a" transform="rotate(20 45 35)"/><rect x="90" y="16" width="8" height="12" fill="#ff6fb5" transform="rotate(-25 94 22)"/><rect x="238" y="96" width="9" height="9" fill="#5ee7ff"/><rect x="20" y="96" width="8" height="8" fill="#ffb020" transform="rotate(35 24 100)"/><circle cx="132" cy="30" r="5" fill="#c8f25a"/></g>
+      <g transform="rotate(-8 70 220)"><rect x="14" y="196" width="128" height="34" rx="3" fill="#fff" stroke="#ff6fb5" stroke-width="4"/><text x="78" y="219" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-weight="700" font-size="16" fill="#d0357f">FALSIFIED ✓</text></g>
+</svg>
