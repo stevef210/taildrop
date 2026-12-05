@@ -8,20 +8,31 @@
  * permanent link is content-addressed (pool, slot, scenario, kind, certificate: src/discovery-id.ts) and resolves
  * only to that evidence; its latest link follows whichever recording of the pool is committed.
  */
-import { Suspense, useEffect, useState } from "react";
-import { api, type Discovery, type DiscoveryMember } from "./api";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import type { Discovery, DiscoveryMember } from "./api";
 import { parseDiscoveryPath, resolveDiscovery } from "../../src/discovery-id";
 import { pct, short, usd } from "./format";
 import "./discoveries.css";
 import { RecordedAnatomy } from "./pool-chunks";
+import { conventionalVerdict, loadDiscoveries, methodsCaption, methodsHeading, survivesWrongly, type DiscoveryList } from "./discoveries-model";
 
-let listPromise: Promise<Discovery[]> | null = null;
-/** The list, loaded once per page view (computed once on the server from committed files). */
-export const loadDiscoveries = () => (listPromise ??= api.discoveries().then((r) => r.items).catch(() => { listPromise = null; return []; }));
-function useDiscoveries(): Discovery[] | null | undefined {
-  const [d, setD] = useState<Discovery[] | null | undefined>(undefined);
-  useEffect(() => { let on = true; loadDiscoveries().then((x) => on && setD(x.length ? x : null)); return () => { on = false; }; }, []);
-  return d;
+export { loadDiscoveries };
+/** the list and a retry; a failed load is "error", never an empty list (see discoveries-model.ts) */
+function useDiscoveries(): [DiscoveryList, () => void] {
+  const [d, setD] = useState<DiscoveryList>(undefined);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => { let on = true; loadDiscoveries().then((x) => on && setD(x)); return () => { on = false; }; }, [attempt]);
+  const retry = useCallback(() => { setD(undefined); setAttempt((n) => n + 1); }, []);
+  return [d, retry];
+}
+/** The request failed: say so, and say nothing about what the build contains. */
+function LoadFailed({ retry, what }: { retry: () => void; what: string }) {
+  return (
+    <div className="error" role="alert">
+      <p>Could not load {what} just now. This is a loading error: it says nothing about whether the claim or its recording is in this build.</p>
+      <button type="button" className="ghost" onClick={retry}>Try again</button>
+    </div>
+  );
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -57,23 +68,25 @@ function Counterfactual({ d }: { d: Discovery }) {
   if (!c) return null;
   const qText = (q: number | null, kMax: number) => (q === null ? `> ${kMax}` : String(q));
   const left = `Left after ${c.k} exits`;
+  const says = conventionalVerdict(c);
+  const wrong = survivesWrongly(c, says);
   // data-label: on a phone each row becomes a card and the cell names itself
   return (
     <table className="dx-cf">
-      <caption className="sr-only">The largest-LP stress test, two price-aware rankings, greedy removal and the exact worst case after {c.k} withdrawals</caption>
+      <caption className="sr-only">{methodsCaption(c)}</caption>
       <thead><tr><th>Method</th><th className="r">{left}</th><th>Says the sale</th><th className="r">Its Exit Quorum</th></tr></thead>
       <tbody>
-        <tr className={c.conventional.fails ? "" : "dx-wrong"}>
+        <tr className={wrong ? "dx-wrong" : ""}>
           <td>Largest-LP stress test<span className="dx-sub">{c.conventional.method}</span></td>
           <td className="r" data-label={left}>{usd(c.conventional.depthUsd)}</td>
-          <td data-label="Says the sale"><span>{c.conventional.fails ? "fails" : <>survives <b className="dx-wrong-tag">(wrong)</b></>}</span></td>
+          <td data-label="Says the sale"><span>{says === "not-reached" ? `no answer: stops at ${c.conventional.kMax} removals` : says === "fails" ? "fails" : wrong ? <>survives <b className="dx-wrong-tag">(wrong)</b></> : "survives"}</span></td>
           <td className="r" data-label="Its Exit Quorum">{qText(c.conventional.quorum, c.conventional.kMax)}</td>
         </tr>
         {c.baselines.map((b) => (
           <tr key={b.key}>
             <td>{b.name}<span className="dx-sub">{b.how}; ranked once, no guarantee</span></td>
             <td className="r" data-label={left}><span>{usd(b.depthUsd)}{b.recoversExact && <span className="dx-sub">same as exact</span>}</span></td>
-            <td data-label="Says the sale">{b.depthUsd === null ? "–" : b.fails ? "fails" : <>survives <b className="dx-wrong-tag">(wrong)</b></>}</td>
+            <td data-label="Says the sale">{b.depthUsd === null ? "–" : b.fails ? "fails" : survivesWrongly(c, "survives") ? <>survives <b className="dx-wrong-tag">(wrong)</b></> : "survives"}</td>
             <td className="r" data-label="Its Exit Quorum">{b.quorum ?? "–"}</td>
           </tr>
         ))}
@@ -127,9 +140,10 @@ function Explanation({ d, tables = true }: { d: Discovery; tables?: boolean }) {
 
 /** The featured discovery, compact: beside the homepage headline. Space is held while it loads. */
 export function HeroDiscovery() {
-  const list = useDiscoveries();
+  const [list] = useDiscoveries();
   if (list === undefined) return <div className="dx-hero loading" aria-hidden />;
-  const d = list?.[0];
+  // a failed load leaves the hero out: the homepage works without it
+  const d = list === "error" ? undefined : list[0];
   if (!d) return null;
   const c = d.counterfactual;
   return (
@@ -156,8 +170,8 @@ export function HeroDiscovery() {
 
 /** Homepage section: the featured claim with its explanation behind a toggle, and the other claims as a list. */
 export function DiscoveriesSection() {
-  const list = useDiscoveries();
-  if (!list?.length) return null;
+  const [list] = useDiscoveries();
+  if (!Array.isArray(list) || !list.length) return null;
   const [d, ...rest] = list;
   return (
     <section className="dx-section" aria-labelledby="dx-title">
@@ -219,15 +233,17 @@ function Missing({ path, current }: { path: string; current: Discovery | null })
  * (<symbol>-<pool8>/<slot>/<scenario8>/<kind>/<digest8>) or a latest link (latest/<recording>/<kind>).
  */
 export function DiscoveryPage({ path }: { path: string }) {
-  const list = useDiscoveries();
+  const [list, retry] = useDiscoveries();
   const [copied, setCopied] = useState<"" | "permanent" | "latest">("");
   if (list === undefined) return <div className="busy"><span className="spinner" />Loading the discovery…</div>;
+  // a failed request must not read as "this recording is gone": that is a claim about the build
+  if (list === "error") return <div className="stack dx-page"><div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><a href="#/discoveries">Discoveries</a></div><LoadFailed retry={retry} what="this discovery" /></div>;
   const ref = parseDiscoveryPath(path);
-  const { found: d, current } = resolveDiscovery(list ?? [], ref);
+  const { found: d, current } = resolveDiscovery(list, ref);
   if (!d) return <Missing path={path} current={current} />;
   const v = d.verification, p = d.provenance;
   const doCopy = async (which: "permanent" | "latest") => { if (await copy(`${window.location.origin}/${which === "permanent" ? d.links.permanent : d.links.latest}`)) { setCopied(which); setTimeout(() => setCopied(""), 1800); } };
-  const others = (list ?? []).filter((x) => x.recording === d.recording && x.id !== d.id);
+  const others = list.filter((x) => x.recording === d.recording && x.id !== d.id);
   return (
     <div className="stack dx-page">
       <div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><a href="#/discoveries">Discoveries</a><span aria-hidden>›</span><span className="here">{d.name}</span></div>
@@ -257,7 +273,7 @@ export function DiscoveryPage({ path }: { path: string }) {
 
       {d.counterfactual && (
         <section className="panel dx-block" aria-labelledby="dx-cf">
-          <h2 id="dx-cf">Counterfactual: the same budget, five ways to pick the wallets</h2>
+          <h2 id="dx-cf">{methodsHeading(d.counterfactual)}</h2>
           <p className="faint small">Same snapshot, same sale, same budget of {d.counterfactual.k} withdrawals. Only the method that picks the withdrawing wallets differs. Every method but the exact one is a heuristic: it names a set, but cannot say whether a worse one exists.</p>
           <div className="dx-cf-wrap"><Counterfactual d={d} /></div>
           {d.counterfactual.overstatement !== null && d.counterfactual.disagrees && <p className="small">The largest-LP test, which ranks by aggregate inventory, overstates what is left by <b>{d.counterfactual.overstatement.toFixed(2)}×</b> and gives the opposite answer about the sale.{d.counterfactual.baselines.some((b) => b.recoversExact) && <> Rankings that look at where liquidity sits in price ({d.counterfactual.baselines.filter((b) => b.recoversExact).map((b) => b.name.toLowerCase()).join(", ")}) find the exact answer in this market, as such rankings usually do. What only the exact computation adds is certification: a proof that no {d.counterfactual.k} wallets do worse, a witness, and a certificate that re-derives offline.</>}</p>}
@@ -342,7 +358,7 @@ export function DiscoveryPage({ path }: { path: string }) {
 
 /** #/discoveries: every claim, best first. */
 export function DiscoveriesIndex() {
-  const list = useDiscoveries();
+  const [list, retry] = useDiscoveries();
   return (
     <div className="stack dx-page">
       <div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><span className="here">Discoveries</span></div>
@@ -350,7 +366,7 @@ export function DiscoveriesIndex() {
         <h1>Discoveries</h1>
         <p className="lead">Claims about recorded pools that you can check yourself. Each one names its sale, compares the largest-LP stress test and simpler heuristics with the exact answer, says which read and which build produced it, and links to an Exit Certificate that re-derives offline. Each has a permanent link that opens only that exact evidence, and a latest link that follows newer recordings of the pool.</p>
       </header>
-      {list === undefined ? <div className="busy"><span className="spinner" />Loading…</div> : !list?.length ? <p className="faint">No discoveries in this build.</p> : (
+      {list === undefined ? <div className="busy"><span className="spinner" />Loading…</div> : list === "error" ? <LoadFailed retry={retry} what="the discoveries" /> : !list.length ? <p className="faint">No discoveries in this build.</p> : (
         <ul className="dx-index">
           {list.map((d) => (
             <li key={d.id} className="dx-card">

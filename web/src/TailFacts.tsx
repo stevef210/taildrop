@@ -184,7 +184,7 @@ export function TailFactsSection({ panel, rows, sizeUsd, eps }: { panel: PanelLa
             <h2>Market insights</h2>
             <span className="muted small">{discover.length} of {panelIn.length} pools · collector cycle {fmtUtc(panel.cycle)} · sell {usd(panel.sizeUsd)} within {pct(panel.eps, 0)}</span>
           </div>
-          <p className="sub" title="Ranked by how unusual each fact is among these pools, its size, how well it is verified and whether it decides the sale. Kinds rotate so no single one fills the feed; pools with nothing unusual show none.">Quick context, not verified claims: one TailFact per pool by fixed rules from the recorded table above (no model or AI), most unusual first. For claims backed by an Exit Certificate, see <a href="#/discoveries">Discoveries</a>.</p>
+          <p className="sub" title="Ranked by how unusual each fact is among these pools, its size, how well it is verified and whether it decides the sale. Kinds rotate so no single one fills the feed; pools with nothing unusual show none.">Quick context, not verified claims: one TailFact per pool by fixed rules from this collector cycle's recorded rows (no model or AI), most unusual first. For claims backed by an Exit Certificate, see <a href="#/discoveries">Discoveries</a>.</p>
           <Grid facts={all ? discover : discover.slice(0, SHOW)} inputs={byPool(panelIn)} />
           {discover.length > SHOW && <button type="button" className="ghost tf-all" onClick={() => setAll((x) => !x)}>{all ? `Show the first ${SHOW}` : `Show all ${discover.length} TailFacts`}</button>}
         </section>
