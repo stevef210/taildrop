@@ -1,7 +1,8 @@
 /**
  * Exit Anatomy where it is cheap (src/anatomy.ts): for the $2,000 sale at eps 0.05, how many of the modeled
  * k-coalitions (k = Q…Q+1) make the sale fail, and which wallets are in every failing Q-coalition. Run only
- * when Q is small and the pool has few controllers, with a hard node and time budget; an unresolved census
+ * when Q is small and the pool has few controllers, with a hard node budget (and a wall-clock ceiling only against
+ * runaways, see ANATOMY_LIMITS); an unresolved census
  * is stored as unresolved, never as a guess. Fractions are fractions of modeled coalitions, not probabilities.
  */
 import { exitAnatomy, type ExitAnatomy } from "../../../src/anatomy.js";
@@ -9,7 +10,14 @@ import { quorumFromCurve } from "../../../src/engine/quorum.js";
 import { builtOf, curveOf, soldUsdOf } from "./common.js";
 import { define, type FeatureCtx } from "./types.js";
 
-export const ANATOMY_LIMITS = { maxQ: 4, maxControllers: 300, maxNodes: 200_000, maxMs: 1_500, extra: 1, samples: 1_000 };
+/**
+ * maxNodes (census) and the engine's cell and per-stage node caps are the budget, so a value does not depend on how
+ * fast or busy the host is. maxMs is only a runaway ceiling: src/anatomy.ts (format 2) runs EVERY stage under it and
+ * gives the census the deadline minus min(1.5 s, maxMs/4), so a tight clock would make an exact census come out
+ * unresolved on a slow or loaded host and the same read store a different value on replay. On the soak cohort the
+ * whole anatomy took at most 0.64 s (n = 241 controllers), far under the ceiling.
+ */
+export const ANATOMY_LIMITS = { maxQ: 4, maxControllers: 300, maxNodes: 200_000, maxMs: 10_000, extra: 1, samples: 1_000 };
 const grid = [{ eps: 0.05, usd: 2_000 }];
 
 function anatomy(c: FeatureCtx, p: { eps: number; usd: number }): ExitAnatomy | undefined {
@@ -60,16 +68,21 @@ export const FEATURES = [
     definition: "Wallets that are in every failing Q-coalition (each one is necessary for every way the sale fails at budget Q). null when unresolved.",
     compute: (c, p) => { const a = anatomy(c, p); if (!a) return undefined; const l = atQ(a); return l && l.status === "exact" && l.common ? l.common.length : null; },
   }),
+  // v1 stored the anatomy's wall-clock time (ms) in the value, so no two runs and no replay gave the same value, and it
+  // was written by src/anatomy.ts format 1 (estimate on by default, census-only clock). v2: no wall-clock field; the
+  // anatomy's own status and each level's stop reason and common-wallet source instead.
   define<{ eps: number; usd: number }>({
-    ...base, name: "anat.summary", version: 1, unit: "structure",
-    definition: "Census levels (k, total, failing or bounds, status) and the substitution distance, as the anatomy reports them; JSON-safe strings for big integers.",
+    ...base, name: "anat.summary", version: 2, unit: "structure",
+    definition: "Exit Anatomy (taildrop-exit-anatomy/2) summary: Q (exact) and whether the float engine agrees, wallets, overall status (complete/partial) and the stages that did not finish; census levels (k, total, status, stop reason, failing or proven bounds, fraction, count and source of wallets in every failing coalition) and the substitution distance. JSON-safe strings for big integers; no wall-clock times.",
+    nullPolicy: "no value when the sale has no USD price, Q is 0, null or above 4, or the pool has more than 300 controllers; fields are null where the anatomy proved nothing",
     compute: (c, p) => {
       const a = anatomy(c, p);
       if (!a) return undefined;
       return {
-        quorum: a.quorum.Q, engineAgrees: a.quorum.agrees, wallets: a.wallets,
-        levels: (a.census?.levels ?? []).map((l) => ({ k: l.k, total: l.total, status: l.status, failing: l.failing, lower: l.lower, upper: l.upper, fraction: l.fraction, common: l.common?.length ?? null })),
-        substitutionD: a.substitution?.D ?? null, ms: a.ms,
+        quorum: a.quorum.Q, quorumExact: a.quorum.exact, engineAgrees: a.quorum.agrees, wallets: a.wallets, status: a.status,
+        unfinished: a.budget.stages.filter((s) => s.status !== "done").map((s) => `${s.stage}:${s.status}`),
+        levels: (a.census?.levels ?? []).map((l) => ({ k: l.k, total: l.total, status: l.status, reason: l.reason, failing: l.failing, lower: l.lower, upper: l.upper, fraction: l.fraction, common: l.common?.length ?? null, commonSource: l.commonSource })),
+        substitutionD: a.substitution?.D ?? null,
       };
     },
   }),

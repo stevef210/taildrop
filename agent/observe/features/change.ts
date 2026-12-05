@@ -50,9 +50,12 @@ const parts = { inputs: ["snapshot" as const, "prev-snapshot" as const], params:
 const part = (f: "market" | "fees" | "lps") => (c: FeatureCtx, p: P) => { const a = attribution(c, p); return a ? r8(a.shapley[f][1]) : undefined; };
 
 export const FEATURES = [
+  // v1 was written by code before 272b133 and da3c8ab (src/attribution.ts): owner kinds without "left-sale-side" (such
+  // an owner was "reduced"), and limit orders compared as key-order-dependent JSON. The engine change left v1's compute
+  // text, so its definition hash, unchanged; v2 names the owner rules it is computed with.
   define<any>({
-    ...base, name: "chg.attribution", version: 1, unit: "structure",
-    definition: "Change in R_0..R_5 since the previous read and its exact Shapley split into market, fee and LP parts; Q before and after; Q with one factor changed; LP change counts by kind; minutes between reads.",
+    ...base, name: "chg.attribution", version: 2, unit: "structure",
+    definition: "Change in R_0..R_5 since the previous read and its exact Shapley split into market, fee and LP parts; Q before and after; Q with one factor changed; minutes between reads; LP change counts by kind (src/attribution.ts OwnerChange: new, exited, left-sale-side, added, reduced, moved, rebalanced), owners compared on positions' shares and on limit orders in canonical form (limitOrderKey).",
     compute: (c: FeatureCtx, p: P) => {
       const a = attribution(c, p);
       if (!a) return undefined;

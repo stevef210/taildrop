@@ -144,7 +144,7 @@ verified".
 1. **CoinGecko**: one batched `poolsMulti` read for the cohort, stored as `cg-pool` observations whose payload is kept 24 h. Its time is when the response arrived.
 2. **Each pool**:
    - `loadPoolSnapshot` reads the chain. The read is stored as a `pool-snapshot` observation with its slot, its quality tier, and either a keyframe (the full snapshot, at least every 6 h per pool) or a delta on the previous stored read.
-   - Every registered feature is computed and stored. Values that read CoinGecko carry a 24 h expiry.
+   - Every registered feature is computed and stored, cheapest cost tier first, so the per-pool time budget (20 s) cuts the expensive tail (`anat.*`, capital, envelopes), never the state features. Values that read CoinGecko carry a 24 h expiry.
    - Features see the read as it is stored (the decoded keyframe/delta form, canonical key order), not the live SDK object. A value therefore recomputes bit for bit from the store, and a fresh read compares with a stored previous read like with like. (Before Phase 2 the first cycle after a restart compared a live read with a stored one, and `chg.attribution` counted owners with unchanged limit orders as changed, because `src/attribution.ts` compares limit-order bins as JSON. Replay finds those values.)
    - The value's `input_obs_json` lists every observation it read: the snapshot, the previous read used by `chg.*` / `lp.*`, and the `cg-pool` row.
    - A failed read is stored as `pool-read-error` with tier `capture-error`, and the cycle goes on.
@@ -231,7 +231,7 @@ soak runs, existing features keep their names and versions; Phase 2 adds new nam
 | `eq.*` (USD) | snapshot, coingecko | sold-token USD price; Exit Quorum and its margin for $500 / $2k / $10k; R_0 and R_1 in USD |
 | `cg.*` (src/data/coingecko.ts) | coingecko | reserve, 24 h volume, price change, transactions, base / quote USD, sell share, locked-liquidity % |
 | `chg.*` (src/attribution.ts) | snapshot, prev-snapshot (+ coingecko for the $2k variant) | change in R_0..R_5 since the previous read and its exact Shapley split into market, fee and LP parts; Q before / after; ΔQ |
-| `anat.*` (src/anatomy.ts) | snapshot, coingecko | only when 1 ≤ Q ≤ 4 and ≤ 300 controllers, 200k nodes / 1.5 s: fraction of Q-coalitions that fail (a fraction of modeled coalitions, not a probability), wallets in every failing coalition, census summary |
+| `anat.*` (src/anatomy.ts) | snapshot, coingecko | only when 1 ≤ Q ≤ 4 and ≤ 300 controllers, 200k census nodes (10 s wall clock only as a runaway ceiling, so a value does not depend on how fast the host is): fraction of Q-coalitions that fail (a fraction of modeled coalitions, not a probability), wallets in every failing coalition, census summary (`anat.summary@2`: no wall-clock fields; v1 held `ms` and never replayed) |
 | `lp.*` (from positions; `src/wallet-links.ts` is not on main) | snapshot, prev-snapshot | owners, most positions per owner, multi-position owners, delegated positions, new / exited owners, position churn |
 | `cohort.*` | snapshot, cohort | owners of this pool who also hold positions in another cohort pool |
 | `pool.*` (Phase 2, `features/chain.ts`) | snapshot | bin step; base fee and variable fee (the program's rule via `getBaseFee`; variable = active fee − base, volatility decayed to the read time); `volatilityAccumulator` as stored; reserves X / Y in the bins (LP + limit orders); D(H) for H = 5, 20: sale-side quote within H bins of the active bin |
@@ -293,12 +293,17 @@ purged), the observer runs and restarts, and any leaks. Analysis of a store must
 `agent/corrections/phase1-soak-exclusions.json` is the list for the Phase 1 soak store so far (regenerate it when the
 soak ends). The soak runs the Phase 1 code, which computed features on the live read. All listed values are
 `chg.attribution`, and only their owner classification differs (`ownersChanged`, `ownerChangeKinds`); the depth change,
-its Shapley split and the quorums replay identically. Two causes:
+its Shapley split and the quorums replay identically. Two causes (the audit of 12-05 recomputed every stored value of
+both soak stores; `agent/corrections/soak-feature-audit-2026-12-05.json` lists the rest of them):
 - after each observer restart (the watchdog restarts it after any exit), the first cycle compares a live read with a
-  stored one, and `src/attribution.ts` compares limit-order bins as JSON, which depends on key order;
-- within a run, an owner whose sale-side capacity falls to about zero is classed `reduced` on the live read and
-  `left-sale-side` on the stored form (or the reverse).
-Phase 2 code computes features on the stored form, so both are gone there by construction.
+  stored one, and the soak's `src/attribution.ts` compared limit-order bins as JSON, which depends on key order
+  (canonical since da3c8ab, and features now see the stored form);
+- within a run, an owner left with no sale-side capacity is `reduced` in the soak's code and `left-sale-side` in HEAD's:
+  the kind was added to `src/attribution.ts` in 272b133, after the soak's commit. That is a change of definition, not of
+  the read: HEAD writes `chg.attribution@2`, and `@1` owner counts are read per `code_commit`, never pooled with `@2`.
+A feature version's definition hash covers its compute closure only, not the helpers and engine code it calls. The
+value pins (`agent/checks/golden/feature-values.json`, checked in `contracts.test.ts`) fail when an engine edit changes
+any feature's values on the committed snapshots: bump that feature's version.
 
 The golden test (`golden.test.ts`) compares stored values with `agent/checks/golden/features-golden.json`, a copy of
 the file `agent/checks/golden-features.ts` writes on `claude/undertow-architecture-1e033d` (2a83669). That script checks

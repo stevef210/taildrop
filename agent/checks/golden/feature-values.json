@@ -1,0 +1,294 @@
+{
+ "format": "undertow-feature-pins/1",
+ "rule": "sha256 of canonical JSON [[snapshot id, params, value], ...] per feature version, over the committed snapshots as agent/observe/contracts.test.ts computes them",
+ "pins": {
+  "anat.common_wallets_rel@1": {
+   "values": 12,
+   "hash": "e2e70bb7a974b8116fc07b09d1c5d6fff1311d527afa2807bc3afc69474ee4fe"
+  },
+  "anat.common_wallets@1": {
+   "values": 6,
+   "hash": "e5d3a636641dd983b0e62fff9b3ecf7eed78650c67b38dc18975854da252d5d2"
+  },
+  "anat.failing_fraction_q@1": {
+   "values": 6,
+   "hash": "da93c18741cb336aec0f15187c15745ddb2b0764e6c2e0215e3f5cdafd3fb5a9"
+  },
+  "anat.failing_fraction_rel@1": {
+   "values": 12,
+   "hash": "64f11aaeaab5caa5e7f95e8eb70864d7518d917c449e4433186b35ad0ac003d2"
+  },
+  "anat.summary@2": {
+   "values": 6,
+   "hash": "9ced83bf936bf8dd34e7865d11c4031ff33660c390dc9e11be1ba4cacb171f6e"
+  },
+  "cg.base_usd@1": {
+   "values": 14,
+   "hash": "ff527e9bcd59c6225f92f59701be2eaf9905d8f1b518a58c040c70763dd09c8b"
+  },
+  "cg.locked_liquidity_pct@1": {
+   "values": 14,
+   "hash": "527cddd80afede3b1a3147f7e430a370c4423206ae7e0bbe1e4682226c1bfc5d"
+  },
+  "cg.price_change_24h@1": {
+   "values": 14,
+   "hash": "5c0062245a0443ca0a883b0eb1bb13e36d502a2d3b95a3f4ebaae3121d8d3006"
+  },
+  "cg.quote_usd@1": {
+   "values": 14,
+   "hash": "0896a9f5974932382ee016bcfed586b9f682991106adf7c19c582c073f54996f"
+  },
+  "cg.reserve_usd@1": {
+   "values": 14,
+   "hash": "7052beee14ba8f4be9d59348b074fbef13ef48cc2a78fc5083bf8990d31531c8"
+  },
+  "cg.sell_share_24h@1": {
+   "values": 14,
+   "hash": "84de6bac07c8e1baab05398c991f02c8e01f9762e9c0bb93b0bf45f1eaec2781"
+  },
+  "cg.tx_24h@1": {
+   "values": 14,
+   "hash": "d740f3154e4c9b5cca4c61fdd80abb9e32fdc403e80f4e907c064b7643b04c63"
+  },
+  "cg.volume_24h_usd@1": {
+   "values": 14,
+   "hash": "c9232974041051870e1e47244bdf21975e08afcb2267fd95481e33d2f02b092b"
+  },
+  "chg.attribution@2": {
+   "values": 2,
+   "hash": "8ce35897bd8482027b5adb8c1dd61ef59ab5d59ab51b1c7808b1d1226985f1a0"
+  },
+  "chg.fees_part_k1@1": {
+   "values": 1,
+   "hash": "9354774dde388236426a190efddbb819ece4d530fa14656e84410293344dad8a"
+  },
+  "chg.lps_part_k1@1": {
+   "values": 1,
+   "hash": "03bbe71eba7a2f20750fe7223bd35833fbf2a22ac7908fb4cd9ec3117df665d9"
+  },
+  "chg.market_part_k1@1": {
+   "values": 1,
+   "hash": "a664a00382bd5b0dc84ef31a4e10a8111a17dc2cc5160bc5aab1795705c37235"
+  },
+  "chg.quorum_delta_rel@1": {
+   "values": 1,
+   "hash": "9e0874465bd4ea343e9707f6364048ba7626d5399cffe171b30c86594654771b"
+  },
+  "chg.quorum_delta@1": {
+   "values": 2,
+   "hash": "d740cdf2fd66851d4c5f9ab355d10b48aa81bf93e938566579c3a3bb993a63b3"
+  },
+  "chg.r0_delta_rel@1": {
+   "values": 1,
+   "hash": "539361d8b7e8ab8dd45c3b4303c330ab2d40501928b4507f6c87bb03eda30cc2"
+  },
+  "cohort.shared_owners@1": {
+   "values": 10,
+   "hash": "57597c32c80725b6b7fb3d0523a46046af0d271afcb14342e4e51955bbf53c08"
+  },
+  "eq.depth0_quote@1": {
+   "values": 42,
+   "hash": "0aa2ea65ab2657805952e9a4c49bf820ea8b15a1ffae89afe184cf675126327f"
+  },
+  "eq.depth0_usd@1": {
+   "values": 42,
+   "hash": "6111e4ed0218b3ce1db07264c88ae7803edc23de65ea0c20875c1af83cda7b0a"
+  },
+  "eq.depth0@1": {
+   "values": 42,
+   "hash": "9cd9bf36fe24bdacc3138b1866364baae6b9b502d7b9eda73ab272bbe1dabb3f"
+  },
+  "eq.floor@1": {
+   "values": 42,
+   "hash": "ed07ba8101e8a1d68d7901d3c2cd5ba4cd4bbb95ac347884df7b47cec4c64323"
+  },
+  "eq.greedy_gap@1": {
+   "values": 14,
+   "hash": "501bf40293882119c8c61579c66f29c289514249994658e9556d2e18582d039a"
+  },
+  "eq.largest_lp_gap@1": {
+   "values": 42,
+   "hash": "6fde5628f1fefa7a515eb836f1ffffed888ce3c605910e3d5760b8042e3996ee"
+  },
+  "eq.min_capital_rel@1": {
+   "values": 14,
+   "hash": "b8a38d37641befed510dd892c798051666f860d1a23429d38ba82155a094d7ad"
+  },
+  "eq.min_capital_usd_stable@1": {
+   "values": 7,
+   "hash": "859e8e1eefd4851803cf6b3ee475557a55e44c337c52fbb50aa9af0954f48875"
+  },
+  "eq.quorum_margin_rel@1": {
+   "values": 28,
+   "hash": "2a4c2ee0cb2064a15d3f9d22287cb177e8a08c2801f7ba601cd1fcf9c729bbf1"
+  },
+  "eq.quorum_margin@1": {
+   "values": 126,
+   "hash": "ae2931f28cafd3f5a6772aa7ce6fa57fa56e1d0e530f514b433025d6f7da5ade"
+  },
+  "eq.quorum_rel@1": {
+   "values": 126,
+   "hash": "15cf903787cd018e222116ed3fa392f5eec1160d7d4f77d1aca61ff8992c449d"
+  },
+  "eq.quorum_usd_stable@1": {
+   "values": 63,
+   "hash": "24fa21197158b97995b640689d16db33648124435ba96cd484efd4242152f874"
+  },
+  "eq.quorum@1": {
+   "values": 126,
+   "hash": "432e2ed9fd1966ac9849c28b05f598049d4a5b85e271421a10f6ba333539ff45"
+  },
+  "eq.sold_usd@1": {
+   "values": 14,
+   "hash": "2812670693c00dcae996b66200626e397b2fa2a1e29f7b02b11ce1655d2c95c6"
+  },
+  "eq.worst_depth@1": {
+   "values": 42,
+   "hash": "67f9be1bcca84581bfacdf12d87adbc61f04f6941db4e33b6218e736e47ec50a"
+  },
+  "eq.worst_proceeds_rel@1": {
+   "values": 14,
+   "hash": "d85905a186d4dce3afc8f975672ac34c6d6553f8c6a971ab09a0de300b22f431"
+  },
+  "eq.worst_proceeds_usd_stable@1": {
+   "values": 21,
+   "hash": "25b863d93f0e462293a4351c60900faefd48e6cd2936cbc3fd653a3c4e7571a9"
+  },
+  "eq.worst1_quote@1": {
+   "values": 42,
+   "hash": "4b65f237388aac8a1415372fc25d244c65a4ef42b1b24f69462d09c1528f6409"
+  },
+  "eq.worst1_usd@1": {
+   "values": 42,
+   "hash": "7c37fb7ff072f463438188145ecb970ee84478dd1aa8308e34cae043b754f53f"
+  },
+  "eq.worst1@1": {
+   "values": 42,
+   "hash": "fcc8514c5af345d37fd273d5f223d12ea484a87a94e3a74803da85c4d2dd5ff0"
+  },
+  "lp.exited_owners@1": {
+   "values": 1,
+   "hash": "1b430be5f0f61d4f1b44a3ce9951788eae18ed0da31986e8bc30b061dda57df6"
+  },
+  "lp.max_positions_per_owner@1": {
+   "values": 14,
+   "hash": "acf8129a42936172fb9b2496316353fbe6b19241cfa2493703e5becad9be5501"
+  },
+  "lp.multi_position_owners@1": {
+   "values": 14,
+   "hash": "29fd3134a0d16fd8ee475433ba5fa0d801b928e7b358387ca0542ad726d60f69"
+  },
+  "lp.new_owners@1": {
+   "values": 1,
+   "hash": "92bb4b3142168f9b7366833c5b9f3d54375207d1b702c70fb989cd562ebb0890"
+  },
+  "lp.operator_delegated_positions@1": {
+   "values": 14,
+   "hash": "527cddd80afede3b1a3147f7e430a370c4423206ae7e0bbe1e4682226c1bfc5d"
+  },
+  "lp.owners@1": {
+   "values": 14,
+   "hash": "11a9d6a7b4c9ad1c5c37b8ce9b25835bf7e5831d20db2d6ff2fb42ebf6f8832c"
+  },
+  "lp.position_churn@1": {
+   "values": 1,
+   "hash": "a0fa42b6116a438569dbfc118bd862e25dbb14443547d4cb0ac1e6849b2a95be"
+  },
+  "pool.active_fee@1": {
+   "values": 14,
+   "hash": "71f50dccaab4b1cdb488455ef21b6efef2f45e0da3ad1ad5d7858945cb63a153"
+  },
+  "pool.active_id@1": {
+   "values": 14,
+   "hash": "e2bbdcf7e588a85ff67354ccae6138f4ff331b499104ae7b5be6112447f86d2e"
+  },
+  "pool.attributed_fraction@1": {
+   "values": 14,
+   "hash": "7008d138d470a67ab316938aaa063f904be6c4d85c1afe32a0fba369129d2d81"
+  },
+  "pool.base_fee@1": {
+   "values": 14,
+   "hash": "3ef232ef005ddee995402a51fce2b6faa227c276fd9d661b25a97e82a56c0ee3"
+  },
+  "pool.bin_step@1": {
+   "values": 14,
+   "hash": "8453f4eb6dbaf03900fe105c3037e37297089703d35f734afb00ab9e7e1c0b2b"
+  },
+  "pool.controllers@1": {
+   "values": 14,
+   "hash": "85c819a9cd2a64f95223cc94405a647369bec45902a361cb41f620d7be62d786"
+  },
+  "pool.depth_h@1": {
+   "values": 28,
+   "hash": "a55639ed791a5a934543edad9a82d7d74d01dabe8aa126a97f89f82e61ec9bf4"
+  },
+  "pool.down2pct@1": {
+   "values": 14,
+   "hash": "633495e911c8365dfcdae699c6724a4b240f70a5639160c35fe36a872dc61223"
+  },
+  "pool.hhi@1": {
+   "values": 14,
+   "hash": "45d056b54dabb9a6e74712f2498e4c23639b922725ab4b04f15a4a416c90235c"
+  },
+  "pool.limit_orders@1": {
+   "values": 14,
+   "hash": "7851e17b021c452c66772f1a0a07307375fcac2851719d86629187176bfb6f8e"
+  },
+  "pool.locked_quote@1": {
+   "values": 14,
+   "hash": "527cddd80afede3b1a3147f7e430a370c4423206ae7e0bbe1e4682226c1bfc5d"
+  },
+  "pool.positions@1": {
+   "values": 14,
+   "hash": "889f40a289d9902a4f3f1ada3a723c0ba8a2eff530d4e0b18ce1b62d92d02adb"
+  },
+  "pool.program_owned_share@1": {
+   "values": 14,
+   "hash": "ece987b794c390d848a194308fac11214f18d11884437979bf119fadb6df66b9"
+  },
+  "pool.reserve_x@1": {
+   "values": 14,
+   "hash": "12fcb0072c1824b74beefd8314a6e6cbefbfbc140c4646d9cfd1942b5ef335dd"
+  },
+  "pool.reserve_y@1": {
+   "values": 14,
+   "hash": "21826f8acc8ddbb8fabeeb5668f4a48682f97aa994abdc9b511e2e1aed25a068"
+  },
+  "pool.side_quote@1": {
+   "values": 14,
+   "hash": "5a4f4324623028b71260371f430dc48c3f2d105192b1d318afec1c1d8ea7157a"
+  },
+  "pool.spot@1": {
+   "values": 14,
+   "hash": "d925687dbe4303717907da08e59291d1743ebb3364856e7b10d3b5729868e1c8"
+  },
+  "pool.top1_share@1": {
+   "values": 14,
+   "hash": "cf34301f5d5858f62891a0764653a14f3d9f0e0027699e382873bd9a0f275b19"
+  },
+  "pool.top3_share@1": {
+   "values": 14,
+   "hash": "b39dfcde82a7bf430f09789b111ddd18112dcd90c494ee897487f7dc6b77855a"
+  },
+  "pool.variable_fee@1": {
+   "values": 14,
+   "hash": "00ab6cb34f87647e7dd8561abc69e5e0b683dd49a75c8a041f071b407488cc4a"
+  },
+  "pool.volatility_accumulator@1": {
+   "values": 14,
+   "hash": "2ad55845c08a57a2535e7534fa12e778e82f45ca8cba9256305ac6b64ecd5c9d"
+  },
+  "quality.share_mismatch_bins@1": {
+   "values": 14,
+   "hash": "527cddd80afede3b1a3147f7e430a370c4423206ae7e0bbe1e4682226c1bfc5d"
+  },
+  "quality.slot_spread@1": {
+   "values": 14,
+   "hash": "2e0411fd7895b982de81a7d8f0a09d56115175694043db5cacd6749bed56870a"
+  },
+  "quality.traversal_violations@1": {
+   "values": 14,
+   "hash": "527cddd80afede3b1a3147f7e430a370c4423206ae7e0bbe1e4682226c1bfc5d"
+  }
+ }
+}
