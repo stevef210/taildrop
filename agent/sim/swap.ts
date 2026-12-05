@@ -57,7 +57,8 @@ export interface SwapResult {
   unfilledIn: bigint;
   /**
    * user-side input that maps to poolIn, transfer fee included, capped at amountIn — the SDK's
-   * `consumedInAmount`. On a full fill it equals amountIn.
+   * `consumedInAmount`. On a full fill it equals amountIn, except with a Token-2022 input fee, where the inverse of
+   * the rounded-up fee can land one raw unit lower (agent/sim/properties.test.ts).
    */
   consumedIn: bigint;
   /** what the pool pays out (output token, raw), before the output transfer fee */
