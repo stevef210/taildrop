@@ -97,6 +97,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File agent\observe\soak.ps1 -Pool
 2. **Each pool**:
    - `loadPoolSnapshot` reads the chain. The read is stored as a `pool-snapshot` observation with its slot, its quality tier, and either a keyframe (the full snapshot, at least every 6 h per pool) or a delta on the previous stored read.
    - Every registered feature is computed and stored. Values that read CoinGecko carry a 24 h expiry.
+   - Features see the read as it is stored (the decoded keyframe/delta form, canonical key order), not the live SDK object. A value therefore recomputes bit for bit from the store, and a fresh read compares with a stored previous read like with like. (Before Phase 2 the first cycle after a restart compared a live read with a stored one, and `chg.attribution` counted owners with unchanged limit orders as changed, because `src/attribution.ts` compares limit-order bins as JSON. Replay finds those values.)
+   - The value's `input_obs_json` lists every observation it read: the snapshot, the previous read used by `chg.*` / `lp.*`, and the `cg-pool` row.
    - A failed read is stored as `pool-read-error` with tier `capture-error`, and the cycle goes on.
 3. **Cohort features** are computed once the whole cycle is read. Their inputs time is the cycle's latest read.
 4. **Audit**: one hash-chain link with a digest of every row the cycle wrote.
@@ -154,7 +156,25 @@ The engine (`engine.ts`) enforces:
 Changing a feature's definition, inputs, params, latency or compute body without bumping `version` is refused at
 registration.
 
-## Features in v1
+### Contracts (Phase 2)
+
+Every feature version has a contract (`contract.ts`), stored in `feature_contracts` when it is registered:
+
+| Field | Meaning |
+|---|---|
+| `sourceClass` | `chain` (this pool's read only), `chain-derived` (also the previous read or the cohort), `coingecko`, `mixed` (chain + CoinGecko). Inferred from `inputs`; a declared one that disagrees is refused. |
+| `range` | invariants checked when the value is written: `min`, `max`, `integer`, `nonIncreasing` (vectors), `nullable`, `allowInfinite`. A violation is stored with the value in `quality_flags`. |
+| `nullPolicy` | when null is written and what it means; `undefined` from compute means "not computable", and no row is written. |
+| `maxStalenessSec` | an input older than this, measured against the chain read, counts as absent (default 3600 s for CoinGecko inputs). |
+| `availability` | the `t_avail` rule above. |
+| `tierRequired` | the least observation tier for the value to count as research-valid (`research-valid` for anything reading the chain, `any` for CoinGecko-only). |
+| `expires` | for values that read CoinGecko: purged 24 h after the fetch. |
+| `codeHash` | sha256 of the compute source, whitespace-normalized. |
+
+A changed contract for the same version is refused. Changes go into a new version or a new name. While the Phase 1
+soak runs, existing features keep their names and versions; Phase 2 adds new names (`*_rel`, `*_quote`, `pool.depth_h`, …).
+
+## Features
 
 | Family | Inputs | Features |
 |---|---|---|
@@ -166,6 +186,16 @@ registration.
 | `anat.*` (src/anatomy.ts) | snapshot, coingecko | only when 1 ≤ Q ≤ 4 and ≤ 300 controllers, 200k nodes / 1.5 s: fraction of Q-coalitions that fail (a fraction of modeled coalitions, not a probability), wallets in every failing coalition, census summary |
 | `lp.*` (from positions; `src/wallet-links.ts` is not on main) | snapshot, prev-snapshot | owners, most positions per owner, multi-position owners, delegated positions, new / exited owners, position churn |
 | `cohort.*` | snapshot, cohort | owners of this pool who also hold positions in another cohort pool |
+| `pool.*` (Phase 2, `features/chain.ts`) | snapshot | bin step; base fee and variable fee (the program's rule via `getBaseFee`; variable = active fee − base, volatility decayed to the read time); `volatilityAccumulator` as stored; reserves X / Y in the bins (LP + limit orders); D(H) for H = 5, 20: sale-side quote within H bins of the active bin |
+| `eq.*` chain-only (Phase 2) | snapshot | largest-LP gap (R after removing the largest LP by value ÷ R_1 − 1) and greedy gap; Q for a sale of f·R_0, f = 0.25 / 0.5 / 0.9 (`eq.quorum_rel`) and its margin; least capital a coalition must withdraw to stop a 0.5·R_0 sale (`src/engine/capital.ts`, exact or null); V_k(q) at q = 0.5·R_0, k = 0..10 (`src/engine/envelope.ts`); R_0 and R_1 at spot in quote tokens; Q for $500 / $2k / $10k in USDC- or USDT-quoted pools at $1 a coin |
+| `chg.*`, `anat.*` chain-only (Phase 2) | snapshot (+ prev-snapshot) | ΔQ and ΔR_0 / R_0 for a sale of 0.25·R_0 of the earlier read; failing fraction and common wallets for a sale of 0.5·R_0 |
+
+Chain-only features size sales from the pool's own depth, so they need no USD price. USD sizes for SOL-quoted pools
+need a SOL/USD price read on chain in the same cycle; that is not done yet (CoinGecko-sized versions are `mixed`).
+
+Not yet: fee accumulators per bin (BinArray accounts are read live but not stored, so they could not be replayed) and
+position `lastUpdatedAt` (`RawPosition` does not carry it, and positions are stored decoded, not as raw bytes). Both
+need the snapshot format to keep more of the account data first.
 
 Wallet addresses are public. The features count behaviour and do not identify anyone.
 
@@ -179,6 +209,30 @@ computed, found expired and not stored.
 
 The collector's history (`data/collector/*.jsonl`) is read only when its directory is passed with `--collector <dir>`.
 Ask the user first. It is read-only, and derived copies stay in the uncommitted store.
+
+## Replay, leakage and determinism
+
+`replay.ts` recomputes stored values from the observations each one names, and compares them bit for bit with what
+is stored. Roles are read back from observation kinds (the value's `observation_id` is the snapshot, another read of
+the pool is the previous read, `cg-pool` is CoinGecko, every read in a cohort value's list is the cohort). An input
+knowable after the value is reported as a leak. A value that read CoinGecko data that has since been purged is
+counted as `retention`, never as a match.
+
+```sh
+npx tsx agent/observe/replay-cli.ts replay  --db <store>          # every value recomputed; mismatches and leaks
+npx tsx agent/observe/replay-cli.ts leakage --db <store> [--every-hours 12] [--max-cutoffs 6]
+npx tsx agent/observe/replay-cli.ts hash    --db <store>          # value hash: compare two runs
+```
+
+`leakage` deletes, in a copy, every observation and value knowable after each cutoff, recomputes what is left and
+checks it equals the full store as of the cutoff. The CLI never writes the store it is given: it opens it read-only and
+works on `VACUUM INTO` copies, so it is safe on a store a running observer is writing. `--legacy-lineage` is for stores
+written before Phase 2 (only the snapshot in `input_obs_json`): the previous read is inferred by the loop's own rule.
+
+The golden test (`golden.test.ts`) compares stored values with `agent/checks/golden/features-golden.json`, a copy of
+the file `agent/checks/golden-features.ts` writes on `claude/undertow-architecture-1e033d` (2a83669). That script checks
+the engine against an independent solver, brute force and the 4 example certificates. Stored values keep 8
+significant digits, so the match is to 5e-8 relative.
 
 ## Tests
 
@@ -201,4 +255,8 @@ The tests run offline on the committed baselines with fake sources. They cover:
 - the daily cap across runs and UTC days;
 - CoinGecko retention: nothing CoinGecko-derived older than 24 h survives a purge, and `--all-coingecko` removes all of it;
 - the audit chain verifies, and detects edited or deleted data rows and audit links;
-- keyframe + delta storage rebuilds every snapshot byte for byte, with a matching sha256.
+- keyframe + delta storage rebuilds every snapshot byte for byte, with a matching sha256;
+- one test per feature: a complete contract, and values on every committed snapshot with no error and no broken invariant;
+- contract rules: a changed contract needs a new version, stale CoinGecko inputs count as absent, flags are stored;
+- golden match of the stored chain values at 5e-8, and the certified quorums of the 4 examples;
+- replay on a 3-day fake run with a restart halfway: every value recomputes bit for bit, no leaks; deleting everything after each 12 h cutoff leaves values that recompute identically; two runs give the same value hash; a planted leak is reported.

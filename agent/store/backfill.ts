@@ -54,7 +54,7 @@ export async function backfillBaselines(store: Store, runId: string, opts: { dir
   const perPool = defs.filter((d) => !d.inputs.includes("cohort"));
   for (const pool of fs.readdirSync(dir).filter(isPool).sort()) {
     const pdir = path.join(dir, pool);
-    let prev: PoolSnapshot | null = null;
+    let prev: PoolSnapshot | null = null, prevObs: number | null = null;
     for (const f of fs.readdirSync(pdir).filter((x) => x.endsWith(".json.gz")).sort()) {
       const file = path.join(pdir, f);
       const metaFile = file.replace(/\.json\.gz$/, ".meta.json");
@@ -79,10 +79,12 @@ export async function backfillBaselines(store: Store, runId: string, opts: { dir
       const cg = rep && iso(rep.at) ? { at: iso(rep.at)!, value: { address: pool, name: "", dex: "meteora", baseToken: rep.baseToken, quoteToken: rep.quoteToken, baseTokenPriceUsd: rep.baseTokenPriceUsd, quoteTokenPriceUsd: rep.quoteTokenPriceUsd, reserveUsd: rep.reserveUsd, volume24hUsd: null, priceChange24h: null, createdAt: null, fdvUsd: null, marketCapUsd: null, transactions24h: null } as PoolSummary } : null;
       const usePrev = prev && Date.parse(at) - Date.parse(prev.fetchedAt) <= MAX_GAP_MIN * 60_000 ? prev : null;
       const res = computeFeatures(perPool, { pool, snapshot: { at, value: snap }, "prev-snapshot": usePrev ? { at: usePrev.fetchedAt, value: usePrev } : null, coingecko: cg }, { mode: "backfill" });
-      const w = persistFeatures(store, pool, res.values, prov, { observationId: obs.id, inputObs: [obs.id] });
+      // lineage for replay: the previous read when it was used (CoinGecko figures here live in the meta file, not in an
+      // observation, so values derived from them are not replayable; they expire 24 h after capture anyway)
+      const w = persistFeatures(store, pool, res.values, prov, { observationId: obs.id, inputObs: [obs.id, ...(usePrev && prevObs !== null ? [prevObs] : [])] });
       c.features += w.inserted; c.expiredSkipped += w.expired;
       c.featureErrors += res.errors.length;
-      prev = snap;
+      prev = snap; prevObs = obs.id;
     }
   }
   return c;

@@ -65,6 +65,8 @@ export interface FeatureRegistration {
   /** source text of the compute function, hashed so a silent change of meaning is caught */
   computeSource: string;
   module: string;
+  /** the feature's contract (agent/observe/contract.ts); stored once per version in feature_contracts */
+  contract?: Record<string, unknown>;
 }
 
 export interface FeatureValueInput extends Prov {
@@ -80,6 +82,8 @@ export interface FeatureValueInput extends Prov {
   input_obs?: number[];
   /** set for values that read CoinGecko data: deleted by purge after this time */
   expires_at?: string | null;
+  /** contract invariants the value broke (kept with the value, never silently fixed) */
+  quality_flags?: string[] | null;
 }
 
 /** Tables with rows that may change (status, exit fields). Every change goes through Store.update. */
@@ -87,7 +91,7 @@ const MUTABLE: Record<string, string[]> = {
   runs: ["id"], hypotheses: ["id", "version"], strategies: ["id", "version"], experiments: ["id"], paper_trades: ["id"],
 };
 /** Append-only tables whose new rows are covered by an audit batch digest. */
-export const DIGESTED = ["observations", "features", "feature_registry", "rejections", "evaluations", "promotions"] as const;
+export const DIGESTED = ["observations", "features", "feature_registry", "feature_contracts", "rejections", "evaluations", "promotions"] as const;
 
 const INLINE_MAX = 16_384;
 const nowIso = () => new Date().toISOString();
@@ -147,6 +151,7 @@ export class Store {
           // the audit chain starts here: its first link covers every append-only row written before it
           this.cols.clear();
           for (const t of DIGESTED) {
+            if (!this.db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t)) continue; // added by a later migration
             const ids = (this.db.prepare(`SELECT rowid AS id FROM ${t}`).all() as any[]).map((x) => x.id as number);
             if (ids.length) this.pending.set(t, ids);
           }
@@ -467,15 +472,23 @@ export class Store {
   registerFeature(f: FeatureRegistration, prov: Prov): { hash: string; inserted: boolean } {
     const hash = sha256(canonicalJson({ definition: f.definition, unit: f.unit, inputs: f.inputs, params: f.params, availability: f.availability, latencyMs: f.latencyMs, compute: f.computeSource.replace(/\s+/g, " ") }));
     const ex = this.db.prepare("SELECT definition_hash FROM feature_registry WHERE name = ? AND version = ?").get(f.name, f.version) as any;
-    if (ex) {
-      if (ex.definition_hash !== hash) throw new Error(`feature ${f.name}@${f.version} changed without a version bump`);
-      return { hash, inserted: false };
-    }
-    this.insert("feature_registry", {
-      name: f.name, version: f.version, definition: f.definition, unit: f.unit, inputs_json: f.inputs, params_json: f.params,
-      availability: f.availability, latency_ms: f.latencyMs, definition_hash: hash, module: f.module, registered_at: nowIso(),
-    }, prov);
-    return { hash, inserted: true };
+    if (ex && ex.definition_hash !== hash) throw new Error(`feature ${f.name}@${f.version} changed without a version bump`);
+    return this.tx(() => {
+      if (!ex) {
+        this.insert("feature_registry", {
+          name: f.name, version: f.version, definition: f.definition, unit: f.unit, inputs_json: f.inputs, params_json: f.params,
+          availability: f.availability, latency_ms: f.latencyMs, definition_hash: hash, module: f.module, registered_at: nowIso(),
+        }, prov);
+      }
+      if (f.contract) {
+        // versions registered before contracts existed get theirs on first registration; a changed contract needs a new version
+        const ch = sha256(canonicalJson(f.contract));
+        const c = this.db.prepare("SELECT contract_hash FROM feature_contracts WHERE name = ? AND version = ?").get(f.name, f.version) as any;
+        if (c && c.contract_hash !== ch) throw new Error(`feature ${f.name}@${f.version}: contract changed without a version bump`);
+        if (!c) this.insert("feature_contracts", { name: f.name, version: f.version, contract_hash: ch, contract_json: canonicalJson(f.contract) }, prov);
+      }
+      return { hash, inserted: !ex };
+    });
   }
 
   insertFeature(v: FeatureValueInput, now = Date.now()): { id: number; inserted: boolean } {
@@ -487,6 +500,7 @@ export class Store {
       name: v.name, version: v.version, params_key: v.params_key ?? "", pool: v.pool ?? null, observation_id: v.observation_id ?? null,
       value_num: num !== null && Number.isFinite(num) ? num : null, value_json: isNum ? (num !== null && !Number.isFinite(num) ? String(num) : null) : canonicalJson(v.value),
       inputs_at: v.inputs_at, available_at: v.available_at, computed_at: v.computed_at ?? nowIso(), input_obs_json: v.input_obs ?? null, expires_at: v.expires_at ?? null,
+      quality_flags: v.quality_flags?.length ? canonicalJson(v.quality_flags) : null,
     };
     const r = this.insert("features", row, v, { ignoreDuplicate: true });
     if (r.inserted) return { id: r.rowid, inserted: true };

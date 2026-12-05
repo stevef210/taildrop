@@ -376,4 +376,40 @@ CREATE VIEW snapshot_quality AS
 ${["purges", "purged_payloads"].map(guards).join("\n")}
 `,
   },
+  {
+    version: 3,
+    name: "feature contracts, value quality flags",
+    sql: `
+-- The contract of each feature version (agent/observe/contract.ts): source class, invariants, null policy, staleness,
+-- the observation tier a value needs to count as research-valid, the expiry rule, and a hash of the compute source.
+-- One row per (name, version), written with the registration; a different contract for the same version is refused.
+CREATE TABLE feature_contracts (
+  name          TEXT NOT NULL,
+  version       INTEGER NOT NULL,
+  contract_hash TEXT NOT NULL,
+  contract_json TEXT NOT NULL,
+  ${PROV},
+  PRIMARY KEY (name, version)
+);
+-- invariant violations found when the value was written (the value is kept, flagged, never silently fixed)
+ALTER TABLE features ADD COLUMN quality_flags TEXT;
+
+-- each value with the tier of the read it came from and whether it counts as research-valid under its contract
+CREATE VIEW feature_tiers AS
+  SELECT f.id, f.name, f.version, f.params_key, f.pool, f.inputs_at, f.available_at, f.quality_flags,
+         o.quality_tier AS obs_tier, json_extract(c.contract_json, '$.tierRequired') AS tier_required,
+         json_extract(c.contract_json, '$.sourceClass') AS source_class,
+         CASE WHEN f.quality_flags IS NOT NULL THEN 0
+              WHEN c.contract_json IS NULL THEN NULL
+              WHEN json_extract(c.contract_json, '$.tierRequired') = 'any' THEN 1
+              WHEN o.quality_tier IS NULL THEN NULL
+              ELSE (CASE o.quality_tier WHEN 'research-valid' THEN 3 WHEN 'sensitivity-only' THEN 2 WHEN 'rejected' THEN 1 ELSE 0 END)
+                >= (CASE json_extract(c.contract_json, '$.tierRequired') WHEN 'research-valid' THEN 3 WHEN 'sensitivity-only' THEN 2 WHEN 'rejected' THEN 1 ELSE 0 END)
+         END AS research_valid
+  FROM features f
+  LEFT JOIN observations o ON o.id = f.observation_id
+  LEFT JOIN feature_contracts c ON c.name = f.name AND c.version = f.version;
+${guards("feature_contracts")}
+`,
+  },
 ];

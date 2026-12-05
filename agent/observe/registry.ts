@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Prov, Store } from "../store/db.js";
 import { repoPath } from "../store/provenance.js";
 import type { FeatureDef } from "./features/types.js";
+import { contractOf } from "./contract.js";
 
 export type RegisteredFeature = FeatureDef & { module: string };
 
@@ -27,6 +28,7 @@ export async function loadFeatures(dir = FEATURE_DIR): Promise<RegisteredFeature
     if (seen.has(id)) throw new Error(`feature ${id} is defined twice (${seen.get(id)} and ${d.module})`);
     seen.set(id, d.module);
     if (!d.inputs.length) throw new Error(`feature ${id} declares no inputs`);
+    contractOf(d); // a declared sourceClass that its inputs contradict is refused here
   }
   return out.sort((a, b) => a.name.localeCompare(b.name) || a.version - b.version);
 }
@@ -38,6 +40,7 @@ export function registerAll(store: Store, defs: RegisteredFeature[], prov: Prov)
       const r = store.registerFeature({
         name: d.name, version: d.version, definition: d.definition, unit: d.unit, inputs: d.inputs, params: d.params ?? [{}],
         availability: availabilityRule(d), latencyMs: d.latencyMs, computeSource: d.compute.toString(), module: d.module,
+        contract: contractOf(d) as unknown as Record<string, unknown>,
       }, { ...prov, source_ref: d.module });
       if (r.inserted) added++;
     }
