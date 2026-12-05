@@ -4,10 +4,23 @@ Prepared 2026-12-03, about 19:40 UTC, for submission by **Dec 15, 2026** (Long T
 
 **How to read it.** Every answer cites a file or report in this repository. An answer marked **OPEN** is one the repository cannot give yet; it says what would answer it. Numbers come from dated reports and move with the market, so quote them with their date (as `docs/AUDIT.md` §12 already requires).
 
-State checked while writing:
+State checked while writing (Dec 3–4; the current state is in the Revision 3 block below):
 - `npx vitest run`: **393 / 393 tests pass**, 22 files, on commit 07ba5f5 (Dec 4, 00:30 UTC). (On Dec 3 it was 308 / 308 on a working tree with uncommitted edits.)
 - Live site `/api/status`: CoinGecko tier **pro**, RPC **api.mainnet-beta.solana.com** (the public endpoint, so `RPC_URL` is not set). `/api/passport`, `/api/changes`, `/api/route` and `/api/architect` exist on the live site.
 - Collector: alive (pid 15328). Last cycle 2026-12-03 19:00 UTC, 191 pools ok, 0 failed, about 9 minutes per cycle on the public RPC (`data/collector/status.json`, `collector.log`).
+
+**Revision 3 (Dec 5, about 22:30 UTC): what changed since revision 2.** Answers below were written Dec 3–4; where they disagree with this block, this block governs. Answers that changed are updated in place and marked *(Dec 5)*.
+
+- **State.** 1,140 / 1,140 tests pass on 75fd3cd, the deployed commit (`/api/status` → `gitCommit`, added in 9df8b99; RPC `mainnet.helius-rpc.com`, CoinGecko tier `pro`). `main` and `feat/exit-quorum-mvp` point at it. The collector runs schema 4 with the solver commit per row (run `20261205T220549Z-30e571cb`), restarted by the watchdog after each sleep.
+- **The site was redesigned for a 5-second read** (`docs/UX-AUDIT.md`, `docs/UX-HOME.md`, `docs/UX-POOL.md`). Homepage: one sentence, a search box (pool, token address or token name), four recorded examples, and the latest scan's answer ("52 of 191 long-tail pools lose a $2,000 sale to one wallet's withdrawal"). Pool page: a plain verdict, then 6 real tabs with the tab in the URL (Overview, Strengthen, Verification, then under "Deeper analysis": Who controls the exit, What changed, Market & venues). Discoveries live on their pools. Recorded examples (`examples/`) open with no RPC or CoinGecko call. §3 below is the Dec 3 review that led to it; most of its items are done.
+- **Three new studies answer open judge questions:**
+  - *Is Q stable?* Yes, over days: 95 % of pool-reads at Q ≤ 1 are still Q ≤ 1 24 h later (CI 92–97 %); median day-to-day Spearman 0.87 (`reports/persistence.md`).
+  - *Is the pool the exit?* For 21 of 115 tokens Meteora DLMM carries ≥ 80 % of the Jupiter-routed exit, and 18 of those have a pool at Q ≤ 1; median DLMM share 26 %; the four demo pools are 10–46 % of their routed exit (`reports/routed-exit.md`).
+  - *Are the critical wallets separate owners?* No shared funder or position fee payer links them on the four demo pools; coverage is low (`reports/independence.md`).
+- **T1 has not run** (`reports/t1-status.md`): 0 labelled samples at 24 h, because three host-sleep gaps (Dec 3 04:30–14:00, Dec 4 02:30–15:00, Dec 5 07:30–14:00 UTC) censor every finished window. The purged 24 h split needs about 64 h without a gap: about Dec 8 at the earliest. The first evaluable run must use the bare command (no `--no-ohlcv`).
+- **CoinGecko retention.** CoinGecko figures in committed files are served for 24 h after they were fetched, then shown as withheld with a link to a live read (`src/cg-retention.ts`; off with `COINGECKO_RETENTION=off`). The recorded demo pools are older than that, so their CoinGecko cells say "withheld"; the live path shows CoinGecko's reserve next to the exit.
+- **Lead example changed** from BTC/SOL (live, moves; and "BTC" is a pump.fun token, not Bitcoin) to the KLED/SOL recording of Dec 4, 17:39 UTC: Q 8; the largest-LP test leaves $4,060, the exact worst 8 leave $1,822. The demo script in `docs/SUBMISSION.md` follows it.
+- **Data refresh before judging** (still to do): record the demo pools and the panel again together, so the homepage, share cards and recorded pages agree (KLED shows Q 8 recorded Dec 4, 6 on the Dec 3 panel share card, 5 live Dec 5). Consider swapping BTC/SOL for a CoinGecko-listed token where DLMM is the exit (WLFI, zBTC or tOpenAI from `reports/routed-exit.md`).
 
 **Revision 2 (Dec 3, about 21:00 UTC), after an external audit of revision 1.** Each audit point was checked against the code before it was accepted here. The ones that hold:
 
@@ -134,7 +147,8 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
 2. **Does Q predict anything?**
    - Not established (`docs/AUDIT.md` §1). A pre-registered test (T1) has collected 200 pools every 30 min since Dec 3, 00:11 UTC.
    - Pass rule: ΔAUC ≥ 0.02 over an HHI + CoinGecko baseline, with a CI that excludes 0 (`docs/AUDIT.md` §10).
-   - **OPEN.** The evaluator, as written, can leak future data: an unpurged split, a token join up to 1 h late, unfinished candles, and unobserved windows counted as non-events (Revision 2 note at the top). It must be amended and committed **before anyone looks at a result**, with the original pre-registration kept and the reason for the change stated.
+   - ~~**OPEN.** The evaluator, as written, can leak future data~~ *(fixed Dec 3 by Amendment 1, f625ac8, `docs/T1-AMENDMENT.md`, before any result was seen).*
+   - *(Dec 5)* **Not evaluable yet:** 0 labelled samples, because every finished 24 h window crosses a host-sleep gap (`reports/t1-status.md`). About Dec 8 at the earliest if collection runs without a gap. Say exactly this; don't speculate about the result.
    - With a 72 h purge, no training sample exists at the planned Dec 9–10 run (the first appears about Dec 11 14:30 UTC). **24 h is the only horizon that can be evaluated at that run.**
    - The answer for judges: Q is a conditional stress measurement and is useful without predicting anything. A negative or inconclusive T1 gets reported as such.
    - Secondary analyses to label as such:
@@ -148,17 +162,18 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
      - BTC/SOL vs baton/SOL ranked backwards by HHI through 04:00 UTC (`reports/matched-markets-2026-12-03T0400.md`, 1 of 24 pairs).
    - The 14:30 cycle has **0** such pairs (`reports/matched-markets.md`). Say so if asked.
 4. **Why not just remove the largest LPs, or remove greedily?**
-   - Largest-LP removal overstates Q in 38 of 117 pools (32.5 %) for $2,000 within 5 % in the 18:30 UTC cycle (`reports/panel-study.md`).
-   - Greedy matches the exact Q in 116 of 117 there, and in 97 % of the earlier audit cases (`docs/AUDIT.md` §3.3).
+   - *(Dec 5)* Largest-LP removal overstates Q in 38 of 116 pools (32.8 %) for $2,000 within 5 % in the Dec 4 20:30 UTC cycle (`reports/panel-study.md`).
+   - Greedy matches the exact Q in 116 of 116 there, and in 97 % of the earlier audit cases (`docs/AUDIT.md` §3.3).
    - So the exact method's value is the guarantee and the certificate, not a different answer (`docs/METHOD.md` §5).
    - Precisely: the "largest LP" baseline ranks controllers by liquidity on the sale's side at bin prices (`src/engine/quorum.ts:286`), not by full two-sided TVL. Call it "largest sell-side liquidity".
    - A stronger intuitive baseline removes the LPs with the most capacity inside the sale's price band. On the 40-pool audit cohort it matched exact depth at k = 1 in 55 of 59 cases, but differed in Q in 45 of 236 and overstated k = 2 depth by up to 62 % (`docs/AUDIT.md` §3.5, X8).
-   - **OPEN:** that in-band baseline has not been run on the 191-pool panel; add it to `scripts/panel-study.ts`.
+   - *(Dec 5)* Now run on the panel (cached 189-pool snapshot of Dec 3, `reports/panel-study.md` "Stronger price-aware baselines"): in-band capacity finds the exact Q in 119 of 120 pools, solo impact in 116, largest-LP in 76. On the four recordings both recover the exact Q.
 5. **How stable is Q?**
    - Over about 5 minutes, Q changed in 22 of 140 cells (`docs/AUDIT.md` §3.6).
    - Q moved in 24.7 % of 30-minute pairs (`reports/change-study.md`).
    - 34 of 236 quorums were within 1 % of flipping (`docs/AUDIT.md` §3.7).
    - The pool view shows the size interval for Q, Q at ε ± 1 pt, and the margin to flip (`docs/AUDIT.md` §11).
+   - *(Dec 5)* Over days it is stable: 95 % of pool-reads at Q ≤ 1 are still Q ≤ 1 24 h later (CI 92–97 %), pools keep their Q band 72 % of the time (21 % by chance), median day-to-day Spearman 0.87 (`reports/persistence.md`). Minutes-scale moves are real on busy pools; the structure persists.
 6. **Q depends on the reference price.**
    Yes, and the pool view shows it: BTC/SOL reads 6 · 4 · 4 · 3 · 2 across reference −2 %…+2 % (`docs/METHOD.md` §4b). The fee-excluded ε basis removes the "ε below the fee gives Q = 0" artifact (`docs/AUDIT.md` §3.8, §11).
 7. **Is the panel biased?**
@@ -174,6 +189,7 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
    - The "linked" scenario merges owners sharing an operator or fee owner, but 0 of 864 positions set either field (`docs/AUDIT.md` §3.2).
    - Partial mitigation, derived from the definition but **not stated in the repo**: least quote liquidity removed (`docs/METHOD.md` §4b) weighs coalitions by liquidity. Splitting an address only adds finer coalitions, so splitting can never raise it.
    - **OPEN (T4):** clustering by funding source or shared fee payer. To answer, recompute Q under clustered partitions on the panel (`docs/AUDIT.md` §5).
+   - *(Dec 5)* Done for the four demo pools (`src/independence.ts`, `reports/independence.md`): wallets linked by a shared first SOL funder or a shared position fee payer (busy hubs never link) are merged and Q recomputed. No links among the critical wallets, so Q linked = Q. Coverage is low (funders traced for KLED/SOL: 1 of 8 critical wallets), so "no link found" is weak evidence; the pool page says so. The panel-wide run is still open.
 2. **The reverse: a vault PDA stands for thousands of depositors, so Q looks too low?**
    - Program-owned owners are flagged in the coalition tables and in Nexus (`README.md` What you see; `reports/nexus.md`).
    - **OPEN (T5):** labeling which program each one is (`docs/AUDIT.md` §5).
@@ -211,9 +227,11 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
      - R_0 is the largest sale that fits within ε now, a depth threshold, not a quote.
      - R_k is what remains after the worst k exits (`docs/AUDIT.md` §7).
    - On BTC/SOL, depth was $15.5K now and $1,482 after the worst 4 (`showcase/screens/04-pool-btc-sol.png`, Dec 3, 18:24 UTC).
+   - *(Dec 5)* TailDrop now asks Jupiter itself: each pool page's "Is this pool the exit?" block compares the pool alone with Jupiter's routed depth (all venues, DLMM only, everything but DLMM). Where DLMM is the exit (21 of 115 tokens at ≥ 80 %), Q is the seller's real constraint; where it isn't, Q describes one venue (`reports/routed-exit.md`).
 2. **My aggregator routes across venues.**
    - The token view merges the token's DLMM pools exactly and approximates other AMMs.
    - Median all-venue depth is 2.06× the single pool. Tokens whose pool has Q ≤ 1 keep that Q across all venues (`reports/token-quorum.md`).
+   - *(Dec 5)* Measured with Jupiter's router too: the median DLMM share of the routed exit is 26 %, and the four demo pools can each be routed around for a $2,000 sale (`reports/routed-exit.md`). Say it plainly; it is why the routed check is on the pool page.
 3. **What do I do with Q = 1?**
    - Size to R_1 (shown as "Largest sale within ε that survives any 1 exit"), or check the token view for other venues (`README.md` What you see).
    - Splitting the sale over time does not help in a static model: each piece consumes the same bins, so a later piece needs a fresh read of the pool.
@@ -258,23 +276,21 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
 ### 2.7 UX / design judge
 
 1. **Can a first-time visitor tell what Exit Quorum is in 10 seconds?**
-   - The landing page leads with a real pair, "Exit Quorum 1 vs 23" with matching reserve and depth (`showcase/screens/01-landing.png`; `docs/AUDIT.md` §12).
+   - *(Dec 5)* The homepage was rebuilt for that test: one sentence ("Headline liquidity isn't your exit. A few wallets can take it away."), a search box, four instant examples, and the latest scan's answer (52 of 191 pools lose a $2,000 sale to one wallet's withdrawal). A judge-audit of every page, with before/after screenshots, is in `docs/UX-AUDIT.md`.
    - **OPEN:** no usability test with a first-time visitor has been run (see §3).
 2. **The pool page is very long.**
-   - It is about 8,300 px tall, 19 sections, and the "tabs" scroll rather than switch (`web/src/App.tsx:21`, `:537`). The external audit left UI scope open (TD-17).
-   - Recommendation in §3.
+   - *(Dec 5)* Fixed: a plain verdict first, then 6 real tabs with the tab in the URL; the last three sit behind a "Deeper analysis" divider (`docs/UX-POOL.md`).
 3. **Jargon: controllers, coalitions, attribution scenarios, least quote liquidity?**
    Defined on the Method page and in `docs/METHOD.md`, but not inline on the pool page. See §3.
 4. **Before a scan, the landing tiles show "—".**
-   - Empty until **Scan cohort** runs (`showcase/screens/01-landing.png`). The earlier "Exit Quorum 0" confusion was fixed (`docs/AUDIT.md` §13).
-   - The empty tiles still look unfinished; see §3.
+   - *(Dec 5)* Fixed: the homepage fills from the latest collector cycle on load; a live scan is optional.
 5. **Color and accessibility?**
    - The chart palette is validated.
    - Status colors always carry an icon and a label.
    - Contrast is a WARN for orange, teal and amber (`docs/BRAND.md`).
    - **OPEN:** no screen-reader or keyboard pass has been done.
 6. **Mobile?**
-   **OPEN.** `web/src/styles.css` has 5 media queries, but no phone screenshot exists in `showcase/screens/`.
+   *(Dec 5)* Checked at 375 px in light and dark (`docs/UX-AUDIT.md`, phone screenshots `audit-*-375-*` under `docs/screens/ux/`). **OPEN:** no screen-reader pass.
 7. **∞, "≤ Q", Q = 0: are they clear?**
    - ∞ means no coalition breaks the sale (`docs/METHOD.md` §1).
    - A route quorum shows "≤ Q", and "no settlement venue" is not shown as Q = 0 (TD-06/07).
@@ -329,10 +345,9 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
    - But `/data/` (collector JSONL and cached study snapshots) is **gitignored**, so the panel, reinforcement and change studies cannot be rerun from a clone (`.gitignore`; `docs/AUDIT.md` §15 TD-09).
    - **OPEN:** publish the inputs. Release the Solana-derived snapshots and TailDrop's own derived metrics freely. Raw CoinGecko fields (prices, reserves, holders) are under CoinGecko's API terms, which restrict redistribution: strip them or ask the organizers before publishing, and ship acquisition scripts instead.
 2. **Why do docs disagree: 45/120 vs 38/117, greedy 972/972 vs 116/117?**
-   - They are different cycles: 16:00 in SUBMISSION, 18:30 in `reports/panel-study.md`.
-   - The greedy "every pool" claim held for 16:00, not for 18:30. To be reconciled (checklist §4.4).
+   - They were different cycles. *(Dec 5)* Reconciled: SUBMISSION, README and `reports/panel-study.md` now quote the Dec 4 20:30 UTC cycle (38 of 116; greedy 116 of 116), and the baseline comparison quotes the cached Dec 3 snapshot (120 pools). Each figure names its cycle.
 3. **How many tests pass?**
-   308/308 (run for this document). `showcase/README.md` still says 282.
+   *(Dec 5)* 1,140 / 1,140 on 75fd3cd, the deployed commit. `showcase/README.md` (gitignored) is out of date.
 4. **Was T1 really pre-registered?**
    - The analysis was fixed in `scripts/collector-eval.ts` before outcome data existed. It is committed on Dec 2 (`git log scripts/collector-eval.ts`: 916e5cc).
    - Schema 2 additions came before any outcome window (`docs/AUDIT.md` §10).
@@ -343,16 +358,18 @@ Ten personas, each with 6–8 questions. Answers are short and cite their source
 7. **Do the live app, the public repo and the tested code match?**
    - Not provably today. The 308-test run was on a working tree whose edits were committed afterwards as 6865f93, before the newer 39bf9a0. `/api/status` reports no commit (`src/service.ts:85`).
    - **OPEN:** add release, commit and model version to `/api/status`, and run the tests from a clean checkout of that commit.
+   - *(Dec 5)* `/api/status` reports `gitCommit` (9df8b99) and a release manifest with the test result for that commit; live = 75fd3cd = `main`, where 1,140 tests pass. A clean-checkout run is still worth doing on the final commit.
 8. **Which collector rows came from which code?**
    - Rows carry `schema` (1–3) but no solver commit or model version (`data/collector/2026-12-03.jsonl`). The running collector process started at 16:09 UTC (pid 15328). The TD-01…TD-14 fixes were committed at 19:13 UTC (8865e9e), so they are not in the rows collected since.
    - **OPEN:** record the commit per row from now on, and treat earlier rows as one model version.
+   - *(Dec 5)* Done: schema 4 rows carry `solverCommit`, `solverDirty`, `modelVersion`, `collectorRunId`, `panelId` and quality flags (`docs/T1-AMENDMENT.md`); T1 uses schema-4 rows only.
 
 ### 2.11 Hard questions to rehearse (from the external audit)
 
 Questions that call for a demonstration more than an answer. Each answer cites its source, or is marked OPEN.
 
 1. **"Show me where your algorithm adds nothing."**
-   - Greedy matches the exact Q in 116 of 117 pools (`reports/panel-study.md`, 18:30 cycle).
+   - Greedy matches the exact Q in 116 of 116 pools (`reports/panel-study.md`, Dec 4 20:30 cycle), and in-band capacity in 119 of 120 (Dec 3 snapshot).
    - The guarantee still matters: greedy has no guarantee. In a three-bin market its unambiguous first step ends at depth 6 where the worst pair leaves 5, so a sale of 5.5 gets greedy Q = 3 and exact Q = 2 (`tests/engine.test.ts`, "greedy has no guarantee"; added Dec 4, before which this citation pointed at a test that did not exist).
 2. **"If one LP splits into 50 wallets, what did the market gain?"**
    - Nothing. Q rises, but the least liquidity removed to stop the sale cannot rise, because splitting only adds finer coalitions (§2.4 Q1).
@@ -366,7 +383,7 @@ Questions that call for a demonstration more than an answer. Each answer cites i
 5. **"Does your live app run the code you tested?"**
    §2.10 Q7 (OPEN).
 6. **"What is the simplest decision this changes?"**
-   BTC/SOL: the largest-LP test says a $2,000 sale survives 4 exits; the exact worst 4 break it (`docs/SUBMISSION.md`). Show a recorded copy, since the live market moves (§3).
+   *(Dec 5)* KLED/SOL, recorded Dec 4: the largest-LP test says a $2,000 sale survives 8 exits ($4,060 left); the exact worst 8 leave $1,822 and break it (`docs/SUBMISSION.md`; `examples/kled-sol`). The recording opens instantly and never moves.
 7. **"How much of the token's market do you model?"**
    Venue coverage is shown per token; for STONK only 3 % of reserves are modeled (`docs/AUDIT.md` §11 T3; `reports/token-quorum.md` "Reserve modeled").
 8. **"Can you build the Architect deposit transaction?"**
@@ -382,6 +399,8 @@ Questions that call for a demonstration more than an answer. Each answer cites i
 ---
 
 ## 3. Usability review: too much data? simple vs advanced?
+
+*(Dec 5)* This is the Dec 3 review. Items 1–8 below were built Dec 4–5 (real tabs with the tab in the URL, a short Overview, plain words, a pre-filled homepage, recorded examples); the current state and the remaining issues are in `docs/UX-AUDIT.md`. Still open: the first-time user tests and the hosting decision (item 9).
 
 Asked directly: is the app overwhelming judges, is the scroll too long, should there be a simple and an advanced view, and what is the best data to lead with. Based on `showcase/screens/` (captured Dec 3, 18:24 UTC), `showcase/screens/manifest.json` and `web/src/App.tsx`.
 
@@ -481,9 +500,10 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 - [ ] The featured pair shows a current cycle. `reports/matched-markets.md` was last generated at 14:30 UTC Dec 3; rerun `scripts/matched-markets.ts`, commit it, redeploy.
 - [ ] The "HHI points the wrong way" pair exists in the current cycle: it is **0 of 18** at 14:30. If still 0, drop that line from the demo script (`docs/SUBMISSION.md` Demo step 1) or cite the dated 04:00 snapshot.
 - [x] Scan cohort completes with no row errors on the RPC you will use. *(Dec 4 rehearsal on Helius, f3de2af: 165 s, 0 row errors; repeat after the final deploy)*
-- [ ] **At risk (Dec 4, 00:45 UTC):** live BTC/SOL gave Q = 0 at $2,000 within 5 % (the sale's worst average price was already 5.75 % below the reference with no exit), and Q = 11 at $500. Re-pick the demo pool and size at the final refresh. BTC/SOL (`2tFYCT…`) still shows "the usual stress test gives the opposite answer". If the market moved, pick the current best from `reports/panel-study.md` "Largest disagreements" (ANT/SOL `9AbygmHo…` was Q 1 vs 3 at 18:30).
+- [x] *(Dec 5: resolved by leading with the KLED/SOL recording, which never moves; live BTC/SOL stays an example)* **At risk (Dec 4, 00:45 UTC):** live BTC/SOL gave Q = 0 at $2,000 within 5 % (the sale's worst average price was already 5.75 % below the reference with no exit), and Q = 11 at $500. Re-pick the demo pool and size at the final refresh. BTC/SOL (`2tFYCT…`) still shows "the usual stress test gives the opposite answer". If the market moved, pick the current best from `reports/panel-study.md` "Largest disagreements" (ANT/SOL `9AbygmHo…` was Q 1 vs 3 at 18:30).
 - [x] Download Exit Certificate, then run `npx tsx scripts/verify-certificate.ts <file>` and confirm every check passes (18 to 20 checks, depending on the pool: BTC/SOL 18, MET/JUP 20). *(Dec 4, live 259b1af: both verified)*
-- [ ] Strengthen tab on tOpenAI/USDC or BTC/SOL gives a re-checked answer.
+- [ ] Strengthen tab on tOpenAI/USDC or BTC/SOL gives a re-checked answer. *(A recorded pool now says the sale is fixed in the recording; use a live read for this step.)*
+- [ ] The four recorded examples open with no RPC call, and "Is this pool the exit?" shows on each (rehearse after the final re-record).
 - [x] Download Liquidity Passport; it validates and carries the certificate digest. *(Dec 4 rehearsal: digest present)*
 - [ ] What changed against the committed baseline works on a fresh deploy (`baselines/`).
 - [x] Token view and route to cash (MET/JUP) load without timing out on the free host. *(Dec 4 rehearsal: token 41 s, route 106 s; slow but no timeout)*
@@ -499,10 +519,10 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 ### 4.3 Live-site checks
 - [x] `/api/status` shows the dedicated RPC host, not `api.mainnet-beta.solana.com` (today it is public). *(done: Helius since 23:26 UTC Dec 3)*
 - [ ] `/api/status` shows CoinGecko tier `pro` after Dec 12. If Analyst access ends, re-test discovery, top holders and holder trend.
-- [ ] The deployed commit is the final one: `/api/status` → `gitCommit` (added in 9df8b99) equals `main`.
+- [ ] The deployed commit is the final one: `/api/status` → `gitCommit` (added in 9df8b99) equals `main`. *(Dec 5: 75fd3cd = `main`; recheck after the last commit)*
 - [x] Health check `/healthz` returns `{"ok":true}` during a pool analysis (TD-14). *(done: f3de2af; slowest `/healthz` 1.2 s during two fresh verified STONK/SOL runs, AUDIT §15)*
 - [x] Rate limiting does not block a judge's normal use *(Dec 4 rehearsal: scan, then pool, architect, changes, certificate, passport, route and token pages, no refusal)*: try one scan (10 units) followed by a few pool pages within one minute and confirm none is refused (60 units a minute, `src/server.ts:21`). What a pool page costs in units has not been measured.
-- [ ] Light and dark themes; a phone-width check of the landing and pool pages.
+- [x] Light and dark themes; a phone-width check of the landing and pool pages. *(Dec 5: `docs/UX-AUDIT.md`, 375 px light and dark)*
 - [ ] Decide on hosting for Dec 15–22: a paid always-on instance, or accept ~1 minute cold starts (§3 item 9).
 - [ ] Measure and record cold-start time, pool-page time and scan time once `RPC_URL` is set.
 
@@ -512,7 +532,7 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
   - `reports/panel-study.md` now shows 18:30: 38/117, and greedy 116/117 at $2K/5 %, not 100 % in every cell.
   - `docs/METHOD.md` §5 mixes both. Regenerate once, then quote one cycle everywhere and soften "every pool" for greedy.
 - [x] **Two different greedy statistics.** "97 % of cases" (audit, 40 pools, `docs/AUDIT.md` §3.3) and "972/972" (panel). Say which study each comes from. *(done: 896067b)*
-- [ ] **`showcase/README.md`.** It says the live demo runs 01d66ba and that 282 tests pass. The live site already has the Update 3 routes, and 308 tests pass. It is gitignored, but it is the review bundle: update it before handing it to anyone.
+- [ ] **`showcase/README.md`** *(Dec 5: 1,140 tests now; still out of date)*. It says the live demo runs 01d66ba and that 282 tests pass. The live site already has the Update 3 routes, and 308 tests pass. It is gitignored, but it is the review bundle: update it before handing it to anyone.
 - [x] **`docs/AUDIT.md` §1 and §8 are stale.** "Not yet a complete hackathon submission", "public repo ✗", "deployed URL ✗". Add a dated note or update the readiness table. *(done: dated updates in both)*
 - [x] **TD-05** refers to "METHOD §8"; METHOD has no §8 (the text is in §5). *(done: now METHOD §5)*
 - [x] **Baseline name.** `docs/METHOD.md` §5 says the usual test removes "the LPs with the largest total value"; the code ranks by sell-side liquidity at bin prices (`src/engine/quorum.ts:286`). Rename it in METHOD, SUBMISSION and the UI. *(done: 896067b)*
@@ -536,7 +556,11 @@ Targets: 4 of 5 understand Q and find the stressed depth, and nobody reads Q as 
 | Token view: 21/25 raised, 2.06× | `npx tsx scripts/token-quorum.ts --n 25` | `reports/token-quorum.md` |
 | 56 of 164 Q = 1 below 50 % top share | `scripts/audit-experiments.ts` (X1c) | `reports/audit-…json` |
 | Certificate, all checks pass | `npx tsx scripts/verify-certificate.ts <file>` | console; `showcase/examples/verify-certificate-output.txt` (gitignored) |
-| 393 tests | `npm test` | console |
+| Persistence: 94.8 % of Q ≤ 1 still Q ≤ 1 at 24 h | `npx tsx scripts/persistence-study.ts` | `reports/persistence.md` (needs `data/collector/`) |
+| Routed exit: 21 of 115 tokens ≥ 80 % DLMM | `npx tsx scripts/routed-exit.ts` | `reports/routed-exit.{md,json}` (Jupiter quotes, timed) |
+| Independence: no links on the 4 demo pools | `npx tsx scripts/independence-study.ts` | `reports/independence.md` |
+| T1 status: 0 labelled samples | `npx tsx scripts/collector-eval.ts` | `reports/t1-status.md` |
+| 1,140 tests (Dec 5, 75fd3cd) | `npx vitest run --exclude "agent/**"` | console |
 
 - [ ] **Decided Dec 4 (AUDIT §15 TD-09):** publish only the chain snapshots (`data/study/*/snapshots.jsonl`); the collector JSONL and `coingecko.json` stay private under CoinGecko's API Terms §6.2 / §4.1.6. Needs the owner's yes before any release. Original item: publish `/data/study/<stamp>/` and the collector JSONL as a GitHub release asset (TD-09), so the three studies that need them can be rerun from a clone. **First check CoinGecko's API terms** (redistribution restricted; hackathon terms forbid reselling data): publish chain-derived snapshots and TailDrop's own metrics, and strip or ask about raw CoinGecko fields.
 - [x] Commit one `explain-pair` output and one verifier output under `reports/`. *(Dec 4: `reports/explain-pair-2026-12-04.txt`, `reports/verify-certificate-example-btc-sol.txt`)*
@@ -562,10 +586,11 @@ Expected form fields; confirm each against the live form:
 
 ### 4.7 Repository hygiene
 - [x] *(Dec 4: 393 / 393 on 07ba5f5)* The edits that were uncommitted in `src/model/build.ts` and `src/validate/sdk.ts` were committed by another session as 6865f93 and 39bf9a0 (Dec 3, 19:28–19:42 UTC). The 308-test run predates 39bf9a0: rerun `npm test` on the final commit.
-- [ ] `main` and `feat/exit-quorum-mvp` point at the same final commit.
+- [ ] `main` and `feat/exit-quorum-mvp` point at the same final commit. *(true on Dec 5 at each push; recheck at the end)*
 - [ ] No secrets in git: `.env` is ignored. Run a search for API keys before the last push.
 - [ ] Keep the collector running (machine awake) until at least the T1 window closes; check `data/collector/status.json` → `at` daily.
   - **Dec 4:** the collector stopped at 02:03 UTC mid-cycle (last complete cycle 01:30); the PC restarted at 03:43 UTC and slept 06:41–15:50 UTC. Restarted at 15:53 UTC (cycle 15:30, run `20261204T155351Z-c305761b`, solver ed592f5): a second gap of about 14 h after Dec 3's 04:30–14:00. The 72 h horizon's first training sample moves later than the Dec 11 estimate above; recompute with the evaluator's coverage report before quoting a date.
+  - **Dec 5:** a third sleep gap, 07:30–14:00 UTC; the watchdog restarted the collector on wake (run `20261205T220549Z-30e571cb` after a later restart). With three gaps, every finished 24 h window is censored (`reports/t1-status.md`); the purged split needs about 64 h without a gap.
   - **Watchdog since Dec 4, 15:56 UTC:** scheduled task "TailDrop collector watchdog" runs `scripts/collector-watchdog.ps1` at logon and every 15 min (for 30 days) and starts the collector only if no collector process is running; starts are logged to `data/collector/watchdog.log`. It cannot help while the PC sleeps: set Windows to not sleep when plugged in. Remove it with `Unregister-ScheduledTask -TaskName 'TailDrop collector watchdog'`.
 
 ### 4.8 The user's own tasks
@@ -580,6 +605,8 @@ Expected form fields; confirm each against the live form:
 
 ### 5.1 Before submission (Dec 3–15)
 Re-prioritized after the external audit: research integrity and release integrity first, then the product, then evidence. Each item: what, why, and the judge question it answers.
+
+*(Dec 5 status.)* Done: 1 (f625ac8), 2 (schema 4), 3 (9df8b99), 4 except the clean-checkout run, 5 (`examples/`, four pools), 6, 8, 9, 12 (`reports/panel-study.md`), 13 (screenshots to be recaptured on the new layout). Not possible yet: 11 (T1 needs about 64 h without a gap; about Dec 8). Open: 7 (needs the owner's yes), 10, 14, 15. Added since: the persistence, routed-exit and independence studies (Revision 3).
 
 **P0: before anything else**
 | # | Item | When | Rationale | Answers |
@@ -630,6 +657,8 @@ Deferred past the hackathon unless trivially done: clustering (T4), vault labeli
 ---
 
 ## 6. OPEN items, in priority order
+
+*(Dec 5)* Done: 1, 2, 3, 7, and most of 4 and 5 (deployed = tested = public commit; Helius RPC; recorded examples). Partly done: 11 (independence check on the four demo pools), 18 (phone checked; no screen-reader pass). Still open: 6, 8, 9 (waiting for gap-free data), 10, 12–17, 19, 20.
 
 Revised after the external audit. Prediction is not the first question for an Analytics entry: the product is a conditional stress measurement, and it stands whatever T1 shows. The first items protect the credibility of what is already claimed.
 
