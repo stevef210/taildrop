@@ -364,6 +364,29 @@ app.get("/api/featured", wrap(async () => {
   const served = (p: any) => (retentionOn() ? redactFeaturedPair(p ?? null, j.latestCycle, Date.now()) : p ?? null);
   return { latestCycle: j.latestCycle, sizeUsd: j.sizeUsd, eps: j.eps, tol: j.tol, pools: j.pools, pairCount: j.pairs.length, invertedCount: j.inverted.length, top: served(j.pairs[0]), inverted: served(j.inverted[0]) };
 }));
+// Research results per pool (ResearchSlots.tsx): the independence check (reports/independence.json, ui[]) and the
+// Jupiter routed exit (reports/routed-exit.json, demo[] when present). Read once per file version; TailDrop's own
+// results and Jupiter quotes only, no CoinGecko figures.
+const researchFiles = { independence: path.resolve(here, "../reports/independence.json"), routedExit: path.resolve(here, "../reports/routed-exit.json") };
+const researchCache = new Map<string, { mtimeMs: number; byPool: Map<string, unknown> }>();
+const researchEntry = (key: keyof typeof researchFiles, pool: string): unknown => {
+  const f = researchFiles[key];
+  if (!fs.existsSync(f)) return null;
+  const mtimeMs = fs.statSync(f).mtimeMs;
+  let c = researchCache.get(key);
+  if (c?.mtimeMs !== mtimeMs) {
+    const j = JSON.parse(fs.readFileSync(f, "utf8")) as { ui?: Array<{ pool?: string }> };
+    c = { mtimeMs, byPool: new Map((j.ui ?? []).filter((e) => typeof e.pool === "string").map((e) => [e.pool!, e])) };
+    researchCache.set(key, c);
+  }
+  return c.byPool.get(pool) ?? null;
+};
+app.get("/api/research/:pool", (req, res) => {
+  const pool = String(req.params.pool);
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(pool)) return res.status(400).json({ error: "not a pool address" });
+  res.json({ independence: researchEntry("independence", pool), routedExit: researchEntry("routedExit", pool) });
+});
+
 // The latest complete collector cycle (reports/panel-latest.json, written by scripts/panel-latest.ts), read
 // and parsed once per version of the file; its TailFacts are computed on first use and kept with it.
 const panelFile = path.resolve(here, "../reports/panel-latest.json");

@@ -86,3 +86,7 @@
 }
 /* below 1060 px the scenario bar right above says the sale already */
 @media (max-width: 1060px) { .verdict-ask { display: none; } }
+
+/* research results (ResearchSlots.tsx) */
+.research-slot .research-lead { font-size: 14.5px; line-height: 1.5; margin: 8px 0; }
+.research-slot .research-evidence { margin: 6px 0 10px; padding-left: 18px; font-size: 13px; }

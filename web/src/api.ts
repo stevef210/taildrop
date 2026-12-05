@@ -425,6 +425,8 @@ export const api = {
   venues: (mint: string) => get<{ mint: string; totalReserveUsd: number | null; pools: PoolSummary[]; retention?: string }>(`/api/venues/${mint}`),
   featured: () => get<Featured | null>("/api/featured"),
   panelLatest: () => get<PanelLatest | null>("/api/panel-latest"),
+  /** this pool's entries in the research reports (independence check, routed exit), null where it has none */
+  research: (pool: string) => get<{ independence: Record<string, unknown> | null; routedExit: Record<string, unknown> | null }>(`/api/research/${pool}`),
   assetTags: (pools: string[]) => get<Record<string, PoolAssetTags>>(`/api/asset-tags?pools=${pools.join(",")}`),
   recordedManifest: (pool: string) => get<RecordedManifest>(`/api/recorded/manifest?pool=${encodeURIComponent(pool)}`),
   recordedManifests: () => get<RecordedManifest[]>("/api/recorded/manifests"),

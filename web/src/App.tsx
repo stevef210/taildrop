@@ -750,7 +750,13 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
    * Research results for this pool, shown in the deeper tabs once wired (ResearchSlots.tsx):
    * independence = this pool's entry in reports/independence.json, routedExit = its entry in reports/routed-exit.json.
    */
-  const research: { independence: ResearchEntry | null; routedExit: ResearchEntry | null } = { independence: null, routedExit: null };
+  const [research, setResearch] = useState<{ independence: ResearchEntry | null; routedExit: ResearchEntry | null }>({ independence: null, routedExit: null });
+  useEffect(() => {
+    let cancel = false;
+    setResearch({ independence: null, routedExit: null });
+    api.research(address).then((r) => { if (!cancel) setResearch(r); }).catch(() => { /* research results are optional */ });
+    return () => { cancel = true; };
+  }, [address]);
 
   const toUsd = (x: number) => (a?.market.soldUsd ? x * a.market.soldUsd : null);
   const cg = a?.market.coingecko;
@@ -854,7 +860,7 @@ function PoolView({ address, query }: { address: string; query: URLSearchParams 
                   <HoldersTab a={a} toUsd={toUsd} sym={sym} qsym={qsym} />
                   <div id="anatomy" className="anchor-target"><AnatomyTab address={address} q={aReq} at={a.fetchedAt} recorded={recorded} /></div>
                   <FocusScroll target={focus === "anatomy" ? "anatomy" : null} />
-                  <IndependenceSlot pool={address} data={research.independence} />
+                  <IndependenceSlot pool={address} data={research.independence} recorded={recorded} />
                 </>
               )}
 

@@ -33,12 +33,34 @@ function Entry({ data }: { data: ResearchEntry }) {
   return <dl className="kvlist research-kv">{Object.entries(data).filter(([k]) => k !== "pool").map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{show(v)}</dd></div>)}</dl>;
 }
 
-/** "Independence of the LP wallets": whether the wallets that can stop the sale act independently. */
-export function IndependenceSlot({ data }: { pool: string; data: ResearchEntry | null }) {
+/** reports/independence.json ui[] entry (src/independence.ts, scripts/independence-study.ts) */
+interface IndependenceEntry {
+  q: number | null; qLinked: number | null; walletsTraced: number; walletsTotal: number; criticalTraced: number; criticalTotal: number;
+  criticalClusters: Array<{ wallets: string[]; critical: string[]; evidence: string[] }>; summary: string;
+}
+const isIndependence = (d: ResearchEntry): d is ResearchEntry & IndependenceEntry => typeof d.summary === "string" && typeof d.walletsTotal === "number";
+
+/**
+ * "Independence of the LP wallets": whether the wallets that can stop the sale look like separate actors.
+ * Checked on the pool's recorded read (its LP wallets and Q), so a live page says which read it describes.
+ */
+export function IndependenceSlot({ data, recorded }: { pool: string; data: ResearchEntry | null; recorded?: boolean }) {
   if (!data) return null;
+  if (!isIndependence(data)) return <SlotFrame id="independence" title="Independence of the LP wallets" sub="Whether the wallets that could stop this sale look like separate actors, or move together."><Entry data={data} /></SlotFrame>;
+  const merged = data.q !== null && data.qLinked !== null && data.qLinked < data.q;
   return (
-    <SlotFrame id="independence" title="Independence of the LP wallets" sub="Whether the wallets that could stop this sale look like separate actors, or move together.">
-      <Entry data={data} />
+    <SlotFrame id="independence" title="Independence of the LP wallets" sub="Exit Quorum counts wallets, not owners: one operator splitting liquidity across wallets would inflate it. We look for on-chain links between the wallets: a shared first funder of SOL, or a shared fee payer that created their positions.">
+      <p className="research-lead">{merged ? <><b>{data.q} wallets, as few as {data.qLinked} independent parties.</b> </> : null}{data.summary}</p>
+      {data.criticalClusters.length > 0 && (
+        <ul className="research-evidence">
+          {data.criticalClusters.map((c, i) => <li key={i}>{c.evidence.join("; ")}</li>)}
+        </ul>
+      )}
+      <p className="faint small">
+        Funders traced for {data.walletsTraced} of {data.walletsTotal} LP wallets and {data.criticalTraced} of {data.criticalTotal} of the wallets that can stop the sale; wallets with very long histories can't be traced back to their first funder.
+        Busy addresses (exchanges, programs, keepers) never count as a link. "No link found" is not proof of independence.
+        {!recorded && <> Checked on the pool's recorded read, whose Exit Quorum was {data.q ?? "∞"}; live reads can differ.</>}
+      </p>
     </SlotFrame>
   );
 }
