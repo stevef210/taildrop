@@ -65,6 +65,12 @@ export interface GridBin {
   quotePerCapacity: number;
   /** index into market.prices when the bin already holds liquidity on this side, else -1 */
   marketIndex: number;
+  /**
+   * The bin holds LP shares but none of the quote token (in practice an active bin holding only the sold
+   * token). A deposit there mints shares by value, so quote added to it would be partly owned, and
+   * withdrawable, by the bin's existing LPs; and no deposit in the bin's own ratio adds quote at all.
+   */
+  quoteDepositShared: boolean;
 }
 
 export interface BuiltMarket {
@@ -382,7 +388,9 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
       const g = sellX ? pyx : 1 / pyx;
       const f = feeAt(binId);
       const poolFeeNet = g * (1 - f);
-      out.push({ binId, grossPrice: g, fee: f, netPrice: poolFeeNet * (1 - rIn) * (1 - rOut), quotePerCapacity: (feeOnInput ? poolFeeNet : g) * (1 - rIn), marketIndex: binIndex.get(binId) ?? -1 });
+      const raw = snap.bins.get(binId);
+      const quoteDepositShared = !!raw && raw.liquiditySupply > 0n && (sellX ? raw.amountY : raw.amountX) === 0n;
+      out.push({ binId, grossPrice: g, fee: f, netPrice: poolFeeNet * (1 - rIn) * (1 - rOut), quotePerCapacity: (feeOnInput ? poolFeeNet : g) * (1 - rIn), marketIndex: binIndex.get(binId) ?? -1, quoteDepositShared });
     }
     return out;
   };

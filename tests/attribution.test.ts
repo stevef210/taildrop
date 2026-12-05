@@ -192,3 +192,36 @@ describe("unchanged limit orders are not an LP change", () => {
     });
   }
 });
+
+// A wallet that only locks (or whose lock ends) holds the same shares, but its liquidity moves between what it can
+// withdraw and what stays: the LP-allocation component moves R_k, so the wallet must be listed with that change.
+describe("a lock-only change is an LP change of that wallet", () => {
+  for (const f of fixtures) {
+    const A = f.snap as PoolSnapshot;
+    const side = sideOf(f);
+    const base = curve(A, side, 0.05, Date.parse(A.fetchedAt) / 1000);
+    const p = { side, eps: 0.05, size: sizeFor(base.R), kMax: 5 };
+    const top = () => base.b.market.controllers[dualCurve(base.b.market, base.b.spotPrice * 0.95).coalitions[1][0]];
+
+    it(`${f.name}: the worst single LP locks its positions → listed as "locked", R_1 rises`, () => {
+      const id = top().id;
+      const B = clone(A);
+      for (const pos of B.positions.filter((x) => x.owner === id)) pos.lockReleasePoint = B.currentPoint + 10n ** 12n;
+      const a = attributeChange(A, at(B, 10), p);
+      const o = a.owners.find((x) => x.owner === id);
+      expect(o?.change).toBe("locked");
+      expect(a.observed.ownersChanged).toBe(1);
+      expect(a.shapley.lps[1]).toBeGreaterThan(0);
+      expect(o!.effect[1]).toBeGreaterThan(0);
+    });
+
+    it(`${f.name}: and back (the lock ended) → "unlocked"`, () => {
+      const id = top().id;
+      const L = clone(A);
+      for (const pos of L.positions.filter((x) => x.owner === id)) pos.lockReleasePoint = L.currentPoint + 10n ** 12n;
+      const a = attributeChange(L, at(clone(A), 10), p);
+      expect(a.owners.find((x) => x.owner === id)?.change).toBe("unlocked");
+      expect(a.observed.ownersChanged).toBe(1);
+    });
+  }
+});

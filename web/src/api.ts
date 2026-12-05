@@ -132,7 +132,7 @@ export interface ArchitectResult {
   buffered?: { rate: number; size: number; quorum: number | null; targets: ArchitectStep[] } | null;
 }
 export type ChangeFactor = "market" | "fees" | "lps";
-export interface ChangeOwner { owner: string; change: "new" | "exited" | "left-sale-side" | "added" | "reduced" | "moved" | "rebalanced"; capacityBefore: number; capacityAfter: number; quoteBefore: number; quoteAfter: number; effect: number[] }
+export interface ChangeOwner { owner: string; change: "new" | "exited" | "left-sale-side" | "added" | "reduced" | "moved" | "rebalanced" | "locked" | "unlocked"; capacityBefore: number; capacityAfter: number; quoteBefore: number; quoteAfter: number; effect: number[] }
 export interface ChangeState { fetchedAt: string; slots: Record<string, number>; worstDepth: number[]; quorum: number | null; spot: number; tau: number }
 export interface ChangeAttribution {
   params: { side: string; eps: number; size: number; kMax: number };

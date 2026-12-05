@@ -23,6 +23,9 @@ export function candidateBins(built: BuiltMarket, tau: number, floor = 1, maxBin
   const out: CandidateBin[] = [];
   for (const g of grid) {
     if (g.netPrice < tau * floor * (1 - 1e-12)) break;
+    // quote added to a bin that holds shares but no quote would be partly the existing LPs' (shares are
+    // minted by value), so it would not all stay locked: not a place the program can put protected quote
+    if (g.quoteDepositShared) continue;
     out.push({ binId: g.binId, netPrice: g.netPrice, quotePerCapacity: g.quotePerCapacity, marketIndex: g.marketIndex });
   }
   return out;
@@ -137,7 +140,7 @@ export function designReinforcement(built: BuiltMarket, tau: number, size: numbe
     /** what the number is, and what it is not */
     scope: {
       objective: `Minimum protected quote inventory across the ${cands.length} permitted bins`,
-      candidates: "Permitted bins run from the active bin outward on the sale's side while the bin's net price after fees is at or above the threshold τ, so every added unit sells within the tolerance.",
+      candidates: "Permitted bins run from the active bin outward on the sale's side while the bin's net price after fees is at or above the threshold τ, so every added unit sells within the tolerance. A bin that holds LP shares but none of the quote token (an active bin holding only the sold token) is left out: a deposit there mints shares by value, so part of the added quote would belong to the bin's existing LPs, who could withdraw it.",
       outsideBand: "The constraint is on the sale's average price, so liquidity in bins below τ also counts (better bins' surplus pays for it) and is cheaper per unit: with those bins allowed the minimum can be lower. It is a minimum over the permitted bins, not over every placement.",
       excluded: [
         "sold-token (base) inventory a deposit into the active bin may need",
