@@ -2,13 +2,13 @@
  "generatedBy": "agent/sim/validate.ts",
  "summary": {
   "live": {
-   "quotes": 168,
-   "pools": 7,
-   "exactRaw": 168,
-   "within1Raw": 168,
+   "quotes": 214,
+   "pools": 9,
+   "exactRaw": 214,
+   "within1Raw": 214,
    "maxAbsRaw": 0,
-   "bothFull": 140,
-   "partialOrNoFill": 28,
+   "bothFull": 180,
+   "partialOrNoFill": 34,
    "fillStatusDisagree": 0,
    "relErr": {
     "median": 0,
@@ -16,7 +16,9 @@
     "p99": 0,
     "max": 0
    },
-   "consumedMismatch": 0
+   "consumedMismatch": 0,
+   "capApplied": 39,
+   "capAppliedExact": 39
   },
   "recorded": {
    "quotes": 203,
@@ -33,7 +35,9 @@
     "p99": 0,
     "max": 0
    },
-   "consumedMismatch": 0
+   "consumedMismatch": 0,
+   "capApplied": 0,
+   "capAppliedExact": 0
   },
   "replay": {
    "quotes": 741,
@@ -50,7 +54,9 @@
     "p99": 0,
     "max": 0
    },
-   "consumedMismatch": 0
+   "consumedMismatch": 0,
+   "capApplied": 0,
+   "capAppliedExact": 0
   }
  },
  "worst": [],

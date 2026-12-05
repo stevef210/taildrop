@@ -35,6 +35,8 @@ interface Row {
   set: Set; source: string; pool: string; side: "sellX" | "sellY"; state: string;
   amountIn: string; simOut: string; sdkOut: string; dRaw: string; relErr: number | null;
   simFilled: boolean; sdkFilled: boolean | null; consumedDelta: string | null; bins: number; note?: string;
+  /** the Token-2022 per-transfer maximum fee applied to the input / output transfer */
+  capIn?: boolean; capOut?: boolean;
 }
 
 const rows: Row[] = [];
@@ -45,7 +47,10 @@ const roundRaw = (x: number, d: number) => BigInt(Math.round(x * 10 ** d));
 
 function push(set: Set, source: string, pool: SimPool, side: "sellX" | "sellY", state: string, amountIn: bigint, sim: ReturnType<typeof swapExactIn>, sdkOut: bigint, sdkFilled: boolean | null, sdkConsumed: bigint | null, note?: string) {
   const d = sim.received - sdkOut;
-  rows.push({
+  const inTok = side === "sellX" ? pool.tokenX : pool.tokenY, outTok = side === "sellX" ? pool.tokenY : pool.tokenX;
+  const capped = (t: typeof inTok, fee: bigint) => t.hasTransferFee && fee > 0n && fee === t.maxTransferFee;
+  const caps = { ...(capped(inTok, sim.transferFeeIn) ? { capIn: true } : {}), ...(capped(outTok, sim.transferFeeOut) ? { capOut: true } : {}) };
+  rows.push({ ...caps,
     set, source, pool: pool.pool, side, state, amountIn: amountIn.toString(), simOut: sim.received.toString(), sdkOut: sdkOut.toString(),
     dRaw: d.toString(), relErr: sdkOut > 0n ? Math.abs(Number(d)) / Number(sdkOut) : sim.received === 0n ? 0 : null,
     simFilled: sim.filled, sdkFilled, consumedDelta: sdkConsumed === null ? null : (sim.consumedIn - sdkConsumed).toString(), bins: sim.steps.length, note,
@@ -64,11 +69,29 @@ function sizes(snap: PoolSnapshot, side: "sellX" | "sellY", nowSec: number): big
   return xs.map((x) => toRaw(x, b.soldToken.decimals)).filter((x) => x > 0n);
 }
 
+/**
+ * Sizes on both sides of the point where a Token-2022 fee cap starts to bind (fee = maximum): on the
+ * input transfer, and on the output transfer (converted to input at the active-bin price). Empty when
+ * no token has a cap reachable within 3x the side's capacity.
+ */
+function capSizes(snap: PoolSnapshot, side: "sellX" | "sellY", nowSec: number): bigint[] {
+  const b = buildMarket(snap, { side, partition: "address", unknown: "fixed", nowSec });
+  const total = totalCapacity(b.market).reduce((a, x) => a + x, 0);
+  if (!(total > 0)) return [];
+  const sfy = side === "sellX";
+  const inTok = sfy ? snap.tokenX : snap.tokenY, outTok = sfy ? snap.tokenY : snap.tokenX;
+  const bind = (t: typeof inTok) => (t.hasTransferFee && t.transferFeeBps > 0 ? (Number(t.maxTransferFee) * 10_000) / t.transferFeeBps / 10 ** t.decimals : Infinity);
+  const out: number[] = [];
+  const bi = bind(inTok), bo = bind(outTok) / b.spotPrice; // output UI -> input UI at spot (quote per sold unit)
+  for (const t of [bi, bo]) if (Number.isFinite(t)) for (const m of [0.5, 0.9, 1.1, 2, 10]) out.push(t * m);
+  return [...new Set(out.filter((x) => x > 0 && x <= total * 3).map((x) => toRaw(x, b.soldToken.decimals)))].filter((x) => x > 0n);
+}
+
 function replaySet(source: string, snap: PoolSnapshot, nowSec: number) {
   const pool = fromSnapshot(snap);
   for (const side of ["sellX", "sellY"] as const) {
     const sfy = side === "sellX";
-    const xs = sizes(snap, side, nowSec);
+    const xs = [...sizes(snap, side, nowSec), ...capSizes(snap, side, nowSec)];
     for (const x of xs) {
       const sim = swapExactIn(pool, sfy, x, nowSec);
       const q = replaySdkQuote(pool, sfy, x, nowSec);
@@ -161,6 +184,10 @@ const LIVE_POOLS = (process.env.UNDERTOW_LIVE_POOLS ?? [
   "CcXK5ixHDZ4uxCYqrgKx6VBUR4wACu6fw7KfKUvaZdMY", // 3 positions
   "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv", // KLED/SOL
   "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt", // bin step 2, many bins
+  // Token-2022 per-transfer cap that binds at ordinary sizes (found by scanning all ~138k DLMM pools'
+  // fee mints on 2026-12-04; 13 pool sides of 2,887 with a transfer fee had a cap below the reserve)
+  "DzTF9ZRoxngabYgXCrsNiuwTy4imkmrW6mQ621mUoZPi", // LAUNCHCOIN/SOL: 2 % capped at 0.02 LAUNCHCOIN (binds above 1 token)
+  "8ZhY8wxxr3AsGCmzrNYy34shZHid6spM4U2x59otWWx7", // SHADOW/SOL: 0.5 % capped at 0.000003 SHADOW, fee mode OnlyY
 ].join(",")).split(",");
 if (process.argv.includes("--live")) {
   const { createConnection } = await import("../../src/data/rpc.js");
@@ -173,7 +200,7 @@ if (process.argv.includes("--live")) {
       const pool = fromSnapshot(snap);
       for (const side of ["sellX", "sellY"] as const) {
         const sfy = side === "sellX";
-        for (const x of sizes(snap, side, nowSec)) {
+        for (const x of [...sizes(snap, side, nowSec), ...capSizes(snap, side, nowSec)]) {
           const sim = swapExactIn(pool, sfy, x, nowSec);
           const q = liveSdkQuote(snap.dlmm, snap.binArrayAccounts, sfy, x, nowSec);
           push("live", `live ${snap.fetchedAt}`, pool, side, "live state", x, sim, q.outAmount, sdkFull(q, x), q.consumedIn, snap.attempts > 1 ? `read in ${snap.attempts} attempts` : undefined);
@@ -211,6 +238,8 @@ function summarize(rs: Row[]) {
     fillStatusDisagree: fillDisagree.length,
     relErr: { median: q(errs, 0.5), p95: q(errs, 0.95), p99: q(errs, 0.99), max: errs.length ? Math.max(...errs) : NaN },
     consumedMismatch: rs.filter((r) => r.consumedDelta !== null && r.consumedDelta !== "0").length,
+    capApplied: rs.filter((r) => r.capIn || r.capOut).length,
+    capAppliedExact: rs.filter((r) => (r.capIn || r.capOut) && r.dRaw === "0").length,
   };
 }
 const sets: Set[] = ["live", "recorded", "replay"];
@@ -226,11 +255,11 @@ const liveAt: string | null = fs.existsSync(livePath) ? JSON.parse(fs.readFileSy
 const fmt = (x: number) => (Number.isNaN(x) ? "–" : x === 0 ? "0" : x.toExponential(1));
 let md = `# Undertow simulator vs Meteora SDK swapQuote\n\nGenerated by \`npx tsx agent/sim/validate.ts\` (live set: \`--live\`, last run ${liveAt ?? "never"}). Raw rows: \`agent/sim/validation/results.json\` and \`live.json\`.\n\n`;
 md += `Compared amount: what reaches the user (SDK \`outAmount\`, net of the output transfer fee), raw integer units. Δ = simulator − SDK.\n\n`;
-md += `| set | quotes | pools | Δ = 0 raw | max abs Δ raw | rel. error median / p95 / max | fill status disagrees | consumed-in differs |\n|---|---|---|---|---|---|---|---|\n`;
+md += `| set | quotes | pools | Δ = 0 raw | max abs Δ raw | rel. error median / p95 / max | fill status disagrees | consumed-in differs | transfer-fee cap applied (exact) |\n|---|---|---|---|---|---|---|---|---|\n`;
 for (const s of sets) {
   const m = summary[s];
-  if (!m.quotes) { md += `| ${s} | 0 | – | – | – | – | – | – |\n`; continue; }
-  md += `| ${s} | ${m.quotes} | ${m.pools} | ${m.exactRaw} (${((100 * m.exactRaw) / m.quotes).toFixed(1)} %) | ${m.maxAbsRaw} | ${fmt(m.relErr.median)} / ${fmt(m.relErr.p95)} / ${fmt(m.relErr.max)} | ${m.fillStatusDisagree} | ${m.consumedMismatch} |\n`;
+  if (!m.quotes) { md += `| ${s} | 0 | – | – | – | – | – | – | – |\n`; continue; }
+  md += `| ${s} | ${m.quotes} | ${m.pools} | ${m.exactRaw} (${((100 * m.exactRaw) / m.quotes).toFixed(1)} %) | ${m.maxAbsRaw} | ${fmt(m.relErr.median)} / ${fmt(m.relErr.p95)} / ${fmt(m.relErr.max)} | ${m.fillStatusDisagree} | ${m.consumedMismatch} | ${m.capApplied} (${m.capAppliedExact}) |\n`;
 }
 md += `\nSets: **live** = simulator on the decoded bins vs swapQuote on the pool's real BinArray accounts read in the same snapshot; **recorded** = SDK quotes recorded at capture time (fixtures and certificates, including worst-coalition counterfactuals); **replay** = swapQuote replayed offline on every committed snapshot, 0.1 %–300 % of side capacity and after the worst 1–3 withdrawals (shares the simulator's bin data, so it checks traversal, fees and transfer fees, not the decoding).\n`;
 if (worst.length) {

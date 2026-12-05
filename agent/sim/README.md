@@ -123,18 +123,19 @@ k is a stress scenario, not a forecast: the coalitions are modelled withdrawals,
 
 | Set | What is compared | Quotes | Exact to the raw unit |
 |---|---|---|---|
-| live | Simulator on the decoded bins vs `swapQuote` on the pool's real BinArray accounts, LbPair and mints, read in the same snapshot, clock pinned. 7 pools; 12 sizes per side from 0.1 % to 300 % of capacity. | 168 | 168 (100 %) |
+| live | Simulator on the decoded bins vs `swapQuote` on the pool's real BinArray accounts, LbPair and mints, read in the same snapshot, clock pinned. 9 pools; 12 sizes per side from 0.1 % to 300 % of capacity, plus sizes either side of any reachable transfer-fee cap. | 214 | 214 (100 %) |
 | recorded | SDK quotes TailDrop recorded at capture time on the real accounts (`tests/fixtures`, `examples/*/certificate.json`), including quotes after the worst coalitions withdrew. | 203 | 203 (100 %) |
 | replay | `swapQuote` replayed offline on every committed snapshot (10 baselines, 4 fixtures, 4 certificates), both directions, past capacity, and after the worst 1–3 withdrawals. | 741 | 741 (100 %) |
 
-Fill error versus the SDK on these 1,112 quotes:
+Fill error versus the SDK on these 1,158 quotes:
 - 0 raw units in every case: median, p95 and maximum relative error are all 0;
 - full fill / partial fill status agrees everywhere;
 - `consumedInAmount` agrees everywhere.
 
 The sample covers:
 - the active bin only, and swaps crossing up to about 650 bins;
-- 0.2 % and 1 % Token-2022 transfer fees. The per-transfer cap is not hit by these quotes; a unit test checks it on both transfers and against the SDK replayed with a capped mint;
+- 0.2 % and 1 % Token-2022 transfer fees;
+- the per-transfer fee cap, applied in 39 live quotes, all exact. The pools are LAUNCHCOIN/SOL `DzTF9Zro…` (2 % capped at 0.02 tokens) and SHADOW/SOL `8ZhY8wxx…` (0.5 % capped at 0.000003 tokens, fee mode OnlyY). The cap applies on the input transfer 15 times and on the output 24 times, including partial fills. A scan of all ~138k DLMM pools on 2026-12-04 found only 13 pool sides, of 2,887 with a transfer fee, whose cap applies below the pool's reserve; the other caps are far too high to matter. LAUNCHCOIN/SOL held no SOL at the time, so it was quoted in the buy direction only;
 - both collect-fee modes;
 - pools with resting limit orders that the swaps fill: ZEC/USDC bids, OPENAI/USDC asks, and the orders in the `5D6Y…` and KLED/SOL pools.
 
@@ -152,7 +153,7 @@ The replay set rebuilds the SDK's inputs from the same decoded bins, so it check
    - MEV and sandwiching;
    - Jito tips;
    - competition for the same liquidity in the same slot.
-4. **Limit orders.** The snapshot keeps one total per bin (open + processed-remaining). The SDK fills them in two parts at the same price, so the split could only move integer rounding; none appeared in the 371 live and recorded quotes. Withdrawing an owner's limit orders takes their amount from that total.
+4. **Limit orders.** The snapshot keeps one total per bin (open + processed-remaining). The SDK fills them in two parts at the same price, so the split could only move integer rounding; none appeared in the 417 live and recorded quotes. Withdrawing an owner's limit orders takes their amount from that total.
 5. **Token-2022 beyond transfer fees.** Transfer hooks, pausable mints and other extensions are not modelled. The fee terms are those of the snapshot's epoch.
 6. **Account costs.** ATA creation rent, wSOL wrap and unwrap, and position or account rent are not counted.
 7. **Worst-k.**
