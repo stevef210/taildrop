@@ -1778,9 +1778,9 @@ function Venues({ venues, current, sym }: { venues: Awaited<ReturnType<typeof ap
 /* ---------------- Method ---------------- */
 
 const METHOD_TOC: Array<[string, string]> = [
-  ["m-summary", "Summary"], ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-stress", "Why not TVL, HHI or the usual stress test"], ["m-greedy", "Heuristics vs exact"], ["m-prior", "Related work"],
+  ["m-plain", "In plain words"], ["m-summary", "Summary"], ["m-question", "The question"], ["m-model", "Market model"], ["m-exact", "Exact computation"], ["m-stress", "Why not TVL, HHI or the usual stress test"], ["m-greedy", "Heuristics vs exact"], ["m-prior", "Related work"],
   ["m-reads", "Live and recorded reads"], ["m-pool", "The pool page"], ["m-verify", "Verification"], ["m-strengthen", "Strengthen"],
-  ["m-changes", "What changed"], ["m-home", "Homepage ranking"], ["m-facts", "TailFacts"], ["m-discoveries", "Discoveries"], ["m-data", "CoinGecko and Solana"], ["m-limits", "What this does not claim"],
+  ["m-changes", "What changed"], ["m-home", "Homepage ranking"], ["m-facts", "TailFacts"], ["m-discoveries", "Discoveries"], ["m-data", "CoinGecko and Solana"], ["m-stable", "Is Q stable?"], ["m-limits", "What this does not claim"],
 ];
 
 /**
@@ -1807,12 +1807,19 @@ function Method() {
           <h1>How TailDrop computes the Exit Quorum</h1>
           <p className="lead">The fewest liquidity-provider wallets whose withdrawal stops your sale. Computed exactly from every Meteora DLMM position on Solana, then checked against Meteora's own quote engine.</p>
 
+          <section className="method-plain" aria-labelledby="m-plain">
+            <h2 id="m-plain">In plain words</h2>
+            <p>A long-tail token's pool can look deep and still be one or two wallets away from not taking your sale. Liquidity on Meteora DLMM sits in price bins, and each bin belongs to the wallets that deposited it, and unless a position is locked, its owner can withdraw it at any time. TailDrop asks: <b>if the worst-placed LP wallets left, could you still sell?</b> The answer is one number, the <b>Exit Quorum</b>: how many wallets would have to withdraw to stop a sale of your size within your price tolerance.</p>
+            <p>The usual check removes the biggest LPs. That misses wallets that are not the biggest but sit exactly where your sale fills. On the KLED/SOL recording ($2,000 within 5 %), removing the 8 biggest LPs leaves $4,060 sellable, so the sale looks safe; the right 8 leave $1,822, and it fails. TailDrop finds the right wallets for every count at once, checks the result against Meteora's own quote engine, writes it to a file anyone can re-check offline, and prices the cheapest locked liquidity that would make the sale survive.</p>
+            <p><b>Solana</b> supplies who can withdraw what (every position, read at a stated slot). <b>CoinGecko</b> chooses which pools to look at, turns dollars into tokens, and supplies the market view beside the exit: reported reserve, price, volume, holders, trades and other venues. The rest of this page is the detail.</p>
+          </section>
+
           <section className="method-summary" aria-labelledby="m-summary">
             <h2 id="m-summary">Summary</h2>
             <dl>
-              <div><dt>Question</dt><dd>Selling <i>q</i> tokens into one pool within an average discount ε: what is the fewest LP wallets whose withdrawal makes the sale impossible? That is the Exit Quorum Q. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-question"); }}>More</a></dd></div>
+              <div><dt>Question</dt><dd>You sell a given amount into one pool and accept at most a given average discount to the price. What is the fewest LP wallets whose withdrawal makes that sale impossible? That is the Exit Quorum, Q. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-question"); }}>More</a></dd></div>
               <div><dt>Market model</dt><dd>Each Meteora DLMM bin is a fixed-price venue, fees included, its capacity split among the wallets that can withdraw it. Read from every position on Solana; one static snapshot. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-model"); }}>More</a></dd></div>
-              <div><dt>Result</dt><dd>The exact worst-case depth after k withdrawals, for every k, by LP duality, and Q from it. The same dual gives worst-case proceeds, every sale size and tolerance from one precomputation, and the inverse: the least locked liquidity that makes the sale survive. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-exact"); }}>More</a></dd></div>
+              <div><dt>Result</dt><dd>The exact worst-case depth (what is still sellable) after k withdrawals, for every k, by LP duality, and Q from it. The same dual gives worst-case proceeds, every sale size and tolerance from one precomputation, and the inverse: the least locked liquidity that makes the sale survive. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-exact"); }}>More</a></dd></div>
               <div><dt>Evidence</dt><dd>Meteora's SDK re-quotes the sale, also with the worst wallets removed. An Exit Certificate names a witness set and proves no smaller set suffices; it re-derives offline. Heuristics are shown on the same snapshots: the largest-LP test is often wrong; price-aware rankings and greedy usually find the exact Q, but cannot certify it. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-verify"); }}>Verification</a> · <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-greedy"); }}>Heuristics</a></dd></div>
               <div><dt>Limitations</dt><dd>Addresses, not identities. No probability of withdrawal. One snapshot, one pool exact; other venues approximate. <a href="#/method" onClick={(e) => { e.preventDefault(); scrollToId("m-limits"); }}>More</a></dd></div>
             </dl>
@@ -1873,17 +1880,19 @@ function Method() {
             <li><span className="mode-badge recorded sm">Recorded</span> One read committed to the repository, served from disk with no Solana or CoinGecko call. It opens instantly, its numbers never move, and its scenario is fixed at $2,000 within 5 %. Four pools are recorded: BTC/SOL ("BTC" is the Solana token C5xph2…pump, not Bitcoin), KLED/SOL, OPENAI/USDC and wNEAR/USDC. Each has a Live link next to it.</li>
           </ul>
           <p><b>One read per page.</b> A live pool page pins its snapshot. The pool answer carries the time of its read, and the other tabs (Strengthen, What changed, the market context and route, the downloads) ask the server for that same read, which it keeps for 15 minutes after its last use. Strengthen and What changed show the slot and UTC time of the read they used, and say so if the server no longer had the page's read and used a newer one.</p>
-          <p>The homepage has the same choice. <b>Recorded</b> shows one collector cycle: about 190 Meteora DLMM pools, read from Solana by a collector that runs every 30 minutes. <b>Live scan</b> lets CoinGecko discover a cohort by reserve range, then reads each pool from Solana, one at a time.</p>
+          <p>The homepage has the same choice. <b>Recorded</b> shows one collector cycle: 191 Meteora DLMM pools, read from Solana by a collector that runs every 30 minutes. <b>Live scan</b> lets CoinGecko discover a cohort by reserve range, then reads each pool from Solana, one at a time.</p>
 
           <h2 id="m-pool">The pool page</h2>
+          <p>The tabs, in the order the page shows them:</p>
           <ul>
             <li><b>Overview.</b> Q, the depth left after the worst k withdrawals next to the usual stress test, the largest sale that survives any k exits (R<sub>k</sub>), and the pool's TailFacts.</li>
-            <li><b>Sensitivity.</b> Q across sale sizes and tolerances, and how firm it is: another reference price, a weighted count (the least quote liquidity whose removal stops the sale), greedy search, and other ways of grouping positions into owners.</li>
-            <li><b>Who holds the exit.</b> The worst coalition for each budget k (each solved on its own, so the worst k-set need not contain the worst (k−1)-set), and each wallet's own exit next to its share of the inventory.</li>
             <li><b>Strengthen.</b> The least protected liquidity that makes the sale survive k withdrawals, and when locks expire.</li>
+            <li><b>Verification.</b> The Exit Certificate and Liquidity Passport downloads, the SDK checks and attribution coverage.</li>
+            <li><b>Who holds the exit.</b> The worst coalition for each budget k (each solved on its own, so the worst k-set need not contain the worst (k−1)-set), and each wallet's own exit next to its share of the inventory.</li>
+            <li><b>Exit anatomy.</b> How many groups of wallets of each size stop the sale, the wallets every such group needs, and how many of the largest-LP test's wallets must be swapped before it finds one.</li>
+            <li><b>Sensitivity.</b> Q across sale sizes and tolerances, and how firm it is: another reference price, a weighted count (the least quote liquidity whose removal stops the sale), greedy search, and other ways of grouping positions into owners.</li>
             <li><b>What changed.</b> The change since an earlier read, split among market, fees and LPs.</li>
             <li><b>Market &amp; venues.</b> A market run against circulating supply, CoinGecko context, the route to settlement for pools not quoted in SOL, USDC or USDT, and the token across its other venues.</li>
-            <li><b>Verification.</b> The Exit Certificate and Liquidity Passport downloads, the SDK checks and attribution coverage.</li>
           </ul>
 
           <h2 id="m-verify">Verification</h2>
@@ -1901,7 +1910,7 @@ function Method() {
           <BuildTests />
 
           <h2 id="m-strengthen">Strengthen: the inverse question</h2>
-          <p>Exit Quorum asks how many withdrawals break a sale. TailDrop Architect asks what would make it survive them: the least <i>protected</i> liquidity (for example a locked position) to add, and in which bins, so that R<sub>k</sub> ≥ q. Added liquidity cannot withdraw, so by the same duality the least-cost answer is a covering linear program over the same breakpoints:</p>
+          <p>Exit Quorum asks how many withdrawals break a sale. Strengthen asks what would make it survive them: the least <i>protected</i> liquidity (for example a locked position) to add, and in which bins, so that R<sub>k</sub> ≥ q. Added liquidity cannot withdraw, so by the same duality the least-cost answer is a covering linear program over the same breakpoints:</p>
           <pre>minimize Σ_j g_j b_j   s.t.   Σ_j w_j(λ) b_j ≥ q − D_k(λ)  for every breakpoint λ,   b ≥ 0</pre>
           <p>where D<sub>k</sub>(λ) is the weighted depth left after the k largest controller contributions at λ, and g<sub>j</sub> the quote inventory per unit of capacity in bin j. It is exact for the model, not a relaxation, and solves in milliseconds. By default only bins within the tolerance are allowed, so every added unit sells at an acceptable price.</p>
           <ul>
@@ -1922,7 +1931,7 @@ function Method() {
           <ul>
             <li><b>Most withdrawal-dependent.</b> Pools that can take the sale now, fewest withdrawals to break it first, then the deepest pool. Grouped by band. Pools with Q = 0 are a separate group, <i>Insufficient depth now</i>, collapsed at the end: they fail before any withdrawal, so they are not ranked.</li>
             <li><b>Stress test is wrong.</b> Confirmed disagreements only: pools where the largest-LP test says the sale survives withdrawals that, in the exact worst case, break it, counted strictly as above. Largest gap first. When the test finds no break within its search limit and the exact Q lies beyond that limit, the pool is <i>unresolved</i>, counted apart and not listed.</li>
-            <li><b>Reserve vs sellable.</b> What can be sold within ε now, as a share of CoinGecko's reported reserve. Smallest share first.</li>
+            <li><b>Reserve vs sellable.</b> What can be sold within ε now, as a share of CoinGecko's reported reserve. Smallest share first. It needs the cycle's CoinGecko reserves, which are withheld once the cycle is more than 24 h old.</li>
           </ul>
           <p>Ties go to the deeper pool, then the pool address, so the order never depends on the order pools were read.</p>
 
@@ -1947,7 +1956,7 @@ function Method() {
           <ul>
             <li>pool discovery for the live scan and the collector panel;</li>
             <li>USD prices, which turn the sale size into tokens and depth into dollars, and the optional market reference price;</li>
-            <li>the reported reserve and 24h volume shown next to sellable depth;</li>
+            <li>the reported reserve and 24h volume shown next to sellable depth. CoinGecko's API terms limit how long its data may be kept, so a recorded read more than 24 h old shows these as withheld; open the pool live for current values;</li>
             <li>the Market &amp; venues context: holders and top holders, recent trades, volatility, other venues and their ±2 % depth, and circulating supply for the market run;</li>
             <li>balances for venues other than Meteora DLMM in the token view, approximated as constant-product pools.</li>
           </ul>
