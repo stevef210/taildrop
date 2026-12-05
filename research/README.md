@@ -65,3 +65,29 @@ Results of the run on 2026-12-04:
   - Protect-only: $131.76 at k = 8 (13.61% of one provider, 8ryc…), $300.87 at k = 9, $472.94 at k = 10, and $1,902.00 when every provider may leave (k = 60).
   - Add-new: $100.34 at k = 8, in the certificate's own candidate bins. This equals the certificate's Strengthen answer (1.55793 SOL).
 - **The two kinds of cost are not comparable.** Protection needs the provider's consent and costs it the option to withdraw. Adding liquidity needs new capital. Whether a given Meteora position can be locked this way is not verified.
+
+## lp-wallets/
+
+Who the exits depend on: positions, strategies, program-owned owners, wallets across pools, and a prototype join of Exit Anatomy × Nexus × What changed for the four recordings. Findings are in [`docs/research/LP-WALLETS.md`](../docs/research/LP-WALLETS.md). Inputs are committed data only (`baselines/`, `examples/`, `reports/nexus-owners.json` or else `reports/nexus.json`, `reports/change-study.json`, `reports/panel-latest.json`).
+
+| File | What it is |
+|---|---|
+| `wallets.ts` | Every position and owner in `baselines/`: width, side, shape, fields, M, witness, program-owned. Writes `out/wallets.json` (not committed, ~0.6 MB). |
+| `crosspool.ts` | Owners across the baseline pools, Nexus × change-study, one-wallet pools, and a check that the baselines reproduce Nexus. |
+| `strategies.ts` | Width, side and shape counts, M = 0 owners, ladders, program-owned owners, limit orders, KLED churn between its two baseline reads. |
+| `dossier.ts` | Per recording: Exit Anatomy common wallets and participants, joined to their M over time, What changed, Nexus and other pools. |
+| `out/summary.txt` | The printed output of the run used for the note. |
+| `profit-fetch.ts` | Each LP wallet's closed and open DLMM positions (deposits, withdrawals, claimed fees, PnL) from Meteora's public data API. Writes `out/profit-raw/` (not committed, ~211 MB; resumable). |
+| `profit.ts` | Edge over holding per (wallet, pool), whether it persists from a wallet's earlier pools to its later ones, a shrunken ranking, and the link to Nexus and the change study. Writes `out/profit.json`; findings in [`docs/research/LP-PROFIT.md`](../docs/research/LP-PROFIT.md). |
+| `out/profit-summary.txt` | The printed output of the `profit.ts` run used for that note. |
+| `profit-verify.ts` | Checks `profit.ts`'s pool-level edge estimate position by position (each position's deposits valued at its own close, from Meteora's position events and pool OHLCV) for the top 25 ranked wallets and 25 random control wallets. Writes `out/profit-verify.json` and `out/profit-verify-summary.txt`; raw responses in `out/profit-verify-raw/` (not committed). |
+
+```
+npx tsx research/lp-wallets/wallets.ts && npx tsx research/lp-wallets/crosspool.ts && npx tsx research/lp-wallets/strategies.ts && npx tsx research/lp-wallets/dossier.ts
+```
+
+The profit study (`profit-fetch.ts`, then `profit.ts`) also reads Meteora's data API, so unlike the rest of this folder it does not use committed data only.
+
+## quant/
+
+This folder holds anomaly detectors, walk-forward predictive tests and ranking-architecture prototypes for a possible opportunity ranking. They run on the collector history and on full panel reads. Results and verdicts are in [`docs/research/QUANT-ANOMALIES.md`](../docs/research/QUANT-ANOMALIES.md), and the scripts are listed in [`quant/README.md`](quant/README.md). The Python code uses numpy, scipy, pandas and scikit-learn. Raw inputs stay in the gitignored `data/`.

@@ -1,0 +1,644 @@
+{
+ "n_rows": 6862,
+ "blocks": {
+  "0": {
+   "cycles": 7,
+   "rows": 1208
+  },
+  "1": {
+   "cycles": 22,
+   "rows": 3695
+  },
+  "2": {
+   "cycles": 12,
+   "rows": 1959
+  }
+ },
+ "base_rates": {
+  "y_move": 0.095016,
+  "y_crunch": 0.070096,
+  "y_fail": 0.017633,
+  "y_qdrop": 0.130866
+ },
+ "pools_with_sigma": 173,
+ "targets": {
+  "y_move": {
+   "logit": {
+    "B0_price_volume_momentum": [
+     0.705836,
+     0.709192
+    ],
+    "B1_plus_liquidity": [
+     0.725175,
+     0.722918
+    ],
+    "B2_plus_fee_state": [
+     0.736152,
+     0.73326
+    ],
+    "TD_lp_structure": [
+     0.732842,
+     0.729965
+    ],
+    "TD_only": [
+     0.524037,
+     0.519236
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.736152,
+      "auc_full": 0.732842,
+      "diff_ci95": [
+       -0.019384,
+       0.015933
+      ],
+      "boot_p_diff_le_0": 0.672,
+      "test_events": 321,
+      "test_rows": 3695,
+      "perm_null_auc_q95": 0.732251,
+      "perm_p": 0.049505
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.73326,
+      "auc_full": 0.729965,
+      "diff_ci95": [
+       -0.010748,
+       0.004635
+      ],
+      "boot_p_diff_le_0": 0.824,
+      "test_events": 296,
+      "test_rows": 1959,
+      "perm_null_auc_q95": 0.734648,
+      "perm_p": 0.475248
+     }
+    ]
+   },
+   "gbm": {
+    "B0_price_volume_momentum": [
+     0.671064,
+     0.717222
+    ],
+    "B1_plus_liquidity": [
+     0.645448,
+     0.719354
+    ],
+    "B2_plus_fee_state": [
+     0.646947,
+     0.720068
+    ],
+    "TD_lp_structure": [
+     0.624271,
+     0.731629
+    ],
+    "TD_only": [
+     0.54718,
+     0.625232
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.646947,
+      "auc_full": 0.624271,
+      "diff_ci95": [
+       -0.039665,
+       -0.004902
+      ],
+      "boot_p_diff_le_0": 0.994,
+      "test_events": 321,
+      "test_rows": 3695
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.720068,
+      "auc_full": 0.731629,
+      "diff_ci95": [
+       -0.001102,
+       0.020801
+      ],
+      "boot_p_diff_le_0": 0.044,
+      "test_events": 296,
+      "test_rows": 1959
+     }
+    ]
+   },
+   "univariate_spearman": {
+    "absret_z": 0.22664,
+    "ltx": 0.160594,
+    "lsig": -0.141604,
+    "lvol": 0.130017,
+    "lfee": -0.045527,
+    "frag5": 0.037924,
+    "lctrl": -0.036958,
+    "frag1": 0.034763,
+    "dQ": -0.032451,
+    "top1": 0.029302,
+    "dlvol": 0.029136,
+    "dldepth": -0.021096,
+    "dlres": -0.019256,
+    "lQ10k": -0.017647,
+    "lQ500": -0.01364,
+    "ldepth": -0.013158,
+    "exec_share": -0.013004,
+    "naive_gap": -0.009777,
+    "band_shape": -0.008802,
+    "ret": 0.005843,
+    "chg24": 0.005054,
+    "dctrl": -0.004517,
+    "dtop1": 0.00421,
+    "lres": -0.00394,
+    "lQ": -0.002099,
+    "dlfee": 0.001053
+   }
+  },
+  "y_crunch": {
+   "logit": {
+    "B0_price_volume_momentum": [
+     0.653024,
+     0.604589
+    ],
+    "B1_plus_liquidity": [
+     0.701523,
+     0.662012
+    ],
+    "B2_plus_fee_state": [
+     0.726103,
+     0.668209
+    ],
+    "TD_lp_structure": [
+     0.689864,
+     0.660854
+    ],
+    "TD_only": [
+     0.653309,
+     0.594381
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.726103,
+      "auc_full": 0.689864,
+      "diff_ci95": [
+       -0.059234,
+       -0.012068
+      ],
+      "boot_p_diff_le_0": 0.998,
+      "test_events": 246,
+      "test_rows": 3695,
+      "perm_null_auc_q95": 0.720965,
+      "perm_p": 0.861386
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.668209,
+      "auc_full": 0.660854,
+      "diff_ci95": [
+       -0.017042,
+       0.008558
+      ],
+      "boot_p_diff_le_0": 0.78,
+      "test_events": 193,
+      "test_rows": 1959,
+      "perm_null_auc_q95": 0.670311,
+      "perm_p": 0.732673
+     }
+    ]
+   },
+   "gbm": {
+    "B0_price_volume_momentum": [
+     0.657316,
+     0.646891
+    ],
+    "B1_plus_liquidity": [
+     0.711958,
+     0.696906
+    ],
+    "B2_plus_fee_state": [
+     0.716212,
+     0.704697
+    ],
+    "TD_lp_structure": [
+     0.702187,
+     0.705678
+    ],
+    "TD_only": [
+     0.702996,
+     0.679842
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.716212,
+      "auc_full": 0.702187,
+      "diff_ci95": [
+       -0.02828,
+       0.002946
+      ],
+      "boot_p_diff_le_0": 0.948,
+      "test_events": 246,
+      "test_rows": 3695
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.704697,
+      "auc_full": 0.705678,
+      "diff_ci95": [
+       -0.030718,
+       0.041073
+      ],
+      "boot_p_diff_le_0": 0.456,
+      "test_events": 193,
+      "test_rows": 1959
+     }
+    ]
+   },
+   "univariate_spearman": {
+    "ldepth": -0.136837,
+    "lfee": 0.115753,
+    "lres": -0.115308,
+    "lQ": -0.095501,
+    "lQ10k": -0.093518,
+    "top1": -0.086116,
+    "lsig": 0.078431,
+    "exec_share": -0.072196,
+    "dldepth": 0.069337,
+    "absret_z": 0.067411,
+    "frag1": -0.067116,
+    "frag5": -0.061073,
+    "lctrl": 0.045499,
+    "lQ500": -0.043667,
+    "naive_gap": 0.043053,
+    "ltx": 0.039286,
+    "dQ": 0.034554,
+    "ret": 0.033237,
+    "band_shape": -0.031528,
+    "dlres": -0.031393,
+    "dctrl": 0.022594,
+    "dlvol": -0.020728,
+    "chg24": -0.019041,
+    "dtop1": -0.01123,
+    "lvol": 0.00524,
+    "dlfee": -0.002925
+   }
+  },
+  "y_fail": {
+   "logit": {
+    "B0_price_volume_momentum": [
+     0.784336,
+     0.703907
+    ],
+    "B1_plus_liquidity": [
+     0.894887,
+     0.826204
+    ],
+    "B2_plus_fee_state": [
+     0.887613,
+     0.830383
+    ],
+    "TD_lp_structure": [
+     0.869968,
+     0.859139
+    ],
+    "TD_only": [
+     0.833949,
+     0.845758
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.887613,
+      "auc_full": 0.869968,
+      "diff_ci95": [
+       -0.036408,
+       0.001096
+      ],
+      "boot_p_diff_le_0": 0.97,
+      "test_events": 66,
+      "test_rows": 2897,
+      "perm_null_auc_q95": 0.899205,
+      "perm_p": 0.772277
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.830383,
+      "auc_full": 0.859139,
+      "diff_ci95": [
+       0.008853,
+       0.047661
+      ],
+      "boot_p_diff_le_0": 0.0,
+      "test_events": 44,
+      "test_rows": 1469,
+      "perm_null_auc_q95": 0.833296,
+      "perm_p": 0.009901
+     }
+    ]
+   },
+   "gbm": {
+    "B0_price_volume_momentum": [
+     0.656832,
+     0.766914
+    ],
+    "B1_plus_liquidity": [
+     0.850936,
+     0.866635
+    ],
+    "B2_plus_fee_state": [
+     0.84697,
+     0.866507
+    ],
+    "TD_lp_structure": [
+     0.808018,
+     0.883014
+    ],
+    "TD_only": [
+     0.793608,
+     0.841818
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.84697,
+      "auc_full": 0.808018,
+      "diff_ci95": [
+       -0.061498,
+       -0.011626
+      ],
+      "boot_p_diff_le_0": 1.0,
+      "test_events": 66,
+      "test_rows": 2897
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.866507,
+      "auc_full": 0.883014,
+      "diff_ci95": [
+       -0.019069,
+       0.034872
+      ],
+      "boot_p_diff_le_0": 0.17,
+      "test_events": 44,
+      "test_rows": 1469
+     }
+    ]
+   },
+   "univariate_spearman": {
+    "ldepth": -0.204376,
+    "lQ": -0.13525,
+    "lQ10k": -0.132964,
+    "lfee": 0.112574,
+    "lres": -0.108519,
+    "exec_share": -0.094886,
+    "lsig": 0.088954,
+    "dQ": 0.073835,
+    "naive_gap": 0.063499,
+    "dldepth": 0.059473,
+    "lQ500": -0.058105,
+    "lvol": -0.052953,
+    "absret_z": 0.051073,
+    "chg24": -0.040156,
+    "dlfee": 0.031602,
+    "top1": -0.028024,
+    "frag1": -0.027708,
+    "ret": 0.024565,
+    "frag5": -0.023182,
+    "band_shape": -0.018628,
+    "dlres": -0.018114,
+    "dctrl": 0.010067,
+    "dtop1": -0.008026,
+    "ltx": -0.004461,
+    "dlvol": -0.000576,
+    "lctrl": -0.00042
+   }
+  },
+  "y_qdrop": {
+   "logit": {
+    "B0_price_volume_momentum": [
+     0.724154,
+     0.747388
+    ],
+    "B1_plus_liquidity": [
+     0.752993,
+     0.775088
+    ],
+    "B2_plus_fee_state": [
+     0.761753,
+     0.779043
+    ],
+    "TD_lp_structure": [
+     0.840905,
+     0.8354
+    ],
+    "TD_only": [
+     0.826259,
+     0.837889
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.761753,
+      "auc_full": 0.840905,
+      "diff_ci95": [
+       0.067806,
+       0.089878
+      ],
+      "boot_p_diff_le_0": 0.0,
+      "test_events": 461,
+      "test_rows": 3695,
+      "perm_null_auc_q95": 0.757897,
+      "perm_p": 0.009901
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.779043,
+      "auc_full": 0.8354,
+      "diff_ci95": [
+       0.040279,
+       0.072656
+      ],
+      "boot_p_diff_le_0": 0.0,
+      "test_events": 323,
+      "test_rows": 1959,
+      "perm_null_auc_q95": 0.779464,
+      "perm_p": 0.009901
+     }
+    ]
+   },
+   "gbm": {
+    "B0_price_volume_momentum": [
+     0.718977,
+     0.750082
+    ],
+    "B1_plus_liquidity": [
+     0.763354,
+     0.820498
+    ],
+    "B2_plus_fee_state": [
+     0.781091,
+     0.822509
+    ],
+    "TD_lp_structure": [
+     0.84191,
+     0.86329
+    ],
+    "TD_only": [
+     0.840781,
+     0.862152
+    ],
+    "incremental_TD_over_B2": [
+     {
+      "fold": 0,
+      "auc_base": 0.781091,
+      "auc_full": 0.84191,
+      "diff_ci95": [
+       0.049009,
+       0.072947
+      ],
+      "boot_p_diff_le_0": 0.0,
+      "test_events": 461,
+      "test_rows": 3695
+     },
+     {
+      "fold": 1,
+      "auc_base": 0.822509,
+      "auc_full": 0.86329,
+      "diff_ci95": [
+       0.029701,
+       0.056547
+      ],
+      "boot_p_diff_le_0": 0.0,
+      "test_events": 323,
+      "test_rows": 1959
+     }
+    ]
+   },
+   "univariate_spearman": {
+    "lQ": 0.367716,
+    "lQ500": 0.362885,
+    "lctrl": 0.294142,
+    "frag5": -0.282606,
+    "lvol": 0.27297,
+    "frag1": -0.242362,
+    "top1": -0.21746,
+    "ltx": 0.213588,
+    "lQ10k": 0.191133,
+    "ldepth": 0.180169,
+    "dQ": 0.169077,
+    "lres": 0.143506,
+    "exec_share": 0.103433,
+    "absret_z": 0.092705,
+    "dldepth": 0.086348,
+    "dctrl": 0.044136,
+    "ret": 0.040346,
+    "dlvol": 0.035023,
+    "band_shape": 0.025449,
+    "dtop1": -0.02318,
+    "naive_gap": 0.023025,
+    "lsig": 0.012987,
+    "lfee": -0.012978,
+    "chg24": -0.006544,
+    "dlres": 0.005054,
+    "dlfee": -0.004636
+   }
+  }
+ },
+ "bh": [
+  {
+   "test": "y_move/logit/fold0",
+   "p": 0.049505,
+   "p_bh": 0.113154,
+   "reject": false
+  },
+  {
+   "test": "y_move/logit/fold1",
+   "p": 0.475248,
+   "p_bh": 0.760396,
+   "reject": false
+  },
+  {
+   "test": "y_move/gbm/fold0",
+   "p": 0.994,
+   "p_bh": 1.0,
+   "reject": false
+  },
+  {
+   "test": "y_move/gbm/fold1",
+   "p": 0.044,
+   "p_bh": 0.113154,
+   "reject": false
+  },
+  {
+   "test": "y_crunch/logit/fold0",
+   "p": 0.861386,
+   "p_bh": 1.0,
+   "reject": false
+  },
+  {
+   "test": "y_crunch/logit/fold1",
+   "p": 0.732673,
+   "p_bh": 1.0,
+   "reject": false
+  },
+  {
+   "test": "y_crunch/gbm/fold0",
+   "p": 0.948,
+   "p_bh": 1.0,
+   "reject": false
+  },
+  {
+   "test": "y_crunch/gbm/fold1",
+   "p": 0.456,
+   "p_bh": 0.760396,
+   "reject": false
+  },
+  {
+   "test": "y_fail/logit/fold0",
+   "p": 0.772277,
+   "p_bh": 1.0,
+   "reject": false
+  },
+  {
+   "test": "y_fail/logit/fold1",
+   "p": 0.009901,
+   "p_bh": 0.031683,
+   "reject": true
+  },
+  {
+   "test": "y_fail/gbm/fold0",
+   "p": 1.0,
+   "p_bh": 1.0,
+   "reject": false
+  },
+  {
+   "test": "y_fail/gbm/fold1",
+   "p": 0.17,
+   "p_bh": 0.34,
+   "reject": false
+  },
+  {
+   "test": "y_qdrop/logit/fold0",
+   "p": 0.009901,
+   "p_bh": 0.031683,
+   "reject": true
+  },
+  {
+   "test": "y_qdrop/logit/fold1",
+   "p": 0.009901,
+   "p_bh": 0.031683,
+   "reject": true
+  },
+  {
+   "test": "y_qdrop/gbm/fold0",
+   "p": 0.0,
+   "p_bh": 0.0,
+   "reject": true
+  },
+  {
+   "test": "y_qdrop/gbm/fold1",
+   "p": 0.0,
+   "p_bh": 0.0,
+   "reject": true
+  }
+ ]
+}

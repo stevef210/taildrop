@@ -36,3 +36,8 @@
   .ax-cards .stat-value { font-size: 19px; }
   .ax-of { display: block; margin-left: 0; font-size: 11.5px; }
 }
+.ax-links { margin-top: 18px; }
+.ax-links-table th, .ax-links-table td { white-space: normal; vertical-align: top; font-size: 13px; }
+.ax-links-table td:nth-child(3) { min-width: 200px; max-width: 300px; }
+.ax-links-table td:nth-child(4) { min-width: 220px; max-width: 340px; }
+.ax-links-table td:nth-child(5) { min-width: 180px; max-width: 280px; }

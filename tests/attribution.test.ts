@@ -77,6 +77,28 @@ describe("synthetic changes go to the right factor", () => {
       expect(Math.abs(o.effect[0] - a.delta[0]) / Math.max(1e-30, a.before.worstDepth[0])).toBeLessThan(1e-5); // same rounding as above
     });
 
+    it(`${f.name}: the worst single LP empties its sale-side bins but keeps its positions → "left-sale-side"`, () => {
+      const top = worst1();
+      const B = clone(A);
+      const saleSide = (binId: number) => (side === "sellX" ? binId <= B.activeId : binId >= B.activeId);
+      for (const pos of B.positions.filter((x) => x.owner === top.id)) pos.shares = pos.shares.map((s, i) => {
+        const bin = B.bins.get(pos.lowerBinId + i);
+        if (!saleSide(pos.lowerBinId + i) || !bin || s === 0n || bin.liquiditySupply === 0n) return s;
+        bin.amountX -= (s * bin.amountX) / bin.liquiditySupply;
+        bin.amountY -= (s * bin.amountY) / bin.liquiditySupply;
+        bin.liquiditySupply -= s;
+        return 0n;
+      });
+      B.limitOrders = B.limitOrders.filter((x) => x.owner !== top.id);
+      const a = attributeChange(A, B, p);
+      const o = a.owners.find((x) => x.owner === top.id)!;
+      expect(B.positions.some((x) => x.owner === top.id)).toBe(true);
+      expect(o.capacityBefore).toBeGreaterThan(0);
+      expect(o.capacityAfter).toBe(0);
+      expect(o.change).toBe("left-sale-side");
+      expect(o.effect[0]).toBeLessThan(0);
+    });
+
     it(`${f.name}: a higher variable fee → all of it is fees`, () => {
       const B = at(clone(A), 0);
       const lb = (B.dlmm as any).lbPair;

@@ -1,0 +1,107 @@
+{
+ "study_pairs": 189,
+ "ot_vs_shapley": {
+  "W1_vs_|lps1|": {
+   "rho": 0.864386,
+   "p": 0.0,
+   "n": 189
+  },
+  "W1_band_vs_|lps1|": {
+   "rho": 0.432718,
+   "p": 0.0,
+   "n": 189
+  },
+  "owner_W1_vs_|lps1|": {
+   "rho": 0.816722,
+   "p": 0.0,
+   "n": 189
+  },
+  "W1_vs_|mkt1|": {
+   "rho": 0.499147,
+   "p": 0.0,
+   "n": 189
+  },
+  "|dlogp|_vs_|mkt1|": {
+   "rho": 0.491647,
+   "p": 0.0,
+   "n": 189
+  },
+  "band_mass_change_vs_lps1": {
+   "rho": 0.243164,
+   "p": 0.000748,
+   "n": 189
+  },
+  "mass_change_vs_lps1": {
+   "rho": 0.322968,
+   "p": 6e-06,
+   "n": 189
+  }
+ },
+ "auc_lp_dominant": {
+  "W1": 0.849108,
+  "W1_band": 0.54481,
+  "owner_W1": 0.769319,
+  "mass_change": 0.839735,
+  "band_mass_change": 0.653635,
+  "owners_moved_share": 0.6885,
+  "base_rate": 0.142857
+ },
+ "follow_ratio": {
+  "pools_with_price_move": 149,
+  "median_W1_over_|dlogp|": 0.005397
+ },
+ "ph_vs_structure": {
+  "islands5_vs_frag1": {
+   "rho": -0.400869,
+   "p": 0.0,
+   "n": 189
+  },
+  "tot_pers_vs_frag1": {
+   "rho": -0.385083,
+   "p": 0.0,
+   "n": 189
+  },
+  "gap_below_vs_Q": {
+   "rho": null,
+   "p": null,
+   "n": 189
+  },
+  "islands5_vs_Q": {
+   "rho": -0.009571,
+   "p": 0.896004,
+   "n": 189
+  },
+  "islands5_vs_|dQ|": {
+   "rho": 0.203252,
+   "p": 0.005031,
+   "n": 189
+  },
+  "gap_below_vs_|dQ|": {
+   "rho": null,
+   "p": null,
+   "n": 189
+  }
+ },
+ "ph_summary": {
+  "islands5_median": 3.0,
+  "islands5_max": 22,
+  "share_gap_below_ge1": 0.0
+ },
+ "history_pairs": {
+  "n": 108,
+  "pools": 29,
+  "dt_hours_median": 0.620225,
+  "median_W1": 0.000351,
+  "median_owner_W1": 3.8e-05,
+  "rho_W1_|dlogp|": {
+   "rho": 0.636585,
+   "p": 0.0,
+   "n": 108
+  },
+  "rho_ownerW1_dt": {
+   "rho": 0.569728,
+   "p": 0.0,
+   "n": 108
+  }
+ }
+}

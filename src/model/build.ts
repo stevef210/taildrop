@@ -35,6 +35,11 @@ export interface ControllerMeta {
   capacity: number;
   programOwned: boolean;
   kind: "lp" | "limit-order" | "mixed" | "unattributed";
+  /**
+   * The latest lastUpdatedAt (unix seconds) over this controller's positions: when it last touched one of them, as
+   * the DLMM program recorded it. null when no position carries it (older stored reads, limit orders only).
+   */
+  lastUpdatedAt: number | null;
 }
 
 export interface BinRow {
@@ -203,9 +208,9 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
 
   // per-controller per-bin quote amounts (raw bigint)
   const ctrlBins = new Map<string, Map<number, bigint>>();
-  const ctrlMeta = new Map<string, { addresses: Set<string>; positions: number; limitOrders: number }>();
+  const ctrlMeta = new Map<string, { addresses: Set<string>; positions: number; limitOrders: number; lastUpdatedAt: number | null }>();
   const touch = (key: string, addr: string) => {
-    if (!ctrlMeta.has(key)) ctrlMeta.set(key, { addresses: new Set(), positions: 0, limitOrders: 0 });
+    if (!ctrlMeta.has(key)) ctrlMeta.set(key, { addresses: new Set(), positions: 0, limitOrders: 0, lastUpdatedAt: null });
     ctrlMeta.get(key)!.addresses.add(addr);
     return ctrlMeta.get(key)!;
   };
@@ -246,7 +251,11 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
       if (locked) lockedRaw[j] += amt;
       else add(key, j, amt);
     });
-    if (touched || !locked) touch(key, p.owner).positions++;
+    if (touched || !locked) {
+      const meta = touch(key, p.owner);
+      meta.positions++;
+      if (p.lastUpdatedAt !== undefined && (meta.lastUpdatedAt === null || p.lastUpdatedAt > meta.lastUpdatedAt)) meta.lastUpdatedAt = p.lastUpdatedAt;
+    }
   }
 
   // Limit orders: attribute each bin's resting order liquidity pro rata to orders on the matching side.
@@ -313,6 +322,7 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
       capacity: cap,
       programOwned: addresses.some(isProgramOwned),
       kind: m.positions && m.limitOrders ? "mixed" : m.limitOrders ? "limit-order" : "lp",
+      lastUpdatedAt: m.lastUpdatedAt,
     });
   }
   if (opts.unknown === "withdrawable" && unattrRaw.some((x) => x > 0n)) {
@@ -326,7 +336,7 @@ export function buildMarket(snap: PoolSnapshot, opts: BuildOptions): BuiltMarket
       cap += qUi * unitQuote[j];
     });
     controllers.push({ id: "UNATTRIBUTED", alloc: sparse(entries) });
-    metas.push({ id: "UNATTRIBUTED", addresses: [], positions: 0, limitOrders: 0, quoteValue: qv, capacity: cap, programOwned: false, kind: "unattributed" });
+    metas.push({ id: "UNATTRIBUTED", addresses: [], positions: 0, limitOrders: 0, quoteValue: qv, capacity: cap, programOwned: false, kind: "unattributed", lastUpdatedAt: null });
   }
 
   // Per-bin rows for visualization

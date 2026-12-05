@@ -179,6 +179,7 @@ const TAB_READY = {
   overview: "!!document.querySelector('.worst-exec')",
   strengthen: "!!document.querySelector('.architect table')",
   changes: "!!document.querySelector('.panel.changes')",
+  anatomy: "!!document.querySelector('.ax-cards')",
 };
 async function poolTab(pool, tab, { recorded = false } = {}) {
   await go(`#/pool/${pool}?tab=${tab}&sizeUsd=2000&eps=0.05${recorded ? "&recorded=1" : ""}`);
@@ -190,6 +191,7 @@ const TAB_TEXT = {
   overview: "Overview: Exit Quorum, the depth curve against the largest-LP stress test, the worst execution, TailFacts for this pool, certificate and passport downloads",
   sensitivity: "Sensitivity: the Exit Quorum map over sale size and discount, and how Q moves with the reference price",
   holders: "Who holds the exit: each LP's share of the in-tolerance depth, the worst coalitions, ranges and legend",
+  anatomy: "Exit anatomy: the exact count of failing coalitions at each size (29 of 2,558,620,845 at Q = 8), the wallets every failure needs, how many of the largest-LP stress test's wallets must be swapped to reach a failure, and hypothetical protection",
   strengthen: "Strengthen (Architect): the least locked liquidity, and where, that makes the sale survive any k withdrawals, with the cost curve",
   changes: "What changed: since an earlier read of the pool, the change in depth and Q split into trades, fees and LP actions, with each LP's own effect and the series of kept reads",
   market: "Market & venues: CoinGecko market context, every venue the token trades on, the token-level quorum and the route to cash",
@@ -213,7 +215,8 @@ const SHOTS = [
     await click("pools"); await sleep(2000);
     await settle(1_200_000, scanReady);
   }],
-  ...Object.keys(TAB_TEXT).map((tab, i) => [`${String(4 + i).padStart(2, "0")}-pool-kled-recorded-${tab}`, `Recorded read of KLED/SOL (sell $2,000 within 5%, Exit Quorum 8 where the largest-LP stress test says 19). ${TAB_TEXT[tab]}`, () => poolTab(KLED, tab, { recorded: true })]),
+  // file names stay as before; the Exit anatomy tab (added later) is 06a
+  ...Object.keys(TAB_TEXT).map((tab, i, all) => [`${tab === "anatomy" ? "06a" : String(4 + all.filter((t) => t !== "anatomy").indexOf(tab)).padStart(2, "0")}-pool-kled-recorded-${tab}`, `Recorded read of KLED/SOL (sell $2,000 within 5%, Exit Quorum 8 where the largest-LP stress test says 19). ${TAB_TEXT[tab]}`, () => poolTab(KLED, tab, { recorded: true })]),
   ["11-pool-btc-live-overview", "BTC/SOL read live from Solana now: Overview", () => poolTab(POOLS.btc, "overview")],
   ["12-pool-btc-live-changes", "BTC/SOL live: What changed since the committed baseline", () => poolTab(POOLS.btc, "changes")],
   ["13-pool-matched-fragile", `Matched pair, fragile side: ${matched.pairs[0].fragile.name} (Exit Quorum ${matched.pairs[0].fragile.q} in the collector), live`, () => poolTab(POOLS.fragile, "overview")],
@@ -234,6 +237,11 @@ const SHOTS = [
   }],
   ["17b-discovery-kled", "One discovery (KLED/SOL): the largest-LP stress test, greedy removal and the exact answer side by side, why they differ, the cheapest fix, a peer comparison, provenance and limitations", async () => {
     await go("#/discoveries/kled-sol/opposite-answer"); await settle(60_000); await sleep(1000);
+  }],
+  ["17c-monitor", "Exit Monitor: a watch on KLED/SOL (sell $2,000 within 5%, must survive any 1 withdrawal), checked live, with whether it holds, by how much and who it depends on", async () => {
+    await go(`#/monitor?add=${KLED}&name=${encodeURIComponent("KLED / SOL")}&sizeUsd=2000&eps=0.05&k=1`); await settle(30_000);
+    await click("Add watch"); await sleep(2000);
+    await settle(300_000, "!!document.querySelector('.mon-list')"); await sleep(1000); // the check shows a spinner while it runs
   }],
   ["18-home-light", "Homepage in light mode", async () => {
     await setTheme("light"); await go("#/"); await send("Page.reload"); await sleep(1500); await settle(90_000, HOME_READY);

@@ -50,6 +50,11 @@ export interface RawPosition {
   upperBinId: number;
   /** shares[i] corresponds to binId lowerBinId + i */
   shares: bigint[];
+  /**
+   * The position account's own lastUpdatedAt (unix seconds), as the DLMM program last wrote it. Absent in snapshots
+   * stored before it was kept (the committed baselines, fixtures and recorded certificates).
+   */
+  lastUpdatedAt?: number;
 }
 
 export interface RawLimitOrder {
@@ -116,6 +121,36 @@ export async function gpaWithContext(conn: Connection, programId: PublicKey, fil
     const data = a?.account?.data;
     if (typeof a?.pubkey !== "string" || !Array.isArray(data) || data[1] !== "base64") throw new Error(`unexpected account in getProgramAccounts response for ${programId.toBase58()}`);
     accounts.push({ pubkey: new PublicKey(a.pubkey), account: { data: Buffer.from(data[0], "base64") } });
+  }
+  return { slot: res.result.context.slot as number, accounts };
+}
+
+/**
+ * Every Meteora DLMM position and limit order owned by one wallet, across all pools: one
+ * getProgramAccounts call with the owner filter (both account types keep the owner at byte 40,
+ * after the discriminator and the pool), returning only the discriminator and the pool (40 bytes
+ * per account). For linking a pool's critical wallets to the other pools they hold liquidity in.
+ */
+export async function walletDlmmAccounts(conn: Connection, owner: string): Promise<{ slot: number; accounts: Array<{ address: string; pool: string; kind: "position" | "limit-order" }> }> {
+  const ownerKey = new PublicKey(owner); // throws on a malformed address
+  const res: any = await (conn as any)._rpcRequest("getProgramAccounts", [DLMM_PROGRAM_ID, {
+    encoding: "base64", commitment: "confirmed", withContext: true,
+    dataSlice: { offset: 0, length: 40 },
+    filters: [{ memcmp: { offset: 40, bytes: ownerKey.toBase58() } }],
+  }]);
+  if (res.error) throw new Error(`failed to list the DLMM accounts of ${owner}: ${res.error.message ?? JSON.stringify(res.error)}`);
+  const value = res.result?.value;
+  if (!Array.isArray(value) || typeof res.result?.context?.slot !== "number") throw new Error(`unexpected getProgramAccounts response for owner ${owner}`);
+  const pos = discHex("positionV2"), lo = discHex("limitOrder");
+  const accounts: Array<{ address: string; pool: string; kind: "position" | "limit-order" }> = [];
+  for (const a of value) {
+    const data = a?.account?.data;
+    if (typeof a?.pubkey !== "string" || !Array.isArray(data) || data[1] !== "base64") continue;
+    const buf = Buffer.from(data[0], "base64");
+    if (buf.length < 40) continue;
+    const d = buf.subarray(0, 8).toString("hex");
+    const kind = d === pos ? "position" : d === lo ? "limit-order" : null;
+    if (kind) accounts.push({ address: a.pubkey, pool: new PublicKey(buf.subarray(8, 40)).toBase58(), kind });
   }
   return { slot: res.result.context.slot as number, accounts };
 }
@@ -232,17 +267,7 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
       await pause();
       const d = Buffer.from(account.data).subarray(0, 8).toString("hex");
       if (d === posDisc) {
-        const w: any = wrapPosition(program, pubkey, account as any);
-        positions.push({
-          address: pubkey.toBase58(),
-          owner: w.owner().toBase58(),
-          operator: w.operator().toBase58(),
-          feeOwner: w.feeOwner().toBase58(),
-          lockReleasePoint: BigInt(w.lockReleasePoint().toString()),
-          lowerBinId: w.lowerBinId().toNumber(),
-          upperBinId: w.upperBinId().toNumber(),
-          shares: w.liquidityShares().map((s: any) => BigInt(s.toString())),
-        });
+        positions.push(decodePosition(program, pubkey, account as any));
       } else if (d === loDisc) {
         limitOrders.push(decodeLimitOrder(program, pubkey, Buffer.from(account.data)));
       } else unknownAccounts++;
@@ -280,6 +305,22 @@ export async function loadPoolSnapshot(conn: Connection, poolAddress: string, ma
     }
   }
   return best!.snap;
+}
+
+/** One PositionV2 account (extended positions included) through the SDK's own wrapper. */
+export function decodePosition(program: any, pubkey: PublicKey, account: { data: Buffer }): RawPosition {
+  const w: any = wrapPosition(program, pubkey, account as any);
+  return {
+    address: pubkey.toBase58(),
+    owner: w.owner().toBase58(),
+    operator: w.operator().toBase58(),
+    feeOwner: w.feeOwner().toBase58(),
+    lockReleasePoint: BigInt(w.lockReleasePoint().toString()),
+    lowerBinId: w.lowerBinId().toNumber(),
+    upperBinId: w.upperBinId().toNumber(),
+    shares: w.liquidityShares().map((s: any) => BigInt(s.toString())),
+    lastUpdatedAt: Number(w.lastUpdatedAt().toString()),
+  };
 }
 
 function decodeLimitOrder(program: any, pubkey: PublicKey, data: Buffer): RawLimitOrder {

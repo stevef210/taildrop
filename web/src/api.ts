@@ -21,6 +21,8 @@ export interface HolderOwner {
   id: string; positions: number; limitOrders: number; programOwned: boolean; kind: string;
   /** positions of this wallet whose lock has not expired: their liquidity is modeled as fixed, not the wallet's */
   lockedPositions: number;
+  /** when this wallet last touched one of its positions (unix seconds, the program's lastUpdatedAt); absent or null on older reads */
+  lastUpdatedAt?: number | null;
   quoteValue: number; capacity: number;
   /** quoteValue / all quote liquidity on this side (locked and unattributed included) */
   inventoryShare: number;
@@ -130,7 +132,7 @@ export interface ArchitectResult {
   buffered?: { rate: number; size: number; quorum: number | null; targets: ArchitectStep[] } | null;
 }
 export type ChangeFactor = "market" | "fees" | "lps";
-export interface ChangeOwner { owner: string; change: "new" | "exited" | "added" | "reduced" | "moved" | "rebalanced"; capacityBefore: number; capacityAfter: number; quoteBefore: number; quoteAfter: number; effect: number[] }
+export interface ChangeOwner { owner: string; change: "new" | "exited" | "left-sale-side" | "added" | "reduced" | "moved" | "rebalanced"; capacityBefore: number; capacityAfter: number; quoteBefore: number; quoteAfter: number; effect: number[] }
 export interface ChangeState { fetchedAt: string; slots: Record<string, number>; worstDepth: number[]; quorum: number | null; spot: number; tau: number }
 export interface ChangeAttribution {
   params: { side: string; eps: number; size: number; kMax: number };
@@ -282,10 +284,16 @@ export interface RecordedManifest {
 export type { Discovery, DiscoveryMember, PeerContext } from "../../src/discovery.js";
 import type { ExitAnatomy, AnatomyLevel as AnatomyLevelT, AnatomyWallet as AnatomyWalletT } from "../../src/anatomy.js";
 /** Exit Anatomy (src/anatomy.ts), live or recorded */
-export type Anatomy = ExitAnatomy & { pool: string; source: "live" | "recorded"; fetchedAt: string; snapshot?: SnapshotStamp };
+export type Anatomy = ExitAnatomy & {
+  pool: string; source: "live" | "recorded"; fetchedAt: string; snapshot?: SnapshotStamp;
+  /** live reads only: wallet id → when it last touched one of its positions (unix seconds) */
+  lastTouched?: Record<string, number>;
+};
 export type AnatomyLevel = AnatomyLevelT;
 export type AnatomyWallet = AnatomyWalletT;
 import type { Discovery } from "../../src/discovery.js";
+import type { WalletLinks, WalletLink } from "../../src/wallet-links.js";
+export type { WalletLinks, WalletLink };
 
 /**
  * Recorded mode: the pool page's requests go to /api/recorded/… (committed files, no Solana RPC
@@ -294,7 +302,7 @@ import type { Discovery } from "../../src/discovery.js";
 let recordedMode = false;
 export const setRecordedMode = (on: boolean) => { recordedMode = on; };
 export const isRecordedMode = () => recordedMode;
-const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate|anatomy)\//;
+const RECORDABLE = /^\/api\/(pool|architect|changes|route|context|venues|token|passport|certificate|anatomy|wallets)\//;
 const src = (url: string) => (recordedMode && RECORDABLE.test(url) ? url.replace(/^\/api\//, "/api/recorded/") : url);
 
 /**
@@ -375,6 +383,8 @@ export const api = {
   },
   /** Exit Anatomy of a recording, by pool (for discovery pages) */
   recordedAnatomy: (pool: string) => get<Anatomy>(`/api/recorded/anatomy/${pool}`),
+  /** wallet links (src/wallet-links.ts) for wallets of this pool; recorded mode serves the recording's file */
+  walletLinks: (address: string, ids: string[]) => get<WalletLinks>(`/api/wallets/${address}?ids=${ids.join(",")}`),
   architect: (address: string, q: Record<string, string | number | undefined>) => {
     const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
     return get<ArchitectResult>(`/api/architect/${address}?${qs}`);

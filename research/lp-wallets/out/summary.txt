@@ -1,0 +1,262 @@
+tOpenAI / USDC  2026-12-03T16:44 Q=1 pos=23 owners=5 M≥1%=1 M=0:4 pda=0 bid/ask/str=2/10/1 top=79tb…iBh3 100%, 5qxy…VWhP 0%, 6Kbk…5gzG 0%
+BTC / SOL       2026-12-03T16:43 Q=4 pos=98 owners=78 M≥1%=6 M=0:12 pda=4 bid/ask/str=21/16/56 top=5YRg…Uzij 72%, 5AUT…vAfK 8%, znCm…VmS4 5%
+OPENAI / USDC   2026-12-03T16:47 Q=4 pos=120 owners=58 M≥1%=9 M=0:36 pda=0 bid/ask/str=5/83/28 top=8RXA…H5hf 77%, HRzr…uTAR 5%, CJ6n…jygK 5%
+FLOAT / SOL     2026-12-03T16:42 Q=24 pos=171 owners=143 M≥1%=24 M=0:18 pda=9 bid/ask/str=7/25/139 top=gh7g…p82w 18%, BNXL…jyWk 7%, Bdrs…6HBz 6%
+BMT / USDC      2026-12-03T16:48 Q=1 pos=3 owners=2 M≥1%=1 M=0:1 pda=0 bid/ask/str=0/2/1 top=6zvg…eNZM 100%, Gxaf…gaxm 0%
+TROLL / SOL     2026-12-03T16:43 Q=4 pos=91 owners=65 M≥1%=9 M=0:34 pda=5 bid/ask/str=11/37/27 top=EJww…erBK 53%, qQzB…1qiy 11%, 5J22…ZKxA 8%
+KLED / SOL      2026-12-03T16:46 Q=7 pos=73 owners=49 M≥1%=14 M=0:11 pda=0 bid/ask/str=20/15/32 top=ACNs…w75n 19%, BBgb…DG81 19%, gh7g…p82w 18%
+KLED / SOL      2026-12-04T00:52 Q=5 pos=79 owners=50 M≥1%=10 M=0:25 pda=1 bid/ask/str=37/12/24 top=BBgb…DG81 30%, gh7g…p82w 15%, ACNs…w75n 14%
+ANT / USDC      2026-12-03T18:24 Q=12 pos=37 owners=30 M≥1%=3 M=0:3 pda=1 bid/ask/str=19/4/12 top=CrpB…eUbv 72%, CSiZ…D3KX 19%, 8J2Q…c37J 5%
+wNEAR / USDC    2026-12-03T16:41 Q=4 pos=104 owners=39 M≥1%=4 M=0:21 pda=4 bid/ask/str=5/39/20 top=3HX9…t31t 87%, CATo…sDJB 4%, D9wi…jC14 3%
+G. Nexus entries in baseline pools: 76; FtJH…c4X1 ANT / USDC 2026-12-03T18:24 nexus 1.22% baseline 0.91%; 79tb…iBh3 tOpenAI / USDC 2026-12-03T16:44 nexus 100.00% baseline 100.00%; CSiZ…D3KX ANT / USDC 2026-12-03T18:24 nexus 31.17% baseline 18.96%; 8ryc…U8sQ KLED / SOL 2026-12-03T16:46 nexus 5.36% baseline 5.36%; 8ryc…U8sQ FLOAT / SOL 2026-12-03T16:42 nexus 5.33% baseline 5.33%; CrpB…eUbv ANT / USDC 2026-12-03T18:24 nexus 59.90% baseline 71.86%; 3HX9…t31t wNEAR / USDC 2026-12-03T16:41 nexus 87.31% baseline 87.31%; 8RXA…H5hf OPENAI / USDC 2026-12-03T16:47 nexus 77.46% baseline 77.46%; 5YRg…Uzij BTC / SOL 2026-12-03T16:43 nexus 72.43% baseline 72.43%; 3995…irhZ OPENAI / USDC 2026-12-03T16:47 nexus 3.65% baseline 3.66%; 6zvg…eNZM BMT / USDC 2026-12-03T16:48 nexus 100.00% baseline 100.00%; qQzB…1qiy TROLL / SOL 2026-12-03T16:43 nexus 10.92% baseline 10.92%; 13kK…cpdn TROLL / SOL 2026-12-03T16:43 nexus 1.54% baseline 1.54%; EJww…erBK TROLL / SOL 2026-12-03T16:43 nexus 53.29% baseline 53.29%; D9wi…jC14 wNEAR / USDC 2026-12-03T16:41 nexus 3.11% baseline 3.11%; 3zff…GwZ4 KLED / SOL 2026-12-03T16:46 nexus 6.59% baseline 6.59%; 3rgB…Bezs OPENAI / USDC 2026-12-03T16:47 nexus 2.90% baseline 2.90%; Bdrs…6HBz FLOAT / SOL 2026-12-03T16:42 nexus 5.79% baseline 5.79%; Bdrs…6HBz TROLL / SOL 2026-12-03T16:43 nexus 4.73% baseline 4.73%; Bdrs…6HBz KLED / SOL 2026-12-03T16:46 nexus 4.02% baseline 4.02%; 8J2Q…c37J ANT / USDC 2026-12-03T18:24 nexus 8.06% baseline 5.46%; gh7g…p82w FLOAT / SOL 2026-12-03T16:42 nexus 17.87% baseline 17.87%; gh7g…p82w KLED / SOL 2026-12-03T16:46 nexus 17.73% baseline 17.73%; 3sbL…wqEZ FLOAT / SOL 2026-12-03T16:42 nexus 1.85% baseline 1.85%; Ej96…Cnwb ANT / USDC 2026-12-03T18:24 nexus 1.88% baseline 0.97%; BNXL…jyWk FLOAT / SOL 2026-12-03T16:42 nexus 6.66% baseline 6.66%; 4BRp…eNnv KLED / SOL 2026-12-03T16:46 nexus 1.60% baseline 1.60%; 64Vp…fjeX ANT / USDC 2026-12-03T18:24 nexus 1.40% baseline 0.92%; CJ6n…jygK OPENAI / USDC 2026-12-03T16:47 nexus 4.84% baseline 4.84%; 3EUa…RxX6 KLED / SOL 2026-12-03T16:46 nexus 1.36% baseline 1.36%; 8goc…vaU7 ANT / USDC 2026-12-03T18:24 nexus 1.12% baseline 0.76%; Cyv9…AzCf ANT / USDC 2026-12-03T18:24 nexus 1.04% baseline 0.71%; ACNs…w75n KLED / SOL 2026-12-03T16:46 nexus 19.32% baseline 19.32%; CwGs…qtab TROLL / SOL 2026-12-03T16:43 nexus 5.29% baseline 5.29%; BBgb…DG81 KLED / SOL 2026-12-03T16:46 nexus 18.62% baseline 18.62%; GB6k…9VZu wNEAR / USDC 2026-12-03T16:41 nexus 2.12% baseline 2.12%; CATo…sDJB wNEAR / USDC 2026-12-03T16:41 nexus 3.65% baseline 3.65%; 2No5…ZUd1 TROLL / SOL 2026-12-03T16:43 nexus 1.59% baseline 1.59%; 2No5…ZUd1 FLOAT / SOL 2026-12-03T16:42 nexus 1.02% baseline 1.02%; As6F…Eq6e FLOAT / SOL 2026-12-03T16:42 nexus 1.33% baseline 1.33%; WG5B…sfbT TROLL / SOL 2026-12-03T16:43 nexus 6.84% baseline 6.84%; WG5B…sfbT FLOAT / SOL 2026-12-03T16:42 nexus 3.98% baseline 3.98%; WG5B…sfbT KLED / SOL 2026-12-03T16:46 nexus 1.29% baseline 1.29%; Heuv…TWL8 BTC / SOL 2026-12-03T16:43 nexus 1.75% baseline 1.75%; 5J22…ZKxA TROLL / SOL 2026-12-03T16:43 nexus 7.81% baseline 7.81%; 5AUT…vAfK BTC / SOL 2026-12-03T16:43 nexus 8.37% baseline 8.37%; znCm…VmS4 BTC / SOL 2026-12-03T16:43 nexus 5.33% baseline 5.33%; DSWY…83im FLOAT / SOL 2026-12-03T16:42 nexus 2.07% baseline 2.07%; DCA1…1QFD FLOAT / SOL 2026-12-03T16:42 nexus 3.80% baseline 3.80%; C1Bw…xXyi KLED / SOL 2026-12-03T16:46 nexus 2.42% baseline 2.42%; 7uXE…C5do KLED / SOL 2026-12-03T16:46 nexus 9.63% baseline 9.63%; HRzr…uTAR OPENAI / USDC 2026-12-03T16:47 nexus 5.09% baseline 5.09%; 91Bz…9MEh FLOAT / SOL 2026-12-03T16:42 nexus 1.67% baseline 1.66%; moGg…ms9X KLED / SOL 2026-12-03T16:46 nexus 6.83% baseline 6.83%; HFEQ…vVpA BTC / SOL 2026-12-03T16:43 nexus 2.71% baseline 2.71%; Ft9h…WCuB FLOAT / SOL 2026-12-03T16:42 nexus 1.24% baseline 1.24%; FajY…BEEb FLOAT / SOL 2026-12-03T16:42 nexus 2.63% baseline 2.63%; BHzh…Dcvq FLOAT / SOL 2026-12-03T16:42 nexus 5.30% baseline 5.30%; 2Cr8…GDhH FLOAT / SOL 2026-12-03T16:42 nexus 1.87% baseline 1.87%; Gp58…LumQ OPENAI / USDC 2026-12-03T16:47 nexus 1.54% baseline 1.54%; 2R12…rcor KLED / SOL 2026-12-03T16:46 nexus 1.40% baseline 1.40%; DSTX…SEVA FLOAT / SOL 2026-12-03T16:42 nexus 2.13% baseline 2.13%; 43s4…5boc FLOAT / SOL 2026-12-03T16:42 nexus 1.33% baseline 1.33%; 2Kmm…Rjak OPENAI / USDC 2026-12-03T16:47 nexus 1.28% baseline 1.28%; B9U4…DJLU OPENAI / USDC 2026-12-03T16:47 nexus 1.47% baseline 1.47%; 9BeD…njUy OPENAI / USDC 2026-12-03T16:47 nexus 1.03% baseline 1.03%; 2s8V…jprz FLOAT / SOL 2026-12-03T16:42 nexus 1.62% baseline 1.62%; 6Rcq…qjFL FLOAT / SOL 2026-12-03T16:42 nexus 1.68% baseline 1.68%; Ftjt…DUSi BTC / SOL 2026-12-03T16:43 nexus 1.10% baseline 1.10%; CyCC…f1tr FLOAT / SOL 2026-12-03T16:42 nexus 1.26% baseline 1.26%; 26Jp…JVdG TROLL / SOL 2026-12-03T16:43 nexus 1.52% baseline 1.52%; 9me6…CUVL FLOAT / SOL 2026-12-03T16:42 nexus 1.58% baseline 1.58%; 9A5S…71zY FLOAT / SOL 2026-12-03T16:42 nexus 1.19% baseline 1.19%; BZsa…YkQF KLED / SOL 2026-12-03T16:46 nexus 1.06% baseline 1.06%; DjNx…UpHy FLOAT / SOL 2026-12-03T16:42 nexus 1.32% baseline 1.32%; 9mU3…MQYL FLOAT / SOL 2026-12-03T16:42 nexus 1.12% baseline 1.12%
+A. owners in ≥2 of 9 baseline pools: 56
+   13kK…cpdn: TROLL / SOL M=1.5%, KLED / SOL M=0.4%, BTC / SOL M=0.2%, FLOAT / SOL M=0.2%
+   C2jf…djQv: TROLL / SOL M=0.1%, FLOAT / SOL M=0.1%, BTC / SOL M=0.0%, KLED / SOL M=0.0%
+   WG5B…sfbT: TROLL / SOL M=6.8%*, FLOAT / SOL M=4.0%*, KLED / SOL M=0.0%
+   Bdrs…6HBz: FLOAT / SOL M=5.8%*, TROLL / SOL M=4.7%, KLED / SOL M=0.0%
+   DSTX…SEVA: FLOAT / SOL M=2.1%*, BTC / SOL M=0.1%, KLED / SOL M=0.0%
+   43s4…5boc: FLOAT / SOL M=1.3%*, BTC / SOL M=0.7%, KLED / SOL M=0.0%
+   FtJH…c4X1: ANT / USDC M=0.9%*, FLOAT / SOL M=0.0%, wNEAR / USDC M=0.0%
+   3reB…n4iX: BTC / SOL M=0.9%, FLOAT / SOL M=0.0%, TROLL / SOL M=0.0%
+   CFjZ…8w6L: TROLL / SOL M=0.6%, FLOAT / SOL M=0.3%, BTC / SOL M=0.3%
+   7MJt…kwQn: FLOAT / SOL M=0.5%, KLED / SOL M=0.2%, BTC / SOL M=0.0%
+   8KQB…aWwq: TROLL / SOL M=0.4%, BTC / SOL M=0.2%, FLOAT / SOL M=0.2%
+   BNVG…9nyd: FLOAT / SOL M=0.2%, BTC / SOL M=0.1%, KLED / SOL M=0.0%
+   GZvC…ZQVU: FLOAT / SOL M=0.2%, TROLL / SOL M=0.1%, KLED / SOL M=0.0%
+   J3gt…EZJ1: FLOAT / SOL M=0.1%, BTC / SOL M=0.1%, KLED / SOL M=0.0%
+   7Nh7…7oRw: TROLL / SOL M=0.1%, BTC / SOL M=0.0%, OPENAI / USDC M=0.0%
+   gh7g…p82w: FLOAT / SOL M=17.9%*, KLED / SOL M=15.4%*
+   8ryc…U8sQ: KLED / SOL M=13.0%*, FLOAT / SOL M=5.3%*
+   3sbL…wqEZ: FLOAT / SOL M=1.9%*, TROLL / SOL M=0.8%
+   2No5…ZUd1: TROLL / SOL M=1.6%, FLOAT / SOL M=1.0%*
+   Fpfn…w4b1: KLED / SOL M=1.1%, BTC / SOL M=0.0%
+   3eVi…W3yR: BTC / SOL M=0.9%, FLOAT / SOL M=0.6%
+   4QLd…sNTy: BTC / SOL M=0.9%, FLOAT / SOL M=0.7%
+   ESxk…LvsR: BTC / SOL M=0.9%, FLOAT / SOL M=0.5%
+   4BRp…eNnv: TROLL / SOL M=0.8%, KLED / SOL M=0.0%
+   6Xvc…VaRA: FLOAT / SOL M=0.7%, BTC / SOL M=0.0%
+   3EUa…RxX6: TROLL / SOL M=0.7%, KLED / SOL M=0.0%
+   DxUZ…3sKS: KLED / SOL M=0.6%, FLOAT / SOL M=0.3%
+   BPw4…dfTV: BTC / SOL M=0.5%, FLOAT / SOL M=0.1%
+   6WP7…jbN9: FLOAT / SOL M=0.5%, BTC / SOL M=0.1%
+   CjGB…cJNC: FLOAT / SOL M=0.5%, BTC / SOL M=0.2%
+   6Twn…sAyk: ANT / USDC M=0.4%*, wNEAR / USDC M=0.3%
+   E1jn…sKyv: TROLL / SOL M=0.4%, FLOAT / SOL M=0.1%
+   DDcr…VYZ8: FLOAT / SOL M=0.4%, BTC / SOL M=0.3%
+   EsRX…KvqE: BTC / SOL M=0.3%, FLOAT / SOL M=0.2%
+   3ULy…upHh: BTC / SOL M=0.3%, FLOAT / SOL M=0.2%
+   D96k…25Ua: BTC / SOL M=0.2%, FLOAT / SOL M=0.0%
+   AEBH…qASD: BTC / SOL M=0.2%, FLOAT / SOL M=0.0%
+   VNcL…SLzT: FLOAT / SOL M=0.2%, TROLL / SOL M=0.1%
+   B1dm…gA5Y: FLOAT / SOL M=0.2%, BTC / SOL M=0.1%
+   3T8c…4moE: OPENAI / USDC M=0.2%, tOpenAI / USDC M=0.0%
+   EeiL…YBaX: FLOAT / SOL M=0.2%, BTC / SOL M=0.0%
+   FWDt…s6aL: FLOAT / SOL M=0.2%, BTC / SOL M=0.0%
+   9rF8…2YfW: FLOAT / SOL M=0.2%, BTC / SOL M=0.0%
+   HUaN…d9H9: FLOAT / SOL M=0.1%, BTC / SOL M=0.0%
+   5ofs…3C9F: FLOAT / SOL M=0.1%, BTC / SOL M=0.0%
+   ApJg…wk3R: BTC / SOL M=0.0%, FLOAT / SOL M=0.0%
+   9nmm…XVdp: BTC / SOL M=0.0%, FLOAT / SOL M=0.0%
+   GzdP…hGUY: FLOAT / SOL M=0.0%, BTC / SOL M=0.0%
+   BKjo…sXyy: TROLL / SOL M=0.0%, KLED / SOL M=0.0%
+   DJeP…xqwb: FLOAT / SOL M=0.0%, BTC / SOL M=0.0%
+   7Gcm…V68U: FLOAT / SOL M=0.0%, BTC / SOL M=0.0%
+   5qxy…VWhP: tOpenAI / USDC M=0.0%, TROLL / SOL M=0.0%
+   Guku…wGG6: BTC / SOL M=0.0%, OPENAI / USDC M=0.0%
+   BCsD…Wve7: OPENAI / USDC M=0.0%, wNEAR / USDC M=0.0%
+   DibU…fXHo: OPENAI / USDC M=0.0%, wNEAR / USDC M=0.0%
+   7u2D…fh85: OPENAI / USDC M=0.0%, wNEAR / USDC M=0.0%
+B. Nexus owners that are a pool's top change: 45
+   DJqf…TWee (6 pools): USDv / ORE 100% rebalanced $0, ORE / SOL 100% rebalanced $0
+   FtJH…c4X1 (21 pools): BOT / SOL 17% reduced $-535, Pois / SOL 4% added $-17.8
+   DdGV…aRkf (3 pools): ANT / SOL 2% reduced $1097
+   8ryc…U8sQ (25 pools): KLED / SOL 5% reduced $554.2
+   CrpB…eUbv (1 pools): ANT / USDC 60% added $2420
+   BHnk…hMq3 (1 pools): BRS / USDC 86% rebalanced $0
+   A7U7…mf65 (1 pools): ZEC / USDC 66% exited $-4615
+   E5W8…5jBh (2 pools): ZEC / SOL 11% rebalanced $-38.98
+   53Mb…GxsQ (1 pools): HYPE / SOL 40% reduced $0.1296
+   8RHP…2zwb (1 pools): AMZNx / SOL 26% exited $-1163
+   CZ21…49n4 (3 pools): PLTRx / SOL 53% rebalanced $0.01966
+   5ZFz…waNc (1 pools): JupSOL / JitoSOL 4% rebalanced $-20.67
+   8G3U…7xCN (7 pools): TTWO / SOL 3% moved $144.5, SPCX / SOL 3% added $3879
+   6TQw…nkg1 (5 pools): neet / SOL 5% reduced $-39.56
+   AQGH…mWkm (4 pools): ORE / SOL 3% added $1086, PUMP / SOL 2% added $1842
+   8RBH…c1NZ (1 pools): ANT / SOL 22% reduced $-875.8
+   2VFq…14jx (2 pools): wXMR / SOL 14% exited $-901.1
+   2sui…G7MP (1 pools): DJT / SOL 17% moved $-16.12
+   jGqn…r2fQ (1 pools): HYPE / USDC 20% rebalanced $0.2726
+   4BR6…Qefz (2 pools): NVDA / USDC 2% reduced $-612.9
+   8A2n…eQPZ (2 pools): ANSEM / SOL 1% added $98.7
+   HGhR…RLPL (3 pools): USELESS / SOL 3% added $252.1, TTWO / SOL 1% moved $14.82
+   4QjU…rCVi (1 pools): MET / SOL 4% rebalanced $0.1048
+   864e…V4wx (1 pools): TSLAx / SOL 8% moved $93.3
+   Bswd…cWDF (1 pools): ZBCN / USDC 7% added $328.5
+   BaN2…yC6t (1 pools): NVDAx / SOL 4% rebalanced $18.17
+   6qAV…njyd (1 pools): CLOUD / USDC 3% added $224.7
+   2vAu…g4yZ (3 pools): SPCX / USDC 6% added $30.85
+   zmpM…a6wy (1 pools): CLAUDIA / SOL 1% added $87.22
+   f3Lp…rufG (1 pools): DOGE / SOL 1% rebalanced $0.01578
+   DErw…5V3C (1 pools): NVDAx / SOL 1% reduced $-40.57
+   Gzr5…t3i6 (1 pools): ZBCN / SOL 1% added $69.3
+   8tGU…RZ5h (1 pools): NIO / SOL 17% added $-110.6
+   HSzp…hubx (1 pools): CLAUDIA / USDC 21% rebalanced $0.01852
+   1234…oQ5c (4 pools): DFDVx / SOL 3% rebalanced $0.4286
+   H8t5…MCmd (1 pools): MET / JUP 2% rebalanced $-0.3572
+   Gkb9…jXap (1 pools): STONK / SOL 3% exited $-57.94
+   Cokd…QVB1 (1 pools): CARDS / USDC 1% exited $-238.7
+   4nhx…N8Bs (2 pools): Jimothy / SOL 2% reduced $15.01
+   67Z4…2eFE (1 pools): ANTHRP / USDC 6% added $196.1
+   2Dm6…F51v (1 pools): Jellykit / SOL 14% reduced $-43.24
+   3PZ3…3hhd (1 pools): CLAUDIA / SOL 2% rebalanced $0.08539
+   Eji7…Rzdx (1 pools): mihao / SOL 2% rebalanced $0.04615
+   GucT…8CBJ (1 pools): STANK / SOL 1% exited $-7.789
+   7Tei…bBBS (1 pools): Warren / SOL 2% exited $-2.298
+C. owners that are the top change in ≥2 pools: 13; same direction in all: 4; in Nexus: 9
+D. pools with a Nexus owner ≥25 %: 155; in change study: 155; with any owner change: 77; critical owner is the top change: 7
+   USDv / ORE DJqf…TWee 100% rebalanced Q 1→1
+   ORE / SOL DJqf…TWee 100% rebalanced Q 1→1
+   ANT / USDC CrpB…eUbv 60% added Q 9→9
+   BRS / USDC BHnk…hMq3 86% rebalanced Q 2→2
+   ZEC / USDC A7U7…mf65 66% exited Q 16→20
+   PLTRx / SOL CZ21…49n4 53% rebalanced Q 0→0
+   HYPE / SOL 53Mb…GxsQ 40% reduced Q 3→4
+E. panel 191 pools: one controller 9; HHI ≥ 9000 with more: 28; Q distribution {"0":49,"1":52,"2":21,"3":9,"4":6,"5":3,"6+":51}; nexus owners ≥99 % in ≥2 pools: DJqf…TWee [USDv / ORE, ORE / SOL, ORE / GLDx]; 79tb…iBh3 [tKalshi / USDC, tOpenAI / USDC, tSpaceX / USDC]; 8cw9…dMRp [GT / USDC, GT / SOL]
+   sole: SLC / USDC reserve $678144 depth $4827 Q=1
+   sole: FO / USDT reserve $366641 depth $4416 Q=1
+   sole: GT / USDC reserve $207678 depth $44283 Q=1
+   sole: GT / SOL reserve $187335 depth $37415 Q=1
+   sole: XAUt0 / USDT reserve $157367 depth $58910 Q=1
+   sole: BMT / USDC reserve $100180 depth $8896 Q=1
+   sole: ORCA / USDC reserve $96618 depth $2869 Q=1
+   sole: ORE / SOL reserve $37738 depth $6501 Q=1
+   sole: USDv / ORE reserve $27962 depth $3523 Q=1
+positions 726 in 9 pools (latest read each)
+width {
+  '1': 12,
+  '11–68': 131,
+  '2–10': 35,
+  '69–70': 222,
+  '71–200': 228,
+  '201+': 98
+} 
+side { empty: 83, ask: 228, bid: 107, straddle: 308 } 
+shape {
+  empty: 83,
+  flat: 244,
+  edges: 28,
+  'ramp-down': 267,
+  peaked: 12,
+  'ramp-up': 81,
+  'single-bin': 11
+} 
+fields { operatorSet: 0, feeOwnerSet: 0, locked: 0 }
+shape towardPrice for ramps on one side: { 'more near price': 42, 'more far from price': 111 }
+  tOpenAI / USDC  {"11–68":15,"2–10":6,"69–70":1,"71–200":1} {"empty":10,"ask":10,"bid":2,"straddle":1} {"empty":10,"flat":8,"edges":2,"ramp-down":3}
+  BTC / SOL       {"1":5,"11–68":19,"71–200":40,"201+":14,"69–70":19,"2–10":1} {"straddle":56,"ask":16,"empty":5,"bid":21} {"ramp-down":47,"flat":27,"peaked":6,"empty":5,"ramp-up":6,"single-bin":6,"edges":1}
+  OPENAI / USDC   {"1":3,"11–68":37,"71–200":16,"2–10":7,"69–70":54,"201+":3} {"ask":83,"straddle":28,"bid":5,"empty":4} {"flat":68,"ramp-down":11,"single-bin":3,"ramp-up":32,"empty":4,"peaked":1,"edges":1}
+  FLOAT / SOL     {"71–200":95,"69–70":40,"201+":17,"11–68":16,"2–10":3} {"straddle":139,"ask":25,"bid":7} {"edges":18,"ramp-down":125,"peaked":1,"ramp-up":7,"flat":20}
+  BMT / USDC      {"201+":1,"69–70":2} {"straddle":1,"ask":2} {"ramp-down":1,"flat":1,"ramp-up":1}
+  TROLL / SOL     {"1":2,"11–68":7,"69–70":37,"201+":29,"71–200":10,"2–10":6} {"empty":16,"straddle":27,"bid":11,"ask":37} {"empty":16,"peaked":3,"flat":27,"ramp-up":13,"ramp-down":28,"single-bin":2,"edges":2}
+  KLED / SOL      {"201+":6,"69–70":29,"71–200":31,"11–68":12,"2–10":1} {"straddle":24,"bid":37,"ask":12,"empty":6} {"ramp-down":31,"flat":28,"ramp-up":14,"empty":6}
+  ANT / USDC      {"11–68":4,"201+":16,"69–70":12,"71–200":5} {"bid":19,"ask":4,"straddle":12,"empty":2} {"flat":25,"ramp-down":5,"peaked":1,"ramp-up":2,"empty":2,"edges":2}
+  wNEAR / USDC    {"1":2,"11–68":21,"2–10":11,"71–200":30,"201+":12,"69–70":28} {"ask":39,"empty":40,"straddle":20,"bid":5} {"flat":40,"empty":40,"ramp-down":16,"edges":2,"ramp-up":6}
+M = 0 owners: 154; 4.2 % of owner value {
+  'sale-side liquidity all priced below τ (bid)': 34,
+  'no sale-side liquidity (empty)': 20,
+  'no sale-side liquidity (ask)': 94,
+  'no sale-side liquidity (ask+empty)': 2,
+  'no sale-side liquidity (limit-order only)': 2,
+  'sale-side liquidity all priced below τ (limit-order only)': 1,
+  'sale-side liquidity all priced below τ (ask+straddle)': 1
+}
+ladders (≥5 positions): tOpenAI / USDC 79tb…iBh3 6p M=100.0% widths 34/73/28/5/47/54; tOpenAI / USDC 6Kbk…5gzG 10p M=0.0% widths 21/6/4/13; tOpenAI / USDC 3T8c…4moE 5p M=0.0% widths 33/21/15/18/31; BTC / SOL FSZ6…5KcM 8p M=0.1% widths 36/26/15/12/30/33; OPENAI / USDC 2Kmm…Rjak 16p M=1.3% widths 12/107/87/32/290/17; OPENAI / USDC 3nz8…dmHM 7p M=0.1% widths 70/71; OPENAI / USDC Feyz…5HX1 5p M=0.0% widths 69/40/91; OPENAI / USDC DibU…fXHo 5p M=0.0% widths 29; TROLL / SOL EJww…erBK 7p M=53.3% widths 70; TROLL / SOL FWqw…4B19 6p M=0.0% widths 3/8/6/2/11; KLED / SOL ACNs…w75n 6p M=14.5% widths 225/70/176/112/69/103; KLED / SOL BkYR…5jhc 8p M=0.4% widths 69/75/70/71; wNEAR / USDC 3HX9…t31t 19p M=87.3% widths 70/69/29/217/33/838; wNEAR / USDC 7u2D…fh85 24p M=0.0% widths 8/10/12/7/5/28; wNEAR / USDC FtJH…c4X1 14p M=0.0% widths 156/103/56/78/162/184; wNEAR / USDC DibU…fXHo 5p M=0.0% widths 69
+program-owned owners: 24 rows, 23 addresses: 5AUT…vAfK [BTC / SOL]; GbuT…GnzV [BTC / SOL]; 9KZn…HEHZ [BTC / SOL]; CH9p…maSz [BTC / SOL]; 9A5S…71zY [FLOAT / SOL]; E1jn…sKyv [FLOAT / SOL, TROLL / SOL]; CQp9…p4kv [FLOAT / SOL]; ALRB…pAPD [FLOAT / SOL]; D7Bg…3iHm [FLOAT / SOL]; GYdv…7tDf [FLOAT / SOL]; Bmr7…gs6k [FLOAT / SOL]; 5iAm…GZKj [FLOAT / SOL]; HiLK…Asfm [FLOAT / SOL]; ATWV…MKkC [TROLL / SOL]; 7V2T…m6Js [TROLL / SOL]; 6Y3g…14FF [TROLL / SOL]; CMjs…VshQ [TROLL / SOL]; 3iQF…DF3B [KLED / SOL]; k3Rm…24sB [ANT / USDC]; 3HX9…t31t [wNEAR / USDC]; GB6k…9VZu [wNEAR / USDC]; 6E9T…M5iB [wNEAR / USDC]; C7gZ…mwEQ [wNEAR / USDC]
+   BTC / SOL 5AUT…vAfK pos=1 lo=0 M=8.37% witness
+   BTC / SOL GbuT…GnzV pos=1 lo=0 M=0.12%
+   BTC / SOL 9KZn…HEHZ pos=1 lo=0 M=0.05%
+   BTC / SOL CH9p…maSz pos=1 lo=0 M=0.00%
+   FLOAT / SOL 9A5S…71zY pos=1 lo=0 M=1.19% witness
+   FLOAT / SOL E1jn…sKyv pos=1 lo=0 M=0.06%
+   FLOAT / SOL CQp9…p4kv pos=1 lo=0 M=0.05%
+   FLOAT / SOL ALRB…pAPD pos=1 lo=0 M=0.02%
+   FLOAT / SOL D7Bg…3iHm pos=1 lo=0 M=0.02%
+   FLOAT / SOL GYdv…7tDf pos=1 lo=0 M=0.02%
+   FLOAT / SOL Bmr7…gs6k pos=1 lo=0 M=0.02%
+   FLOAT / SOL 5iAm…GZKj pos=1 lo=0 M=0.01%
+   FLOAT / SOL HiLK…Asfm pos=1 lo=0 M=0.00%
+   TROLL / SOL E1jn…sKyv pos=1 lo=0 M=0.39%
+   TROLL / SOL ATWV…MKkC pos=1 lo=0 M=0.20%
+   TROLL / SOL 7V2T…m6Js pos=1 lo=0 M=0.06%
+   TROLL / SOL 6Y3g…14FF pos=1 lo=0 M=0.00%
+   TROLL / SOL CMjs…VshQ pos=1 lo=0 M=0.00%
+   KLED / SOL 3iQF…DF3B pos=1 lo=0 M=0.03%
+   ANT / USDC k3Rm…24sB pos=1 lo=0 M=0.07%
+   wNEAR / USDC 3HX9…t31t pos=19 lo=0 M=87.31% witness
+   wNEAR / USDC GB6k…9VZu pos=1 lo=0 M=2.12% witness
+   wNEAR / USDC 6E9T…M5iB pos=1 lo=0 M=0.52%
+   wNEAR / USDC C7gZ…mwEQ pos=1 lo=0 M=0.11%
+limit-order owners: BTC / SOL kBDD…VnwZ lo=1 pos=1 M=0.00%; BTC / SOL 4m4p…r18a lo=1 pos=0 M=0.00%; OPENAI / USDC A9CM…ZFpW lo=1 pos=0 M=0.00%; FLOAT / SOL 91Bz…9MEh lo=1 pos=1 M=1.66%; KLED / SOL 87bE…GNLR lo=1 pos=0 M=0.00%
+KLED churn 2026-12-03T16:46 → 2026-12-04T00:52: active -1770→-1747; positions 73→79; opened 21 closed 15 changed in place 1; owners active 20/52, of which M < 0.5 % at both reads 14
+   7MJt…kwQn 2→2 +2 −2 ~0 M 0.1%→0.2%
+   DxUZ…3sKS 1→2 +2 −1 ~0 M 0.1%→0.6%
+   G4qx…52JG 2→3 +2 −1 ~0 M 0.1%→0.1%
+   Fpfn…w4b1 1→1 +1 −1 ~0 M 0.5%→1.1%
+   BNVG…9nyd 1→1 +1 −1 ~0 M 0.0%→0.0%
+   J3gt…EZJ1 1→1 +1 −1 ~0 M 0.0%→0.0%
+   C2jf…djQv 1→1 +1 −1 ~0 M 0.0%→0.0%
+   WG5B…sfbT 1→1 +1 −1 ~0 M 1.3%→0.0%
+   8ryc…U8sQ 1→2 +1 −0 ~1 M 5.4%→13.0%
+   EbAD…hCop 1→1 +1 −1 ~0 M 0.0%→0.0%
+   gh7g…p82w 1→1 +1 −1 ~0 M 17.7%→15.4%
+   13kK…cpdn 1→1 +1 −1 ~0 M 0.3%→0.4%
+   7aLL…czvy 0→2 +2 −0 ~0 M 0.0%→0.0%
+   Bdrs…6HBz 2→3 +1 −0 ~0 M 4.0%→0.0%
+   7Gcm…V68U 1→0 +0 −1 ~0 M 0.0%→0.0%
+   Do91…egh4 1→0 +0 −1 ~0 M 0.0%→0.0%
+   GzdP…hGUY 1→0 +0 −1 ~0 M 0.1%→0.0%
+   ArjA…Ypfc 0→1 +1 −0 ~0 M 0.0%→0.0%
+   3V5q…oAWs 0→1 +1 −0 ~0 M 0.0%→0.0%
+   3iQF…DF3B 0→1 +1 −0 ~0 M 0.0%→0.0%
+
+BTC / SOL (btc-sol) recorded 2026-12-03T23:08 Q=1 n=74 failing@Q=9 (exact) 289 ms
+  common: —; witness: znCm…VmS4
+  3eVi…W3yR    part=11% Mrec=4.3% reads=[0.9%/2p] first=2026-12-03T16:43 chg=— nexus=2 pools csTop=[] else=[FLOAT / SOL 0.6%] pos=straddle/152/flat,straddle/152/flat
+  9q6x…UnEd    part=11% Mrec=4.6% reads=[absent] first=recorded read on chg=new nexus=— csTop=[] else=[] pos=
+  Heuv…TWL8    part=11% Mrec=6.2% reads=[1.7%/1p] first=2026-12-03T16:43 chg=— nexus=6 pools csTop=[] else=[] pos=straddle/116/ramp-down
+  Ftjt…DUSi    part=11% Mrec=5.9% reads=[1.1%/1p] first=2026-12-03T16:43 chg=— nexus=1 pools csTop=[] else=[] pos=straddle/71/ramp-up
+  8ryc…U8sQ    part=11% Mrec=8.4% reads=[absent] first=recorded read on chg=— nexus=25 pools csTop=[KLED / SOL reduced] else=[FLOAT / SOL 5.3%; KLED / SOL 5.4%; KLED / SOL 13.0%] pos=
+  Hqnc…kaz4    part=11% Mrec=10.2% reads=[absent] first=recorded read on chg=— nexus=2 pools csTop=[] else=[] pos=
+  3reB…n4iX    part=11% Mrec=4.0% reads=[0.9%/1p] first=2026-12-03T16:43 chg=— nexus=1 pools csTop=[] else=[FLOAT / SOL 0.0%; TROLL / SOL 0.0%] pos=bid/106/flat
+  ELDg…y4sP    part=11% Mrec=7.1% reads=[absent] first=recorded read on chg=— nexus=3 pools csTop=[] else=[] pos=
+  znCm…VmS4  W part=11% Mrec=11.7% reads=[5.3%/1p] first=2026-12-03T16:43 chg=— nexus=2 pools csTop=[] else=[] pos=straddle/35/peaked
+  What changed (top 8): 5YRg…Uzij reduced M=0.0%; 9q6x…UnEd new M=4.6%; DbRP…XUYE new M=0.0%; AaN5…x2Jk new M=0.1%; DU4c…iS7a new M=0.8%; 43s4…5boc exited M=0.0%; EWNe…58t4 new M=0.4%; 8Kmo…5VkU new M=2.9%
+
+KLED / SOL (kled-sol) recorded 2026-12-04T17:39 Q=8 n=60 failing@Q=29 (exact) 91 ms
+  common: BBgb…DG81, 8ryc…U8sQ, 7uXE…C5do, gh7g…p82w, ACNs…w75n; witness: BBgb…DG81, 8ryc…U8sQ, 7uXE…C5do, gh7g…p82w, ACNs…w75n, 4njN…9g6v, 2R12…rcor, WG5B…sfbT
+  BBgb…DG81 CW part=100% Mrec=31.6% reads=[18.6%/1p → 30.1%/1p] first=2026-12-03T16:46 chg=— nexus=1 pools csTop=[] else=[] pos=straddle/70/flat
+  8ryc…U8sQ CW part=100% Mrec=14.8% reads=[5.4%/1p → 13.0%/2p] first=2026-12-03T16:46 chg=— nexus=25 pools csTop=[KLED / SOL reduced] else=[FLOAT / SOL 5.3%] pos=straddle/120/flat,straddle/147/flat
+  7uXE…C5do CW part=100% Mrec=11.2% reads=[9.6%/1p → 10.6%/1p] first=2026-12-03T16:46 chg=— nexus=1 pools csTop=[] else=[] pos=straddle/203/flat
+  gh7g…p82w CW part=100% Mrec=7.9% reads=[17.7%/1p → 15.4%/1p] first=2026-12-03T16:46 chg=added nexus=8 pools csTop=[] else=[FLOAT / SOL 17.9%] pos=bid/70/flat
+  ACNs…w75n CW part=100% Mrec=5.0% reads=[19.3%/6p → 14.5%/6p] first=2026-12-03T16:46 chg=— nexus=1 pools csTop=[] else=[] pos=straddle/225/flat,straddle/70/flat,straddle/176/ramp-up,straddle/112/ramp-down,bid/69/flat,straddle/103/ramp-up
+  4njN…9g6v  W part=79% Mrec=3.9% reads=[0.0%/1p → 3.7%/1p] first=2026-12-03T16:46 chg=— nexus=— csTop=[] else=[] pos=straddle/169/flat
+  2R12…rcor  W part=48% Mrec=3.0% reads=[1.4%/3p → 2.8%/3p] first=2026-12-03T16:46 chg=— nexus=2 pools csTop=[] else=[] pos=straddle/185/flat,straddle/249/ramp-up,straddle/174/flat
+  WG5B…sfbT  W part=48% Mrec=3.0% reads=[1.3%/1p → 0.0%/1p] first=2026-12-03T16:46 chg=— nexus=9 pools csTop=[] else=[FLOAT / SOL 4.0%; TROLL / SOL 6.8%] pos=bid/104/flat
+  What changed (top 8): DeNP…qHMi new M=2.3%; DbRP…XUYE new M=0.2%; Hnda…hEpy new M=0.0%; gh7g…p82w added M=7.9% (common); BNVG…9nyd exited M=0.0%; Hkvf…iBbn new M=0.1%; Bdrs…6HBz reduced M=0.0%; 3V5q…oAWs exited M=0.0%
+
+OPENAI / USDC (openai-usdc) recorded 2026-12-04T17:39 Q=1 n=18 failing@Q=5 (exact) 24 ms
+  common: —; witness: CJ6n…jygK
+  2Kmm…Rjak    part=20% Mrec=9.5% reads=[1.3%/16p] first=2026-12-03T16:47 chg=— nexus=3 pools csTop=[] else=[] pos=ask/12/flat,straddle/107/flat,straddle/87/flat,bid/32/flat,ask/290/ramp-down,ask/17/flat,bid/44/flat,ask/266/ramp-down,ask/12/flat,ask/14/flat,ask/151/ramp-down,straddle/135/ramp-down,straddle/191/ramp-down,ask/12/flat,ask/12/flat,straddle/99/flat
+  9BeD…njUy    part=20% Mrec=7.3% reads=[1.0%/1p] first=2026-12-03T16:47 chg=— nexus=2 pools csTop=[] else=[] pos=straddle/69/peaked
+  B9U4…DJLU    part=20% Mrec=10.7% reads=[1.5%/1p] first=2026-12-03T16:47 chg=— nexus=1 pools csTop=[] else=[] pos=straddle/62/flat
+  CJ6n…jygK  W part=20% Mrec=30.0% reads=[4.8%/1p] first=2026-12-03T16:47 chg=rebalanced nexus=2 pools csTop=[] else=[] pos=straddle/87/flat
+  3995…irhZ    part=20% Mrec=27.3% reads=[3.7%/4p] first=2026-12-03T16:47 chg=rebalanced nexus=9 pools csTop=[] else=[] pos=straddle/40/ramp-up,ask/28/flat,ask/34/flat,bid/50/flat
+  What changed (top 8): 8RXA…H5hf exited M=0.0%; HRzr…uTAR exited M=0.0%; Gp58…LumQ exited M=0.0%; CJ6n…jygK rebalanced M=30.0%; 3sk7…cefi added M=0.2%; 3995…irhZ rebalanced M=27.3%; HmoE…2Ya3 exited M=0.0%; C3fd…e5V3 exited M=0.0%
+
+wNEAR / USDC (wnear-usdc) recorded 2026-12-04T17:39 Q=4 n=16 failing@Q=1 (exact) 27 ms
+  common: 3HX9…t31t, AZch…pHwj, CATo…sDJB, GB6k…9VZu; witness: 3HX9…t31t, CATo…sDJB, AZch…pHwj, GB6k…9VZu
+  3HX9…t31t CW part=100% Mrec=83.8% reads=[87.3%/19p] first=2026-12-03T16:41 chg=— nexus=1 pools csTop=[] else=[] pos=ask/70/flat,ask/70/flat,ask/69/flat,straddle/70/flat,ask/69/flat,ask/69/flat,ask/29/flat,straddle/217/ramp-up,ask/69/flat,ask/69/flat,ask/69/flat,ask/69/flat,ask/33/flat,ask/69/ramp-up,ask/69/flat,ask/69/flat,ask/69/flat,straddle/838/ramp-up,ask/69/flat
+  AZch…pHwj CW part=100% Mrec=4.4% reads=[0.7%/1p] first=2026-12-03T16:41 chg=— nexus=— csTop=[] else=[] pos=bid/162/ramp-down
+  CATo…sDJB CW part=100% Mrec=5.1% reads=[3.7%/1p] first=2026-12-03T16:41 chg=— nexus=1 pools csTop=[] else=[] pos=straddle/309/edges
+  GB6k…9VZu CW part=100% Mrec=3.2% reads=[2.1%/1p] first=2026-12-03T16:41 chg=rebalanced nexus=2 pools csTop=[] else=[] pos=straddle/80/ramp-down
+  What changed (top 8): DyBM…i6HN exited M=0.0%; A6zY…Tii9 added M=0.3%; 9sZ1…UNZj reduced M=0.1%; GB6k…9VZu rebalanced M=3.2% (common); 6E9T…M5iB reduced M=0.4%; Ft4J…hyry reduced M=0.2%; C7gZ…mwEQ reduced M=0.0%

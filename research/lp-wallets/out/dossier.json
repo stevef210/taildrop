@@ -1,0 +1,1966 @@
+{
+ "generatedAt": "2026-12-04T23:49:59.752Z",
+ "pools": [
+  {
+   "dir": "btc-sol",
+   "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+   "name": "BTC / SOL",
+   "recordedAt": "2026-12-03T23:08:07.754Z",
+   "Q": 1,
+   "engineQ": 1,
+   "n": 74,
+   "ms": 289,
+   "failingAtQ": "9",
+   "levelStatus": "exact",
+   "common": [],
+   "participants": [
+    {
+     "id": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "9q6x8LSpTAELdkxCLkijeGeuP179CPn417bLVigpUnEd",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "Heuv9ZfCRdopoEXUzU7hS3UyFFwSVWwAkEV63db3TWL8",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "FtjtJVQRTbH7fTf9eXSL8NHo4qfj4jcNxjM4JniTDUSi",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "HqncKHKDNVwpxq417uAeksMvUaJCSfxTkz3q8hYqkaz4",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "3reBwRgdx7ZLSB1j3mGctWrHCJqAaZMytQms77xnn4iX",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+     "share": 0.1111111111111111
+    },
+    {
+     "id": "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4",
+     "share": 0.1111111111111111
+    }
+   ],
+   "witness": [
+    "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4"
+   ],
+   "from": {
+    "at": "2026-12-03T16:43:43.432Z",
+    "source": "baseline"
+   },
+   "observed": {
+    "minutes": 384.4053666666667,
+    "spotBefore": 0.00002113987714183159,
+    "spotAfter": 0.00002182451430424999,
+    "poolValueQuoteBefore": 1606.5429627311437,
+    "poolValueQuoteAfter": 3045.6161727024532,
+    "sideQuoteBefore": 458.634467293,
+    "sideQuoteAfter": 467.7484277150003,
+    "controllersBefore": 69,
+    "controllersAfter": 74,
+    "positionsBefore": 98,
+    "positionsAfter": 108,
+    "activeBefore": -484,
+    "activeAfter": -480,
+    "ownersChanged": 36
+   },
+   "wallets": [
+    {
+     "id": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.04295197090680547,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": true,
+       "M": 0.009191,
+       "positions": 2,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:43:43.432Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 152,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 152,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 2,
+      "poolsAbove25": 0,
+      "pools": [
+       "WOJAK / SOL 6.0%",
+       "GTA6 / SOL 1.8%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": [
+      {
+       "name": "FLOAT / SOL",
+       "at": "2026-12-03T16:42:37.283Z",
+       "M": 0.005824
+      }
+     ]
+    },
+    {
+     "id": "9q6x8LSpTAELdkxCLkijeGeuP179CPn417bLVigpUnEd",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.04600074631334894,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": false,
+       "M": 0,
+       "positions": 0,
+       "sides": []
+      }
+     ],
+     "firstSeen": "recorded read only",
+     "positionsAtLastBaseline": [],
+     "whatChanged": {
+      "change": "new",
+      "capacityBefore": 0,
+      "capacityAfter": 6732287.417552831,
+      "effect1": 57944.74561755662
+     },
+     "nexus": null,
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "Heuv9ZfCRdopoEXUzU7hS3UyFFwSVWwAkEV63db3TWL8",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.061671424558704446,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": true,
+       "M": 0.017455,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:43:43.432Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 116,
+       "side": "straddle",
+       "shape": "ramp-down",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 6,
+      "poolsAbove25": 0,
+      "pools": [
+       "JEANPHIL / SOL 8.4%",
+       "ANSEM / SOL 6.6%",
+       "GTA6 / SOL 3.3%",
+       "CLAUDIA / SOL 2.8%",
+       "Rings / SOL 2.2%",
+       "BTC / SOL 1.7%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "FtjtJVQRTbH7fTf9eXSL8NHo4qfj4jcNxjM4JniTDUSi",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.05899618651535554,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": true,
+       "M": 0.011027,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:43:43.432Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 71,
+       "side": "straddle",
+       "shape": "ramp-up",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 0,
+      "pools": [
+       "BTC / SOL 1.1%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.08354061418878023,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": false,
+       "M": 0,
+       "positions": 0,
+       "sides": []
+      }
+     ],
+     "firstSeen": "recorded read only",
+     "positionsAtLastBaseline": [],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 25,
+      "poolsAbove25": 2,
+      "pools": [
+       "MoonBoy / SOL 54.0%",
+       "ALLINU / SOL 35.9%",
+       "WOJAK / SOL 16.0%",
+       "NIO / SOL 9.4%",
+       "FIONA / SOL 9.1%",
+       "JEANPHIL / SOL 8.8%",
+       "GTA6 / SOL 8.1%",
+       "ZBCN / SOL 8.0%",
+       "Jimothy / SOL 7.7%",
+       "mihao / SOL 7.5%",
+       "STANK / SOL 5.5%",
+       "KLED / SOL 5.4%",
+       "FLOAT / SOL 5.3%",
+       "neet / SOL 4.0%",
+       "SI / SOL 3.7%",
+       "ZCAT / SOL 3.4%",
+       "DCTY / SOL 3.4%",
+       "VVV / SOL 3.2%",
+       "USELESS / SOL 2.8%",
+       "DOGE / SOL 2.7%",
+       "Pois / SOL 2.5%",
+       "ZEC / SOL 2.0%",
+       "CLAUDIA / SOL 1.6%",
+       "ANT / SOL 1.4%",
+       "CARDS / SOL 1.2%"
+      ]
+     },
+     "changeStudyTop": [
+      "KLED / SOL reduced"
+     ],
+     "otherBaselinePools": [
+      {
+       "name": "FLOAT / SOL",
+       "at": "2026-12-03T16:42:37.283Z",
+       "M": 0.053295
+      },
+      {
+       "name": "KLED / SOL",
+       "at": "2026-12-03T16:46:04.029Z",
+       "M": 0.053626
+      },
+      {
+       "name": "KLED / SOL",
+       "at": "2026-12-04T00:52:10.773Z",
+       "M": 0.130019
+      }
+     ]
+    },
+    {
+     "id": "HqncKHKDNVwpxq417uAeksMvUaJCSfxTkz3q8hYqkaz4",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.10159409467838743,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": false,
+       "M": 0,
+       "positions": 0,
+       "sides": []
+      }
+     ],
+     "firstSeen": "recorded read only",
+     "positionsAtLastBaseline": [],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 2,
+      "poolsAbove25": 0,
+      "pools": [
+       "ANTHRP / SOL 15.3%",
+       "Rings / SOL 9.8%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "3reBwRgdx7ZLSB1j3mGctWrHCJqAaZMytQms77xnn4iX",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.03956163664701706,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": true,
+       "M": 0.009031,
+       "positions": 1,
+       "sides": [
+        "bid"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:43:43.432Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 106,
+       "side": "bid",
+       "shape": "flat",
+       "dist": 1
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 0,
+      "pools": [
+       "CATE / SOL 3.4%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": [
+      {
+       "name": "FLOAT / SOL",
+       "at": "2026-12-03T16:42:37.283Z",
+       "M": 0.000389
+      },
+      {
+       "name": "TROLL / SOL",
+       "at": "2026-12-03T16:43:32.713Z",
+       "M": 0.000099
+      }
+     ]
+    },
+    {
+     "id": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": false,
+     "Mrecorded": 0.07111849765209943,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": false,
+       "M": 0,
+       "positions": 0,
+       "sides": []
+      }
+     ],
+     "firstSeen": "recorded read only",
+     "positionsAtLastBaseline": [],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 3,
+      "poolsAbove25": 0,
+      "pools": [
+       "Rings / SOL 9.4%",
+       "ANTHRP / SOL 4.1%",
+       "Pois / SOL 3.6%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4",
+     "common": false,
+     "participation": 0.1111111111111111,
+     "inWitness": true,
+     "Mrecorded": 0.11679729358377622,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:43:43.432Z",
+       "present": true,
+       "M": 0.053322,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:43:43.432Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 35,
+       "side": "straddle",
+       "shape": "peaked",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 2,
+      "poolsAbove25": 0,
+      "pools": [
+       "BTC / SOL 5.3%",
+       "CLAUDIA / SOL 2.3%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    }
+   ],
+   "changedMatter": [
+    {
+     "owner": "5YRgrP3mjGzrzirYYN5HAQH19cTYREYwGxW6XRJQUzij",
+     "change": "reduced",
+     "Mrecorded": 0,
+     "effect1": -747481.139846215,
+     "common": false
+    },
+    {
+     "owner": "9q6x8LSpTAELdkxCLkijeGeuP179CPn417bLVigpUnEd",
+     "change": "new",
+     "Mrecorded": 0.04600074631334894,
+     "effect1": 57944.74561755662,
+     "common": false
+    },
+    {
+     "owner": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+     "change": "new",
+     "Mrecorded": 0.000034084756197150234,
+     "effect1": 0,
+     "common": false
+    },
+    {
+     "owner": "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+     "change": "new",
+     "Mrecorded": 0.0011066233196693753,
+     "effect1": 872.0757959601469,
+     "common": false
+    },
+    {
+     "owner": "DU4cM9Na5HdbPCxxiW4e1sy8i9BZvn1x2EsZkr2niS7a",
+     "change": "new",
+     "Mrecorded": 0.00809433731905429,
+     "effect1": 6549.480441714171,
+     "common": false
+    },
+    {
+     "owner": "43s4BB5oazL8kkaJCXXHUXNT2oQ3Hae94rHdGqMz5boc",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": -32786.324520136695,
+     "common": false
+    },
+    {
+     "owner": "EWNepq5qNRcmY5v44pyH4w5M7dywEsEVPR2Trbdx58t4",
+     "change": "new",
+     "Mrecorded": 0.004403629750298177,
+     "effect1": 5786.675126784481,
+     "common": false
+    },
+    {
+     "owner": "8KmoD5ttsDv4AwTDyUEGq6yVX8wn3n1UD2RFYKVt5VkU",
+     "change": "new",
+     "Mrecorded": 0.02890551524838525,
+     "effect1": 39309.042221372016,
+     "common": false
+    }
+   ]
+  },
+  {
+   "dir": "kled-sol",
+   "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+   "name": "KLED / SOL",
+   "recordedAt": "2026-12-04T17:39:31.184Z",
+   "Q": 8,
+   "engineQ": 8,
+   "n": 60,
+   "ms": 91,
+   "failingAtQ": "29",
+   "levelStatus": "exact",
+   "common": [
+    "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+    "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+    "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+    "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+    "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n"
+   ],
+   "participants": [
+    {
+     "id": "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+     "share": 1
+    },
+    {
+     "id": "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+     "share": 1
+    },
+    {
+     "id": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+     "share": 1
+    },
+    {
+     "id": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+     "share": 1
+    },
+    {
+     "id": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+     "share": 1
+    },
+    {
+     "id": "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+     "share": 0.7931034482758621
+    },
+    {
+     "id": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+     "share": 0.4827586206896552
+    },
+    {
+     "id": "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT",
+     "share": 0.4827586206896552
+    },
+    {
+     "id": "DRX2VnnmpewbAjcRNwoJVujWk9gJxXmvjWZbop2QqxjJ",
+     "share": 0.27586206896551724
+    },
+    {
+     "id": "DaEJ6PERh3Fy1Vc9gJRff8yu6Bu28qWyVppPvPsksLr3",
+     "share": 0.27586206896551724
+    },
+    {
+     "id": "DxUZT7WckEefSZkNvkUhGqTJrAzqTnb3V2ckXFX93sKS",
+     "share": 0.20689655172413793
+    },
+    {
+     "id": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+     "share": 0.20689655172413793
+    }
+   ],
+   "witness": [
+    "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+    "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+    "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+    "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+    "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+    "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+    "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+    "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT"
+   ],
+   "from": {
+    "at": "2026-12-04T00:52:10.773Z",
+    "source": "history",
+    "slot": 477178877,
+    "reported": null
+   },
+   "observed": {
+    "minutes": 1007.3401833333334,
+    "spotBefore": 0.00016439557039323656,
+    "spotAfter": 0.00017628484412809739,
+    "poolValueQuoteBefore": 1415.4442809244877,
+    "poolValueQuoteAfter": 1537.4482886531855,
+    "sideQuoteBefore": 1084.6008853369997,
+    "sideQuoteAfter": 1244.1885238129992,
+    "controllersBefore": 44,
+    "controllersAfter": 60,
+    "positionsBefore": 79,
+    "positionsAfter": 97,
+    "activeBefore": -1747,
+    "activeAfter": -1733,
+    "ownersChanged": 41
+   },
+   "wallets": [
+    {
+     "id": "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.3162565259417667,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0.186183,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0.300801,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 70,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 0,
+      "pools": [
+       "KLED / SOL 18.6%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.14752342570226396,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0.053626,
+       "positions": 1,
+       "sides": [
+        "bid"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0.130019,
+       "positions": 2,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 120,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 147,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 25,
+      "poolsAbove25": 2,
+      "pools": [
+       "MoonBoy / SOL 54.0%",
+       "ALLINU / SOL 35.9%",
+       "WOJAK / SOL 16.0%",
+       "NIO / SOL 9.4%",
+       "FIONA / SOL 9.1%",
+       "JEANPHIL / SOL 8.8%",
+       "GTA6 / SOL 8.1%",
+       "ZBCN / SOL 8.0%",
+       "Jimothy / SOL 7.7%",
+       "mihao / SOL 7.5%",
+       "STANK / SOL 5.5%",
+       "KLED / SOL 5.4%",
+       "FLOAT / SOL 5.3%",
+       "neet / SOL 4.0%",
+       "SI / SOL 3.7%",
+       "ZCAT / SOL 3.4%",
+       "DCTY / SOL 3.4%",
+       "VVV / SOL 3.2%",
+       "USELESS / SOL 2.8%",
+       "DOGE / SOL 2.7%",
+       "Pois / SOL 2.5%",
+       "ZEC / SOL 2.0%",
+       "CLAUDIA / SOL 1.6%",
+       "ANT / SOL 1.4%",
+       "CARDS / SOL 1.2%"
+      ]
+     },
+     "changeStudyTop": [
+      "KLED / SOL reduced"
+     ],
+     "otherBaselinePools": [
+      {
+       "name": "FLOAT / SOL",
+       "at": "2026-12-03T16:42:37.283Z",
+       "M": 0.053295
+      }
+     ]
+    },
+    {
+     "id": "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.11181711243529213,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0.096297,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0.106391,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 203,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 0,
+      "pools": [
+       "KLED / SOL 9.6%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.07948267884728588,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0.177328,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0.153606,
+       "positions": 1,
+       "sides": [
+        "bid"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 70,
+       "side": "bid",
+       "shape": "flat",
+       "dist": 4
+      }
+     ],
+     "whatChanged": {
+      "change": "added",
+      "capacityBefore": 1058578.464186962,
+      "capacityAfter": 1191769.2952787613,
+      "effect1": 58422.672824086505
+     },
+     "nexus": {
+      "poolsTouched": 8,
+      "poolsAbove25": 0,
+      "pools": [
+       "FLOAT / SOL 17.9%",
+       "KLED / SOL 17.7%",
+       "CLAUDIA / SOL 13.7%",
+       "MET / SOL 8.6%",
+       "baton / SOL 7.9%",
+       "mihao / SOL 6.5%",
+       "STONK / SOL 6.2%",
+       "MASK / SOL 1.6%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": [
+      {
+       "name": "FLOAT / SOL",
+       "at": "2026-12-03T16:42:37.283Z",
+       "M": 0.178717
+      }
+     ]
+    },
+    {
+     "id": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.050318139207680246,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0.193215,
+       "positions": 6,
+       "sides": [
+        "straddle"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0.144877,
+       "positions": 6,
+       "sides": [
+        "bid",
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 225,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 70,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 176,
+       "side": "straddle",
+       "shape": "ramp-up",
+       "dist": 0
+      },
+      {
+       "width": 112,
+       "side": "straddle",
+       "shape": "ramp-down",
+       "dist": 0
+      },
+      {
+       "width": 69,
+       "side": "bid",
+       "shape": "flat",
+       "dist": 5
+      },
+      {
+       "width": 103,
+       "side": "straddle",
+       "shape": "ramp-up",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 0,
+      "pools": [
+       "KLED / SOL 19.3%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+     "common": false,
+     "participation": 0.7931034482758621,
+     "inWitness": true,
+     "Mrecorded": 0.03914104227880344,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0,
+       "positions": 1,
+       "sides": [
+        "ask"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0.037251,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 169,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": null,
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+     "common": false,
+     "participation": 0.4827586206896552,
+     "inWitness": true,
+     "Mrecorded": 0.030101472500685844,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0.013962,
+       "positions": 3,
+       "sides": [
+        "ask",
+        "straddle"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0.028131,
+       "positions": 3,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 185,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 249,
+       "side": "straddle",
+       "shape": "ramp-up",
+       "dist": 0
+      },
+      {
+       "width": 174,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 2,
+      "poolsAbove25": 0,
+      "pools": [
+       "KLED / SOL 6.7%",
+       "KLED / SOL 1.4%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT",
+     "common": false,
+     "participation": 0.4827586206896552,
+     "inWitness": true,
+     "Mrecorded": 0.030057705694008785,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:46:04.029Z",
+       "present": true,
+       "M": 0.012859,
+       "positions": 1,
+       "sides": [
+        "bid"
+       ]
+      },
+      {
+       "at": "2026-12-04T00:52:10.773Z",
+       "present": true,
+       "M": 0,
+       "positions": 1,
+       "sides": [
+        "bid"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:46:04.029Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 104,
+       "side": "bid",
+       "shape": "flat",
+       "dist": 16
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 9,
+      "poolsAbove25": 0,
+      "pools": [
+       "Rings / SOL 9.9%",
+       "TROLL / SOL 6.8%",
+       "CATE / SOL 5.4%",
+       "FLOAT / SOL 4.0%",
+       "MASK / SOL 3.2%",
+       "baton / SOL 3.1%",
+       "ZCAT / SOL 2.1%",
+       "mihao / SOL 1.4%",
+       "KLED / SOL 1.3%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": [
+      {
+       "name": "FLOAT / SOL",
+       "at": "2026-12-03T16:42:37.283Z",
+       "M": 0.039829
+      },
+      {
+       "name": "TROLL / SOL",
+       "at": "2026-12-03T16:43:32.713Z",
+       "M": 0.068402
+      }
+     ]
+    }
+   ],
+   "changedMatter": [
+    {
+     "owner": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+     "change": "new",
+     "Mrecorded": 0.022595226802174406,
+     "effect1": 18213.0422156734,
+     "common": false
+    },
+    {
+     "owner": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+     "change": "new",
+     "Mrecorded": 0.0021536849204083497,
+     "effect1": 1660.9569088130957,
+     "common": false
+    },
+    {
+     "owner": "HndaSYreesuotbavCnv7ABCCgCCAfdt9M2EKb3d2hEpy",
+     "change": "new",
+     "Mrecorded": 0,
+     "effect1": 0,
+     "common": false
+    },
+    {
+     "owner": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+     "change": "added",
+     "Mrecorded": 0.07948267884728588,
+     "effect1": 58422.672824086505,
+     "common": true
+    },
+    {
+     "owner": "BNVGboCQhE5N35SsiVfCLLoTbjbpiCuwVqRuiopj9nyd",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": 0,
+     "common": false
+    },
+    {
+     "owner": "HkvfG9rNW6WyCPkiFmApcwaoD9iK4cZw3e2vQSBciBbn",
+     "change": "new",
+     "Mrecorded": 0.0014520371194783888,
+     "effect1": 1127.7062699899834,
+     "common": false
+    },
+    {
+     "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+     "change": "reduced",
+     "Mrecorded": 0,
+     "effect1": 0,
+     "common": false
+    },
+    {
+     "owner": "3V5qoJW6KbuxeCUVAZoydoTU1P1bK7deTJ88MbJWoAWs",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": 0,
+     "common": false
+    }
+   ]
+  },
+  {
+   "dir": "openai-usdc",
+   "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+   "name": "OPENAI / USDC",
+   "recordedAt": "2026-12-04T17:39:18.654Z",
+   "Q": 1,
+   "engineQ": 1,
+   "n": 18,
+   "ms": 24,
+   "failingAtQ": "5",
+   "levelStatus": "exact",
+   "common": [],
+   "participants": [
+    {
+     "id": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+     "share": 0.2
+    },
+    {
+     "id": "9BeD89jkNvUExYvr89q6v8MbMtPZJTWtHdVvtt9BnjUy",
+     "share": 0.2
+    },
+    {
+     "id": "B9U42uELGHcqvGvnqtJxYRGEsrJ7cBJV4MAXbNpSDJLU",
+     "share": 0.2
+    },
+    {
+     "id": "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK",
+     "share": 0.2
+    },
+    {
+     "id": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+     "share": 0.2
+    }
+   ],
+   "witness": [
+    "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK"
+   ],
+   "from": {
+    "at": "2026-12-03T16:47:52.623Z",
+    "source": "baseline",
+    "slot": 477043419,
+    "reported": null
+   },
+   "observed": {
+    "minutes": 1491.43385,
+    "spotBefore": 1348.8501525493161,
+    "spotAfter": 1302.5706044987478,
+    "poolValueQuoteBefore": 98069.01856708985,
+    "poolValueQuoteAfter": 76607.20760316016,
+    "sideQuoteBefore": 22537.304353000007,
+    "sideQuoteAfter": 7078.147849999999,
+    "controllersBefore": 23,
+    "controllersAfter": 18,
+    "positionsBefore": 120,
+    "positionsAfter": 113,
+    "activeBefore": 60,
+    "activeAfter": 53,
+    "ownersChanged": 12
+   },
+   "wallets": [
+    {
+     "id": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+     "common": false,
+     "participation": 0.2,
+     "inWitness": false,
+     "Mrecorded": 0.09468098124628521,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:47:52.623Z",
+       "present": true,
+       "M": 0.012774,
+       "positions": 16,
+       "sides": [
+        "ask",
+        "bid",
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:47:52.623Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 12,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 99
+      },
+      {
+       "width": 107,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 87,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 32,
+       "side": "bid",
+       "shape": "flat",
+       "dist": 2
+      },
+      {
+       "width": 290,
+       "side": "ask",
+       "shape": "ramp-down",
+       "dist": 53
+      },
+      {
+       "width": 17,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 80
+      },
+      {
+       "width": 44,
+       "side": "bid",
+       "shape": "flat",
+       "dist": 2
+      },
+      {
+       "width": 266,
+       "side": "ask",
+       "shape": "ramp-down",
+       "dist": 113
+      },
+      {
+       "width": 12,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 102
+      },
+      {
+       "width": 14,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 76
+      },
+      {
+       "width": 151,
+       "side": "ask",
+       "shape": "ramp-down",
+       "dist": 22
+      },
+      {
+       "width": 135,
+       "side": "straddle",
+       "shape": "ramp-down",
+       "dist": 0
+      },
+      {
+       "width": 191,
+       "side": "straddle",
+       "shape": "ramp-down",
+       "dist": 0
+      },
+      {
+       "width": 12,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 45
+      },
+      {
+       "width": 12,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 91
+      },
+      {
+       "width": 99,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 3,
+      "poolsAbove25": 0,
+      "pools": [
+       "PLTRx / SOL 13.5%",
+       "ANTHRP / USDC 1.7%",
+       "OPENAI / USDC 1.3%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "9BeD89jkNvUExYvr89q6v8MbMtPZJTWtHdVvtt9BnjUy",
+     "common": false,
+     "participation": 0.2,
+     "inWitness": false,
+     "Mrecorded": 0.07308364066734196,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:47:52.623Z",
+       "present": true,
+       "M": 0.010312,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:47:52.623Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 69,
+       "side": "straddle",
+       "shape": "peaked",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 2,
+      "poolsAbove25": 0,
+      "pools": [
+       "xBTC / USDC 2.5%",
+       "OPENAI / USDC 1.0%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "B9U42uELGHcqvGvnqtJxYRGEsrJ7cBJV4MAXbNpSDJLU",
+     "common": false,
+     "participation": 0.2,
+     "inWitness": false,
+     "Mrecorded": 0.10688189777561097,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:47:52.623Z",
+       "present": true,
+       "M": 0.014738,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:47:52.623Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 62,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 0,
+      "pools": [
+       "OPENAI / USDC 1.5%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK",
+     "common": false,
+     "participation": 0.2,
+     "inWitness": true,
+     "Mrecorded": 0.2996683501528219,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:47:52.623Z",
+       "present": true,
+       "M": 0.048424,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:47:52.623Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 87,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      }
+     ],
+     "whatChanged": {
+      "change": "rebalanced",
+      "capacityBefore": 2.539946650113357,
+      "capacityAfter": 2.5443037067703966,
+      "effect1": 0.000844198916862382
+     },
+     "nexus": {
+      "poolsTouched": 2,
+      "poolsAbove25": 0,
+      "pools": [
+       "OPENAI / USDC 4.8%",
+       "ANT / USDC 3.2%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+     "common": false,
+     "participation": 0.2,
+     "inWitness": false,
+     "Mrecorded": 0.2731333575115349,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:47:52.623Z",
+       "present": true,
+       "M": 0.036555,
+       "positions": 4,
+       "sides": [
+        "ask",
+        "bid",
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:47:52.623Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 40,
+       "side": "straddle",
+       "shape": "ramp-up",
+       "dist": 0
+      },
+      {
+       "width": 28,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 73
+      },
+      {
+       "width": 34,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 39
+      },
+      {
+       "width": 50,
+       "side": "bid",
+       "shape": "flat",
+       "dist": 2
+      }
+     ],
+     "whatChanged": {
+      "change": "rebalanced",
+      "capacityBefore": 1.5888112086310477,
+      "capacityAfter": 1.5897323622317956,
+      "effect1": 0.0002623446699239196
+     },
+     "nexus": {
+      "poolsTouched": 9,
+      "poolsAbove25": 1,
+      "pools": [
+       "HYPE / SOL 54.7%",
+       "BOT / SOL 20.6%",
+       "GOOGLx / SOL 20.2%",
+       "NVDAx / SOL 11.2%",
+       "OPENAI / USDC 3.7%",
+       "PUMP / SOL 3.5%",
+       "ZEC / SOL 2.8%",
+       "SPCX / SOL 2.3%",
+       "MET / SOL 1.1%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    }
+   ],
+   "changedMatter": [
+    {
+     "owner": "8RXA5KaduaZhqojD6syMwoq4oECGThFThpHf4qWwH5hf",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": -0.5001074751479615,
+     "common": false
+    },
+    {
+     "owner": "HRzrEv25qLV5wRFb9gUpt9TZAHjpXdYuvdQSGN4VuTAR",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": -0.43672668093491374,
+     "common": false
+    },
+    {
+     "owner": "Gp58kM2EhK64zqph1dnh8q11b9gUazeK7rjmWUDzLumQ",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": -0.12912620688473808,
+     "common": false
+    },
+    {
+     "owner": "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK",
+     "change": "rebalanced",
+     "Mrecorded": 0.2996683501528219,
+     "effect1": 0.000844198916862382,
+     "common": false
+    },
+    {
+     "owner": "3sk7xqcDLGuCH72vMNWJfxz7R2FXALDFfZcqrgDncefi",
+     "change": "added",
+     "Mrecorded": 0.0018713134441047385,
+     "effect1": 0.002715682889218307,
+     "common": false
+    },
+    {
+     "owner": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+     "change": "rebalanced",
+     "Mrecorded": 0.2731333575115349,
+     "effect1": 0.0002623446699239196,
+     "common": false
+    },
+    {
+     "owner": "HmoEqZBFBb93Q8fmr1y1YCgQrj1P9vNxYwTARqmh2Ya3",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": 0,
+     "common": false
+    },
+    {
+     "owner": "C3fdysm97GggmaUgQddFdAKoxvyoiSxhP9VV4eeAe5V3",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": 0,
+     "common": false
+    }
+   ]
+  },
+  {
+   "dir": "wnear-usdc",
+   "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+   "name": "wNEAR / USDC",
+   "recordedAt": "2026-12-04T17:39:43.667Z",
+   "Q": 4,
+   "engineQ": 4,
+   "n": 16,
+   "ms": 27,
+   "failingAtQ": "1",
+   "levelStatus": "exact",
+   "common": [
+    "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+    "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+    "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+    "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu"
+   ],
+   "participants": [
+    {
+     "id": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
+     "share": 1
+    },
+    {
+     "id": "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+     "share": 1
+    },
+    {
+     "id": "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+     "share": 1
+    },
+    {
+     "id": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+     "share": 1
+    }
+   ],
+   "witness": [
+    "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+    "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+    "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+    "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu"
+   ],
+   "from": {
+    "at": "2026-12-03T18:23:51.072Z",
+    "source": "history",
+    "slot": 477070272,
+    "reported": null
+   },
+   "observed": {
+    "minutes": 1395.8765833333334,
+    "spotBefore": 3.324966751097477,
+    "spotAfter": 3.1883438683936567,
+    "poolValueQuoteBefore": 919314.6280489472,
+    "poolValueQuoteAfter": 884749.7037635955,
+    "sideQuoteBefore": 148492.58477100014,
+    "sideQuoteAfter": 122786.46783900002,
+    "controllersBefore": 18,
+    "controllersAfter": 16,
+    "positionsBefore": 104,
+    "positionsAfter": 104,
+    "activeBefore": -2856,
+    "activeAfter": -2877,
+    "ownersChanged": 7
+   },
+   "wallets": [
+    {
+     "id": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.837709435370708,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:41:19.557Z",
+       "present": true,
+       "M": 0.87309,
+       "positions": 19,
+       "sides": [
+        "ask",
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:41:19.557Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 70,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 228
+      },
+      {
+       "width": 70,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 199
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 368
+      },
+      {
+       "width": 70,
+       "side": "straddle",
+       "shape": "flat",
+       "dist": 0
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 634
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 131
+      },
+      {
+       "width": 29,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 504
+      },
+      {
+       "width": 217,
+       "side": "straddle",
+       "shape": "ramp-up",
+       "dist": 0
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 232
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 362
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 300
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 566
+      },
+      {
+       "width": 33,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 702
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "ramp-up",
+       "dist": 63
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 430
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 294
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 498
+      },
+      {
+       "width": 838,
+       "side": "straddle",
+       "shape": "ramp-up",
+       "dist": 0
+      },
+      {
+       "width": 69,
+       "side": "ask",
+       "shape": "flat",
+       "dist": 436
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 1,
+      "pools": [
+       "wNEAR / USDC 87.3%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.0436543274512432,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:41:19.557Z",
+       "present": true,
+       "M": 0.006777,
+       "positions": 1,
+       "sides": [
+        "bid"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:41:19.557Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 162,
+       "side": "bid",
+       "shape": "ramp-down",
+       "dist": 25
+      }
+     ],
+     "whatChanged": null,
+     "nexus": null,
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.051473280296776,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:41:19.557Z",
+       "present": true,
+       "M": 0.036542,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:41:19.557Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 309,
+       "side": "straddle",
+       "shape": "edges",
+       "dist": 0
+      }
+     ],
+     "whatChanged": null,
+     "nexus": {
+      "poolsTouched": 1,
+      "poolsAbove25": 0,
+      "pools": [
+       "wNEAR / USDC 3.7%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    },
+    {
+     "id": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
+     "common": true,
+     "participation": 1,
+     "inWitness": true,
+     "Mrecorded": 0.03190242748693872,
+     "baselineReads": [
+      {
+       "at": "2026-12-03T16:41:19.557Z",
+       "present": true,
+       "M": 0.021229,
+       "positions": 1,
+       "sides": [
+        "straddle"
+       ]
+      }
+     ],
+     "firstSeen": "2026-12-03T16:41:19.557Z",
+     "positionsAtLastBaseline": [
+      {
+       "width": 80,
+       "side": "straddle",
+       "shape": "ramp-down",
+       "dist": 0
+      }
+     ],
+     "whatChanged": {
+      "change": "rebalanced",
+      "capacityBefore": 341.821000551992,
+      "capacityAfter": 348.84544213274785,
+      "effect1": 19.38175549239395
+     },
+     "nexus": {
+      "poolsTouched": 2,
+      "poolsAbove25": 0,
+      "pools": [
+       "BP / SOL 2.9%",
+       "wNEAR / USDC 2.1%"
+      ]
+     },
+     "changeStudyTop": [],
+     "otherBaselinePools": []
+    }
+   ],
+   "changedMatter": [
+    {
+     "owner": "DyBMTRZnMAtiL6Vg8pRn2pyYBDfMoEUzMjLsorzhi6HN",
+     "change": "exited",
+     "Mrecorded": 0,
+     "effect1": -102.32157139975106,
+     "common": false
+    },
+    {
+     "owner": "A6zYBApTdE7w2QZw8259FVvyRYxpX1f4Vza3nJ87Tii9",
+     "change": "added",
+     "Mrecorded": 0.0027264848320817103,
+     "effect1": -61.41359515481781,
+     "common": false
+    },
+    {
+     "owner": "9sZ13JgE21ew5JU22QK4EQvidnewsU9aAsP1qe4qUNZj",
+     "change": "reduced",
+     "Mrecorded": 0.0008058180643915058,
+     "effect1": 0.7703945268704047,
+     "common": false
+    },
+    {
+     "owner": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
+     "change": "rebalanced",
+     "Mrecorded": 0.03190242748693872,
+     "effect1": 19.38175549239395,
+     "common": true
+    },
+    {
+     "owner": "6E9TEabxtefBtxSyefTEU7TW4urvsWd1Ccoiod35M5iB",
+     "change": "reduced",
+     "Mrecorded": 0.004358603713871201,
+     "effect1": -4.48755033383577,
+     "common": false
+    },
+    {
+     "owner": "Ft4JVrNuz3PeFLmLtftufWavZud4QM5ZCTDHoRA1hyry",
+     "change": "reduced",
+     "Mrecorded": 0.0017404756349521655,
+     "effect1": -2.1427121109468317,
+     "common": false
+    },
+    {
+     "owner": "C7gZ7nyt3qdjPWbQ2eMvv8Dg9SVYiKNUU2ny5WsymwEQ",
+     "change": "reduced",
+     "Mrecorded": 0.0004609687976029342,
+     "effect1": -3.305093347507409,
+     "common": false
+    }
+   ]
+  }
+ ]
+}
