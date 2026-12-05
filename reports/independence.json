@@ -1,0 +1,4175 @@
+{
+  "format": "taildrop-independence/1",
+  "generatedAt": "2026-12-05T18:47:22.152Z",
+  "method": {
+    "funder": "source of the first incoming system-program SOL transfer of at least 890880 lamports (the rent-exempt minimum; smaller is dust) (transfer, createAccount, createAccountWithSeed, transferWithSeed; top-level or inner) in the wallet's 3 oldest successful transactions; history paged back at most 5 × 1000 signatures, else unknown (history too long)",
+    "positionFeePayer": "fee payer of the oldest successful transaction of each DLMM position / limit-order account the wallet held in the recorded read (account history at most 2 × 1000 signatures)",
+    "operatorLinks": "position operator / fee owner as recorded in the position account",
+    "hubRule": "not a link: a known program/system address (11 listed), an off-curve (program-derived) address, an address whose newest 1000 signatures span ≤ 90 days, or one whose activity could not be read. A direct link between two LP wallets of the pool skips the activity test only.",
+    "merge": "certificate bin market re-partitioned: each cluster becomes one controller with the summed capacity per bin; worst-case depth and Q recomputed with the engine (dualCurve) and cross-checked with src/verify/independent.ts exactCurve",
+    "reading": "Q linked is a lower bound on Q as far as these links go: it can only stay or fall. No link found means none of these kinds among the wallets traced, not proof of independence."
+  },
+  "rpc": {
+    "requests": 0,
+    "retries": 0,
+    "rateLimited": 0,
+    "profile": "public",
+    "seconds": 1,
+    "cached": true
+  },
+  "ui": [
+    {
+      "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+      "name": "BTC / SOL",
+      "q": 1,
+      "qLinked": 1,
+      "walletsTraced": 16,
+      "walletsTotal": 74,
+      "criticalTraced": 1,
+      "criticalTotal": 1,
+      "criticalPositionsUntraced": 0,
+      "criticalClusters": [],
+      "summary": "One LP wallet could stop this sale on its own, so merging linked wallets cannot lower the count (16 of 74 LP wallets' funders traced). Elsewhere in the pool, 1 group of linked wallets was found."
+    },
+    {
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "name": "KLED / SOL",
+      "q": 8,
+      "qLinked": 8,
+      "walletsTraced": 19,
+      "walletsTotal": 60,
+      "criticalTraced": 1,
+      "criticalTotal": 8,
+      "criticalPositionsUntraced": 0,
+      "criticalClusters": [],
+      "summary": "8 LP wallets could stop this sale; no two of the 8 share a position fee payer. Funders were traced for only 1 of the 8 critical wallets (the rest have long histories), so shared funding is not ruled out (19 of 60 LP wallets' funders traced)."
+    },
+    {
+      "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+      "name": "OPENAI / USDC",
+      "q": 1,
+      "qLinked": 1,
+      "walletsTraced": 6,
+      "walletsTotal": 18,
+      "criticalTraced": 0,
+      "criticalTotal": 1,
+      "criticalPositionsUntraced": 0,
+      "criticalClusters": [],
+      "summary": "One LP wallet could stop this sale on its own, so merging linked wallets cannot lower the count (6 of 18 LP wallets' funders traced)."
+    },
+    {
+      "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+      "name": "wNEAR / USDC",
+      "q": 4,
+      "qLinked": 4,
+      "walletsTraced": 6,
+      "walletsTotal": 16,
+      "criticalTraced": 2,
+      "criticalTotal": 4,
+      "criticalPositionsUntraced": 0,
+      "criticalClusters": [],
+      "summary": "4 LP wallets could stop this sale; no two of the 4 share a funder or position fee payer among those we could trace (funders traced for 2 of the 4 critical wallets; 6 of 16 LP wallets' funders traced)."
+    }
+  ],
+  "pools": [
+    {
+      "pool": "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL",
+      "name": "BTC / SOL",
+      "q": 1,
+      "qLinked": 1,
+      "walletsTotal": 74,
+      "walletsTraced": 16,
+      "criticalTotal": 1,
+      "criticalTraced": 1,
+      "criticalPositionsUntraced": 0,
+      "positionsTotal": 91,
+      "positionsTraced": 91,
+      "criticalClusters": [],
+      "clusters": 1,
+      "summary": "One LP wallet could stop this sale on its own, so merging linked wallets cannot lower the count (16 of 74 LP wallets' funders traced). Elsewhere in the pool, 1 group of linked wallets was found.",
+      "detail": {
+        "dir": "btc-sol",
+        "sale": {
+          "size": 1307430.49215867,
+          "sizeUsd": 2000,
+          "eps": 0.05,
+          "tau": 0.000020733288589037486,
+          "soldSymbol": "BTC"
+        },
+        "critical": {
+          "witness": [
+            "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4"
+          ],
+          "common": [],
+          "commonNote": "wallets in every failing coalition at k = 1 (census)"
+        },
+        "curve": {
+          "addressLevel": [
+            1355350.1382042044,
+            1197048.9102035558,
+            1059353.339940472,
+            947386.5835614692,
+            846850.4651541584,
+            765313.0031531989,
+            685344.0118438811,
+            627127.4641324916,
+            569174.8577397466,
+            515558.15600983665,
+            470516.52314774186,
+            428566.5168464824
+          ],
+          "linked": [
+            1355350.1382042044,
+            1197048.9102035558,
+            1059353.339940472,
+            947386.5835614692,
+            846850.4651541584,
+            765313.0031531989,
+            685344.0118438811,
+            627127.4641324916,
+            569174.8577397466,
+            515558.15600983665,
+            470516.52314774186,
+            428566.5168464824
+          ]
+        },
+        "linkedWitness": [
+          "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4"
+        ],
+        "controllersLinked": 73,
+        "crossCheck": {
+          "addressLevel": true,
+          "linked": true
+        },
+        "unknownFunderReasons": {
+          "history too long (more than N transactions)": 57,
+          "no incoming SOL transfer in its oldest N transactions": 1
+        },
+        "positionsCreatedByAnotherPayer": 3,
+        "clusterDetail": [
+          {
+            "id": 0,
+            "wallets": [
+              "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+              "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE"
+            ],
+            "links": [
+              {
+                "kind": "funded-by",
+                "via": "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+                "viaIsLpWallet": true,
+                "wallets": [
+                  "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE"
+                ],
+                "evidence": [
+                  {
+                    "wallet": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+                    "signature": "33YgogBQRE6fWA9urAhuSKFBP4p8i8sGSV6S2A4nniMYmDajjMEQqY5iLMfG8HxgofJhfwkydbfgV3L6C45mmSmm"
+                  }
+                ],
+                "hub": "direct link between two LP wallets of the pool (activity test not applied)"
+              }
+            ]
+          }
+        ],
+        "excludedHubs": [
+          {
+            "via": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+            "wallets": [
+              "6WP7LMjEGJVhsT3i77ULREVBdMwvwn3KwYVFKMctjbN9",
+              "CjGBBmWTW5hQSo7ZURSyUmxcV8JS1NYibGea2iDWcJNC",
+              "Fr8Q4giCKKiqCcTQrrSySZg4hHJhhc8YTRZFrTsRMeJr"
+            ],
+            "kinds": [
+              "funded-by"
+            ],
+            "reason": "hub: 1000 transactions in 35.1 days (≥ 1000 within 90 days)"
+          }
+        ],
+        "funders": [
+          {
+            "wallet": "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3icwXSEuaWgMM4xtuXFGY3UdvSaT8ohKJKcgR7eGH5YP",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+            "funder": "6gNbuim7rj8eqVgGxgYqVyMrDgQjjfRbrAzMHX6TjXrC",
+            "signature": "3fTftHBfycwoyjSkRav5dD1YLnTpEsb7MRqzid6kPtbj2dneBpzpnU2jnaXzoH9atUy9Kva1f1u3zHUQ7B1rcJf8",
+            "lamports": 500000000,
+            "blockTime": 1792936456,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "RZFSRM6TGYeJdyE1wyca8DsSefftiJTRMDQYoSofATK",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "9KZn6U5XsBCrnweH5EhBTDttPT9CweQjcspxMuxWHEHZ",
+            "funder": "5BEXTv5KN2zXnXfUfMXkKjHu3LH38QBvizFKGXf9Zor6",
+            "signature": "4c6A36148oC6LtMznAyDS4kR8YvT4DLdi6MdhDbGEcydxkCKpKjAbHe367ZErzPiGYSKT7Son9FP9UhZ826Q2nhg",
+            "lamports": 1150240,
+            "blockTime": 1791914339,
+            "via": "inner",
+            "reason": null
+          },
+          {
+            "wallet": "6frC9GpDoDCH2hLAsd3iT8BPZpsY52TYGDF5EHJ3hsgL",
+            "funder": "6LY1JzAFVZsP2a2xKrtU6znQMQ5h4i7tocWdgrkZzkzF",
+            "signature": "4r37TJnTBbVTQ9nG6CEfnqkMg3rhsiXoeQGDquL1sGZ26hDNJQaSPXqapTpvEwgoicTTHk4DKMC1i7sDg76pwC5L",
+            "lamports": 445318180,
+            "blockTime": 1791395272,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "CKs7WHryW6Esk7S65h2Syts8WbL1anW6YBpYBUuehkVc",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "GbuTv2y2hyckS3mdoa8mR1VDxSinppCn4MXGcnggGnzV",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "7Nh7BpHm4cH2Hi5dmQRjZPtAph4VzyjrF6uxFZpS7oRw",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4UEEuktqYeW5ZVy2XAaychUDoepGviGJphygHkub3tBd",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "8KmoD5ttsDv4AwTDyUEGq6yVX8wn3n1UD2RFYKVt5VkU",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DJePaQDMpqwGqE8ixKmDusvCWxpgQR9uByhnjKv7xqwb",
+            "funder": "AiN8h8sZ7CBngSPh9Vi4XmKDKCBiWpvFsYZh4aS15iGU",
+            "signature": "49SVp2k1ExSyM8o1phq4LqfVJGR1ZDjdmrSys6xxWG4c6fde22DfzSsLDnD4T8XePKTCMLYuQMddUvkUiYoZ7A4i",
+            "lamports": 430000000,
+            "blockTime": 1792376326,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "FLVnPuWgxwYA4MeUaAAke3JrAY4rgtrNGakSZE6JHRjc",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4MGLdfi4AbKWd54ymgFWZbsXaMyTTN1J8PQ5EEM1xhUG",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4TcvUn4vEf7UH7c4YgWb288qiTC7d6kaoXcHPbh1fDuy",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "Eyn637kA98z9aP9mDKCLAUDfczzLFYvbnP35TfCtMNRx",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "G89LeHtPu9bbupY4fQ7FikF32C2oWzfEjD7rVE1fmCDr",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DSTXqFQLVGh8YDfLE4CeXEc4F1E6JWmK6bszaJHSSEVA",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4QLdwPbhvwPCVZbKFxXCNXSgVejB91JUppza5HpCsNTy",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "BZrG6oXxjUHFuT65yfLiefpEs8CPJax5FsKHLXRaVL9V",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "5ofsXSLWrMeSD9Vo9CGWZ9S3jJxSWqVmNkruo94t3C9F",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "9q6x8LSpTAELdkxCLkijeGeuP179CPn417bLVigpUnEd",
+            "funder": "FkaLnX17cXZGyeu3kZGdHCNdFMJJzBrPPYVvd18B3MZp",
+            "signature": "42cdxXtXUhAntXLngBRtncfzDZHuZZQRBURaJRRxjYAQUcPQGBNoevovBrrAfAqE3wMsyjLFgXCvVV6H1SwD8hM9",
+            "lamports": 797063125358,
+            "blockTime": 1794532476,
+            "via": "inner",
+            "reason": null
+          },
+          {
+            "wallet": "B3DirJsMpYpW54vQv8BwL3oGB1moXt3k2mmKPGEhP8SZ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "BETe4kHTzDygMtki3tr1kiRDQEaM6HCVsFfxJBQhAwoJ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "8KQBKV8nwuywP3CNuxfzgPwiYkdwvpkfQCcBrW4GaWwq",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "BPw4kc3zKmUxdLvo9aUYgxbdFfd7AYuRZiqmRYrydfTV",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "B391vZxQMy99hXZxuE5o27b1XevQKzAA1GaTJt6wifxD",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "EeiLzL94aKf4fmw36cWWRvxpJVZEjbGJotbxw4ZZYBaX",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DU4cM9Na5HdbPCxxiW4e1sy8i9BZvn1x2EsZkr2niS7a",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "ApJgFV8eBEM3V37amvWBykEvj5F7b3q5XbKLywfFwk3R",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "GzdPey5YcQCt2kp3KNGgub778vDFeQB5yRAbn3f3hGUY",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4Cho1WQiU82dEcaFSkKJGaC1h37pGKXF5rj4BHjFMSLv",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "J3gtyJRhs6c1zgjgFZSGFjPKv5F7hgs8Wamo5sgTEZJ1",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "B1dmWzc4sGUWRj9r57sG1kwxKMJ2qU8ePwJocrFQgA5Y",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "BPWR83uBarb8PZLbqU38R13tfYfH6eShrKK3Nb8d6uDv",
+            "funder": "EMow63Bmsrx3iHKdNkNy1B4CDBz8Mr5xdxCmSQnJxxqr",
+            "signature": "5P9DwVSvTQEo3TafFy21nn5nDJGh1bsZbTKLLnctAUYPCFsSGgYVUALEu924siez31Mi7wuRrySeW3AEodAUYZZX",
+            "lamports": 5000000000,
+            "blockTime": 1781625671,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "CFjZHs8hvMbHW6qHPrbqemVtoeJhyCxMBgq5B8Nh8w6L",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "Heuv9ZfCRdopoEXUzU7hS3UyFFwSVWwAkEV63db3TWL8",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "AEBHahxTVz4GyLaiDKjuyS7TfcqhPDKwBGCRaCn1qASD",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "FWDtfatcVRPChY73tkpDr99wEwdDv5moR6gitqq6s6aL",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "GZvAyFsyMMWRjeRYQ3uTA1wb7tAWg3AoUHEbewDKJwUn",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "9nmmMavj2cmJF3QTv8UdwNs9BDMZZ4RkrFf2h2AXVdp",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "FedyeYNJR1YyVsQDGegizTQmWFu2MnqtMQMpEsaYBEmq",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+            "funder": "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+            "signature": "33YgogBQRE6fWA9urAhuSKFBP4p8i8sGSV6S2A4nniMYmDajjMEQqY5iLMfG8HxgofJhfwkydbfgV3L6C45mmSmm",
+            "lamports": 1000000000,
+            "blockTime": 1794054614,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "BNVGboCQhE5N35SsiVfCLLoTbjbpiCuwVqRuiopj9nyd",
+            "funder": "8SonhjpFSo4FhNEbdPUY2KgTtSaop7X3JUUqj6oinKAx",
+            "signature": "3H4aiL2KzRvqLB5raZsNBSAh9ngAYQATR9jMVwg2YzihrjanZtT5yiqYjyeg4yB77GkBwh4xdWdRz52k7jW6JQn8",
+            "lamports": 50000000,
+            "blockTime": 1792692777,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "Fr8Q4giCKKiqCcTQrrSySZg4hHJhhc8YTRZFrTsRMeJr",
+            "funder": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+            "signature": "2NcexxkNX1vMctbh2Pr9Wh84gEDDCw4zESx5Y5ENzMELAHpokiQYMqxVFMsuP9Ci43Jzs4eZAFH1QdSu8hvBwq3j",
+            "lamports": 9000000,
+            "blockTime": 1792134201,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "r22xAAGmHHVNhQbRsHPo9FLCeGFyKrshPmif54uhk7u",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "FtjtJVQRTbH7fTf9eXSL8NHo4qfj4jcNxjM4JniTDUSi",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "9rF8WzkToCvT5zii2dYndV6mdtq5ifbd5sbJfcQh2YfW",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "7GcmGEn4CFzDpdcimMG4RWGGWWHtkktcuWxyJthSV68U",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "6WP7LMjEGJVhsT3i77ULREVBdMwvwn3KwYVFKMctjbN9",
+            "funder": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+            "signature": "2UpctZXSbRCwWNMD3wb1s9JiU5RHh59nNygXoa4LSPHdYnuHGAkwFhCy7r9naqpgV1NmnsqkjAmAoAXcipDc3EzB",
+            "lamports": 499000000,
+            "blockTime": 1781406748,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "EWNepq5qNRcmY5v44pyH4w5M7dywEsEVPR2Trbdx58t4",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "99CkSrWWBNUMgF2B6xMhc8NWaXEqQ59GMvXBU9TzuNt8",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "ESxk5a84aky1Tx7cdNUpNqd8u5vzMwsoV8EZeiUxLvsR",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "7XLX6KXXBB8HhLLXifSUYNW7F8B4oaDDoXzzw4mSJRQ8",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "2qmPhAnhLEbxfwh1MMDzG4cnvTCE2qgX48UW1jiTS8zn",
+            "funder": "7u3VPJvNz2thSa1Po4qh8NqAMwMkRsJ6LvAhcz7EmfL",
+            "signature": "3J594vK8nYsNyPGXthTGAxXY7y3QEuHES7r8P3Yrkaa6UxmzmNksyfJhf1QcFWWjkFdMGTEPkZAsZbsmYxVpKAAx",
+            "lamports": 270000000,
+            "blockTime": 1791875035,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "HqncKHKDNVwpxq417uAeksMvUaJCSfxTkz3q8hYqkaz4",
+            "funder": "2zkLJFPKRZZBro7A3mtYU9gWRqjV9S4RFQBeskBoTAbK",
+            "signature": "5FTb6fjGJ4UYDaAYHBkN89sQ6M9mWhnY1LxFgQJegGpXU7QnvekVWf7UYJKQLu6vqCsR1ThvthzZ2eWFVupmhRnG",
+            "lamports": 1812338673,
+            "blockTime": 1796241269,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "8s4WuZuKwuHXP3X7G1vTT1pPEjShwidT7a4fcuFTnUKS",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "D96kmD2FjJUvihSPAzQzh75ieKKBszx3hVsv6sjq25Ua",
+            "funder": "JARnnSN7gVdh3aAsqx9P8ufWs4yxx9q2kixUDAZu3jxf",
+            "signature": "3wZak6QrAs8zdmjZ1CdovUzQ4AHRU8Bev8PGkMkTGnxop4xWEDBvWiTogLT11pXejpvQcS5E778Ze6FKZdzWmJUx",
+            "lamports": 1000000000,
+            "blockTime": 1789914510,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "3reBwRgdx7ZLSB1j3mGctWrHCJqAaZMytQms77xnn4iX",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "HUaNXNJwkxp63DbCrxWUVGztWYaJcRWiMZRbUrAQd9H9",
+            "funder": "iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu",
+            "signature": "51u3R9wFNorT91JhfErnqSug2oZo9xg1QZ2o8PLSKZUEaDk6a9XN1bVtBy89pmWqNDQ5EgVguTiLsBgRohpCNo1s",
+            "lamports": 100000000,
+            "blockTime": 1795276358,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "3ULyokrApPK6uHwzBzmcvFQAiBRgtWin2zU67FPRupHh",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DDcr4z4fSdHLMy82bGMteNowaLtndZkP1pVnqndaVYZ8",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "CjGBBmWTW5hQSo7ZURSyUmxcV8JS1NYibGea2iDWcJNC",
+            "funder": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+            "signature": "wHMQTEGYAxC4U5qqFnzmPP3PG84xi7SHxwa1NJhh3CTjsLJCqTCZkjcrZh1oeBNy3eTCJJToAs6YRyVPjw9QZrJ",
+            "lamports": 999000000,
+            "blockTime": 1781404611,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "CH9pApj8ofEeWnKr1H2Fpiasv3cpHHiYdy5XYp1tmaSz",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "no incoming SOL transfer in its oldest 3 transactions"
+          },
+          {
+            "wallet": "EsRXd5Q8LZMUd8gARRxhHJPEZ1v3rZhhP5P9ML2xKvqE",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4",
+            "funder": "9dZDECqw4FAN67vnLbjC9rZh914AZTKFgKR7Tb7agcAS",
+            "signature": "2Y9rVK3srGYVuaY3Kj15MJvDtXzYuXGzHK1wAmxphGW8nWnyDv7KCXisWfHiWMEvcnD5yvCWexdfWxa2iLtnEQX2",
+            "lamports": 2102126,
+            "blockTime": 1791295461,
+            "via": "top-level",
+            "reason": null
+          }
+        ],
+        "creations": [
+          {
+            "account": "k5C1Bar4SXN9QC8uBNzk91VCDZ4RpDEDqYZ6bFxnvPf",
+            "kind": "position",
+            "owner": "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+            "feePayer": "89kr8297BNNY7Hof8XBt9WVM6HnDHgwEuyYtJ6pRtuiR",
+            "signature": "5oDXocqv4NSUmNyqEVcSFnAFtLwoZcuqDCpvNqYHE5QhpekcXGFmwyZmvngm9jv53jNhPzDeCZJUkaVe63gJGyQq",
+            "reason": null
+          },
+          {
+            "account": "o56ePL35gT1ky2Eb27CFMzyo5BYDVNf27UkwFiCpP6K",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "4cpRcueVkAatmLMppESWWJHwPi2gwV4Cj3KHKDfujmg2pYc6qfJE4nyioDPW1jp1CbmHzFRco3EHVuZrx6ZwkWzt",
+            "reason": null
+          },
+          {
+            "account": "yHTNQSN9yVdxEfN65FJi6SJtNQDuGAQN6PTW1NjZDf2",
+            "kind": "position",
+            "owner": "3icwXSEuaWgMM4xtuXFGY3UdvSaT8ohKJKcgR7eGH5YP",
+            "feePayer": "3icwXSEuaWgMM4xtuXFGY3UdvSaT8ohKJKcgR7eGH5YP",
+            "signature": "64kyzTDF6wJE6QYaRcespGqi2s94WRL8Pkm6n3RC5rfbifSf2N25TEAQxpoVAwGQQBNgZVjHaAuiv7fTtPg1MHi3",
+            "reason": null
+          },
+          {
+            "account": "26RwMzpPW2Bu4vjbLPQZ35QBDLkSJZvowxpNGMLJYmD6",
+            "kind": "position",
+            "owner": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+            "feePayer": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+            "signature": "4PBEwJCWaHo22xwbLoiQ5ziosZWys2aKoLb9cTLDuhqiM1kr3MotsKyus5cPH1qtYuMzQFTTkCFKjLBUS7nxFye8",
+            "reason": null
+          },
+          {
+            "account": "2Nuayqbch2ixzaZGtUH67pj2xUgmWL6bkjfSk2Mii8rV",
+            "kind": "position",
+            "owner": "RZFSRM6TGYeJdyE1wyca8DsSefftiJTRMDQYoSofATK",
+            "feePayer": "RZFSRM6TGYeJdyE1wyca8DsSefftiJTRMDQYoSofATK",
+            "signature": "2AKNceW2rvmdXHB1JAPfQUpM7Wwpsh54bcARdG9wvgwmh5PGyWAL4EJBknqUzNSxryHgpiHhp8ooukMb18eopzyx",
+            "reason": null
+          },
+          {
+            "account": "2QCrTo4X6FhGnemWhgPXcrYYrzwL2XLVhChYfapD9bes",
+            "kind": "position",
+            "owner": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "feePayer": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "signature": "5Es3FzkqtcFGJyk4tqfKjydevnhypSSZ6uUriyjcEhhVEQHC5v98v75QcpoHakgpXjaZ373n9DVNKFn3huhPxADN",
+            "reason": null
+          },
+          {
+            "account": "2QSPvmhTtRVG75S7GkDZ4g4asV9P1GkCk5qMxPh7FDQc",
+            "kind": "position",
+            "owner": "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+            "feePayer": "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+            "signature": "3hQtj6YMJxssaz6JLEjBFRkXNpTtbPzDndA9yWoA39YpaqoiYzicSaYc1rULigodUNaYVYqTfTE66f1xbey3dQ8q",
+            "reason": null
+          },
+          {
+            "account": "2p3oAWBeTL16rBq2ZmqQ8T8ksFuYtjrqfJxAgQLKvKsG",
+            "kind": "position",
+            "owner": "9KZn6U5XsBCrnweH5EhBTDttPT9CweQjcspxMuxWHEHZ",
+            "feePayer": "5BEXTv5KN2zXnXfUfMXkKjHu3LH38QBvizFKGXf9Zor6",
+            "signature": "56PomS8Mw4yvasv5hR5j8qxvLLSK6GGVLV4yEKstsJD85ju47M4UFrmYVtG16U67JdBxvH7xRuPrUCGwU1RzHomB",
+            "reason": null
+          },
+          {
+            "account": "2rL2UutcaTW7LPfEJgeCynrDc51qx5JKEMYSwngxabh4",
+            "kind": "position",
+            "owner": "6frC9GpDoDCH2hLAsd3iT8BPZpsY52TYGDF5EHJ3hsgL",
+            "feePayer": "6frC9GpDoDCH2hLAsd3iT8BPZpsY52TYGDF5EHJ3hsgL",
+            "signature": "gDW9ACXgPAfAyyzsWZgKYvDGjqxH8kgtx8RajepZ9kaktXTvj1dp96bgWKvnSAKbXdzreo6aqdDri8WLV8c17hF",
+            "reason": null
+          },
+          {
+            "account": "3ixXkn3xvAViPFsyMxDLPZwjXZENmoyS2rjze1sqFM2C",
+            "kind": "position",
+            "owner": "CKs7WHryW6Esk7S65h2Syts8WbL1anW6YBpYBUuehkVc",
+            "feePayer": "CKs7WHryW6Esk7S65h2Syts8WbL1anW6YBpYBUuehkVc",
+            "signature": "3WPVxZ4cBrAfEBcP5P3jthnkbjr5y7GcXWddVKh7RNrNfeNUbbLET3ryKXN5GkYN2yJv7MgNfGJqDti3EW2eA5nr",
+            "reason": null
+          },
+          {
+            "account": "3pPz48kna1LTHDeKe8LCcg7mKbve5PBTbeWngZNUSJSr",
+            "kind": "position",
+            "owner": "GbuTv2y2hyckS3mdoa8mR1VDxSinppCn4MXGcnggGnzV",
+            "feePayer": "CEFaKC2NDZiUVYTmFPx2CtNuUUguu92fdUBE2KiV7apj",
+            "signature": "2ThjhiaouQwPxjzgUMD9w7LdiGh7C5Xr2NLp3STrpmqiLuUcuB3hSZvdgxpXTNE6anZoWEoFVB1emLGYxTjS7UZy",
+            "reason": null
+          },
+          {
+            "account": "3xF5HpArCbBcR5eVCyBsYb9JLW1PiwUifYThfUL61XXQ",
+            "kind": "position",
+            "owner": "7Nh7BpHm4cH2Hi5dmQRjZPtAph4VzyjrF6uxFZpS7oRw",
+            "feePayer": "7Nh7BpHm4cH2Hi5dmQRjZPtAph4VzyjrF6uxFZpS7oRw",
+            "signature": "3SakZFTJEuDhJ8VyPnbv3rMF7NdmtYzZuBjZTzDsYjs6usyVDLW3VbXqB2hjho8g2rfx38ptczonG9tYWqozQgr7",
+            "reason": null
+          },
+          {
+            "account": "4Dy3Ta6HUPs3iVu6r637GvqKtLabEXNd8Ch62zuhDCSe",
+            "kind": "position",
+            "owner": "4UEEuktqYeW5ZVy2XAaychUDoepGviGJphygHkub3tBd",
+            "feePayer": "4UEEuktqYeW5ZVy2XAaychUDoepGviGJphygHkub3tBd",
+            "signature": "4wK7SnZLcJR3uprUBkDH7T9JhpNWiP2E1PESVe8N5rs7cpeiS12SZKoaXj6vg8inLQ5TkGmCaqSPGm65Mc6xg2o9",
+            "reason": null
+          },
+          {
+            "account": "4UFvuFJkaYgz3oyptFccqqMAuNHuRnYEY6DDuTBGPcBE",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "3pZBzTWquy9zkhng3ZEGzbgxqC9EZ2N9rh1bowXbsr4gSVhCLX7bqvqv4qe349EbhJRfAWHVLJDYuvWizJH5Atim",
+            "reason": null
+          },
+          {
+            "account": "4aF8ZqMjBwuDWJoxxF3bnY8PousGmXuzgpKsGH4P9SQR",
+            "kind": "position",
+            "owner": "4UEEuktqYeW5ZVy2XAaychUDoepGviGJphygHkub3tBd",
+            "feePayer": "4UEEuktqYeW5ZVy2XAaychUDoepGviGJphygHkub3tBd",
+            "signature": "623qu7ZhDFn6Qz5yGuXeC4ahneMe1jQUeCEipu8waFbLTLpLqszMANUe9DVPUXWMKf6jryPoDv6dpnBL6UfihTjE",
+            "reason": null
+          },
+          {
+            "account": "4gLpZHBMZbCm5FgmJJML664QHA8iwSCjiiKU4rDgnRau",
+            "kind": "position",
+            "owner": "8KmoD5ttsDv4AwTDyUEGq6yVX8wn3n1UD2RFYKVt5VkU",
+            "feePayer": "8KmoD5ttsDv4AwTDyUEGq6yVX8wn3n1UD2RFYKVt5VkU",
+            "signature": "3EjZKJpj4p2ztk4cLCAtppquhriiUhVTT5hmxxxfuGjcgjWPww8gYhSBuMdwS2mxb6njR7w8qkDnpPiyX9ZQ55LM",
+            "reason": null
+          },
+          {
+            "account": "4urM5NhkX5f3PckDKFvoaGGjmMAoSWRGFXuUnzea5LXy",
+            "kind": "position",
+            "owner": "DJePaQDMpqwGqE8ixKmDusvCWxpgQR9uByhnjKv7xqwb",
+            "feePayer": "DJePaQDMpqwGqE8ixKmDusvCWxpgQR9uByhnjKv7xqwb",
+            "signature": "5cdQZZvwjEgr38MqENpVvjtJ38y5NikUi3xTqTiMrAyEP3wsf9Vw42JBNaVKR5BjiveA2q1fmu3C2MtCLVNoz889",
+            "reason": null
+          },
+          {
+            "account": "5D48Dr9BsyXkFLKU6pnXvWSjz3BMtYy4TDUHtFWsw6ei",
+            "kind": "position",
+            "owner": "FLVnPuWgxwYA4MeUaAAke3JrAY4rgtrNGakSZE6JHRjc",
+            "feePayer": "FLVnPuWgxwYA4MeUaAAke3JrAY4rgtrNGakSZE6JHRjc",
+            "signature": "23ofZVP2RAfRJhmXjtz3RkdG78QcxHLbncatucpFP3t36U6vgxLaZBi8XV6kcfqQXMpk2BDYAkNfSRAh3d5pzwPT",
+            "reason": null
+          },
+          {
+            "account": "5XgRcSEAEU3QwDFaoVmRksoNShTFEzNKfcWg5DBZzpqG",
+            "kind": "position",
+            "owner": "4MGLdfi4AbKWd54ymgFWZbsXaMyTTN1J8PQ5EEM1xhUG",
+            "feePayer": "4MGLdfi4AbKWd54ymgFWZbsXaMyTTN1J8PQ5EEM1xhUG",
+            "signature": "42BA6L9JqDKQLivLCE52jcQH2LGmNJzo8EswP8MY4kwfqVTh4yHoy7XfLkWGsaSQUoXYRcvDM5YQs5JF9bLryPD3",
+            "reason": null
+          },
+          {
+            "account": "5ZaAPKdWDxBq3Nujt2QcS1HiJPzxpq7tr9SCnuTELiHC",
+            "kind": "position",
+            "owner": "4TcvUn4vEf7UH7c4YgWb288qiTC7d6kaoXcHPbh1fDuy",
+            "feePayer": "4TcvUn4vEf7UH7c4YgWb288qiTC7d6kaoXcHPbh1fDuy",
+            "signature": "5uBh9zMA3gXPJFNd19ZZCsqeAQjbdHdYVfFojyF9L4Ja7sx4pbBpabMZMxgKiFZMPAY2ARr5NWM5UWQB2GpJ2dvZ",
+            "reason": null
+          },
+          {
+            "account": "5ZeneW9uZarmdY1eUi42sPK7D6CaTx8kYUnV9HYsk2gP",
+            "kind": "position",
+            "owner": "Eyn637kA98z9aP9mDKCLAUDfczzLFYvbnP35TfCtMNRx",
+            "feePayer": "Eyn637kA98z9aP9mDKCLAUDfczzLFYvbnP35TfCtMNRx",
+            "signature": "2uncBFHsQGrGnJVCaVpP6nhZ7BHJsEaEfwWCYPVMueLqx3LYiBZe5228KzA5YB5FCS8zDmogNipHdVFbkSKPyLKo",
+            "reason": null
+          },
+          {
+            "account": "5ZvQUNaM4j7WXaFr2y8QbCaqfdCYYMAcUTACifJKbq94",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "dCS7HBFFD67ifGtCaGpoAzPV5RWTsHStNduZhoxp2DjX54Scg3SgVEpkTc2V8UR9PtwS4x9GJqQggKTUuGGrv5o",
+            "reason": null
+          },
+          {
+            "account": "5cVLfaAVJvWuRnRzgu1q23NfDjv5x4oCs9KjoFJdDF9Z",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "g6SNxAUF3USxmScqzAerpogUQ1PFDQVAjREhAPVHfJVaBD3UroAfPVEiZLjCoZHATYSgtsiqku9eCAZnf2KTG1Z",
+            "reason": null
+          },
+          {
+            "account": "5gBNGS76Ct1fFicvzakKsw9BBskd8gUk2UCJzZwqgJRc",
+            "kind": "position",
+            "owner": "G89LeHtPu9bbupY4fQ7FikF32C2oWzfEjD7rVE1fmCDr",
+            "feePayer": "G89LeHtPu9bbupY4fQ7FikF32C2oWzfEjD7rVE1fmCDr",
+            "signature": "95ua8ZnWrar2WjGNVkT6emkzZQ17saeYKsgoYPChvVwhMkjBDSwXX5NumS8BezbW9LBS52dFSw1SbQmuVvs9DkM",
+            "reason": null
+          },
+          {
+            "account": "5j2Pn2vhrdZ64msYkpzX7SrXXa9L36AuTWLUZoLqhh7W",
+            "kind": "position",
+            "owner": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+            "feePayer": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+            "signature": "4rN6DK6DhLG6WcUcuPhknqRBfKLDWVEokwMn1tN35Uw5KN3Q46fRN8XcaHSmRqhK84xHZdDLm68MpihYV6Xx5yqq",
+            "reason": null
+          },
+          {
+            "account": "6DUBYAFbXdMvibkaomLXAeQsvykaQZUboRqVkneGHVWu",
+            "kind": "position",
+            "owner": "DSTXqFQLVGh8YDfLE4CeXEc4F1E6JWmK6bszaJHSSEVA",
+            "feePayer": "DSTXqFQLVGh8YDfLE4CeXEc4F1E6JWmK6bszaJHSSEVA",
+            "signature": "3TyZ6Upot2d4uAwjn8UoFMHMKgiuivdmv9PMUz6JF1uiMrbiGZ6DFa5zbpLGWErpcN4ZgYR24J7UVzWBmtC53KwD",
+            "reason": null
+          },
+          {
+            "account": "6GLcahM1H9qqtZPKLNs2bAKD52frLTYsLEHdhGRKLPcn",
+            "kind": "position",
+            "owner": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+            "feePayer": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+            "signature": "2d7AoXvBFAgasK1L4H5XgKiXoJemkD2abcRd1fhDNED89WfRYFovC1LTsuumdAtDEZzuuNd5rBys5dAVfjAr7zyp",
+            "reason": null
+          },
+          {
+            "account": "6VvqKGT3jT8X7BgCXHvSoWfUMs3rtXekPZnAPWm7SYC8",
+            "kind": "position",
+            "owner": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "feePayer": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "signature": "5ou68QheshmcptMzfdPM8ofHjmyG8bsRfyd9nToveF4uTd4kS3Vn7hXZRb96VnzKb4TMM9WjToRba7WryUcMnf4S",
+            "reason": null
+          },
+          {
+            "account": "6q9sE2wDDbupr1UxYiUQjvpeWsKAKg4M2RqwvRzJCU6L",
+            "kind": "position",
+            "owner": "4QLdwPbhvwPCVZbKFxXCNXSgVejB91JUppza5HpCsNTy",
+            "feePayer": "4QLdwPbhvwPCVZbKFxXCNXSgVejB91JUppza5HpCsNTy",
+            "signature": "4JHZPUPEgBkjZhDUCepcem4QpRyuQNKpexiUc1mUQ9r46My1NsVEzg4GC4c4WrtffHYVVt9yafZkR3AuqLTm7AcZ",
+            "reason": null
+          },
+          {
+            "account": "748qm7HpD7q3uNYxiEJgXsU662TVHeJdEKkpduL5Ax9f",
+            "kind": "position",
+            "owner": "BZrG6oXxjUHFuT65yfLiefpEs8CPJax5FsKHLXRaVL9V",
+            "feePayer": "BZrG6oXxjUHFuT65yfLiefpEs8CPJax5FsKHLXRaVL9V",
+            "signature": "4WtJFKWNhjbcfjdhFwaMcbGawSWBgt5XMfhMbnS6YkNEW195oDVjzhqNYsuz66YEwVSCZWRtEFoz3sAqRDYgfQzh",
+            "reason": null
+          },
+          {
+            "account": "7HWdi52s71b811iFsykJGSq5hsAu3knFrncLHXy7eUq7",
+            "kind": "position",
+            "owner": "5ofsXSLWrMeSD9Vo9CGWZ9S3jJxSWqVmNkruo94t3C9F",
+            "feePayer": "5ofsXSLWrMeSD9Vo9CGWZ9S3jJxSWqVmNkruo94t3C9F",
+            "signature": "XkCALPCTv1voo36vqBvR3dBJAikFm47sxabgUpun8H9Ho9N3H9HJRsaVK3K7YMkrPMJH8Tw2y7iAzTmvBeHF6TU",
+            "reason": null
+          },
+          {
+            "account": "7HWp2AqGufVBBFBtZ8LKf3oJ34FwJyyBMPmqQsXA2Yyv",
+            "kind": "position",
+            "owner": "9q6x8LSpTAELdkxCLkijeGeuP179CPn417bLVigpUnEd",
+            "feePayer": "9q6x8LSpTAELdkxCLkijeGeuP179CPn417bLVigpUnEd",
+            "signature": "2fVnfgDmCex7zZqQQooWBArWpmEGHbwmVP6yYv9p7jLBWVZDBNvWeF3MzwWeE5ecvqCQtcp8kizNYS9qMgCFTSc3",
+            "reason": null
+          },
+          {
+            "account": "7XULY32yMhzbXLTQnjGGas6qmu3sxhzL1M94Z7VGSuGQ",
+            "kind": "position",
+            "owner": "B3DirJsMpYpW54vQv8BwL3oGB1moXt3k2mmKPGEhP8SZ",
+            "feePayer": "B3DirJsMpYpW54vQv8BwL3oGB1moXt3k2mmKPGEhP8SZ",
+            "signature": "3fU7vtZgSZL5WEzxPr7J3Jgf3bTUU5sdiML7LvfD7VJAjMkTRBz1cwgQY2ebbHj1ToxApTMzFFSy6VmpyrsDoWoY",
+            "reason": null
+          },
+          {
+            "account": "7eM5GhjC9sjzdeq9gzVnYU8mfMdJM4GoLLK6A9pKvq8C",
+            "kind": "position",
+            "owner": "BETe4kHTzDygMtki3tr1kiRDQEaM6HCVsFfxJBQhAwoJ",
+            "feePayer": "BETe4kHTzDygMtki3tr1kiRDQEaM6HCVsFfxJBQhAwoJ",
+            "signature": "op91fcDxi7hNenT4vUv6UbTaFbQi6iwpaSqtqdahL8GAotwhCzJ3Pe4XSMakCEzkkz16i3uKEm8szsWu9HmtJNf",
+            "reason": null
+          },
+          {
+            "account": "7hp7uNdPsm2sdatAHCr8Lki4ML5gbwkemx83DqiTM8jS",
+            "kind": "position",
+            "owner": "8KQBKV8nwuywP3CNuxfzgPwiYkdwvpkfQCcBrW4GaWwq",
+            "feePayer": "8KQBKV8nwuywP3CNuxfzgPwiYkdwvpkfQCcBrW4GaWwq",
+            "signature": "nCtDgrCRY8N7vWVtLR5dqxv8H8KBCfzHHbGz7PHVMFJ964wLhu7n8EgF1puPwwQQfP4TMu4FJh86ocJXZtamCau",
+            "reason": null
+          },
+          {
+            "account": "7jHxiUdDUgVjSjSyovEcDvgLTKfBShc8fTarp4AedKfQ",
+            "kind": "position",
+            "owner": "BPw4kc3zKmUxdLvo9aUYgxbdFfd7AYuRZiqmRYrydfTV",
+            "feePayer": "BPw4kc3zKmUxdLvo9aUYgxbdFfd7AYuRZiqmRYrydfTV",
+            "signature": "LZW5xmq3CABFYKoqyeSKkjGVpPyBNK2FVxpQgJYkVmG2H4SiS8eGpD9d7WGGJBjVSEX2JcJV7jVinMsDvfLYp78",
+            "reason": null
+          },
+          {
+            "account": "7jUd9HuCvj7UgkU3svgFRXyAUnimGas8hjJvR8ywexyi",
+            "kind": "position",
+            "owner": "B391vZxQMy99hXZxuE5o27b1XevQKzAA1GaTJt6wifxD",
+            "feePayer": "B391vZxQMy99hXZxuE5o27b1XevQKzAA1GaTJt6wifxD",
+            "signature": "453LxSVqPEt4aHaXgNKs9SDBM4KSXrGaVX3xZyz4tsf3YSGbRkSUGCpVAdjJcNmcWuK9uKsNGeCDCfGD5odNPHET",
+            "reason": null
+          },
+          {
+            "account": "7pK8yP6WzUJcJJNs8uErrocv7Bi1DrTunUbTXY6DvgCr",
+            "kind": "position",
+            "owner": "EeiLzL94aKf4fmw36cWWRvxpJVZEjbGJotbxw4ZZYBaX",
+            "feePayer": "EeiLzL94aKf4fmw36cWWRvxpJVZEjbGJotbxw4ZZYBaX",
+            "signature": "P7o2TzbYiUfPpoHjNEJ1dz3T4U8VqVNKNuN7guRNRDTU9XLiEwNrUPAL4SxAVNCfodNnxGRK2E4NVfwD44z7iKD",
+            "reason": null
+          },
+          {
+            "account": "7tbA6LT8vgYZ5RzBxF8YhAF4uY7f3qZ2T9xCPb8cC4zN",
+            "kind": "position",
+            "owner": "DU4cM9Na5HdbPCxxiW4e1sy8i9BZvn1x2EsZkr2niS7a",
+            "feePayer": "DU4cM9Na5HdbPCxxiW4e1sy8i9BZvn1x2EsZkr2niS7a",
+            "signature": "2jbvVjioUsPTqWJaRDGz4nKo9mVa5uq47EGY2Vc4ayYM64WnUoNsKuFPJ6bjw1Cpduu37t2x2QUJpLYnp4oea5zJ",
+            "reason": null
+          },
+          {
+            "account": "93UzD134WK3GvNRwKTLzfdXXRUyFjPQreJYo4k53QYF2",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "b7aELi6ke27wZNGq4qFAF5woEumWkG9oAbf3XNPSMExbQwiDzbCwBnaZ8fMZtdwG3oPvQcDv7qCbUbjtwcUESTF",
+            "reason": null
+          },
+          {
+            "account": "9EJicp7e2cKuKc4TDLqxp9uiBZUf6Qv1yb43NWTA3ZwE",
+            "kind": "position",
+            "owner": "ApJgFV8eBEM3V37amvWBykEvj5F7b3q5XbKLywfFwk3R",
+            "feePayer": "ApJgFV8eBEM3V37amvWBykEvj5F7b3q5XbKLywfFwk3R",
+            "signature": "5HobNppyUfh6ZUCx7zEQ2eGdHUrtAgCPEyhLRdoNFyCJo18eGvpLGBUDD52d5EoVevNR2FCtpmK9rC3BjYzGCSRG",
+            "reason": null
+          },
+          {
+            "account": "9EzCFs8WE3NUNEXUvVuRp2btZUtw81LhanuyZUTQNmBh",
+            "kind": "position",
+            "owner": "GzdPey5YcQCt2kp3KNGgub778vDFeQB5yRAbn3f3hGUY",
+            "feePayer": "GzdPey5YcQCt2kp3KNGgub778vDFeQB5yRAbn3f3hGUY",
+            "signature": "4G28nmxJKmwAvtMDxUpkrC7hgrj4HXnE6rPt3hoRW9rnZ6RArVgdqR37YwWEaV9mLGuyPX4iZ4B6KRvjctUWTVhB",
+            "reason": null
+          },
+          {
+            "account": "9o88EQuYmqBxhRex4K2iSp4uWA9nt2jrfyzzeW9ZGeXR",
+            "kind": "position",
+            "owner": "6frC9GpDoDCH2hLAsd3iT8BPZpsY52TYGDF5EHJ3hsgL",
+            "feePayer": "6frC9GpDoDCH2hLAsd3iT8BPZpsY52TYGDF5EHJ3hsgL",
+            "signature": "X5fSu6b51b7f2baNHsYwvQkh9SeGhjXgbb9KWfC3EKgP9CVAkM4x8VhjbK1cBBaRN2Nfxv9YUQNj7Vnz6dFs3NJ",
+            "reason": null
+          },
+          {
+            "account": "A7oGXQRyk7czkUbkoxcPLmWH7HCyHnaD7QmH7s3NfVaA",
+            "kind": "position",
+            "owner": "4Cho1WQiU82dEcaFSkKJGaC1h37pGKXF5rj4BHjFMSLv",
+            "feePayer": "4Cho1WQiU82dEcaFSkKJGaC1h37pGKXF5rj4BHjFMSLv",
+            "signature": "Ks8bPRpNKXg8qW7CoB7PoJvPvKnkoNqV4XiHCmRoFTRxYSv3NFzRLtj75MqVjx3MqFncAUNUMx5rE6kpoxjvHLj",
+            "reason": null
+          },
+          {
+            "account": "AHarg38xKgN9Ebr1AXDoWEzYhuyn3qKD61XX2UtAYkD2",
+            "kind": "position",
+            "owner": "J3gtyJRhs6c1zgjgFZSGFjPKv5F7hgs8Wamo5sgTEZJ1",
+            "feePayer": "J3gtyJRhs6c1zgjgFZSGFjPKv5F7hgs8Wamo5sgTEZJ1",
+            "signature": "44aFzW9Y7ZF3ainqPp2i5HHribssRPd8AjTBjcY7hbTAR77H6ujJYWm3dYyxA3WNtfmY3qZcdXZRVjyU5qSSVKzE",
+            "reason": null
+          },
+          {
+            "account": "AVRxBvuFEAbdrZskGPMwSPQ9yfxuYRiTfGwMQXFg2HDF",
+            "kind": "position",
+            "owner": "B1dmWzc4sGUWRj9r57sG1kwxKMJ2qU8ePwJocrFQgA5Y",
+            "feePayer": "B1dmWzc4sGUWRj9r57sG1kwxKMJ2qU8ePwJocrFQgA5Y",
+            "signature": "3DbMMz9swvD3LVPZtDJeFosQ5ZVJzw22MKfjTwYm2s4Yym5uX4F3Aws2q33dUCiTtqY77MCcnDDUvd11nbFU2qfR",
+            "reason": null
+          },
+          {
+            "account": "Amedvd5Fyj9jVoS3fmmzprxG8FoRyUjnfkuTuBcquQkx",
+            "kind": "position",
+            "owner": "BPWR83uBarb8PZLbqU38R13tfYfH6eShrKK3Nb8d6uDv",
+            "feePayer": "BPWR83uBarb8PZLbqU38R13tfYfH6eShrKK3Nb8d6uDv",
+            "signature": "3aKERNHnnTCcBXANrKYgBUX3ugxxuWUNhHes6AAzprV1ZJq7iA1fDsVuM1oSPLGXtBY2E4b7hMcJhYufJcq1jGU2",
+            "reason": null
+          },
+          {
+            "account": "AyqYfqxn3hQq2yh4rqVQMx5YRCRdnA9bZD3bYGWtyzQm",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "3fzHK81ZRjvaRUMv3CXsrDpXwrr8DxjGRjKoogBXxReKgBtYn6r9SWG4fm2c4qT7NWpXs4ohm6Xs5fB9HSHEaPbA",
+            "reason": null
+          },
+          {
+            "account": "B3Ts461k76xLiN3zeut98EHzLqn5kXzym7FTSdD3Sh5i",
+            "kind": "position",
+            "owner": "CFjZHs8hvMbHW6qHPrbqemVtoeJhyCxMBgq5B8Nh8w6L",
+            "feePayer": "CFjZHs8hvMbHW6qHPrbqemVtoeJhyCxMBgq5B8Nh8w6L",
+            "signature": "5uk1cbe4SJqbQnNbBPz9b49KKBMcA2oTDaLkhYyRKAjmX2EjMhYczBj5xtcQt1Y54Kd5T8t87Z4nyLwqgT5nn848",
+            "reason": null
+          },
+          {
+            "account": "B5o5hBiUv2sHUaQ7tPzDbt5fL3ccsJckN9tg9Kmtx6ae",
+            "kind": "position",
+            "owner": "Heuv9ZfCRdopoEXUzU7hS3UyFFwSVWwAkEV63db3TWL8",
+            "feePayer": "Heuv9ZfCRdopoEXUzU7hS3UyFFwSVWwAkEV63db3TWL8",
+            "signature": "41ZK8uPc1iq8ECdpyg9ANh352hHKqwsbFPy8q1y2r4KWPR9feDsp4yojaeNhqAaNWkjtdUTeiZujV2pibZYDHD8X",
+            "reason": null
+          },
+          {
+            "account": "BDn56Kc2XoUKAC8TWLqejJtTZ1pAoKRF3gsraHUr61Dz",
+            "kind": "position",
+            "owner": "AEBHahxTVz4GyLaiDKjuyS7TfcqhPDKwBGCRaCn1qASD",
+            "feePayer": "AEBHahxTVz4GyLaiDKjuyS7TfcqhPDKwBGCRaCn1qASD",
+            "signature": "3hRo5oK3CxMng4uKGz1oCpAFcHpUeLDoTGTd1pXNmTCEHGcL8fLQ2FoTK63oubjcx8gi52zCW49MnaQcV6CePTa3",
+            "reason": null
+          },
+          {
+            "account": "BmepreosbFSyHHhATzFd21zfJuc7hwwhU4Le9VCCMSGf",
+            "kind": "position",
+            "owner": "FWDtfatcVRPChY73tkpDr99wEwdDv5moR6gitqq6s6aL",
+            "feePayer": "FWDtfatcVRPChY73tkpDr99wEwdDv5moR6gitqq6s6aL",
+            "signature": "ZG99ML7ivGGSPxmbECre1LcSMXT9hzRfnJ6bDBMKVRxUyv7QY9SWMcQC9gKbJELWYwsMCS9RwSfxFnRKiCCuVF3",
+            "reason": null
+          },
+          {
+            "account": "BtX6jiAuA3C2kK3vYaXAtdEm9VMgaWxsQctQPwsSWVP5",
+            "kind": "position",
+            "owner": "GZvAyFsyMMWRjeRYQ3uTA1wb7tAWg3AoUHEbewDKJwUn",
+            "feePayer": "GZvAyFsyMMWRjeRYQ3uTA1wb7tAWg3AoUHEbewDKJwUn",
+            "signature": "2HjrjRAxy4DFpa3crwjgbzUgNeM2Vn1JU2j9QXuAFHLAUusXyS4d9Nwu3fCBiycfHZHeNtfuaNetVgNstjmwoLhz",
+            "reason": null
+          },
+          {
+            "account": "BvXY9zEm5tjxTvZPF7Hd7pAH6YTxBUucDcikgthYLdZZ",
+            "kind": "position",
+            "owner": "9nmmMavj2cmJF3QTv8UdwNs9BDMZZ4RkrFf2h2AXVdp",
+            "feePayer": "9nmmMavj2cmJF3QTv8UdwNs9BDMZZ4RkrFf2h2AXVdp",
+            "signature": "3zHpu7awjfrQQ4HBGdiWwneaV84WjfVbhqsus3RWpRCfMiFYJk7ZhQPxLBGMS3KuDFK2yjaP45HnXV6i25YWfzG3",
+            "reason": null
+          },
+          {
+            "account": "BwAaWwRsmnGsAKdSkCWDteehWMZbMufDFbnc8YAkvnCL",
+            "kind": "position",
+            "owner": "FedyeYNJR1YyVsQDGegizTQmWFu2MnqtMQMpEsaYBEmq",
+            "feePayer": "FedyeYNJR1YyVsQDGegizTQmWFu2MnqtMQMpEsaYBEmq",
+            "signature": "22beQ63fFvFcB2K7V7sckcsQ5fVRLLbMoXAwnVdrbxCKh8zZKCze4bDxZcw7S4YtspbCpCUn2qJDspC2qJFebouZ",
+            "reason": null
+          },
+          {
+            "account": "ByfnAb7EWiMrjGxf2VmDCHqiRVqLMSD3F4ddA1TzZkSK",
+            "kind": "position",
+            "owner": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+            "feePayer": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+            "signature": "214FSsDGAAGDX8SQnA9hr2fw2QSiPG7AH3ioBbQTzQR1xxvYkDoTzyRkN8A279PFHT5cXrefvJGmDgqgvBwdKUe6",
+            "reason": null
+          },
+          {
+            "account": "C7YC5FPfPbQzpJX91C4kASj2bnGFgC6gnEPpzXY8UQfn",
+            "kind": "position",
+            "owner": "BNVGboCQhE5N35SsiVfCLLoTbjbpiCuwVqRuiopj9nyd",
+            "feePayer": "BNVGboCQhE5N35SsiVfCLLoTbjbpiCuwVqRuiopj9nyd",
+            "signature": "2AxzMHQ4PYxV7ArA1X7dVgTiWoVGGkUUszEtrGA57HsjAVWhzrxQdV6wjKt5eKoK6h4fGiXfwXQaUufZbBtDjM3M",
+            "reason": null
+          },
+          {
+            "account": "CEYoToBbVF3fFp4LNU5zzEuaErjaz83a614U8rX4KEL3",
+            "kind": "position",
+            "owner": "Fr8Q4giCKKiqCcTQrrSySZg4hHJhhc8YTRZFrTsRMeJr",
+            "feePayer": "Fr8Q4giCKKiqCcTQrrSySZg4hHJhhc8YTRZFrTsRMeJr",
+            "signature": "5ipAe8DqwaSFvhWyXamQ9beZHDXx4fGYTiREVBbz6mxoYkQCuZarsPok1SNUZJNNQHf1Xz5Hq8XS45WCS7xTC4XW",
+            "reason": null
+          },
+          {
+            "account": "CRfosLn1B1pPFTCTzA1Jpbp2AGknxbYBR8PZMrnEoGBM",
+            "kind": "position",
+            "owner": "r22xAAGmHHVNhQbRsHPo9FLCeGFyKrshPmif54uhk7u",
+            "feePayer": "r22xAAGmHHVNhQbRsHPo9FLCeGFyKrshPmif54uhk7u",
+            "signature": "Fz33SUcUS89gaxBtnHD45BTfChbxuZyy8KceFv5S4DzXzGi8sPgPtY9RJTem3kU2EnHiXfYKz2wWPsiaWBe9CJS",
+            "reason": null
+          },
+          {
+            "account": "Cb7BMmB3cATbYuqhZNpeXXsBKhKR6t8hUQipA3AvUPjf",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "37pqJTt1vVsPq333T6saDVm6MGwpuxh99sjbR5qmDvft8UHXak2C9xWwQTqN9afJWwvgY6ehXMb6YXcqgWF7GChr",
+            "reason": null
+          },
+          {
+            "account": "CiT3YS4orHTacYPS4htmMHaLK5QeXjMHQuBt4RHMCY1o",
+            "kind": "position",
+            "owner": "FtjtJVQRTbH7fTf9eXSL8NHo4qfj4jcNxjM4JniTDUSi",
+            "feePayer": "FtjtJVQRTbH7fTf9eXSL8NHo4qfj4jcNxjM4JniTDUSi",
+            "signature": "3r5WoayorxNKCGFhgRLbC6ZZ6TVvcaJuCKeDmPJ62nTb8x3Qpzeb7YvK3C2a78Lnxf4zdcWeUkVvWrKCJkRZ2Tz8",
+            "reason": null
+          },
+          {
+            "account": "D33td5PwHZDqwZDLnU4poQeZptZ2jjMFgLnEbpqgANo6",
+            "kind": "position",
+            "owner": "9rF8WzkToCvT5zii2dYndV6mdtq5ifbd5sbJfcQh2YfW",
+            "feePayer": "9rF8WzkToCvT5zii2dYndV6mdtq5ifbd5sbJfcQh2YfW",
+            "signature": "2xVY5Yg9QtBNCxA7wTohym2ikoL5t5AGyLKnRkoGGp9nGsuY97NTcztSvF5xQwb8SKS3Dyx4aYZSHw18bdiGA4jd",
+            "reason": null
+          },
+          {
+            "account": "DDLtim8RbDawWqXJX6mjAt3uN3FvvpZn3dzqGHZxfeWt",
+            "kind": "position",
+            "owner": "7GcmGEn4CFzDpdcimMG4RWGGWWHtkktcuWxyJthSV68U",
+            "feePayer": "7GcmGEn4CFzDpdcimMG4RWGGWWHtkktcuWxyJthSV68U",
+            "signature": "3EuGX6Y8Gzt9eLzobtkHucfPikcJwHEat81TcJuqpE2rdjwNC4HT5MftyfH9UsSRvuVfG663KinDbH4ox7EXQL4G",
+            "reason": null
+          },
+          {
+            "account": "DFcFQT3FyzxXtSAW1EEYJ6W4iZSZxgceq5tUm9XGeXnR",
+            "kind": "position",
+            "owner": "6WP7LMjEGJVhsT3i77ULREVBdMwvwn3KwYVFKMctjbN9",
+            "feePayer": "6WP7LMjEGJVhsT3i77ULREVBdMwvwn3KwYVFKMctjbN9",
+            "signature": "4HG5gCAQRFVQ1ze4g7RQ2KakmruuvfC9BWhVbczLnpyk9tffuF5nkemjYAEyoyPz8RGW3d38G6KVEfST9bptN5cp",
+            "reason": null
+          },
+          {
+            "account": "DJEPDFCMQ8cDRcTx5f51StXA7WqoBewu9VpqEbiPyW6k",
+            "kind": "position",
+            "owner": "6WP7LMjEGJVhsT3i77ULREVBdMwvwn3KwYVFKMctjbN9",
+            "feePayer": "6WP7LMjEGJVhsT3i77ULREVBdMwvwn3KwYVFKMctjbN9",
+            "signature": "2hg9JtfhvvG4oHhwmZuEuuL4eAjScEMvXUdnkzRsqktDN63v946p21uomraWRpN4LzGxJ35meksQgZeYstpJs4xf",
+            "reason": null
+          },
+          {
+            "account": "Db6uUXASxqyj6ddaCAdFNYee7fYfYQzsuAqRZLmYSL1V",
+            "kind": "position",
+            "owner": "EWNepq5qNRcmY5v44pyH4w5M7dywEsEVPR2Trbdx58t4",
+            "feePayer": "EWNepq5qNRcmY5v44pyH4w5M7dywEsEVPR2Trbdx58t4",
+            "signature": "2egsWoM7mRiqhU4RW1Jh2ubX5gEquPHsX4pMvNNcWSpNsuoUX8S1PS2JYpuJCX6FevpzEDuHNGjUUhN221xscEtf",
+            "reason": null
+          },
+          {
+            "account": "DyYkUHk6DWQyFi31kkt54PRjVKhbEdHLqv7qWzPSxUBn",
+            "kind": "position",
+            "owner": "99CkSrWWBNUMgF2B6xMhc8NWaXEqQ59GMvXBU9TzuNt8",
+            "feePayer": "99CkSrWWBNUMgF2B6xMhc8NWaXEqQ59GMvXBU9TzuNt8",
+            "signature": "5cReSnYjkN4EFzPGZgoyrQaBi51SsBkSLkDqPq17dRGhBewvswBep4xA7KjKW9AXSe61hasHwgGqoVb8YQXt98tN",
+            "reason": null
+          },
+          {
+            "account": "EQbcGfLG56SZf2jCF2STXoa6JqumSj8SzQWMAvk25z8W",
+            "kind": "position",
+            "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "feePayer": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "signature": "3Km53PzutK16DzUHuiAaTy9TZwthwuNGXetxnuJzyiqgQB6Enxa1Lg3x4QpcHqhPwXRRwXQJade9hXy8rrFZ8vE7",
+            "reason": null
+          },
+          {
+            "account": "EUEa53hkZM11fxELe5WP8H6N2AuRCqQp4DCxxSCUH3p5",
+            "kind": "position",
+            "owner": "ESxk5a84aky1Tx7cdNUpNqd8u5vzMwsoV8EZeiUxLvsR",
+            "feePayer": "ESxk5a84aky1Tx7cdNUpNqd8u5vzMwsoV8EZeiUxLvsR",
+            "signature": "5ChPMWaPSqNz5wpBC9tUt2wf1X9LzY9rPE1x4vxgEqUrQf51DwbLpFT6zJBA43SHu5kRwVAGQTd48X5B8371cC6g",
+            "reason": null
+          },
+          {
+            "account": "F6HpJqeArjxgnyKtGdJoch1sDjRbnnW8vCiTD6pGWkKG",
+            "kind": "position",
+            "owner": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+            "feePayer": "3eViSPZhRQ3NZtDyE2pnaP7QQd9d1FikMxVsFczqW3yR",
+            "signature": "2fpM1Wg3tjUKpU5kuzTcy1o2xXV6opJ9n6DyNgoLKJKNSjtvRmGEYTuu4J1kDGA2Jn7voNEtMLwTXx7euCMBnyw8",
+            "reason": null
+          },
+          {
+            "account": "F7WG1oGFH85eyPwyBvGGJXn4LHJamEpBrhDT4uzgC3es",
+            "kind": "position",
+            "owner": "7XLX6KXXBB8HhLLXifSUYNW7F8B4oaDDoXzzw4mSJRQ8",
+            "feePayer": "7XLX6KXXBB8HhLLXifSUYNW7F8B4oaDDoXzzw4mSJRQ8",
+            "signature": "2dM5WB1WpMfcLThTxHpcodnnSf6oYqLN26agoJum9Y8kdC6941PNtyik1Qqeb9Wx1TtfkTj1UkkfZYKQSwEFgA3w",
+            "reason": null
+          },
+          {
+            "account": "FBygNjKZgLBF8z1ypS1y5gPTKqb3haNSejMfMB7f64RM",
+            "kind": "position",
+            "owner": "2qmPhAnhLEbxfwh1MMDzG4cnvTCE2qgX48UW1jiTS8zn",
+            "feePayer": "2qmPhAnhLEbxfwh1MMDzG4cnvTCE2qgX48UW1jiTS8zn",
+            "signature": "mcjjNgmteHxauD4x25u37brxfz5hVYwHV3xeyMa3C7GovW8V1HTMj3X1FctDQxPubzyzNnc646SfvDugNdL9H5n",
+            "reason": null
+          },
+          {
+            "account": "FDBwBg9hcbAAhewpcX2K3dVRsnKuV7QM1cgqZG1wmQia",
+            "kind": "position",
+            "owner": "ApJgFV8eBEM3V37amvWBykEvj5F7b3q5XbKLywfFwk3R",
+            "feePayer": "ApJgFV8eBEM3V37amvWBykEvj5F7b3q5XbKLywfFwk3R",
+            "signature": "duhU2vfm3iDKo1W4pneEH1gYRwhfPkQXAdgS63buRSf9zPxpj1J37aHCMXivG1WuF8KmUtXFU4MTVbfZJNakZVF",
+            "reason": null
+          },
+          {
+            "account": "FF18MGTQAaWeeNiKez28WViXNTxFunWR33efoJkbdmbK",
+            "kind": "position",
+            "owner": "HqncKHKDNVwpxq417uAeksMvUaJCSfxTkz3q8hYqkaz4",
+            "feePayer": "HqncKHKDNVwpxq417uAeksMvUaJCSfxTkz3q8hYqkaz4",
+            "signature": "3VZQw8pB83nZRYeR2U6si65K5fQvBnTvYrxSwxBFM3ro7rPr9cGeHMG3N1GoKk1WCiDHbVzMiWvsd2ct33i6Dvrf",
+            "reason": null
+          },
+          {
+            "account": "Fcd37fPKsvEDtAr3uRgHWxcbnbc9cqKLxT3JzESu7EE2",
+            "kind": "position",
+            "owner": "8s4WuZuKwuHXP3X7G1vTT1pPEjShwidT7a4fcuFTnUKS",
+            "feePayer": "8s4WuZuKwuHXP3X7G1vTT1pPEjShwidT7a4fcuFTnUKS",
+            "signature": "2Fp2onwDksQ3TTEcogojPXnFnjm6Mm7YZAsK9MGmJwarMVfKFVbYx9WapFEe2NBVBTpsbHzuV4Z6A4hnPNSm2beU",
+            "reason": null
+          },
+          {
+            "account": "FrwCtMEgCCW4FYVkwW8TsRRaNcN79wWMrpv6TChpvLef",
+            "kind": "position",
+            "owner": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "feePayer": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "signature": "2DmJvvwLwnobBQWyERpBMZ16UxN64tPxRPsVHB8AipEvkWJ7fu48wbmN3CkHZaYf8rRju3DybF3EkJzD7ZGRTNva",
+            "reason": null
+          },
+          {
+            "account": "FsxWkNCNjzQm9NitsHBV1CG6iBqc32jPhCPtSJNfwx58",
+            "kind": "position",
+            "owner": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "feePayer": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "signature": "ME2hjd3ykJXPaoq5jBJnp7yjcyLu3PpJgvmk85DPp2omd1fhgQyU4NUMscLTQSwCfjkK7grhfKQijVgaCx5n81i",
+            "reason": null
+          },
+          {
+            "account": "FvMFKcx1k7UafLUbgMJfuSmqRxZ3PAzicCRJiU4JzEgU",
+            "kind": "position",
+            "owner": "D96kmD2FjJUvihSPAzQzh75ieKKBszx3hVsv6sjq25Ua",
+            "feePayer": "D96kmD2FjJUvihSPAzQzh75ieKKBszx3hVsv6sjq25Ua",
+            "signature": "21py3NdP3Wqc85j2Eckb3dwyPJ5zqhjN3RDKHbQ31bT9gJVjXoZw6YFoVVaMSFdh6nHFpqMueZzt9n31uXt4aCNA",
+            "reason": null
+          },
+          {
+            "account": "GMNwJwhXpoFnaNLwtoxdFoQfbzAzoCjYHE9xUEyy8BMc",
+            "kind": "position",
+            "owner": "3reBwRgdx7ZLSB1j3mGctWrHCJqAaZMytQms77xnn4iX",
+            "feePayer": "3reBwRgdx7ZLSB1j3mGctWrHCJqAaZMytQms77xnn4iX",
+            "signature": "2ZxbvRGb7n8LCAr1xWZr4x98hrCZV6Jgv4mcsGKLMbK5KchRTRL7A839AP2LPzsuN4ibxJpVKMAjM9VD81FJyyPQ",
+            "reason": null
+          },
+          {
+            "account": "GQTaEeHxpN3zMjCaCRLapxQL81jpCcBPfJHSFaCEyViy",
+            "kind": "position",
+            "owner": "HUaNXNJwkxp63DbCrxWUVGztWYaJcRWiMZRbUrAQd9H9",
+            "feePayer": "HUaNXNJwkxp63DbCrxWUVGztWYaJcRWiMZRbUrAQd9H9",
+            "signature": "4AV7vABhY4CmdRnfQhtx8toukr8D1git53L14tBr5MZewFfUQFvAbPh9cgMPG2cwCKzPNog91rCX2NhN5VwAs5Fd",
+            "reason": null
+          },
+          {
+            "account": "GjF1btsAvwK6Z52KYnHJpKAFwbRhdYKwN5HGqEcFPC1k",
+            "kind": "position",
+            "owner": "3ULyokrApPK6uHwzBzmcvFQAiBRgtWin2zU67FPRupHh",
+            "feePayer": "3ULyokrApPK6uHwzBzmcvFQAiBRgtWin2zU67FPRupHh",
+            "signature": "5KmbzYcmYgFdyXKMpuhSTJJVRCsAPASDYZcPHLjXied5VjAtfHL6mAUENfbj7HgNAQq6nwzFj63RFbFzBS38KYc5",
+            "reason": null
+          },
+          {
+            "account": "Gjft4BjoduUxFGFb5BysDkNS9ZLcpa3qe7BsBKvznbC1",
+            "kind": "position",
+            "owner": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "feePayer": "FSZ6dpJzh6NNmhpntPe6zLV5ecpovw13TQwfiZrx5KcM",
+            "signature": "4mX1Fy2D88v83WdDg1x2FoBxpuqvZSbqJ9xZm5rSHeSs5pDHDUZ96yYjPzRGUkfDud6ALtvfTDEKPhobMnmj4P1L",
+            "reason": null
+          },
+          {
+            "account": "Gt1n9Fn5mCJFtUBDZwGJCwUusduYoPBCo3W9V2ee2ZNA",
+            "kind": "position",
+            "owner": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+            "feePayer": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+            "signature": "2ebaYt3sHvJfLfr8pt8uvTGUcH4FkSVj4JjmARutQVEd7TodMS23pjLm21T7kwnGXLHc3AJmykEgq3GKceYtesDh",
+            "reason": null
+          },
+          {
+            "account": "H4yX3USs8SPNXXtvmniNRxatTHLpqbLjHyNUpnHPnAX5",
+            "kind": "position",
+            "owner": "FLVnPuWgxwYA4MeUaAAke3JrAY4rgtrNGakSZE6JHRjc",
+            "feePayer": "FLVnPuWgxwYA4MeUaAAke3JrAY4rgtrNGakSZE6JHRjc",
+            "signature": "2K7pkQfSs4kiFAj7wQRs2TWkPD4w5v3bnjzR4zYWd8AH4k7KA7VXHAubxvS6Tjtk1chE6vmhXK2PLk7LD9QXy2Ne",
+            "reason": null
+          },
+          {
+            "account": "HPFbVhAMb3KkEjNecymU8PNBMo5ygoxmsM3Eeg5X81mU",
+            "kind": "position",
+            "owner": "DDcr4z4fSdHLMy82bGMteNowaLtndZkP1pVnqndaVYZ8",
+            "feePayer": "DDcr4z4fSdHLMy82bGMteNowaLtndZkP1pVnqndaVYZ8",
+            "signature": "aD5LTxprPgiUUTDZL6H9oYEp1Gx3e47KqM1fWuXGRHUqpvcr8VwYzPsZFUnoUgk52d7MZ79cizsqM1PH3bhFpEA",
+            "reason": null
+          },
+          {
+            "account": "HQFBGSeyvFXfV89PRxCiqTaxSfP1kXMRqVfrxeGkyP3V",
+            "kind": "position",
+            "owner": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "feePayer": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "signature": "1AuWBCu39ydrXNQ4MsWKMWsYBrinFjutQVFhNP5DZkUoqm5i1H6Q52QqAy6NLAZbi4TUYfStLcjwqjXP8fPwChU",
+            "reason": null
+          },
+          {
+            "account": "HZ7qbi516SQZD6HEe2KsXYx3GCj1AFpfLAqrSKDc6gX6",
+            "kind": "position",
+            "owner": "CjGBBmWTW5hQSo7ZURSyUmxcV8JS1NYibGea2iDWcJNC",
+            "feePayer": "CjGBBmWTW5hQSo7ZURSyUmxcV8JS1NYibGea2iDWcJNC",
+            "signature": "41akaQrx8zKfTmfHKRuxthGPvW1iDkkjr6e7927UNBPTs1gSn1vdWi8TXaXNsL87vsh8AK8vqguKDPHdiAcGXTU3",
+            "reason": null
+          },
+          {
+            "account": "HiF34ZpAd6mkUQ7wacwAz5zyePLG35WJRf42FPCiagya",
+            "kind": "position",
+            "owner": "CH9pApj8ofEeWnKr1H2Fpiasv3cpHHiYdy5XYp1tmaSz",
+            "feePayer": "4KHhYgBffpJjRgfrL4oi8Qa9Xezs5VEgfnZa9XE9MH5F",
+            "signature": "3L236AJibMZAGNJ679bvFSTZgamNbce2C1hg4EtjERue7RwQEbFvbJbEvJN6rTNiXRFWGBBpH4N8TBdcR2puvwwA",
+            "reason": null
+          },
+          {
+            "account": "HoH2CFWgqsZ6T6TiqMxu7MbLw4GZ8YEVWeKJD8hHVKoC",
+            "kind": "position",
+            "owner": "BPw4kc3zKmUxdLvo9aUYgxbdFfd7AYuRZiqmRYrydfTV",
+            "feePayer": "BPw4kc3zKmUxdLvo9aUYgxbdFfd7AYuRZiqmRYrydfTV",
+            "signature": "4PyjYHMJtnZBU8m1ULC3LuW6Qy32WP3WmvxR61hdvTLcZMpDJcTZixDiFWiBSzZRFuVDx8HE7HKoR2PbcKQburVm",
+            "reason": null
+          },
+          {
+            "account": "HoMK3atuKrn79JCiPzXjjVtJ8rPysjY1naaiKsMgN5aj",
+            "kind": "position",
+            "owner": "EsRXd5Q8LZMUd8gARRxhHJPEZ1v3rZhhP5P9ML2xKvqE",
+            "feePayer": "EsRXd5Q8LZMUd8gARRxhHJPEZ1v3rZhhP5P9ML2xKvqE",
+            "signature": "45wVBsNYo5iSAQddytHXKXgVAVZRHA95DGmYNEoPF6bGXfGMLpvb45NAT1ARY6hZf44hu3u4ybaZWryr3yudazYF",
+            "reason": null
+          },
+          {
+            "account": "Hpt5xsKLnHfrsUd39vqntw1A7Dr47DourNT2abvYMaVe",
+            "kind": "position",
+            "owner": "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4",
+            "feePayer": "znCmDaA5DFcfpkRhRC5tXTZm3gFhj4RUbfDoskkVmS4",
+            "signature": "3zj3nkpGH8VcHor7Nx4HKPiSiW1a5PeJwyoD5FNJ1ZeVheeEPAey187XrniTt9knvweMUS5Q3mgpeDzfHtSX6fMb",
+            "reason": null
+          }
+        ],
+        "rpcCalls": 0
+      }
+    },
+    {
+      "pool": "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+      "name": "KLED / SOL",
+      "q": 8,
+      "qLinked": 8,
+      "walletsTotal": 60,
+      "walletsTraced": 19,
+      "criticalTotal": 8,
+      "criticalTraced": 1,
+      "criticalPositionsUntraced": 0,
+      "positionsTotal": 89,
+      "positionsTraced": 89,
+      "criticalClusters": [],
+      "clusters": 1,
+      "summary": "8 LP wallets could stop this sale; no two of the 8 share a position fee payer. Funders were traced for only 1 of the 8 critical wallets (the rest have long histories), so shared funding is not ruled out (19 of 60 LP wallets' funders traced).",
+      "detail": {
+        "dir": "kled-sol",
+        "sale": {
+          "size": 176333.00480274027,
+          "sizeUsd": 2000,
+          "eps": 0.05,
+          "tau": 0.0001674706019216925,
+          "soldSymbol": "KLED"
+        },
+        "critical": {
+          "witness": [
+            "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+            "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+            "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+            "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+            "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT"
+          ],
+          "common": [
+            "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+            "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+            "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+            "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n"
+          ],
+          "commonNote": "wallets in every failing coalition at k = 8 (census)"
+        },
+        "curve": {
+          "addressLevel": [
+            820247.6129281382,
+            560838.9524514582,
+            439762.864452467,
+            347904.5549389815,
+            284500.72181122366,
+            242435.1517388122,
+            210183.4208432693,
+            185400.0287178302,
+            160633.4079130706,
+            139599.90263892442,
+            119256.40981972213,
+            100722.72897166858
+          ],
+          "linked": [
+            820247.6129281382,
+            560838.9524514582,
+            439762.864452467,
+            347904.5549389815,
+            284500.72181122366,
+            242435.1517388122,
+            210183.4208432693,
+            185400.0287178302,
+            160633.4079130706,
+            139599.90263892442,
+            119256.40981972213,
+            100722.72897166858
+          ]
+        },
+        "linkedWitness": [
+          "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+          "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+          "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+          "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+          "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+          "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+          "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+          "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT"
+        ],
+        "controllersLinked": 59,
+        "crossCheck": {
+          "addressLevel": true,
+          "linked": true
+        },
+        "unknownFunderReasons": {
+          "history too long (more than N transactions)": 40,
+          "no incoming SOL transfer in its oldest N transactions": 1
+        },
+        "positionsCreatedByAnotherPayer": 1,
+        "clusterDetail": [
+          {
+            "id": 0,
+            "wallets": [
+              "BrTth1XNWVaZp216tE1tSp2gxz7bQguC8f4f8764qMFR",
+              "JCpYLJ67siVBtkB3qQVPUuqdWvZvoa39KchasRYnsQSE"
+            ],
+            "links": [
+              {
+                "kind": "funded-by",
+                "via": "JCpYLJ67siVBtkB3qQVPUuqdWvZvoa39KchasRYnsQSE",
+                "viaIsLpWallet": true,
+                "wallets": [
+                  "BrTth1XNWVaZp216tE1tSp2gxz7bQguC8f4f8764qMFR"
+                ],
+                "evidence": [
+                  {
+                    "wallet": "BrTth1XNWVaZp216tE1tSp2gxz7bQguC8f4f8764qMFR",
+                    "signature": "56RRt8Pb6AeeNmSHC7HBTi8NkjgeH9JcS1exZfKxYMwzPVUfsFaknhXJpX11H8gexu12dc8bzeR4kQrLRCKJscdJ"
+                  }
+                ],
+                "hub": "direct link between two LP wallets of the pool (activity test not applied)"
+              }
+            ]
+          }
+        ],
+        "excludedHubs": [
+          {
+            "via": "iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu",
+            "wallets": [
+              "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+              "C1BwWAPr1wUYFb2YX5su8PRCaRVyUS6nTHXMgzj8xXyi"
+            ],
+            "kinds": [
+              "funded-by"
+            ],
+            "reason": "hub: 1000 transactions in 2.7 hours (≥ 1000 within 90 days)"
+          }
+        ],
+        "funders": [
+          {
+            "wallet": "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+            "funder": "ByhwTeFFNTsDacbK5Tti5kwdw5DgAwRQcb1GZ9MfCRRB",
+            "signature": "PkKQKQfG4QfUbSKiTXpaPTB5jQ6nsVrTDmf52cE7bWyQofeEYLicoiVyyLu49jrVLuigqJXEYcZ713kXnGU4f9K",
+            "lamports": 10000000,
+            "blockTime": 1716897137,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3zffioGZtAA6Pm3yJe6H4YUUdVfqsSbSQJoBydQYGwZ4",
+            "funder": "6ZRCB7AAqGre6c72PRz3MHLC73VMYvJ8bi9KHf1HFpNk",
+            "signature": "snUivnR7n1uGcVVuh699vLxUdCvxtWkRYbVUXFoeWxrXhHcTyeDziexmRm4ev6LLTQXZghUm8cbZrHcP4EzT2VH",
+            "lamports": 100000000,
+            "blockTime": 1630496661,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "6kxJzfnCs3cRW4Ge8WTPoCqv5i3AH7TNveWHAikiwYPv",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "8yCuFh1W389Xy943ws7Y3rnkKa361mdDEDurPFF4HY8B",
+            "funder": "2j4xyz1MNmPcwJFYZ3AENMowkH8RLbsK6m54YtkatPMb",
+            "signature": "2dd5cy2XJkNtkykS3ubkHXwX7wcHARqk9uZ9wx4p7rEs5syduUJcJ464SoeuDP33uNCNemt6TmQeXJ9CQUqmX9At",
+            "lamports": 20958485382,
+            "blockTime": 1790960351,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "funder": "FWznbcNXWQuHTawe9RxvQ2LdCENssh12dsznf4RiouN5",
+            "signature": "4fSVTxEriHMwRdcbjpr4AW3qoox5LYLi6W8mXXTWcgvMG8zg2py7P4PJ2JLaCEK2MUHFc2UAH4kYZwUcGXpCYBjp",
+            "lamports": 100000000,
+            "blockTime": 1757396995,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+            "funder": "AaN5FX6SEbY3qnFNe5cssLtv9aKN2RzV8EkzYAyZx2Jk",
+            "signature": "33YgogBQRE6fWA9urAhuSKFBP4p8i8sGSV6S2A4nniMYmDajjMEQqY5iLMfG8HxgofJhfwkydbfgV3L6C45mmSmm",
+            "lamports": 1000000000,
+            "blockTime": 1794054614,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "QvPQjWr737DH2CEeE7Cjkmb5toJrd3eKG6ro73xPRRz",
+            "funder": "844BocY7MM8k1wvrHDcBWfGdfx9rqymKNGRanbnaiWYz",
+            "signature": "67U2izoVYAzZFET6Hvqh7QFg9NZykG5TNp7tbV3hwxp9eDpMsVT7WETu318QjZFmyWj3nboWGKt2AZKq7jCtSNWA",
+            "lamports": 28679463962,
+            "blockTime": 1793630482,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "funder": "DND2Rxp4xqRGJVVdod4Ttuhz4bkPFvSSY1nXGtUdT1xT",
+            "signature": "5xxkngY8MDmASCiMQTPBxoJXW3yHm717mRxRSw4vJaxayphGCrgqm8CxjoiUgpP5ZwhhyE7yvjXvTYAywaa7i8iW",
+            "lamports": 304923162,
+            "blockTime": 1794388859,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "DLkjvWFHkK8SCE6AjzKXnsUqa6DB9dqpF8xXE5QyiX6b",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "funder": "iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu",
+            "signature": "Ts15TsZTpFqcJoUk4hXNn7YDB3RSSVY9vvBAV68kGG5ZcbZHCcu2WR4wYjG2AoHxQaj4oqSTmwPTjox4sTGzbva",
+            "lamports": 488069733700,
+            "blockTime": 1763790627,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "Do91BMyjYHxDDQgxP1EbNFWt6Du2XnsbWQCLknLkegh4",
+            "funder": "2wn4HV91y91TGNof5CqgpXp6HY5CuAyWAPuqurEJMryN",
+            "signature": "4hWhr2hnWbCXjbbLjg4bnqPLQ1igLrToP5GWTBuqu7MM2qdjPepYPUgLW5AEwHxAhhL9AbmsN4k97wxrQD9XECEW",
+            "lamports": 2000000000,
+            "blockTime": 1796230884,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "99CkSrWWBNUMgF2B6xMhc8NWaXEqQ59GMvXBU9TzuNt8",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "BrTth1XNWVaZp216tE1tSp2gxz7bQguC8f4f8764qMFR",
+            "funder": "JCpYLJ67siVBtkB3qQVPUuqdWvZvoa39KchasRYnsQSE",
+            "signature": "56RRt8Pb6AeeNmSHC7HBTi8NkjgeH9JcS1exZfKxYMwzPVUfsFaknhXJpX11H8gexu12dc8bzeR4kQrLRCKJscdJ",
+            "lamports": 12000000000,
+            "blockTime": 1776810535,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "3F1PoErq9jAconbdYP4MwubPkRMUb6gPbxieJUWHWimE",
+            "funder": "DLikkTBvfcq4QmTbUDPNfy9qWivDqStPwNNKFh6avwxk",
+            "signature": "275V9YmRaYhUQGLZuCYr3LunQmeEtXyKxLvTBppMMf6rqiUNJ4YyCDZijvoD1FMjUtmsUTtDRXMvwuDYPKfYfvLg",
+            "lamports": 1200000000,
+            "blockTime": 1796339101,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "D3hxS6W3XZpaM7UwGtjrrWbphPXt5E8KvZpudhGA4Vdv",
+            "funder": "9iG8ABU1Dzjutss3zX23HZuUm4x4nCnerkG6g13ybCpw",
+            "signature": "3UdakXZ9QNGj9iSNwgoNn3MV8Qh3XW4Gu7k2GXvc9tfMmGvnmmTedDrANuqFavvzi1bHn9XN52b4XCuRdQgFd1VF",
+            "lamports": 10000000000,
+            "blockTime": 1796236020,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "7gr3iBRoV8jvygUjYrSU7QvrHJiUoY1pBW33AQsU1wD1",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "96cA8AiWfhh4VP5BtCN1ePGBEDwZmTq2L6xf4Tz9FY6k",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "GZvCb9EXqpPD1VyCVNNgA7Djr1x3xeDQvihZsJbaZQVU",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "7aLLxLE7ortKxLav19bqpfecVV42XyzwoF7JnRvZczvy",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DRX2VnnmpewbAjcRNwoJVujWk9gJxXmvjWZbop2QqxjJ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "C1BwWAPr1wUYFb2YX5su8PRCaRVyUS6nTHXMgzj8xXyi",
+            "funder": "iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu",
+            "signature": "2Wt4zPjK3RLN99qEnpFEigw62oufgDXWkYy31TPfpS4db8h3nxf4BzgGke4nfAuifPUGLRH4VUW3ECDqr5YA7hY5",
+            "lamports": 4000000000,
+            "blockTime": 1777214646,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "6f5qxx3FxQF3WpAdut8oT88ccd34YMqarcDPn6BsPe1d",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "BhtBAwK3sP1y71i38oCDu3dj8Rv8WMogxzEi1mEP75CP",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "HkvfG9rNW6WyCPkiFmApcwaoD9iK4cZw3e2vQSBciBbn",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3EUaL2r92AJc4F9ukmaHpxTMoZLD5JETuifAGAmURxX6",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "Atx9sSCd8yCBoYRUfH8qGaWn97k7mRJVWEtxek29VWV3",
+            "funder": "9oehH2XoRF2azsEexKue11Um2DJmajoQX92hhNJAv4sE",
+            "signature": "EdstsPc7x9QM3jeABZh2rdMKSiqWMDjP5T1KQWfzcNuzzXgHRoGom7CVpCpDLKCchCdWGD9icZ2zMekknZb4i9V",
+            "lamports": 10200000000,
+            "blockTime": 1764706966,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "ETcbvvqotxmy9oyWfQ9AGhpzQrVNmttupH9BCxFra6k2",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "ErSujUt2t8YFmxGdQQ9HfijZt8BMD1TX9hNq4T1uW7e4",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "moGgEd7TSCS5N8LURU2qaA9mQJBr2tj1bBRpzpRms9X",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "bAfb9yo6rH2sz5tQjFDLiFwQqbsTzhMZxy3L9yxyLwg",
+            "funder": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+            "signature": "6KxxaaK7dhgeUnnzyw3hJPJ8T1Ujvm9jFsDX122NZPLp7pQDHHEneajUjPRJjGTa9EbvYNzgeaH4mY3cJNNyFAU",
+            "lamports": 102270020,
+            "blockTime": 1789925383,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "EbADc5kLVgZ1NdLruNNDUY3ZawsgxvwjdTn7fafbhCop",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DxUZT7WckEefSZkNvkUhGqTJrAzqTnb3V2ckXFX93sKS",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3xYB9PEqwE4oCzU26xx1U8mASZQHcboNobn7cXJFSMzQ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "36FQk53FHtP2qXb6B7VLagf9SpDBGijaAECvjQnpmfyZ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4BRpb5hsYWRcwv7asWj3FffgEX3HzLKt5xidTkRueNnv",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DSTXqFQLVGh8YDfLE4CeXEc4F1E6JWmK6bszaJHSSEVA",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "ArjAGjs4NWgnkqcvksj9Etm31pcU36EmpUBT4WqoYpfc",
+            "funder": "77shyvx7LWiejVuqZQont2pqdMR4EvofLmwaB3FAjpJC",
+            "signature": "2hjmHQPcjto9KnafmbduvU7enXEjc1RcV2Cg3Lq4DHteKCRuUFMPhZ3v2ou4QzKxyQGqCr6QqMa2spgR2mQpSrQp",
+            "lamports": 1300000000,
+            "blockTime": 1796315316,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "HndaSYreesuotbavCnv7ABCCgCCAfdt9M2EKb3d2hEpy",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "JCpYLJ67siVBtkB3qQVPUuqdWvZvoa39KchasRYnsQSE",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "no incoming SOL transfer in its oldest 3 transactions"
+          },
+          {
+            "wallet": "43s4BB5oazL8kkaJCXXHUXNT2oQ3Hae94rHdGqMz5boc",
+            "funder": "FuGEwfUWPS4jKZrb6dDNf356gLwZSt6LPwXJn4phW2d3",
+            "signature": "xHS5R69ieiZuUDHwTzmCYMrhf54ijE54hyjSUQTdV8YYkow1exKDGyyHT3CMqJXsVhtu68A8APYN31DSJewi2As",
+            "lamports": 500000000,
+            "blockTime": 1793526886,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "DaEJ6PERh3Fy1Vc9gJRff8yu6Bu28qWyVppPvPsksLr3",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3iQFhGeJ7u5c7WSgAnZjSQfxaPWPPF14Cxu4C93BDF3B",
+            "funder": "5BEXTv5KN2zXnXfUfMXkKjHu3LH38QBvizFKGXf9Zor6",
+            "signature": "3tejiU1idNPxCmKhovkRGWsg1yVR9WEyRaMsaa4oUN4XM3Ff2RhyrmG2ekpNvfyAL8A6ggNjeNWytUKAh7i23L4i",
+            "lamports": 1150240,
+            "blockTime": 1795816020,
+            "via": "inner",
+            "reason": null
+          },
+          {
+            "wallet": "BZsa568kLA69SeXz5HKe7kctBmMnmNuN8nFT92xXYkQF",
+            "funder": "2chnBRbDoSohzPnN7zP2kRPTGdfW7Zo7BiVtXgGVGCcj",
+            "signature": "2Hfa9A9FX2RusFVvAin2FN1T15DSXmGTDDzZfpkRLpkdSw54Doz3SDndWNDcY571BzBb9TJUnUVEvWbJAAVodUGF",
+            "lamports": 1000000000,
+            "blockTime": 1747714539,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "87bEQ9JEEPp3GZKKk9Y2h1uw9Lw4UUAyyrXV5wEHGNLR",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          }
+        ],
+        "creations": [
+          {
+            "account": "L6eQUki5jsbhs5LviR7vE5tuH95EBJTWihgmkLHUybR",
+            "kind": "position",
+            "owner": "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+            "feePayer": "7uXEvatroTZDmp1zjMMPQ2hctpDrf3ukeKmMBDqUC5do",
+            "signature": "3cLArF3GDtip3ZfBKEPz2mad5AHw2JutB3pfJKQHYKsmEa91aZp95XgzyJoBdwmRwkGiUhPDExcn5vSnsTXvUUBi",
+            "reason": null
+          },
+          {
+            "account": "t4E6RyRYu8fXdtyyFrn7s1Ugwd8cTCih7uJWqEjTqxw",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "4dajVgHYoLwnJyArahYMCqovfu1RTZcwL3Ly8VpLF8Coqfuat8e74wM2ZNYujvnovk6mGiiaAxGdYgCXEEAMJBwc",
+            "reason": null
+          },
+          {
+            "account": "232Qh5xP4RTcgWTgTvorngWwsxLTKe8shJxVnAgBbUKs",
+            "kind": "position",
+            "owner": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "feePayer": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "signature": "4anUnP9PLd5bxBWbSby91Fh3UyER8oKyVZPkCiDAYNyEXSw4qx28xeCEAxqb5FBkANEUY9NmSYGz8JMHiVpFx8b8",
+            "reason": null
+          },
+          {
+            "account": "25FfW1A8rS2QqaH4hfxWkporcQw12ah7pxVevku5gppv",
+            "kind": "position",
+            "owner": "3zffioGZtAA6Pm3yJe6H4YUUdVfqsSbSQJoBydQYGwZ4",
+            "feePayer": "3zffioGZtAA6Pm3yJe6H4YUUdVfqsSbSQJoBydQYGwZ4",
+            "signature": "nLabK7StaWHeC6BKBDDy4J6yyyFXGUEqCHvt4akfwa59MyjmLJ9R6Z3p7qcjto1Jitodd9ucPMh1rQrJBeTi7Tj",
+            "reason": null
+          },
+          {
+            "account": "2BRhLRp1rxTvuRBKbAaBNwYh2rD3DTj74h5f1F7ceFZK",
+            "kind": "position",
+            "owner": "6kxJzfnCs3cRW4Ge8WTPoCqv5i3AH7TNveWHAikiwYPv",
+            "feePayer": "6kxJzfnCs3cRW4Ge8WTPoCqv5i3AH7TNveWHAikiwYPv",
+            "signature": "5vtDbm8zQatw3YHd9VgXWMZUUWXyWRZYDP4HrZdWWTv3jWcWkCShojx6VGmfnstyhNp2LyJW9Jm4PEEyioiZZvc4",
+            "reason": null
+          },
+          {
+            "account": "2RVcEyeUUBwte9iVUpbpvGkWXyF35RMNZmZsSft8yRtk",
+            "kind": "position",
+            "owner": "8yCuFh1W389Xy943ws7Y3rnkKa361mdDEDurPFF4HY8B",
+            "feePayer": "8yCuFh1W389Xy943ws7Y3rnkKa361mdDEDurPFF4HY8B",
+            "signature": "3p3z7uqWQfgD4dun77qjeeyhi8MqHNvkgjwzcTCEWPE1aND5eyrtynqaqS9gyVXnfyt4YZV6cSZb1UKm5CLFubGy",
+            "reason": null
+          },
+          {
+            "account": "361nwsf8qcXbNWktkG9sejSABWHyXft2E7WyDpEkL3ST",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "36tPsGLbThr4VwzUJtRfJgKsbnGJXnXSKaK3JPvinEji36FZikEZseJt7yyLuQVvXos32NxRxiT3MRpUNDrPZwDv",
+            "reason": null
+          },
+          {
+            "account": "3M1eDvvgBjLr33ytWGJtiRy47Jfg8BeMkVZ7yArs27Jq",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "4iSUfncjuPbqX71psLas2f4qX3DR3GdhmZ1eepq6Lg6AAnYRQNx3tdpP4cGjaaPvFn2Uur6s4nwNsDog4ei2buXd",
+            "reason": null
+          },
+          {
+            "account": "3czxLA38RbxLt3YStPXXrb6Gn6rNa9wPusaeHv1tBQBJ",
+            "kind": "position",
+            "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+            "feePayer": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+            "signature": "2DMGG68uPsr7dV3kisYzWmXiQYfJoNHxkwqmLd2XjNJwDoPE4pWKxZ4JJmLtWrnR7otmSEa4Tm6Zew6vCZHp25ki",
+            "reason": null
+          },
+          {
+            "account": "3duhaG5AvEAvJEe9urPAbLxArA5HzQ3w5uyPWy5UBaX3",
+            "kind": "position",
+            "owner": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+            "feePayer": "DbRPHpsAWftpktfpoys1KSRhdo1YWvEu8X6SK1tjXUYE",
+            "signature": "5JTdU1RQvyZ32ymTioD5m7FDeUG9GyvxVnYDADYKKfuYYF6X3R5jHn3hGLTwvaZEGUBraRhDttSn4f4rUx6TAkCP",
+            "reason": null
+          },
+          {
+            "account": "3h1zKVPN5g9sMd4HofwbYPeCSditgEYbSaHT7f9pop4K",
+            "kind": "position",
+            "owner": "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+            "feePayer": "BBgb1L3c322yVx4jAHC16EmvXeJn4nY3xZH2Ss9sDG81",
+            "signature": "2BPvLiVHCQQ5wNQSry9fUgYUZoSbVULd4qG55tafWyzKYkud4h63hvdpK4uLMGNRuBSpqAXJy2CTYVBBmTi3bUp8",
+            "reason": null
+          },
+          {
+            "account": "3rYUw8Xr143ULsQ6tudJLDuocvjg71pvcN7iBEaFYyVD",
+            "kind": "position",
+            "owner": "QvPQjWr737DH2CEeE7Cjkmb5toJrd3eKG6ro73xPRRz",
+            "feePayer": "QvPQjWr737DH2CEeE7Cjkmb5toJrd3eKG6ro73xPRRz",
+            "signature": "4T1yJMk22kWaixtaSFdHAug2VpB1yE3ZhWWUV1kDQ15W8wziKpSxmhMbZpFseeGin5m8Yg3CRBzvnuc4hN71Vbpu",
+            "reason": null
+          },
+          {
+            "account": "46Cp523Z1ZE2z5yFE3vmG7GWeWrnkBnWoC7PHonN5ZaL",
+            "kind": "position",
+            "owner": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "feePayer": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "signature": "2qfQgJnkPnm7kW83XGohfo6GTXpWUFxpKHxppf21f6sPii9QSd3ELVm256WudR1JGekaHjJ7j3TPTWtGzZBL5LyQ",
+            "reason": null
+          },
+          {
+            "account": "4K158LGKzUADVCkRiXYHmKcP2whZUDX1FPoF5nDfYNGB",
+            "kind": "position",
+            "owner": "DLkjvWFHkK8SCE6AjzKXnsUqa6DB9dqpF8xXE5QyiX6b",
+            "feePayer": "DLkjvWFHkK8SCE6AjzKXnsUqa6DB9dqpF8xXE5QyiX6b",
+            "signature": "4SebicNUVCq8NNHZy9v6vpDP17XdkVhbw8oYCgPy8hu2x2sciL8AZoYkjJj1PKyB8dC23o4Jb4oaqZjZ8iiqHQyx",
+            "reason": null
+          },
+          {
+            "account": "4Wvxjcf5BrDLZJM5JnRk3dyeRTwa8DJWFp97KReWJae6",
+            "kind": "position",
+            "owner": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "feePayer": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "signature": "3Jt2DGT5KPFH6eYavSddQdeDsYM7VznW2HcCZWKvbxaf5jikN28PFKBGPFuctMLr8Q9Exj3vy3qcjPN9Ksjnct4Y",
+            "reason": null
+          },
+          {
+            "account": "4ZDYrhZM3zXJRtgTxC9fBZJfHDy8qag2wNv9b2ZHAZ46",
+            "kind": "position",
+            "owner": "Do91BMyjYHxDDQgxP1EbNFWt6Du2XnsbWQCLknLkegh4",
+            "feePayer": "Do91BMyjYHxDDQgxP1EbNFWt6Du2XnsbWQCLknLkegh4",
+            "signature": "4h4QiLXnDi8V2rA1QfKjXi3hyAw414Yjh945nLALkcDKGFPXGxGGX6ZZxGkcBx77eA4SMSswu86Pw3JhihvEz5hM",
+            "reason": null
+          },
+          {
+            "account": "5maDbbztU8wMHy5VtMnmoFVcAtLfT2aDuN3gRkLUc7J8",
+            "kind": "position",
+            "owner": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "feePayer": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "signature": "XKmDyYQe41ttDxnzEbZQgiyfBHvmiwkX62ZyMAzJ4mtqJgArhba54PZeUdSZ6Jj6xFvytsLj3rM6Q6Srsf5gFP2",
+            "reason": null
+          },
+          {
+            "account": "5tgbSPU5kux5KUVjVgiELbG89qUc2rNnipf78JzrPHSg",
+            "kind": "position",
+            "owner": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "feePayer": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "signature": "XJs6SRSFeYpc4FhgR2pooHodbjLSZ84snffpC3ko5zDsWXKsNykUmXLwM1C8XqjpnYZDAQmk12z9PWg7LB6j9gz",
+            "reason": null
+          },
+          {
+            "account": "6D2v8BkVKk1fU7Jt4gz4V71h2cPbk6JkG1FLfNuftw1R",
+            "kind": "position",
+            "owner": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "feePayer": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "signature": "3scLDCwuQ8jWui19j3FinCn6YHRqzcqid9VB2GE4hbggZUNDVHouRCxoUcNZgTjWpdH7QfwjCnGM1yDtL1FrYvsP",
+            "reason": null
+          },
+          {
+            "account": "6Dp2y3mwdV67NeUfM2cVaQ6ssvhEWzjkSDdWvruGyS6u",
+            "kind": "position",
+            "owner": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+            "feePayer": "Bdrs3hKcEe4PpM91risoYm5YKceQ7tsaovs4otog6HBz",
+            "signature": "5SgXezjZJ7nq2nMY3DYwJjJp7MSak4MioXK4jDVMbRAUqVj2QbNF1UM6ecjeFcxaNH4CUAxjojoKpZi9ikgfcKmP",
+            "reason": null
+          },
+          {
+            "account": "6bbzfNWU7Je8dsWCjaGizckNFiZJuXARsmURLTq5ufUn",
+            "kind": "position",
+            "owner": "99CkSrWWBNUMgF2B6xMhc8NWaXEqQ59GMvXBU9TzuNt8",
+            "feePayer": "99CkSrWWBNUMgF2B6xMhc8NWaXEqQ59GMvXBU9TzuNt8",
+            "signature": "WJnXkppweBbaxYCNbnkdHt98q3F9pmTE3VVeB6Qz3qRERj1nJrVoFNoE5LHE1NZJNx6jq3AnEd7i869zzFe6dwk",
+            "reason": null
+          },
+          {
+            "account": "7AdPbW4wfSM52qUDwtrpwV79wy4UE2qCHhfUKWSZ66d2",
+            "kind": "position",
+            "owner": "BrTth1XNWVaZp216tE1tSp2gxz7bQguC8f4f8764qMFR",
+            "feePayer": "BrTth1XNWVaZp216tE1tSp2gxz7bQguC8f4f8764qMFR",
+            "signature": "bqk6c98FV1xnLs4bmkCRp75ZTtZEAuXD7krmWG4ZM63hDwpRz9NU3EL8PmfzhGo67yqMEXqVzE8sFDzYPYZSdSA",
+            "reason": null
+          },
+          {
+            "account": "7CYy4kHbJytG6jYtzTXrLkviBK8TjGEVZ9LRPEvNkDej",
+            "kind": "position",
+            "owner": "3F1PoErq9jAconbdYP4MwubPkRMUb6gPbxieJUWHWimE",
+            "feePayer": "3F1PoErq9jAconbdYP4MwubPkRMUb6gPbxieJUWHWimE",
+            "signature": "4UwQrXvVjQMZ2BimWQ4FpefZMMHSGEFFrUUBCub1apfWCw9yNDeLDFJqCkSzSgAJQLMbqV7inXmJCq3CQkNuNSt8",
+            "reason": null
+          },
+          {
+            "account": "7FXyzGXiEYjBoUXi1RNrRniUFBbneXB4EDnPswWQqqB3",
+            "kind": "position",
+            "owner": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+            "feePayer": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+            "signature": "5s3VGsYaawRXLauQGNeRUSNYbEai6WUAJP4JRByeskenQeruW1P54QZ9UcKq2ZVCfcqrEdacyd2CY3z4ErTSBH8G",
+            "reason": null
+          },
+          {
+            "account": "7MDhZfLxDcZHmFdt7CjDKpawokRtvMBpisS7PUcwoSZy",
+            "kind": "position",
+            "owner": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "feePayer": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "signature": "3om5SF5VuNq9BsFXZLKP6vo7zxBfRqMWKc7b5mWurhZ7x43AKvEycb6MxEVsoL9qk7f7V7TFRW1cmc5G7bKQx1At",
+            "reason": null
+          },
+          {
+            "account": "7nakvDHVUD3Wq5TbZoC91LneG2hBJ1yRuE1ztwfaLUsi",
+            "kind": "position",
+            "owner": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "feePayer": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "signature": "5CwJvABFQXVzKo7v21cx1uQFWPLVnBWhGRqBZvPrkoFJDVGv5Euc1LAoafqtAVKaZr6C5NgZmQmKn4xFRN2xqgD5",
+            "reason": null
+          },
+          {
+            "account": "7rS93AeihihUoyZLrCRjzTezhFz1N7WX2gDZ7xa9YiVE",
+            "kind": "position",
+            "owner": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "feePayer": "7MJtJeVhMdngtEoVBW32GDg4WcaaM5exC7JVgmiekwQn",
+            "signature": "5FL5yxe97YNTTChzDb4prc729xipoRuRecqr2tEs917LgnFu8n4K1YxCQBNvmgVhypfxGubY96fpFV8rAgKnwJ9S",
+            "reason": null
+          },
+          {
+            "account": "7usmcrHqiC7a5vG7ZkG1RWJxHJrGD1KndSXq6DVcFWng",
+            "kind": "position",
+            "owner": "D3hxS6W3XZpaM7UwGtjrrWbphPXt5E8KvZpudhGA4Vdv",
+            "feePayer": "D3hxS6W3XZpaM7UwGtjrrWbphPXt5E8KvZpudhGA4Vdv",
+            "signature": "62CA2SJ4UaETVMNSXYyjG7LJxi4Ttfq5KNT17mxsUGCpW48Y3VHwzCv7KVbqYZWdzg5VYsrCazK64GVNBFjVwY8k",
+            "reason": null
+          },
+          {
+            "account": "832yBzDYqnNafiErAw4Av7aoNhHa7BmFszrwmtKuxzKB",
+            "kind": "position",
+            "owner": "7gr3iBRoV8jvygUjYrSU7QvrHJiUoY1pBW33AQsU1wD1",
+            "feePayer": "7gr3iBRoV8jvygUjYrSU7QvrHJiUoY1pBW33AQsU1wD1",
+            "signature": "46oheLTqJLJprhz2jWdWp33pEyjqST3FT4kDoRHmfsAppsXSFeJAyDtktqcyPmAm1s2odXbMNtjzk6am3ifXmVFp",
+            "reason": null
+          },
+          {
+            "account": "88KkDR2KUdPHBhzRBJ3iumgLbwzUwwdpiFtqaJ3oA1Y6",
+            "kind": "position",
+            "owner": "96cA8AiWfhh4VP5BtCN1ePGBEDwZmTq2L6xf4Tz9FY6k",
+            "feePayer": "96cA8AiWfhh4VP5BtCN1ePGBEDwZmTq2L6xf4Tz9FY6k",
+            "signature": "4GxU6JrpgRJoK4RFgV4nEEPn1siwc7H7zd7Ys2BV1LAcwLdjWhddNPqvsfjXSqeEEjs2DofjG4YMyXXZzapyeqg3",
+            "reason": null
+          },
+          {
+            "account": "8CxQewUiLRJf4w1uRNvvHbzrS5kTBdmAZHgU75zSMu1X",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "5KsdrgKJ49LUEM1MVy36qPnJXTdPCseo7afiakWdSTDqZPpWPWhjxoPvns8owTZ4STrGw8i3THf9m6511DBigvxp",
+            "reason": null
+          },
+          {
+            "account": "8ZFdeKnPtHNXbarxHKimGJXU9UzGy7rcS2h7GZrJzrTL",
+            "kind": "position",
+            "owner": "GZvCb9EXqpPD1VyCVNNgA7Djr1x3xeDQvihZsJbaZQVU",
+            "feePayer": "GZvCb9EXqpPD1VyCVNNgA7Djr1x3xeDQvihZsJbaZQVU",
+            "signature": "4c9xRgBPkJ25duaVLbFmXcGbctHAtiYKUW12bUcbrGYFFsHk4mC4frHk2b16CTduw51p1rWU1wrA1jRi41v3kJhR",
+            "reason": null
+          },
+          {
+            "account": "8bAzKqBo6VKiJMTKCdZwmFXTnPMgQb3B6t3zSLfknLJ8",
+            "kind": "position",
+            "owner": "7aLLxLE7ortKxLav19bqpfecVV42XyzwoF7JnRvZczvy",
+            "feePayer": "7aLLxLE7ortKxLav19bqpfecVV42XyzwoF7JnRvZczvy",
+            "signature": "3Mcj86J6cbg5LNRKp6mewoNBLAwmUWQBbcGnp4moSoBMz3RQVFJuDD7rKVuCU2ayFYDnZxB5mhga1RNx4iJEUz84",
+            "reason": null
+          },
+          {
+            "account": "8gXXQhVDLzEZCovRufQ9zx6CGh4QLcfvRbTCRby5ZocH",
+            "kind": "position",
+            "owner": "DRX2VnnmpewbAjcRNwoJVujWk9gJxXmvjWZbop2QqxjJ",
+            "feePayer": "DRX2VnnmpewbAjcRNwoJVujWk9gJxXmvjWZbop2QqxjJ",
+            "signature": "2tnXuqDFYzGrmi2krg1ESTY1Pw7A9RpkUrSV8euEPA4o5SxYZ9zjESBiaEiMS9QKV4GnvfgCaBM38THrjNf8jWJW",
+            "reason": null
+          },
+          {
+            "account": "8k6xfwqaW1wPiSKaFnkFevXcVee1GKmxjbGdD4sDLy2h",
+            "kind": "position",
+            "owner": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+            "feePayer": "gh7gW8FtC8ygPnM8GMPtaufTXenNvck8Fi4cR2Up82w",
+            "signature": "5g33S5P5Fdjsf2TkNzeLwsgD3aMCM1JBd6dqxAkVY5sxks2n3DMU1F8nHNR4wWB2sqCWvGveT87wPmAsvf7N6M2j",
+            "reason": null
+          },
+          {
+            "account": "9eAnb9ML83VCHj8h4U89aBvCF9BSp6XoJvBEMghFrr3G",
+            "kind": "position",
+            "owner": "C1BwWAPr1wUYFb2YX5su8PRCaRVyUS6nTHXMgzj8xXyi",
+            "feePayer": "C1BwWAPr1wUYFb2YX5su8PRCaRVyUS6nTHXMgzj8xXyi",
+            "signature": "57rw3fvBG9EFvMKEibJMdxKjWLgs1tYFGy24Kr7qYeX7DkzSBQEmK3igygEg3VmNxKTgcDHmBF6TrnFYBAs25GWq",
+            "reason": null
+          },
+          {
+            "account": "A2T2iqmXidLfzpaxwCa1PNs2ZPoLmqZAXyr9ooxu2Qk2",
+            "kind": "position",
+            "owner": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "feePayer": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "signature": "34EFhYn3QXfosCVP7ZDgdbtWcK4ipXqJF1uUvbMGViMbZ9ajP9kcnEEPBXkyerBpLRWQsB9EhCPD1gRNex8jzFXa",
+            "reason": null
+          },
+          {
+            "account": "A3aopLk49WhQG43LShRA5d5ZTQKsWP38DSR1gvYjFsMn",
+            "kind": "position",
+            "owner": "7aLLxLE7ortKxLav19bqpfecVV42XyzwoF7JnRvZczvy",
+            "feePayer": "7aLLxLE7ortKxLav19bqpfecVV42XyzwoF7JnRvZczvy",
+            "signature": "t3xwPFR7Q28nLtBrKYMgi2QkREk4Jd3M3FEkkbkPH3PigCDo6mgmdxUJDp4eRQp2UKFhjBXALx3Lpprcc73irxb",
+            "reason": null
+          },
+          {
+            "account": "A9Nw84D5N7YYRHhf9MuwpHRoigmYix4ub5d4xv8R9hko",
+            "kind": "position",
+            "owner": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "feePayer": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "signature": "51ZtbmqscJ1wFrwGh7Wfw7vX73PydaUK89K3z9uKcRZYRuWM7Kw9BmbwUTHHwpebvrWjomXtVUCCsZ6JmAYvQijz",
+            "reason": null
+          },
+          {
+            "account": "AYy1xTyQCXq7UKr1bTkAFA1UdDPX8Cdi22awMpzJYZkm",
+            "kind": "position",
+            "owner": "6f5qxx3FxQF3WpAdut8oT88ccd34YMqarcDPn6BsPe1d",
+            "feePayer": "6f5qxx3FxQF3WpAdut8oT88ccd34YMqarcDPn6BsPe1d",
+            "signature": "21D7RmQEaEJTMVSGaCV59mqtwgPQ7djhDgBKvzRaNAYT2jBudwRM13VFTHfn8MWusm2tma9fshwSf88ey4pVfqBu",
+            "reason": null
+          },
+          {
+            "account": "Af7yvb4RA2Knkaxe7f5TzBSzUtjfFJVESpopszEZJkTy",
+            "kind": "position",
+            "owner": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "feePayer": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "signature": "4g4NaogkjGeT56pJRyQG9SeTWVdXYYR4t5kiXfZ5GHb3A2nzAorFhH9xhzEQsZysLTpfY63Yw8bsuq4jrQyMNMVU",
+            "reason": null
+          },
+          {
+            "account": "AoA4bt8Ute7KgXic4bSxHwqvXAYGWt8vyrnPbx31q3o9",
+            "kind": "position",
+            "owner": "BhtBAwK3sP1y71i38oCDu3dj8Rv8WMogxzEi1mEP75CP",
+            "feePayer": "BhtBAwK3sP1y71i38oCDu3dj8Rv8WMogxzEi1mEP75CP",
+            "signature": "4V2AWjzNSAyRd7UrXb1UKCXhJZdB1uE3G1urPtQ2dAgtnxSUjeueRSLBoaageVYC3MsSZ915Q1bZP9mLoNrdtcqf",
+            "reason": null
+          },
+          {
+            "account": "AsDykXCoV464CoYiuidwCkaqXWguZyioFZMpDTZ2yTRb",
+            "kind": "position",
+            "owner": "HkvfG9rNW6WyCPkiFmApcwaoD9iK4cZw3e2vQSBciBbn",
+            "feePayer": "HkvfG9rNW6WyCPkiFmApcwaoD9iK4cZw3e2vQSBciBbn",
+            "signature": "3mN9XnfwmhXnkUiGrUZor6DTn8z24juN475tz4Tk4EQ4XH1jAxUjZBYcNLZGZvmaaSApiZB62PXMUiq9nziFnxgu",
+            "reason": null
+          },
+          {
+            "account": "BLAwkigJ8nkrFAiV6UeCvw3APzQBCMYYpSW95uW9ifZq",
+            "kind": "position",
+            "owner": "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+            "feePayer": "4njNZcFmmF5M6DeRt1nuBGnAHG1wqYhnrEjet3y29g6v",
+            "signature": "3m6cM2goTKHG4PEaFKDYUCw7vRLaTMrDETAmzUTZEwh48txb2cEbNm5T2Aemku3iC5gVYntkcjShTHh1uyyTAmyg",
+            "reason": null
+          },
+          {
+            "account": "BUm763zR666LtDBP7MzaLdPnQhYWyyQuj4ohJ6MKXdZq",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "67EJPAcE9NUpTPKbYr1dsR1rtEcLVKeArVqpMkf2h2nAtSGzAg2m8R7KzAc6s8sn971wMzGnSEUo81sSHtBCfWZJ",
+            "reason": null
+          },
+          {
+            "account": "BewXku3dw7C1jpJ2ZKAJYXrpN3TMo4TFZRSytNpCNjG7",
+            "kind": "position",
+            "owner": "3EUaL2r92AJc4F9ukmaHpxTMoZLD5JETuifAGAmURxX6",
+            "feePayer": "3EUaL2r92AJc4F9ukmaHpxTMoZLD5JETuifAGAmURxX6",
+            "signature": "gu97ZJ62wnaQkNLcS7rdEcsLosxtUMphiFwg28hpTF4dJdz6SLZKf8ouwY2Rq4RjHjittsWBAinvUeHS7Te4NES",
+            "reason": null
+          },
+          {
+            "account": "BuskaA8yNfjeroYY8cke4t2v8LM9cKZ5fhXEpH9azceh",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "57Kg6AXAux1UriCuyKPGKUf4PFayS7TgejUx7uKBbvE7LwMJirqFdptk6yRswfzq1Fu7NjG5gjAC2JfvBTxsVVWn",
+            "reason": null
+          },
+          {
+            "account": "Bw9HmKuwCdYqy2tZCwCpgtf3tYtXnFAvcJjxJZjHtQW8",
+            "kind": "position",
+            "owner": "Atx9sSCd8yCBoYRUfH8qGaWn97k7mRJVWEtxek29VWV3",
+            "feePayer": "Atx9sSCd8yCBoYRUfH8qGaWn97k7mRJVWEtxek29VWV3",
+            "signature": "4fmPgkzuPsdRzhXjfvZhPBAMYFJWaqdqELWySJx7K12WMM2Rtx3dAdij1QbGeaB4YrY124Dsa6HukFHCRnKSVsVz",
+            "reason": null
+          },
+          {
+            "account": "Bzf55QZvi1DcjRJ8uPTYV9R5i6QFc8iakBWgjPMpaV5X",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "4eNLcAofRCYukjh9qKaBBGPnjbtN93qjx323jUSUUCEVvG5ZkaV6WZwjpTK7aqax3FDp8FB4qYC8CNWzzBjjbYx5",
+            "reason": null
+          },
+          {
+            "account": "CnKywucCB1GkM5sSnTdEMLJvMovJJrw3HBDRAU9UXnFm",
+            "kind": "position",
+            "owner": "ETcbvvqotxmy9oyWfQ9AGhpzQrVNmttupH9BCxFra6k2",
+            "feePayer": "ETcbvvqotxmy9oyWfQ9AGhpzQrVNmttupH9BCxFra6k2",
+            "signature": "2wEb4zHPEjd6s65CuUHaZVJnAKZ3uWRGf8WkmvqU3rf6HJiBAqUkU7TQ1dphXnUs6hhNLgTrKpvP4DJRtrRGFinm",
+            "reason": null
+          },
+          {
+            "account": "Cnxyd7tTvEXEBqp8rNQpd6s4Jr53oCUBG115zJJMJqPs",
+            "kind": "position",
+            "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "feePayer": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "signature": "qQbTQgsu3BCbNLTuhmt4nEEpqWs5Nj9nikeVvUSPdh8YbpnTRQBjY8JYMyn6SL5cZjUUKeT7vn6VcbGYUgB38sc",
+            "reason": null
+          },
+          {
+            "account": "CrwFrE5BGjSbRR9jH2dDAoRAgZMepwpHF5A8gEmYxXHV",
+            "kind": "position",
+            "owner": "ErSujUt2t8YFmxGdQQ9HfijZt8BMD1TX9hNq4T1uW7e4",
+            "feePayer": "ErSujUt2t8YFmxGdQQ9HfijZt8BMD1TX9hNq4T1uW7e4",
+            "signature": "5wDfHAbshFavGStPFAmsPU8NeY7mAEDpx8ADWE7m8DSXoX7hZHEEYbHFH9rgbscBE4rbyowZ3cTJ86gz4GCSKGsQ",
+            "reason": null
+          },
+          {
+            "account": "Cs4PjQD8n93SwwqiXoStSaamGNyiJ6UbyagD7cJUsytC",
+            "kind": "position",
+            "owner": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "feePayer": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "signature": "2bRrHnks21xQWcBLdNWw81qkPAxb8rR1ynHJ7U3HQnLT4yT4NCPd4xuZ34jXDmkKQyyDY5qcdpH4hF9wZhBWTq1d",
+            "reason": null
+          },
+          {
+            "account": "CsmYg8RV2Jo6fuvwf6C4tAg7VqxcvnZk4UjXiqRjq42r",
+            "kind": "position",
+            "owner": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "feePayer": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "signature": "4T6eRjnbKujFA91FGcJG6p5U8tUZ4DQCU6sfZid58Lf6NYmL9jSPLh8hgc9K84GbNUnFavgPtymgWv7quZeKovd4",
+            "reason": null
+          },
+          {
+            "account": "Cuj5vgjs4B2kuqh4Cc2crr7GHEGieeFnBkTHBFZ9q2S9",
+            "kind": "position",
+            "owner": "moGgEd7TSCS5N8LURU2qaA9mQJBr2tj1bBRpzpRms9X",
+            "feePayer": "moGgEd7TSCS5N8LURU2qaA9mQJBr2tj1bBRpzpRms9X",
+            "signature": "4Y4cnj54ZtCiognwmHxGVa426DRomhwzMZpVD3ugA6Y5P1P74aczNrqyTFKcCLGRMhkt7eYRxjCUH4KHiJ14u5Qp",
+            "reason": null
+          },
+          {
+            "account": "D5wKL8ywJnwbei3q2yPXDLk5K5xEz5m2Sj65y1wX4wEh",
+            "kind": "position",
+            "owner": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "feePayer": "8ryctvNwpJTuuap3wuNTfcyEx4DjSuXvhGXSDHNaU8sQ",
+            "signature": "5eBNeDLsVYjCSrsUwTV393b1MxHsgN25nHA4SLR1NSaJSrivi2Q2HVDRwfm2HKbeiVeRZHJ59Tzzt1B66JcCMVWQ",
+            "reason": null
+          },
+          {
+            "account": "D6CwcnZ9H4putKovaaTksUSUu328tmNaA8Lw5kCKfy5g",
+            "kind": "position",
+            "owner": "bAfb9yo6rH2sz5tQjFDLiFwQqbsTzhMZxy3L9yxyLwg",
+            "feePayer": "bAfb9yo6rH2sz5tQjFDLiFwQqbsTzhMZxy3L9yxyLwg",
+            "signature": "5q5ZCCa9v1qTC5uukKKPrjnVA5Gm2WeFWjJ6qA3VyqAt9fsNfhVw71VvwP4ky1F4AEZZfjFXUipBgkMP6Z1J9HzC",
+            "reason": null
+          },
+          {
+            "account": "DBAtmrHfQYwHzYBPkceHwScGDkqPbCbQqbUHwo3AiM76",
+            "kind": "position",
+            "owner": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "feePayer": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "signature": "3xiopR9M8MthcLSfqu23h6DosA7oEjk5pD8GhH66en6A7vrCxUwU73sKS4AXXfGhzDC6Fz2Pzr3eS2ZwNhpNr3uT",
+            "reason": null
+          },
+          {
+            "account": "DS7sEzdWibqvnnztm8WLxSmiDKcSw8EUDtYmh94D6Geu",
+            "kind": "position",
+            "owner": "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+            "feePayer": "BviQcBvnWv5HHxHcouTwRFhrAMPNKuMLzEaSuxCuv6eU",
+            "signature": "49MvaPhs3cyRiB1qQADfqu5rMNREGRBzAjd4RP3HU4MP8wUpjBFeQ3iUywriCptsnaLdmcjZTx1FAtiQF8AMoZtg",
+            "reason": null
+          },
+          {
+            "account": "Db21nJA97DBihZkDBRJDbLKFrm9PTcbLs48xQVKgWwNP",
+            "kind": "position",
+            "owner": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "feePayer": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "signature": "2agRx9NmX7t6ZmkngSEzkAYZegs5gGYbM1vbGQFbjbig3Qaze79vhQZq6q8SQtQsDxzejTWHwztXQH48WHVADXZd",
+            "reason": null
+          },
+          {
+            "account": "DdChr2awdFr6zHMEobtLjZiGRmtYVXGVpvL2anKkEi9C",
+            "kind": "position",
+            "owner": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "feePayer": "51f8Zkg7siiUMaVLedFpmrs9mGgVHyzx95M7HR6qQtMf",
+            "signature": "9Zdbghpmiohr867Y6VEuksdEDX9is6d8BpdHFpgAYDtn1RL4d3jiXQ5HydUrcK1AujvV61bZ67ME6Nx1YoNsgNg",
+            "reason": null
+          },
+          {
+            "account": "DiYR2fA97UZCfdnJwB7BYZ54VcUR7UKTrVaUPnHjzhjh",
+            "kind": "position",
+            "owner": "EbADc5kLVgZ1NdLruNNDUY3ZawsgxvwjdTn7fafbhCop",
+            "feePayer": "EbADc5kLVgZ1NdLruNNDUY3ZawsgxvwjdTn7fafbhCop",
+            "signature": "2dStKmq5TE13NSAXHkeuDoBXES58uhZmEkGrHYNdVpwUFybvxyb98mk4ypDc24G8j5qX52DeywE9ypGPhQDQ28FB",
+            "reason": null
+          },
+          {
+            "account": "EAER2X4JGBh6G8Aunq1vQcwrchpsqG8FFn73DWm54r4y",
+            "kind": "position",
+            "owner": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "feePayer": "BkYRPPThkvuDg7uHQXfoc793S5Bfpq3GJuAwx23w5jhc",
+            "signature": "5kg5cJfNwJgjwApCW5KXkXMa19JzmnSv8oM12GiyCVuR3UoP3eGxaCn6cMqMpZko1QkCqum6Ahg3bMPtWJSWQyiG",
+            "reason": null
+          },
+          {
+            "account": "EED1ujTBA9fEKJoZhkp8BZbHcc2dtdGMZAx6dSobktq2",
+            "kind": "position",
+            "owner": "DxUZT7WckEefSZkNvkUhGqTJrAzqTnb3V2ckXFX93sKS",
+            "feePayer": "DxUZT7WckEefSZkNvkUhGqTJrAzqTnb3V2ckXFX93sKS",
+            "signature": "3HVogWV9i4z9ScRRo9omd8jN9v4QThGP45BemJhXyQAUQc8dAsyt78VTyPZUL8DsATDx6JTo2bruMA7o9XZtCaP4",
+            "reason": null
+          },
+          {
+            "account": "EKFKbwo3Q1C3siNnKgTd6zHnRwAJbt6kzPdsEnH1383c",
+            "kind": "position",
+            "owner": "3xYB9PEqwE4oCzU26xx1U8mASZQHcboNobn7cXJFSMzQ",
+            "feePayer": "3xYB9PEqwE4oCzU26xx1U8mASZQHcboNobn7cXJFSMzQ",
+            "signature": "2qiSWqsBw28KZ1SUvq9fPzKqZ2ECDtNVjge3Ur5kNAhmkrbn5wdWFbxTkdVQKS6dU8CyFxQRpg2PQkzA8GP5FmsE",
+            "reason": null
+          },
+          {
+            "account": "ESFUycpTXcoi9bzfU2dHgEGaD1bKqmXEPvmrDiXgpPYh",
+            "kind": "position",
+            "owner": "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT",
+            "feePayer": "WG5BkoVeKJ6wRbtUvHfEhiNCaEgBRXnKTiaASbvsfbT",
+            "signature": "3bdPMQg5LYHaz8DEjBs45HFVKYJbygg9abirS4ennSs4T5GnqJJMCcsYgmPkZPCL9JLU93KgXBCr83CRkoVCU9GK",
+            "reason": null
+          },
+          {
+            "account": "EWdUMsVqNsgCgsEvmsjBsARmkRvJegYuS829AguyvqYn",
+            "kind": "position",
+            "owner": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+            "feePayer": "13kKUXqpe4PTig8WQ8nMr8iQbmwqM777xxvnV9Ujcpdn",
+            "signature": "5x6yKw4NBr6ZwDaobSckKYLbwnsEV7Udc5VxH7YuZ5mna7g3hjnPMMPh2L7ibtMzBDn3L1uTzEC1hZ7jHhN8TAhK",
+            "reason": null
+          },
+          {
+            "account": "EXnvaeRJ16mH6xPsWjMax9sxpbVxA6jkYQDqP5nxJbJp",
+            "kind": "position",
+            "owner": "36FQk53FHtP2qXb6B7VLagf9SpDBGijaAECvjQnpmfyZ",
+            "feePayer": "36FQk53FHtP2qXb6B7VLagf9SpDBGijaAECvjQnpmfyZ",
+            "signature": "3Hjoxrk8j1cVW2MSdLvcp6qc7F1fseau5ojZNjKotmgU7TeCRbvLm74aHMwmpraZu6ZLamYxbbkCcifLd6HPtSDv",
+            "reason": null
+          },
+          {
+            "account": "EzVHPyFaj6AYEVKtZGiBCQEgGsM69hcVH4voTdHCFZru",
+            "kind": "position",
+            "owner": "4BRpb5hsYWRcwv7asWj3FffgEX3HzLKt5xidTkRueNnv",
+            "feePayer": "4BRpb5hsYWRcwv7asWj3FffgEX3HzLKt5xidTkRueNnv",
+            "signature": "2M7Zn1RmJ554SSYTjTvvM1zAN1fcauWsz1CDPEckX9Wpsb11wsTWThPTxpPTC57GuVy1F1uonL5k2MjbY5hhQ4zQ",
+            "reason": null
+          },
+          {
+            "account": "F5RrvTCEoynXHYsQ4ja6AQZQ5N48oX7BDszzFryKFd8T",
+            "kind": "position",
+            "owner": "DSTXqFQLVGh8YDfLE4CeXEc4F1E6JWmK6bszaJHSSEVA",
+            "feePayer": "DSTXqFQLVGh8YDfLE4CeXEc4F1E6JWmK6bszaJHSSEVA",
+            "signature": "59E2iRbjjAEWBFXQcMDTpDiBH4DiK6Y6fZLbxJT2vaBLjw2Epq8rGFnPkBULatxcuvCGYfznH8c7g5PNBJRxeVf8",
+            "reason": null
+          },
+          {
+            "account": "F8Tv28zeDktsoPnJ4Ms9hrtUGYQv96yk32Si9VTyCaTp",
+            "kind": "position",
+            "owner": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "feePayer": "2R12wT5qX3xnPErw8F31txgP5qhdQDcuP54VwZBCrcor",
+            "signature": "3LkVgoyes3iVc3kC5PCtoHYqge6XV9wbLV84KWawKoiLJHKMwepEhZmE6ETpXphSEdZD9jhSw1ga45Lmpv46tntw",
+            "reason": null
+          },
+          {
+            "account": "FBeoHv5pFzJ3k49GGKSHsJvz8ELE82j8B7pCnbGTt3Tx",
+            "kind": "position",
+            "owner": "ArjAGjs4NWgnkqcvksj9Etm31pcU36EmpUBT4WqoYpfc",
+            "feePayer": "ArjAGjs4NWgnkqcvksj9Etm31pcU36EmpUBT4WqoYpfc",
+            "signature": "5F2JutcUFwdoS4xnBefp6rJa2Ax1Dg6nfdnmCovo29EPEXJ25Nos8hu5ozwjhxHGWeM4FMG21dkG6jhoyajVgwma",
+            "reason": null
+          },
+          {
+            "account": "FNXCFPCD2pzYtibsKSyVXDFAV5RbnMC3cQ6yZrsgCMi8",
+            "kind": "position",
+            "owner": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "feePayer": "FpfnQzbBk1oSTcJQbBFnnF2T1UM9bvd9439kJaJaw4b1",
+            "signature": "4js6pf9GMMyBbeYqF9qCtRbqTqDyLHFQYfvDxwBByh9reGXASxDzYTAvj2FKEcEkyVE94zAphKUBYUt1DRRiG5Ge",
+            "reason": null
+          },
+          {
+            "account": "FNtTsWQHyUdjUBDRGJnAPxUcG9FNxAEpUbdbPLkbFTVf",
+            "kind": "position",
+            "owner": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+            "feePayer": "DeNP5BPQR7Yd6HzNP5WbikniG4PUuddeEPdSGhM8qHMi",
+            "signature": "4vyDaeMURMwdQbw9cTVfcpqmwZ1hyM43LDgqz6uTmLNsDasBsjBCCEJnN5XRbPCCgE5sLJidpCiUu52wNKUbdmw1",
+            "reason": null
+          },
+          {
+            "account": "FX9SVqh9S2eahNSeRD9ZeSSTzPitCzugLnV4C7uwgWJE",
+            "kind": "position",
+            "owner": "HndaSYreesuotbavCnv7ABCCgCCAfdt9M2EKb3d2hEpy",
+            "feePayer": "HndaSYreesuotbavCnv7ABCCgCCAfdt9M2EKb3d2hEpy",
+            "signature": "5XaWpf244jUBfawNH24D3fikNcA5PEgBStAVdi74sw4uJkuiiMbwLLRL3epqkn8m6RuT9by9TyABTAWUMxtduZec",
+            "reason": null
+          },
+          {
+            "account": "Fgy1u9jAuMQDeomkm8S2vj4CEDBbh411S6HrA1p7NQ3o",
+            "kind": "position",
+            "owner": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+            "feePayer": "ELDgRkjvWBoy8gq7mh1qDzvGfj3fR5YwZp1pukf4y4sP",
+            "signature": "356UuuY6e7nSD9ywZ6GX8eLnFYdyDVwxpmJdPaiCCNhBGBD5US9MeBnBhiKDBcbCCouGaCaabDnuSLJzGf29rAJe",
+            "reason": null
+          },
+          {
+            "account": "FiQj3pa62DhKJmk8CVVEwBfjjXGbv5QvPBizL4z9iZKc",
+            "kind": "position",
+            "owner": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+            "feePayer": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+            "signature": "35Kxf2wTfbJiZKxC8TETNt7xpCmRmUVM1g2MQ9fQo9VgBgkGbKjDSK2e5T26vKKnBgoSYrBXc8WXHC8UsydaFieh",
+            "reason": null
+          },
+          {
+            "account": "FjMKS9qreg77d9yWeczv8dm9o2X6rTdgdFUUgH3CwgVj",
+            "kind": "position",
+            "owner": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+            "feePayer": "G4qx5WpkkL8xmhzUPKcsed3F1cggMLEzz96MZ67952JG",
+            "signature": "2xrYvxcrr5SserZP7K3nq3NYwnDneT6BJd8CqEVFbuQVBGAkXssGCsLAHkHQMJW5ShRuUnykwUmH1X9Tdgd2n65S",
+            "reason": null
+          },
+          {
+            "account": "G1TXfAWj5kdWFweCXUJSWurYA5pV5zkfUQBhodZb2bYt",
+            "kind": "position",
+            "owner": "JCpYLJ67siVBtkB3qQVPUuqdWvZvoa39KchasRYnsQSE",
+            "feePayer": "JCpYLJ67siVBtkB3qQVPUuqdWvZvoa39KchasRYnsQSE",
+            "signature": "22ydsXGqsWXaWVGHQnWDc4rHdaQzvbuq5CbaSY3WcKWSZvVYGkKuaXK3uM17kQZ6k8d55a5RpbJJKaLpxEYkVdbR",
+            "reason": null
+          },
+          {
+            "account": "GEM8x78jVtqyGvDCnEGtEr7qRACFmoALm8WAutNaNeLZ",
+            "kind": "position",
+            "owner": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "feePayer": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "signature": "LjzYDARXK9ftGf894cAxkjYmWU3FYz5qDAQQLNyi9m7hcxNS1WeiHZJEbz4LfPSKeqFeKwSMGpoh3AiEBi3CqSb",
+            "reason": null
+          },
+          {
+            "account": "GmMZ2TjqrhXfCEyLQ6bJn9X9CUVbkEUB14F3zVx4SaPS",
+            "kind": "position",
+            "owner": "Atx9sSCd8yCBoYRUfH8qGaWn97k7mRJVWEtxek29VWV3",
+            "feePayer": "Atx9sSCd8yCBoYRUfH8qGaWn97k7mRJVWEtxek29VWV3",
+            "signature": "ndcrdxwk7auk4jEkuANTtndZxTLYje1UBzsxmVWEpieuBbfSJ8GYyWrWNTBxJodTFj4X85wkZCbkmgMvuchdcf3",
+            "reason": null
+          },
+          {
+            "account": "Gq75K7TGqwwT2iSPJXobuACiL6fVvGFYkWPPJUPSnypD",
+            "kind": "position",
+            "owner": "43s4BB5oazL8kkaJCXXHUXNT2oQ3Hae94rHdGqMz5boc",
+            "feePayer": "43s4BB5oazL8kkaJCXXHUXNT2oQ3Hae94rHdGqMz5boc",
+            "signature": "4L7JiRB9oaUsY7cL71kAumbgpSGidv6tJrVG49cxq5vEag9QF3W1A63iik4Pww9VpupzZ7oAfajALrFaZGJfM5Gn",
+            "reason": null
+          },
+          {
+            "account": "HEUMoqcVcyr6CQfLmmWMvrUvpNHLJQatY2CJfHXbiFq3",
+            "kind": "position",
+            "owner": "DaEJ6PERh3Fy1Vc9gJRff8yu6Bu28qWyVppPvPsksLr3",
+            "feePayer": "DaEJ6PERh3Fy1Vc9gJRff8yu6Bu28qWyVppPvPsksLr3",
+            "signature": "N9K21DjwG9wsaFki4UfDEgQWPk74QRWWqu8kB4axgUHgnEL2eunPaAosLMqYtZD5uRnzYNKhcYcniEDngEFqYbv",
+            "reason": null
+          },
+          {
+            "account": "HhqFkqwrKLuJ6PcBSCi9Ufyy1nnJF6t3C1FTZfGqbryc",
+            "kind": "position",
+            "owner": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "feePayer": "ACNshE779e4QsT3nDS95NwaPyZGi73BshdyuNi5Ww75n",
+            "signature": "3kJenTcN6WfKxWZk6cEhevihwDebnXvTYUpfbrBPTTt91hfWHLPY5ghF8xiaeBzTCwTFQhYMwzuXQzdDh8tErPSp",
+            "reason": null
+          },
+          {
+            "account": "HvdDSuTv8nKxQAowka9EjcwMzWGVYrXoEK5MdK6RaYf8",
+            "kind": "position",
+            "owner": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "feePayer": "GQBgGjbQ272FtqCUD5UNMNV4THBRwHaKuAdzQP1zfAbT",
+            "signature": "2ThUYp7AG9g4WsYsZy9Sz4mQcM2se3kDtJTJZyHMAbnnTjjwhk43JaSXfssS8Krs5qSojf32z1HuJytH6ug5SgC8",
+            "reason": null
+          },
+          {
+            "account": "HvsAUMr4PqsCbpmVqWyAVEdiWnPLYVt7EFX8bm8WMdnt",
+            "kind": "position",
+            "owner": "3iQFhGeJ7u5c7WSgAnZjSQfxaPWPPF14Cxu4C93BDF3B",
+            "feePayer": "5BEXTv5KN2zXnXfUfMXkKjHu3LH38QBvizFKGXf9Zor6",
+            "signature": "4wcy4EjwYMXzdB8swQBPQKKWRVyhzzsqW5uf3kGf3YMv99H6KLfKgbK17TFku4hSL277GtqrainsNUET71YLjBxF",
+            "reason": null
+          },
+          {
+            "account": "J35Dqo9adFhtz8uC9zpek4o9DM7c8uVhQkMvNMroBP2C",
+            "kind": "position",
+            "owner": "BZsa568kLA69SeXz5HKe7kctBmMnmNuN8nFT92xXYkQF",
+            "feePayer": "BZsa568kLA69SeXz5HKe7kctBmMnmNuN8nFT92xXYkQF",
+            "signature": "2ienwE2v5y8rxBHipfRM1ZUnzQ9j9AgXrZUV89kWYYjQpzM6mmBgKLFgPEKdpzQyeGvrVnqmNdiaPq3kykMcXqAU",
+            "reason": null
+          },
+          {
+            "account": "JBxkPeouqiGTz3NgPyHGsxtAwTNwLGWReP7BzkVm3w1v",
+            "kind": "position",
+            "owner": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+            "feePayer": "C2jf37MsFVXCJQ5u9wovaQ6KqxqLojSXeRgUDJHadjQv",
+            "signature": "4EdN4DqXY71kQ3DVF1yazJcbM26VTTQwaKUzxPxKGASLYH2rD7cLHHYj9fbjt12EkXQCAYeNTqqE2MUQVb2mGWpM",
+            "reason": null
+          },
+          {
+            "account": "5AzTi8E9rzCNXXZMQCKjhFopnFBj4Tggm2sDiv5iZ6mQ",
+            "kind": "limit-order",
+            "owner": "87bEQ9JEEPp3GZKKk9Y2h1uw9Lw4UUAyyrXV5wEHGNLR",
+            "feePayer": "87bEQ9JEEPp3GZKKk9Y2h1uw9Lw4UUAyyrXV5wEHGNLR",
+            "signature": "2b1sgDZn5EAdnYFzhLbPDMCRGEhu2Fx8ogP6C1V9oqcnjV2yAnLbQPEjJEq5LYAXDeUeC4VySKqpRTNVDHeZcyM6",
+            "reason": null
+          }
+        ],
+        "rpcCalls": 0
+      }
+    },
+    {
+      "pool": "4HTy7aTjPm5PTSEws2yWRDPX6gjWM6sC2dV5mv9u8JsH",
+      "name": "OPENAI / USDC",
+      "q": 1,
+      "qLinked": 1,
+      "walletsTotal": 18,
+      "walletsTraced": 6,
+      "criticalTotal": 1,
+      "criticalTraced": 0,
+      "criticalPositionsUntraced": 0,
+      "positionsTotal": 49,
+      "positionsTraced": 49,
+      "criticalClusters": [],
+      "clusters": 0,
+      "summary": "One LP wallet could stop this sale on its own, so merging linked wallets cannot lower the count (6 of 18 LP wallets' funders traced).",
+      "detail": {
+        "dir": "openai-usdc",
+        "sale": {
+          "size": 1.5533254537442498,
+          "sizeUsd": 2000,
+          "eps": 0.05,
+          "tau": 1237.4420742738102,
+          "soldSymbol": "OPENAI"
+        },
+        "critical": {
+          "witness": [
+            "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK"
+          ],
+          "common": [],
+          "commonNote": "wallets in every failing coalition at k = 1 (census)"
+        },
+        "curve": {
+          "addressLevel": [
+            1.6380859018222187,
+            1.1472034022145567,
+            0.6990472351265252,
+            0.5236758675776918,
+            0.36831682556958806,
+            0.24977294533769764,
+            0.17445438854719797,
+            0.12261452984313985,
+            0.08604587014188235,
+            0.05017847544739768,
+            0.029438555795446932,
+            0.02156022027668065
+          ],
+          "linked": [
+            1.6380859018222187,
+            1.1472034022145567,
+            0.6990472351265252,
+            0.5236758675776918,
+            0.36831682556958806,
+            0.24977294533769764,
+            0.17445438854719797,
+            0.12261452984313985,
+            0.08604587014188235,
+            0.05017847544739768,
+            0.029438555795446932,
+            0.02156022027668065
+          ]
+        },
+        "linkedWitness": [
+          "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK"
+        ],
+        "controllersLinked": 18,
+        "crossCheck": {
+          "addressLevel": true,
+          "linked": true
+        },
+        "unknownFunderReasons": {
+          "history too long (more than N transactions)": 11,
+          "no incoming SOL transfer in its oldest N transactions": 1
+        },
+        "positionsCreatedByAnotherPayer": 0,
+        "clusterDetail": [],
+        "excludedHubs": [],
+        "funders": [
+          {
+            "wallet": "Fa7LNzj3SCV364hya9dx9evL29pC1awx24iHeCEwX6vU",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "BzTMvmLrEiGQg4ubjhQPfAG5xJjyrsk7eWdzPDT3atsY",
+            "funder": "FzZ77TM8Ekcb6gyWPmcT9upWkAZKZc5xrYfuFu7pifPn",
+            "signature": "5SLEPLBJ9Hs7HYMT6Wvv3nZ39dfqf4xxpe81VJB8Dka2oB2Hh94pT8r9ffzB2ruCLGV6Zpub4aca87H71vGRb4ms",
+            "lamports": 12378716817,
+            "blockTime": 1754209634,
+            "via": "inner",
+            "reason": null
+          },
+          {
+            "wallet": "AmPzUziazR9yjhs1SyV7nXvqL3zkc8f8nfxwZddJ4KPR",
+            "funder": "6xh1vCqjKa1cdbNyNn4uBhUeAq79SK2EQn9krSzkJCno",
+            "signature": "2VoHKzFq4eTRj6DSGGt9RnEEjUWTDtGRPatqP4XqB84TCuTRxvUwtQHAXkuHpXNCEkUStoyt7dJzikVz2PVHPvg",
+            "lamports": 45000000,
+            "blockTime": 1737396320,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+            "funder": "5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9",
+            "signature": "4LuZpZD8AX7p5y5PcfJzX6yUmrFJWx3ykRSouqM6RhSPzLBRzsNW6BLRyWwikWgTN4Buon4fVGLUDejrVLZw7HHK",
+            "lamports": 99000000,
+            "blockTime": 1788793986,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "BE2LnUdowHSAey9g6ADKi2rWWGyN4th6Q7q5z86np3eZ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "9BeD89jkNvUExYvr89q6v8MbMtPZJTWtHdVvtt9BnjUy",
+            "funder": "5x1Bc88Qe9fNU7ybwDMrk2Hx3EruphqUCgGq3yUB87En",
+            "signature": "ktDRY6UihzTbzwxnsnWG3Ub9cMoa53R5vV3jJG8gNKK9Zn7VDbhwzHsEKZPAVRxrRYwpT5MPZTaPhi831AMb9HY",
+            "lamports": 100000000,
+            "blockTime": 1789004109,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "funder": "H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS",
+            "signature": "4AXMdkCSypy28zgK2Maexhj2J8pC6EnrKbixfaBaiqCm3geCUiMwuHszo3EWXxQN9S1kR2caZiez7zRchCsHwnhx",
+            "lamports": 4112688,
+            "blockTime": 1733450673,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "A6dv5hJQnm3ZghWimBr9p1caJWKVnzLbCefqiGTKSrc5",
+            "funder": "2ojv9BAiHUrvsm9gxDe7fJSzbNZSJcxZvf8dqmWGHG8S",
+            "signature": "grPqGfgAw4YxkFpsePFgWaNYB58pvfSDjPkPHxTHG9aqkL2psAZuGGctvLznA3HziT6GFZBXv1ojkDWeBE6cVvq",
+            "lamports": 2470000000,
+            "blockTime": 1636409851,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "GukuT1VvzcjvSRy5VX69vw51kpUEf69xSpJXBF34wGG6",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3sk7xqcDLGuCH72vMNWJfxz7R2FXALDFfZcqrgDncefi",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "7Nh7BpHm4cH2Hi5dmQRjZPtAph4VzyjrF6uxFZpS7oRw",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "B9U42uELGHcqvGvnqtJxYRGEsrJ7cBJV4MAXbNpSDJLU",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "no incoming SOL transfer in its oldest 3 transactions"
+          },
+          {
+            "wallet": "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "GCrtMQU5UvUMWVbRALxdN9TAUN3vsC3BRLkLLd5Uh3px",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "A1wvnUdJoTuEQxyuEr8NtvarhucpZryyXvW6UNxjGkFX",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          }
+        ],
+        "creations": [
+          {
+            "account": "KpDaTgfU9Bt2cWhnhxkw6ntbmxxzewR29uZk6XDhaR9",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "3Krgw8wk2Jsao1VLWWEcRh7Rz2ntXCE7z8mkBJX5DjQrM4exnHaMDQvpyjaTrR2HheEBZQ7ajkHkGns4EKncUEte",
+            "reason": null
+          },
+          {
+            "account": "2kmyYjAfxEwRx2yAXwK4cceLcTsUNUVp8R6euN8mZFo7",
+            "kind": "position",
+            "owner": "Fa7LNzj3SCV364hya9dx9evL29pC1awx24iHeCEwX6vU",
+            "feePayer": "Fa7LNzj3SCV364hya9dx9evL29pC1awx24iHeCEwX6vU",
+            "signature": "4sMU2ffjspHQY24q6XAHKHtDfSKpLCd2YAEUEcHD5D5HJPNpDdU8TRYdeowKqUhW3ogcuaKGgV1ARd68BuCSefBv",
+            "reason": null
+          },
+          {
+            "account": "2ojVWN6g5uEMeNjnSbeMfvJ3m4u4AakpHeoMwhJmmX1y",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "UCcH3FhVNR4AGF9sqYmTaXxisACLXatem6jhVFqNJdL9rZ6Nm7ERpyvH89YtYhDFfeNXghiaNaZbrG81HW99Kxq",
+            "reason": null
+          },
+          {
+            "account": "3GKt6HmbeRnxUzs5BuKkQqqWA1M9sGrF66fPCAJXMKf7",
+            "kind": "position",
+            "owner": "BzTMvmLrEiGQg4ubjhQPfAG5xJjyrsk7eWdzPDT3atsY",
+            "feePayer": "BzTMvmLrEiGQg4ubjhQPfAG5xJjyrsk7eWdzPDT3atsY",
+            "signature": "5xFaNC7JFG1EVjnK36AqpriwKyrSe1ctccRSTdN7RdXM4orApvxTCq7JcBumruzDBMs77Wv8wvfFDjjC5Fv89dfE",
+            "reason": null
+          },
+          {
+            "account": "3La2Ridg3NC7Qb6Uo8zQRMDxfDNihLW4hqDR77dNtWu2",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "4UK9TvW5HD9d8r5Lu9qRAwCqbEj6H4ekbtxA2BD6w9ATZdYjaBrp1qMd3A1ucbxb8M61hDTopUnLPeqdYd9AF65e",
+            "reason": null
+          },
+          {
+            "account": "3R9zvfZxQWK3Wczz5DRcXLLmEnrdxqSZfyyx8yvPHzxZ",
+            "kind": "position",
+            "owner": "AmPzUziazR9yjhs1SyV7nXvqL3zkc8f8nfxwZddJ4KPR",
+            "feePayer": "AmPzUziazR9yjhs1SyV7nXvqL3zkc8f8nfxwZddJ4KPR",
+            "signature": "2rJizvumWoTwN3RywzjnYSsEQeHKJd4D6GpTa1dRGy4zfuoocSCHyNU8xZSjNpAa3scXPSMzvnZwiCuRUbgc62Gd",
+            "reason": null
+          },
+          {
+            "account": "4NYWbryYGpgfMHYokGf26wAjNdEvRFPeBKxKz2WoNjhE",
+            "kind": "position",
+            "owner": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+            "feePayer": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+            "signature": "39Qh46PNpZTtbDg2EfVZVW5FC3QfuqUHNHTyg4VwS2ByZjxrA4AYphHvdoL4XAs7LuMgKMMizzor4fBNiFS1wrEf",
+            "reason": null
+          },
+          {
+            "account": "4XC68GCsweYj1x2Zee4H9LvQbSc3xhJ1ZFtfBdh1i16X",
+            "kind": "position",
+            "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "feePayer": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "signature": "3THfQNbSztLWvHTZKHUPcDW1Xv9dagvVdt6rcX6iUxaQoUTijTJyjmMHMHo6xm8tQNtchXnrh2AA9rwNuFW9TE5R",
+            "reason": null
+          },
+          {
+            "account": "4fhVhKBYjTjR9haLYEoJfBn3MmBDPJJ2h4umWQkbJjvi",
+            "kind": "position",
+            "owner": "BE2LnUdowHSAey9g6ADKi2rWWGyN4th6Q7q5z86np3eZ",
+            "feePayer": "BE2LnUdowHSAey9g6ADKi2rWWGyN4th6Q7q5z86np3eZ",
+            "signature": "37KZ2mynxphcj5ss8svyx6LasfehaFU5sWtX5pp5DsqU52Ayi3j27MDrjyo5ZzZ9GC6PattpfkVVH3QcHJXCbX4a",
+            "reason": null
+          },
+          {
+            "account": "568oRTpf3T4LzS3EjvpYwptFjQEDEAmDfhZkJLew5Jkp",
+            "kind": "position",
+            "owner": "9BeD89jkNvUExYvr89q6v8MbMtPZJTWtHdVvtt9BnjUy",
+            "feePayer": "9BeD89jkNvUExYvr89q6v8MbMtPZJTWtHdVvtt9BnjUy",
+            "signature": "4iTSpwn3LWtHXCv5pficKoRPyP1EaozJLe4SMr4WoXotNzpr1j7U7AdUig1iFPjghv9rVavywGuwXe1XxaaUai1E",
+            "reason": null
+          },
+          {
+            "account": "5E7EKnf72LdJx6ULqd5jybwAcRHPaF3jhcQqHG5bhuDk",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "2kpa7Am49w3kEfYsecLy11anZeQX3HthAmeRDWanpG47AKAVSS9P5wDLgN9Ehm2kdQ8Dtzz27tc3FLPtRywaRgqT",
+            "reason": null
+          },
+          {
+            "account": "5xTBDJwqg3cixhvEWffbFYZaYLMrWDySrnEwqyfnHvxL",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "XxUpmWAGzLq1GE93yuUZggRgCDZu2LZWwbJbvZ9eyb6WSmMRDtUEytyijqns12fTjxUQnwdiVH5mj6L6DDw7eC4",
+            "reason": null
+          },
+          {
+            "account": "62qSUaHwmF9XYKDXnp8wKxVDYVEk3Ze4CtBGo8J3HUuh",
+            "kind": "position",
+            "owner": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+            "feePayer": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+            "signature": "MFE2wnAYu51GGg6qKoi6v64HXVko2qvDLuAiTV2Xk8H2fjnBbWm1PbGeTmnmcqSxmXVreuSZq4U8p5Wbz5M4yWR",
+            "reason": null
+          },
+          {
+            "account": "681eq4ooJK5iX4GgN6CDK3KBtXnGiavqLBKMRLCQUoHs",
+            "kind": "position",
+            "owner": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "feePayer": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "signature": "3YzPjeVh6ubZZeBFR1v4eDog1ThXKwP7XpWGXFneZWY6XZLkKyGj2SMABAvokdUhphkdcMudBdC7jXTVHNLXotjf",
+            "reason": null
+          },
+          {
+            "account": "6Fs6wuxCejS7AUJZgcJFkLb9KwME5uieKyVH9xeVUFE1",
+            "kind": "position",
+            "owner": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "feePayer": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "signature": "33cKWmaV56h6n3kDRfFfxPmc3Td9e7P2rEKzCKKhScuCEQqtfrsyrVhfExo3f5oStxf43zdMsEVkbdTNmGeDbGXj",
+            "reason": null
+          },
+          {
+            "account": "6JqhW7np6fyE3Q2Hta7LiCgKD5z2TWpgadXLyHbKimjn",
+            "kind": "position",
+            "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "feePayer": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "signature": "zKQfvJ65EgfQZm7CyVe2w95QVMA8zrcHputrqT3FLVNoZDuuRQyx5P9GmwYLkhyWkiNAjBLboTJoicREJfGdXSL",
+            "reason": null
+          },
+          {
+            "account": "6gTWT22yizS4L61jA2gMurnwrEvku5VChUzsH5HfxxjA",
+            "kind": "position",
+            "owner": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "feePayer": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "signature": "34px8nJWuwmfvEruTucQoUFo58bB5cLgWQmVgZFyPxfkMbJRf8SNQLy4AWydmcdck5BHCWNqfshgJCLR8CZMVKjW",
+            "reason": null
+          },
+          {
+            "account": "78F2gMwEndKsFjvo6vDVZLmsRyTMfZpTWDoEKNiSoDnW",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "5WJPXpXS83DKoPUzWQLSLhtUQwyiAe6XtPkTHpHAC9Uf3iontUnoXs7io9e7YG9JBxaUy8oHBdswK1dzkq6MKW2E",
+            "reason": null
+          },
+          {
+            "account": "7TBjopNXF92GQoGq2GSJTMMAaMWFhot9fUYetBgHHsRu",
+            "kind": "position",
+            "owner": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "feePayer": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "signature": "MPm3gkXZJxvitYrGrYTD686wpUo1KvkyoVjHD4UB3PAAvDFiPzKxHNRcFPQRcjhNEtmKoPd4ctV45wnBu6H3TNo",
+            "reason": null
+          },
+          {
+            "account": "8QQUswXQaqRCEhtXCBDNKdtMekjLLicVCJ7LdQjmcjco",
+            "kind": "position",
+            "owner": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+            "feePayer": "3T8cbiQcfVd4ZxyEGtA2rZ9m6GyCvk9fNwCXsUzo4moE",
+            "signature": "2ZDwowEGt98Evsbk9CuYqcGu4pzN5Zo3qCiLeus4Y244LbJwRidbHJ4tVXwWPNxSAPoB9CYgWs4QuSsamyR2NykD",
+            "reason": null
+          },
+          {
+            "account": "8YjNT68Yd3Rjd6xtV4HYPoPHcRfFBjtUzErDzk9Tj9C2",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "5Bq3zRZoA7yi8KW2CNTxmRu2gfu9WHbgNz9z3KiL6Lc9qVKjn26n5MRX964XQHV4JDUSvQ4bLdotdG8XwNf6jqeE",
+            "reason": null
+          },
+          {
+            "account": "8bmc25cvDpKyW9egYYLbm1r1u43er7VyjxqyfGVhaKgS",
+            "kind": "position",
+            "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "feePayer": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "signature": "51CHMoSxW1aVTa6UkUHNRv9oVZXV7kt8A6AcXVdMff3cPYUhwKH11vpQM1t2viLdLydW992s8nVCtrrCBg5gHr9e",
+            "reason": null
+          },
+          {
+            "account": "9GJGewRXxQdborXcSieGaSarcUx6kGD4LnjxtrYqciMQ",
+            "kind": "position",
+            "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "feePayer": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "signature": "3Aseq3RpNewStP847tstLN9HUY3H5FBd2jWtyRbsi2eq9Ag5Swet2vJZQNAMDKNwWtgr9E11L89GCYUgRH6jpcuw",
+            "reason": null
+          },
+          {
+            "account": "9QtYVUx72VgPduGkiqVnwjHYhNSsgKWfZ8hxHViT9LpM",
+            "kind": "position",
+            "owner": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "feePayer": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "signature": "4bQ2Qb1VUd1ojCwp7zUmEssq7VEHrgxRNe1TcwW7YXw8kmWWyFwTDpHnnVUVwasCuJq4AB5kqcoosmfnXE12Z847",
+            "reason": null
+          },
+          {
+            "account": "9wETJMWpsCDFQEtRu7RavrJiF5ReRAprAxUimCPzZaRt",
+            "kind": "position",
+            "owner": "A6dv5hJQnm3ZghWimBr9p1caJWKVnzLbCefqiGTKSrc5",
+            "feePayer": "A6dv5hJQnm3ZghWimBr9p1caJWKVnzLbCefqiGTKSrc5",
+            "signature": "5FB3GJgNBpD55Ye2tYCdDACEkdCQ9bXF3vhphC5ndWqaAGgv7y2kENoY4arvLo22Y1L9sC98cxUYRmt9BfJj3b1u",
+            "reason": null
+          },
+          {
+            "account": "9wPKaZ89m4FtV2jjjAJ4zXTPu4unx8fnFUpS2tj5udjE",
+            "kind": "position",
+            "owner": "GukuT1VvzcjvSRy5VX69vw51kpUEf69xSpJXBF34wGG6",
+            "feePayer": "GukuT1VvzcjvSRy5VX69vw51kpUEf69xSpJXBF34wGG6",
+            "signature": "2V1PhbUcXbYVnxAHkiyYxLFviEwGNym6sEFjUKaYw5ZzZDpzqDvs4Qi5xusdDdYxiu1hk33ysBxWGKDPiBFK89JQ",
+            "reason": null
+          },
+          {
+            "account": "AVkoZnKrDd7uhwtqPPx8DjnpWbL5jE3R1eo3UsprZbbm",
+            "kind": "position",
+            "owner": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "feePayer": "FeyzTur9dAeK6JSZNUhSTgUbxuyCmdtjHCCvUzFx5HX1",
+            "signature": "4a8Er2rn1jBmB4GSQSvdankjpJk77v2EDiut2PTfYqHaxkDYMaKYAvoamarybJxFAu2vczicrHGB7Qqk9EQj5Fvm",
+            "reason": null
+          },
+          {
+            "account": "Ac6WtTXTXz9exfCia7ShbVSGdnKVpnxiDZ5X3Coqs1Xn",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "ApXxzTa9DWiKEmKdi7zB3tDffMPysBJfy2Rw1WAqZ5YuD4XfkQB9pnapvMGcc2HT178p2QsPp1LgjyjmPdZh23n",
+            "reason": null
+          },
+          {
+            "account": "Azm4HV6HfMmBgYFQAd9y4kqgGUVXLk8zmnZ9h3Fk8841",
+            "kind": "position",
+            "owner": "3sk7xqcDLGuCH72vMNWJfxz7R2FXALDFfZcqrgDncefi",
+            "feePayer": "3sk7xqcDLGuCH72vMNWJfxz7R2FXALDFfZcqrgDncefi",
+            "signature": "41oHM7But8rG2bejCNcxBmMZhWbS9ZMfg99n3uG775acuFE741CsCxoyHrcY1aPJTpV9e68jqTAZJMkiYMZkBE32",
+            "reason": null
+          },
+          {
+            "account": "B9ChMKJ3RcD2jkW4uxCCm4kQbkjSxYPHAyKE4UmnvNqe",
+            "kind": "position",
+            "owner": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "feePayer": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "signature": "4U6GdW39rGQGbdGgTmHRVvsdMdkmXsBGSqJ7CkNTGr1CP1wpiN8LnqXzfkqRHmLpn81yac72SR2CapEYBUJba9rj",
+            "reason": null
+          },
+          {
+            "account": "BU8Mdgm9x1SRXpAgy9pxLtmbcytisWgqKicngsKbkSQo",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "3DJ63QL4nnyu73qgsoJQis7Ui3Y9M7Fdt1i3io2wYYTYULdfBHgFE4sjU3hzBUUYttG4wsDVfiDRfko1opf5sQhe",
+            "reason": null
+          },
+          {
+            "account": "BZpp4mG6dAhw59fcPcbnHuWmuvX5wyKCYCWV5QPPhAjG",
+            "kind": "position",
+            "owner": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "feePayer": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "signature": "4U5tMqy3crEj7GFEfSBkFPhC8qkHRQHHp3dW5GxjvzY7Gxy9WhNToaHCaDLhzv8U4EQ8eknaMcAyFKF4tosst1Cn",
+            "reason": null
+          },
+          {
+            "account": "BePqbA9H5bEbemwHto25bMsuP2jijj4gg2WGbJo8JwSS",
+            "kind": "position",
+            "owner": "A6dv5hJQnm3ZghWimBr9p1caJWKVnzLbCefqiGTKSrc5",
+            "feePayer": "A6dv5hJQnm3ZghWimBr9p1caJWKVnzLbCefqiGTKSrc5",
+            "signature": "2zEHDFiAQjQANMgSRhWpuvhNifNVwDqeiuRGMRnBTUVjbsLhxwvmM7ZVr8zrxRRMQMcJADvduYrsdWTSCYJgqNQ7",
+            "reason": null
+          },
+          {
+            "account": "Bg5XL7AB6C96WSKW6mSSJAd2hSZ6MMqqfnDLmVS3MfQ3",
+            "kind": "position",
+            "owner": "7Nh7BpHm4cH2Hi5dmQRjZPtAph4VzyjrF6uxFZpS7oRw",
+            "feePayer": "7Nh7BpHm4cH2Hi5dmQRjZPtAph4VzyjrF6uxFZpS7oRw",
+            "signature": "2e4DARNPbeLfMDhf5YLa2yKD2UPN4LkQvyjevwmsHqFHzqJpwK7xXDgyjBUVSUGhE6p5cxLFiYnrgjZYJodxqVH7",
+            "reason": null
+          },
+          {
+            "account": "C4wJ6HpNodQUgjCeLj58vvzADhPbHH554vu75FWjVTCD",
+            "kind": "position",
+            "owner": "B9U42uELGHcqvGvnqtJxYRGEsrJ7cBJV4MAXbNpSDJLU",
+            "feePayer": "B9U42uELGHcqvGvnqtJxYRGEsrJ7cBJV4MAXbNpSDJLU",
+            "signature": "3cTEiZmH3crqEQvRrgAZ8A9oSV5sd9WMfHo9fStBzjoD4hYgc3ykm31YTSD77bWdzqztTCdPhq22XPhCKN21fbR4",
+            "reason": null
+          },
+          {
+            "account": "C8g36DNPGPyteWzNxE13aJhEApEqRHZFLh9PTBghNJLy",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "2L4WGPFKHNuKg42ApcyNLr7aEraBfio8rQkBZ4NiBZ2HVUBDuSD9vw4oaaMNycgzVTQSexVLzWZfiG929n4TzCX8",
+            "reason": null
+          },
+          {
+            "account": "CD77oCy1YYsqVCcrDHtYdkfHqZRUu52UkcSG7rU3SzRr",
+            "kind": "position",
+            "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "feePayer": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "signature": "2zxx8RHZrfnejZRZuXAcGyvfXVYbvTxaAccKiin8CLmj5Ux2Q9NoXeL5gaL2gtW7981SQqPadrs5vctsR4SNj1He",
+            "reason": null
+          },
+          {
+            "account": "CEisMnnZQ4ZT1P4mYjw25UVjU4JXLp4PJ5PE1KsyFBnw",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "3TVigmoj81RaeeiZCL9jirTgRdzvV173AuZkuc9TWJmfHV65oyFSXsFreKKy5f2e8yvCMbpsucksaVQ7DTJ4Bzmt",
+            "reason": null
+          },
+          {
+            "account": "CJtA8AjDDMFw4mc9YomZVska5S3irUWSz9rXARDK9gbR",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "4P6nJKZ8KozX2QbfJuHY2LpCtcG9Dfk6CcB1mV3gNCzLxTk1zHNFfCacUzivufotNiY9cudqKfPJc7Kr2MDE3ney",
+            "reason": null
+          },
+          {
+            "account": "CVkboEPaNSXVrvMVnixGU5arG8KjjcTNRFRfErBj5BxN",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "2fxGjbrCM1Nz6xa5QgqTdxXVMFcgp9CL6ZrgTdf4EpKFmb21fQXQQRJNUP69zcLzoRAjKTEgaKWA4SLULsPR2EuC",
+            "reason": null
+          },
+          {
+            "account": "Crj5C13BCwHbKSnFhgJsPMhG2FYWfFFye9PsfoG3tAP1",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "5qQncgoPVGZSYGjNZnTtuRCYBZ3wZQF6jS7fBzhNNzq1C1C2aHg8wzwKw1P7FMRKbR2J5u1QXLrQ7jvZfqrfN8DL",
+            "reason": null
+          },
+          {
+            "account": "D7RxZrXY98H9BDN2x94sGrRL5G4pjwk1sSxy5NVQAFuH",
+            "kind": "position",
+            "owner": "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK",
+            "feePayer": "CJ6nFA2oPpFzUecd92kTdyzQKjTjmArg5oFfJr2hjygK",
+            "signature": "5V9ZBYtoj5kgeTQRofjp44emM37j6vafCA6hcSFCA7zdE6k25m5UUqDfbC1E2noi2nafHHLdyWZ86mfX5qnK8cbJ",
+            "reason": null
+          },
+          {
+            "account": "EKDdjHySGhCjctj9Xw7uAYLZQTHZq2vYQ3X3cJgYQt5p",
+            "kind": "position",
+            "owner": "GCrtMQU5UvUMWVbRALxdN9TAUN3vsC3BRLkLLd5Uh3px",
+            "feePayer": "GCrtMQU5UvUMWVbRALxdN9TAUN3vsC3BRLkLLd5Uh3px",
+            "signature": "2EKKjHnC2yxL99utfe478t9wKqAPq7XsAbUyP3dhqnx1LpmnddHaVWqgehMQYGC4cW3sBPwPN19EH7vnU75jckiU",
+            "reason": null
+          },
+          {
+            "account": "FDH8arHTK6BUzCiDnQ9QDmndpMGrj9RtSGg5AThc9m1t",
+            "kind": "position",
+            "owner": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "feePayer": "399591e8XgY52yCMorCQ2WL6dQZTC485ZooHtmGuirhZ",
+            "signature": "3untEo8CCby5sYHZAaRAPJEo1BVYUMi5t3tStR5n9FP8ei5cop8gbnZ2Sa1B42bRw5bVdw7MoizKKzWjrkQuUKVB",
+            "reason": null
+          },
+          {
+            "account": "FaWgJaNn5xvHsNmSZafuBkY8tNp9KtYYhNbJ2LKF3uMr",
+            "kind": "position",
+            "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "feePayer": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "signature": "3o2dRgAeL23xuTmJWzgi9tNzqAxYp1mnZbupKuER3opQWYXdCRrQxncziJ869ajsvQu6bKVCFUVQi2uKTRojdbZ1",
+            "reason": null
+          },
+          {
+            "account": "Fe6YmHxCarb7abgcT74BiiLCtWABZiN2DZi9fwcJTdiX",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "98Cz4J4QKMgvmvgr9NA91zW85ssFdgf6zaEknsKicKoYDHn56HuQTgUCUyaSBGwh6ELnBDAo2mYJrRS5yjCLxZW",
+            "reason": null
+          },
+          {
+            "account": "GKot19ZveG2RcffKbmqUH6hLDeVtQc7pRcV35kpHKRHk",
+            "kind": "position",
+            "owner": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "feePayer": "2KmmUnQ6nscD7j6siUjZMbDoT1u6jnjfZWF386CcRjak",
+            "signature": "J1VrVz22c4NEZafjR9Pczd11gm2m5MHwApSqqioK79Wgb9NMXDts3qC75P4ArzoLiVioga7PojKEjvs4scF5EkG",
+            "reason": null
+          },
+          {
+            "account": "HNpGdarvbdkgacKs1V6XhpAz7rzwFby5wnAYQJvHuu4t",
+            "kind": "position",
+            "owner": "A1wvnUdJoTuEQxyuEr8NtvarhucpZryyXvW6UNxjGkFX",
+            "feePayer": "A1wvnUdJoTuEQxyuEr8NtvarhucpZryyXvW6UNxjGkFX",
+            "signature": "4Nh25T5CgCVuTx21EME38zQyXjd5kp9gpCnAm3d8woopVp7zvduAgZc7Tu5n5vVnGZ6n7mTUDKG2rTQPdZe4FLuN",
+            "reason": null
+          },
+          {
+            "account": "Hdgj8W8vAfGyb9TYC7ZqKS4BqSH7YNpmhyXpSCTgpAZv",
+            "kind": "position",
+            "owner": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "feePayer": "3nz8EVNSVTmhvTW3dJjxTYUqe7P9f8S4YFo9AbzedmHM",
+            "signature": "3i5VSW53S1Fh93ThBantNgzj6uAskk2oBibftNYj8QDTxEU9oCFXUxWK4ja5W62igz1xYCnCfGEkhqto12TC3DkR",
+            "reason": null
+          }
+        ],
+        "rpcCalls": 0
+      }
+    },
+    {
+      "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+      "name": "wNEAR / USDC",
+      "q": 4,
+      "qLinked": 4,
+      "walletsTotal": 16,
+      "walletsTraced": 6,
+      "criticalTotal": 4,
+      "criticalTraced": 2,
+      "criticalPositionsUntraced": 0,
+      "positionsTotal": 38,
+      "positionsTraced": 38,
+      "criticalClusters": [],
+      "clusters": 0,
+      "summary": "4 LP wallets could stop this sale; no two of the 4 share a funder or position fee payer among those we could trace (funders traced for 2 of the 4 critical wallets; 6 of 16 LP wallets' funders traced).",
+      "detail": {
+        "dir": "wnear-usdc",
+        "sale": {
+          "size": 627.4210921456701,
+          "sizeUsd": 2000,
+          "eps": 0.05,
+          "tau": 3.028926674973974,
+          "soldSymbol": "wNEAR"
+        },
+        "critical": {
+          "witness": [
+            "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+            "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+            "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu"
+          ],
+          "common": [
+            "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+            "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+            "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu"
+          ],
+          "commonNote": "wallets in every failing coalition at k = 4 (census)"
+        },
+        "curve": {
+          "addressLevel": [
+            15066.94625833587,
+            2445.2232155045276,
+            1653.1621395713764,
+            908.8571699593781,
+            499.47030836020014,
+            378.55976547878737,
+            306.85454788013413,
+            237.9230574817109,
+            181.58193491335112,
+            131.30919576100152,
+            82.60134262294885,
+            45.68273163801217
+          ],
+          "linked": [
+            15066.94625833587,
+            2445.2232155045276,
+            1653.1621395713764,
+            908.8571699593781,
+            499.47030836020014,
+            378.55976547878737,
+            306.85454788013413,
+            237.9230574817109,
+            181.58193491335112,
+            131.30919576100152,
+            82.60134262294885,
+            45.68273163801217
+          ]
+        },
+        "linkedWitness": [
+          "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+          "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+          "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+          "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu"
+        ],
+        "controllersLinked": 16,
+        "crossCheck": {
+          "addressLevel": true,
+          "linked": true
+        },
+        "unknownFunderReasons": {
+          "history too long (more than N transactions)": 9,
+          "no incoming SOL transfer in its oldest N transactions": 1
+        },
+        "positionsCreatedByAnotherPayer": 22,
+        "clusterDetail": [],
+        "excludedHubs": [
+          {
+            "via": "HAWK3BVnwptKRFYfVoVGhBc2TYxpyG9jmAbkHeW9tyKE",
+            "wallets": [
+              "6E9TEabxtefBtxSyefTEU7TW4urvsWd1Ccoiod35M5iB",
+              "C7gZ7nyt3qdjPWbQ2eMvv8Dg9SVYiKNUU2ny5WsymwEQ",
+              "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu"
+            ],
+            "kinds": [
+              "position-fee-payer"
+            ],
+            "reason": "hub: 1000 transactions in 0.5 hours (≥ 1000 within 90 days)"
+          }
+        ],
+        "funders": [
+          {
+            "wallet": "BmLEiZ7zze7nrW9iDkwLUtehyi2xP6k3cLkKTjKnvpPj",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4T4mGcygrQZuARHT52Z4y2vE8beKHnaMP4MenXmsGBUD",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "D9wiFN1ofDKFrvpKZku1tjnckhjjGn9ukjjt3j1pjC14",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "4g4QqHCvbuJkbS8LwZSGtYeJG2xs1CTDvKe2rR8GZwbq",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "no incoming SOL transfer in its oldest 3 transactions"
+          },
+          {
+            "wallet": "6TwnFF8WVfZjcgQpzZufbGAVJvJgVV3SespcWLV5sAyk",
+            "funder": "D8cJRpXaCWVK8c3doDq7Ymoz2XE4WyhFhbgNytWwqptA",
+            "signature": "5EY1MA7UrjY2eCyjY1dceTqYYVQqQrx9N8HQbk19xsjQzFbLz7pM898qbTe4e82xmQGoLEC7ZZSjpJ7muzt3rSMG",
+            "lamports": 596833964,
+            "blockTime": 1793438436,
+            "via": "inner",
+            "reason": null
+          },
+          {
+            "wallet": "uen3EiFgQBrHrJ5tNXiDzetqzbwsR7v8Pd82bovdQDk",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "C7gZ7nyt3qdjPWbQ2eMvv8Dg9SVYiKNUU2ny5WsymwEQ",
+            "funder": "BqxTV9Ax28PYZK6C6yWMAqkeCexYaE4inLZHypTm2sEq",
+            "signature": "4CYinUSmVaCQNUp4SCfjv5yTe6gZYJmXWYPiVUA3nauHb16LRjo3qKkZ54wPpp6afsVFN48SAmCDfLyk5sK6To7J",
+            "lamports": 4470400,
+            "blockTime": 1791050553,
+            "via": "inner",
+            "reason": null
+          },
+          {
+            "wallet": "Ft4JVrNuz3PeFLmLtftufWavZud4QM5ZCTDHoRA1hyry",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+            "funder": "Axhr8Hjq4bNGFdFouncbbiSMxQyhFQN7cveEXUwK72ML",
+            "signature": "2RJtniUXQwXQKdZ88dX9AgmuR6RsPiNQFVC4SmwtiCsHgbAHDfbbnRQtmQYx7t4Yb1JtokNUFaDCqtyUed19XNQs",
+            "lamports": 50000000,
+            "blockTime": 1792081067,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "6E9TEabxtefBtxSyefTEU7TW4urvsWd1Ccoiod35M5iB",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "funder": "4GRNbbfQz1WQGfkc19giwg6kSuXoY5C6D19Y4MQgh5Fu",
+            "signature": "2tNQpwWt1UhgQAXrpNW3jM3RWuZXip5UDgdmkXXCt9Q9KkVR13AonFSoHviKsqn75Sqi2UFPLbuZveACm5S68UPx",
+            "lamports": 1000000,
+            "blockTime": 1779678485,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "HxWUJdkuUByxgaKbVuq7S35s8eV4CQPS42L5aRZbTDYL",
+            "funder": "3V11R3pEGSt5XeRaoLDcCdkAB8zVSaKRCm8y3uKBgnsr",
+            "signature": "2SVt1M3vMVoSHt9WmMNzzgLwThDwDxcqdqcRDrZXBpjS8Q9RzBig8QKHzVDk3ec9MThXKxGmYa9nCLaQRffDqZ14",
+            "lamports": 613382000,
+            "blockTime": 1785876510,
+            "via": "top-level",
+            "reason": null
+          },
+          {
+            "wallet": "A6zYBApTdE7w2QZw8259FVvyRYxpX1f4Vza3nJ87Tii9",
+            "funder": null,
+            "signature": null,
+            "lamports": null,
+            "blockTime": null,
+            "via": null,
+            "reason": "history too long (more than 5000 transactions)"
+          },
+          {
+            "wallet": "9sZ13JgE21ew5JU22QK4EQvidnewsU9aAsP1qe4qUNZj",
+            "funder": "121M7G1PidmP9DEFnBRLJgzGvm3AcpYauMTegDCsVdVM",
+            "signature": "3noEHprSeL4ocNb51y9iRRCAFGzujT44EoFeMTyvuMCiE26Z1CrNArbctCxgDJ7FKxpRtrT57FNw67mJSsqxbZyR",
+            "lamports": 1000000,
+            "blockTime": 1794431350,
+            "via": "top-level",
+            "reason": null
+          }
+        ],
+        "creations": [
+          {
+            "account": "cZ4FBACPQggJ2RAjD9ppzmbYcKuvYaERVtyNZerjdnL",
+            "kind": "position",
+            "owner": "BmLEiZ7zze7nrW9iDkwLUtehyi2xP6k3cLkKTjKnvpPj",
+            "feePayer": "BmLEiZ7zze7nrW9iDkwLUtehyi2xP6k3cLkKTjKnvpPj",
+            "signature": "5LK8NHDg2Tn9dM9Su4d1aGscbX3KWtj7M1wNMSojnvh37rFWB5YSoSkTFG3hwVGtREjMxLNMNuBfHJp6ctxuJ5kp",
+            "reason": null
+          },
+          {
+            "account": "iAqJ7iRMXRvFESDF4Vm4SWysDBRHJcraaa5EnjFotZk",
+            "kind": "position",
+            "owner": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
+            "feePayer": "HAWK3BVnwptKRFYfVoVGhBc2TYxpyG9jmAbkHeW9tyKE",
+            "signature": "4MvBbSCQ9wJMnFUnGhnv89wsCTt4h3KmHCdh2Tq6u5fbxcE1JqNRsviU76FQeXcUDGMDhieNtZLymJ8UNaQTLGrN",
+            "reason": null
+          },
+          {
+            "account": "zEuT355Mej9MJZNR1eh4medN6NUbGiyn3RHJyAa8ki2",
+            "kind": "position",
+            "owner": "4T4mGcygrQZuARHT52Z4y2vE8beKHnaMP4MenXmsGBUD",
+            "feePayer": "4T4mGcygrQZuARHT52Z4y2vE8beKHnaMP4MenXmsGBUD",
+            "signature": "2cG3qYBoqnb9GQdkLWsUwEdeACae9fj8JrSMgJXpsMpdv2qSGUnW89Nf6o6wz4MSo2gEtpxoSQoGELVeGXFaCEMk",
+            "reason": null
+          },
+          {
+            "account": "27SV7vK4yUaHBKgBUMziweftUDZZSu6gjw5oVPqReudx",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "VKF5ST9bbvagxu7mWUc1zmr1YydmQmAkfukWaDwuRk5JvpHWsZYwpsdfVhG7Fs2kyJSbutJ7h2mUdbiDSf8jfHP",
+            "reason": null
+          },
+          {
+            "account": "2kHtJmDG67YQikL985wrkNBJVkC2VV6hXSLPXCL322UC",
+            "kind": "position",
+            "owner": "D9wiFN1ofDKFrvpKZku1tjnckhjjGn9ukjjt3j1pjC14",
+            "feePayer": "D9wiFN1ofDKFrvpKZku1tjnckhjjGn9ukjjt3j1pjC14",
+            "signature": "5rCNqqYH1DRiVrcpCebwvbyGBFBLRL6Tey9aJ6T3vAvUYT2k9Apk1CttAnUyLFnjd15CpgGUbD8R6e3ZBx86kTvv",
+            "reason": null
+          },
+          {
+            "account": "4UgXPB6uit9XCGrjsPcPdQvQthcX38cScjLXNUzLa75C",
+            "kind": "position",
+            "owner": "4g4QqHCvbuJkbS8LwZSGtYeJG2xs1CTDvKe2rR8GZwbq",
+            "feePayer": "4g4QqHCvbuJkbS8LwZSGtYeJG2xs1CTDvKe2rR8GZwbq",
+            "signature": "XmEL2zoMsNqSqvmZ6SX2FnYsf7ASooy77anVxTN52dC8DdDueJrVyTaowrxekP3eKE3UaPScFdWDxBNEmhkLJiz",
+            "reason": null
+          },
+          {
+            "account": "55Ft7uHp6MoWxBesaHv779B4j7wChnvtVgkt1sBCpjPc",
+            "kind": "position",
+            "owner": "4g4QqHCvbuJkbS8LwZSGtYeJG2xs1CTDvKe2rR8GZwbq",
+            "feePayer": "4g4QqHCvbuJkbS8LwZSGtYeJG2xs1CTDvKe2rR8GZwbq",
+            "signature": "2WgkLi5TriG6iHCUcaLWR7WoeFQs4atMMTi4mQ1XBwRqsWbdPGf8XWd7S6Kzcrq86hwMaFY1Ff7tzuoW3Di2FUe2",
+            "reason": null
+          },
+          {
+            "account": "5DqrmT8xDoWTcCYCW18VYm9UwerZaEMKvAZdQtRDBjGV",
+            "kind": "position",
+            "owner": "6TwnFF8WVfZjcgQpzZufbGAVJvJgVV3SespcWLV5sAyk",
+            "feePayer": "6TwnFF8WVfZjcgQpzZufbGAVJvJgVV3SespcWLV5sAyk",
+            "signature": "NfEXbJchzZ5MAgu33fXCuagjCrkhKMPEtBKN9vaZJMTgR3gsRSCC1GKvuZy1S15CTkf9dp5rrpr51wpdREzMYkW",
+            "reason": null
+          },
+          {
+            "account": "5rTmDWndc7CKebzqEAobWi9TY7CuVFgXAi2CjHeQkBRK",
+            "kind": "position",
+            "owner": "uen3EiFgQBrHrJ5tNXiDzetqzbwsR7v8Pd82bovdQDk",
+            "feePayer": "uen3EiFgQBrHrJ5tNXiDzetqzbwsR7v8Pd82bovdQDk",
+            "signature": "5BKkAcL2Teo29TQU5cge3oDeuQcBCcprDUvGLAyC72LzA4kP9pVLseux5mLUeJAmUkg8n1EnwgxzSUC9jjw4w7Z9",
+            "reason": null
+          },
+          {
+            "account": "68pduwJLGBuRct4R6SUjJ4miEU6YhQSKQFnVGqonsRvS",
+            "kind": "position",
+            "owner": "C7gZ7nyt3qdjPWbQ2eMvv8Dg9SVYiKNUU2ny5WsymwEQ",
+            "feePayer": "HAWK3BVnwptKRFYfVoVGhBc2TYxpyG9jmAbkHeW9tyKE",
+            "signature": "2o7MhjY5vDsWtRybvAGGrBidMc6djfgTZYEaHPXgsyph8FAuiFg6CrWsPv1FzWo6NEZT7mvpCD7Ck3pqSoCaLEFX",
+            "reason": null
+          },
+          {
+            "account": "6THx86majUPvHfvBWZTm976QEhUT7ebScpdpfGg9xYBA",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "yDBd6zwxJAieJdHTMn9AjyPe4QbYRvvh9fW1gQcES3Pq9n3D3ShDFbNnDnP5Wb7fay4TE1e83srYLJ3mAqSkpgF",
+            "reason": null
+          },
+          {
+            "account": "734Jz8SVPG69erhDjjd7U8ZUeFTi9F13eqCvPZ4u8eDd",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "5vMzpUwZheKsdk6fz3HRAmR2ke59UW6KqpUoseD2uizKLtHL4ZpKQ6CxmWSEUHh1DkTX42ehDhfbZaZBAXV6gnSZ",
+            "reason": null
+          },
+          {
+            "account": "7F3xfdE7yaGXTsYsA8Wx99VsqyL4qayYUauvxFpduwgo",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "3dWNSj8tbCsEqZj8PgoMydm2PL6xx7SZ9oUouXbRvYo9N4wKB8cUYwEYVwEnMN77cgCoH54fj8TvseTQKufoiQWo",
+            "reason": null
+          },
+          {
+            "account": "7MU59VaBdgan3RTCEPqafgfG84Z3Yds1uXxbqWcw5gDM",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "o7vLgakJf6qx9kEXCNHs1Jzri8iJhoT7ES836214onKMF4QaQfxdLQSMhpbJQEmiCTDVKpSGYbs4p4vaBydd6eP",
+            "reason": null
+          },
+          {
+            "account": "7exzCSSNeWcXrsEq3TNWjJUHLiz3D6WTKqFRfTTpztyb",
+            "kind": "position",
+            "owner": "Ft4JVrNuz3PeFLmLtftufWavZud4QM5ZCTDHoRA1hyry",
+            "feePayer": "Ft4JVrNuz3PeFLmLtftufWavZud4QM5ZCTDHoRA1hyry",
+            "signature": "nzHRRJAAbdxJf21wEt6yGrAjPjcR67upuzvQdHeTMuW6hXxjBKS1ctfASZZ6x9KfGW9rEx986d78nhMqvNzpXM6",
+            "reason": null
+          },
+          {
+            "account": "8GGDRLHgryf2sqPqCeHnXWa7bFCpZzcM3duXi8rFghZ3",
+            "kind": "position",
+            "owner": "4T4mGcygrQZuARHT52Z4y2vE8beKHnaMP4MenXmsGBUD",
+            "feePayer": "4T4mGcygrQZuARHT52Z4y2vE8beKHnaMP4MenXmsGBUD",
+            "signature": "47574ELdgvvo7bx9WvRRRVdnmhcFrB6E9E74YNp99RVfJfpQYvcaAZEdZ95CRF1KcbCwxAapEKVME8zwULTf5vYK",
+            "reason": null
+          },
+          {
+            "account": "8hkfv87mxpR3M9RpuUwot3eX8RjzD9MS7mwFZxjQrNT8",
+            "kind": "position",
+            "owner": "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+            "feePayer": "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+            "signature": "4grEkJhYAC267fz3AZP7bC6EHW9aCb8v7vZQXC7t3K2pqMcAYEowKYUKHgJkvcaYftCwL7GWCfxGvJuawzxqscCp",
+            "reason": null
+          },
+          {
+            "account": "8yHUgS9dwR31LmTkDAujeWd328UuAjkpWJfqNj2QjX29",
+            "kind": "position",
+            "owner": "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+            "feePayer": "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+            "signature": "5wtWLLxLaMFuReSjhRSntg6tk3pBHkHi8Uq1eYrWVNue1DyXEuBvnRyd6ntBNQdGKjKAYoPfPUYqLyPqaMT5pVWo",
+            "reason": null
+          },
+          {
+            "account": "9bEZPfXSZRcAdpyyTVT3jPkaQQXssBfK5KadWpMumMJg",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "3JDgWdfwkfNpLWnhELFvtxEB6A1wNhtBnHeXVHWYYy3vhzsGb3JrnsBKsSE4ZTbJ46B3DFLVat2EGaJn9GqnchVG",
+            "reason": null
+          },
+          {
+            "account": "9thAPypFmi8bPc7f32ZJh1pF3bv5txe2HnuQDL73ETvR",
+            "kind": "position",
+            "owner": "6E9TEabxtefBtxSyefTEU7TW4urvsWd1Ccoiod35M5iB",
+            "feePayer": "HAWK3BVnwptKRFYfVoVGhBc2TYxpyG9jmAbkHeW9tyKE",
+            "signature": "w5gS7jSNDvbUGmYgFeDeABNgSPVbv419XXURtcZrXHA3U6Ji5HN8EXsnpwKuYJ92Ut3BiYZEQZHAvkKFLWatNPu",
+            "reason": null
+          },
+          {
+            "account": "AQkrDPt3fMzqyvq9nRL8pukUVwRkbNdLiJt6XmmoC46v",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "63nEihq2KSWAGdS6zGL41Eojp7qAijQczVNqrkRCtLKifDfrqRZzH1jFwdVR6F5xdwgEAgxcrF2CTkBama1pyR8X",
+            "reason": null
+          },
+          {
+            "account": "AkwL5k1KB6BoxniBuTWUMU294NNW7k7Ezq53rETtZtXe",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "5zFQyaUzCSrLuHcbgjQ4aZiN6xLpdBze7zGiasYGx7dEQpBu9pVxKhGVdKZuuDE3bkiyqgd8kyHceFCHFeGSQfDr",
+            "reason": null
+          },
+          {
+            "account": "AmWhYEzkKBk8zuUDpT3uNyb5dcjyrVRM4sWsvvonKC32",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "i5ansdSN4zm2TWyXeXyA6QreRyuNJQaTu6jqYai3u5LXMyLyi8cLzp1qXnR5vFTyCSbUtxNPTVuHHzRnsoJ3KiF",
+            "reason": null
+          },
+          {
+            "account": "AsbPgiHXELFxzRZAD6erEVfmrLjK66nBiwRm7X3ShAU9",
+            "kind": "position",
+            "owner": "Ft4JVrNuz3PeFLmLtftufWavZud4QM5ZCTDHoRA1hyry",
+            "feePayer": "Ft4JVrNuz3PeFLmLtftufWavZud4QM5ZCTDHoRA1hyry",
+            "signature": "5ireTPspfKm5qBQjjSACLgdJsei2rgDUymMzdkiMv8DcuTuyhXReGCitPJPJ6JqnbB5p8PYguHjSg3BJdEd4CU2",
+            "reason": null
+          },
+          {
+            "account": "AvkWdEWseMhbtmxCxwXV9Bv4zXNfPbjEkskWzHSXMV3s",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "4tVPv24TFZreH4r9QHT7i7jSVjkrmXFRz9KN8RtuWfyBZ8fKVBGRDS7v5b225LHkczrBv2ZHh78doe8tV5nj4skF",
+            "reason": null
+          },
+          {
+            "account": "B9B31Lx87iU65nz1nSvQBAYtayeb3RvE1HN9Wi1LRVtK",
+            "kind": "position",
+            "owner": "HxWUJdkuUByxgaKbVuq7S35s8eV4CQPS42L5aRZbTDYL",
+            "feePayer": "HxWUJdkuUByxgaKbVuq7S35s8eV4CQPS42L5aRZbTDYL",
+            "signature": "3gAM9nbszxV16L6wC9nGM5qEKqQSZpmAi4RrTkpMVFWTiFUQNxni2wgYprZ5HaCQTxcm1CTdoNNAh6zA9HgZXQfW",
+            "reason": null
+          },
+          {
+            "account": "BwDXhMN71qdDdzCW68aBexgKZ4vJgiDwQS621LvNnj2m",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "4a4Atgo2ZGBJKTYeHAUpQXz6ps9bDsxsLjf6fwn7KQ4gvXSTEv5EA8SQoFRVos2r1EXhtQwgNYXkfbreo5D3jV9L",
+            "reason": null
+          },
+          {
+            "account": "C6hGGkWyWsvpqN7oUdMPE59bUUGMnAxMuNN4fUoFTV3d",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "5SeBXv9Nuc4sJpv7mNSLHjsgBLWD9yC6hSef7CAjrngoeADq8uPZL3YUqfPyhu9RF1JQmpW9DKmT3kP4yXR3E4qE",
+            "reason": null
+          },
+          {
+            "account": "CCNixqkALc39koy65TodD7SrKB74JSCwCnfUTEm5geMw",
+            "kind": "position",
+            "owner": "A6zYBApTdE7w2QZw8259FVvyRYxpX1f4Vza3nJ87Tii9",
+            "feePayer": "A6zYBApTdE7w2QZw8259FVvyRYxpX1f4Vza3nJ87Tii9",
+            "signature": "64U57QyiyMco1F9L5g48TJ4yESSpF87UBeUCqtKYHu4pLKw7KcP4MwZrsyXv5eEFQNtf2vV7VJ7NXfLSGb3toTfb",
+            "reason": null
+          },
+          {
+            "account": "CXiBQD8M7KJDdKFHZkP7gihim6XCF2m7k5WAqFNvoaFY",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "2Zq4TcZiZDRvCJfBy3m1QwSQucAQi3wFpDJwYCfqWZJqq3MMMTMfpJ2i9xyczuaNtSupD7RvPVa9EMufFcPYfigL",
+            "reason": null
+          },
+          {
+            "account": "D81QjY1hBUYkaSz88wri5XgSypHUYXmrMyxmW86wS6Wo",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "2Aj5ZgVAXcq2282Hdy5ojKGXvtGtQvEBgowqsmJdERVrVuzvBYwqgDvGn9ApuwakuQi3dtw8SPtE9MqVqjTu3DJf",
+            "reason": null
+          },
+          {
+            "account": "DaqrvSompUk7z6hsUAmX7nmVSmxErz49Lf3vr4ub8x9R",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "2YD5jrG2ZRsDbdzJpUdCYgoNSeJQk44XsvJ7ZNht5zbVzEwp8Q7SSA95xedkc3nGm4hcNsxtgsTVLu4pAztarVb6",
+            "reason": null
+          },
+          {
+            "account": "F1eTknTPmv27KmvyJs2qib6hrsUFm9ZBQx27DrEJV3HB",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "5Ar5qWoyRanxQGCM9kTdkfQ5aPe3oo4xPW1WEpq1wUUqq9RkaDMKpFyQf72wqBDezSmNYnCLGMaQSpX6ZCsDceH1",
+            "reason": null
+          },
+          {
+            "account": "Fb8CCzp1t5sRppXZurotVgLkjePZsmsZ3Z32dFxAwLXi",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "4ZiLJ6XemdjLz2doY8hfrrkgXt6kaWZksTvFFmvLku4LtXq4ehTxAhkcQNZ2YHo5aDShiGNcimDmaPqadPy2zGip",
+            "reason": null
+          },
+          {
+            "account": "GTtiBSSp2HqBnm5jGxQfyxKgppwnuW2GfZfa8DCJBxxS",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "4GRNbbfQz1WQGfkc19giwg6kSuXoY5C6D19Y4MQgh5Fu",
+            "signature": "4sxMKmD3BedprxhGfGfjixVBZfpkHAsyFiKnXWkkF8eG359XDQeknLchKeA3JPbUvzz9TJnUM24GBn6M7i99tcVA",
+            "reason": null
+          },
+          {
+            "account": "GUuYcHPC21D9MWMeNBkPvXt6tPfi39J519N6cgmycB87",
+            "kind": "position",
+            "owner": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+            "feePayer": "C4sTgNQUdcHKQgUhLfpwmunESuXBbjV75q13YZQQemsU",
+            "signature": "4A64zAkARswHm6uPWDa3x9SF91MX2gER2v837RM6L5pY7LQ1G93dq14nZ9nKYuURvJN7abaUhrp6D92XKgHUXjEK",
+            "reason": null
+          },
+          {
+            "account": "H1E1swDP7KUv7AqcK4DWdVBUYdQLj745PWDysPzQhQ7t",
+            "kind": "position",
+            "owner": "BmLEiZ7zze7nrW9iDkwLUtehyi2xP6k3cLkKTjKnvpPj",
+            "feePayer": "BmLEiZ7zze7nrW9iDkwLUtehyi2xP6k3cLkKTjKnvpPj",
+            "signature": "3PyWn6xXDaKt9STsgec2fapeB4dJpQpDSYFv8FBb6hpiMBFQsLKcNG3P7MjHfM7gg86rd7TbnHK2X618bnE6pN5k",
+            "reason": null
+          },
+          {
+            "account": "HNkGqUx12nCPafHVi1cHy7RdjisPsAENhqmGhTEtm51V",
+            "kind": "position",
+            "owner": "9sZ13JgE21ew5JU22QK4EQvidnewsU9aAsP1qe4qUNZj",
+            "feePayer": "9sZ13JgE21ew5JU22QK4EQvidnewsU9aAsP1qe4qUNZj",
+            "signature": "3GaAYui7FydKtRw68cYYLT9k74BjnRMMUE7m2BaApzvz96u7C8hBmt1HrQHQzHiNNzHNw9PWQhqZ95cgGHMdkUro",
+            "reason": null
+          }
+        ],
+        "rpcCalls": 0
+      }
+    }
+  ]
+}
