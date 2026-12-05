@@ -1,0 +1,243 @@
+{
+  "format": "taildrop-wallet-links/1",
+  "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+  "source": "recorded",
+  "computedAt": "2026-12-04T23:59:05.274Z",
+  "wallets": [
+    {
+      "id": "3HX9BSLtBajMXAuoyJxXsKPWwvRT24uJ3vEkKx2vt31t",
+      "account": {
+        "kind": "program",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:41:19.557Z",
+          "source": "baseline",
+          "slot": 477041596,
+          "present": true,
+          "positions": 19,
+          "limitOrders": 0,
+          "bins": [
+            -2998,
+            -2102
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:43.667Z",
+          "source": "recording",
+          "slot": 477460935,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:41:19.557Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:59:04.758Z",
+        "slot": 477566842,
+        "pools": []
+      },
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 1,
+        "poolsAbove50": 1,
+        "programOwned": true,
+        "largest": [
+          {
+            "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+            "name": "wNEAR / USDC",
+            "share": 0.8731
+          }
+        ]
+      }
+    },
+    {
+      "id": "AZch7gibEUwFCAaoowUE18SE8rDGJ9VHYw9BHcQLpHwj",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:41:19.557Z",
+          "source": "baseline",
+          "slot": 477041596,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -3022,
+            -2861
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:43.667Z",
+          "source": "recording",
+          "slot": 477460935,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:41:19.557Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:59:04.841Z",
+        "slot": 477566843,
+        "pools": [
+          {
+            "pool": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+            "name": "ZEC / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": null
+    },
+    {
+      "id": "CATosa3PVjxpT1gpoYarxrw8VF8gWv2fRRedMc7tsDJB",
+      "account": {
+        "kind": "wallet",
+        "owner": "11111111111111111111111111111111"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:41:19.557Z",
+          "source": "baseline",
+          "slot": 477041596,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -2943,
+            -2635
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:43.667Z",
+          "source": "recording",
+          "slot": 477460935,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:41:19.557Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:59:04.921Z",
+        "slot": 477566843,
+        "pools": []
+      },
+      "nexus": {
+        "poolsTouched": 1,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": false,
+        "largest": [
+          {
+            "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+            "name": "wNEAR / USDC",
+            "share": 0.03654
+          }
+        ]
+      }
+    },
+    {
+      "id": "GB6kL1HSvRLDdYMizQaLV1S1VCmWrfJ9AkYf8WjT9VZu",
+      "account": {
+        "kind": "program",
+        "owner": "FqGg2Y1FNxMiGd51Q6UETixQWkF5fB92MysbYogRJb3P"
+      },
+      "here": [
+        {
+          "at": "2026-12-03T16:41:19.557Z",
+          "source": "baseline",
+          "slot": 477041596,
+          "present": true,
+          "positions": 1,
+          "limitOrders": 0,
+          "bins": [
+            -2905,
+            -2826
+          ],
+          "changed": null
+        },
+        {
+          "at": "2026-12-04T17:39:43.667Z",
+          "source": "recording",
+          "slot": 477460935,
+          "present": true,
+          "positions": null,
+          "limitOrders": null,
+          "bins": null,
+          "changed": null
+        }
+      ],
+      "firstSeen": "2026-12-03T16:41:19.557Z",
+      "elsewhere": {
+        "at": "2026-12-04T23:59:05.004Z",
+        "slot": 477566844,
+        "pools": [
+          {
+            "pool": "6qz7THwQvcjF3HyDGLuKaLBUk6EyJKeZXZMWLAeiwfjd",
+            "name": "BP / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "7o3bfXjeDL6Wzuwk1VR8nvEwSJTA2hHJhBgUA95nFDDa",
+            "name": "BP / SOL",
+            "positions": 1,
+            "limitOrders": 0
+          },
+          {
+            "pool": "AT2TVoJHLrT2N8c7bvEPp1km8tpjNdtSmeXZPPLBVSGQ",
+            "name": "NVDA / USDC",
+            "positions": 1,
+            "limitOrders": 0
+          }
+        ]
+      },
+      "nexus": {
+        "poolsTouched": 2,
+        "poolsAbove25": 0,
+        "poolsAbove50": 0,
+        "programOwned": true,
+        "largest": [
+          {
+            "pool": "7o3bfXjeDL6Wzuwk1VR8nvEwSJTA2hHJhBgUA95nFDDa",
+            "name": "BP / SOL",
+            "share": 0.02895
+          },
+          {
+            "pool": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
+            "name": "wNEAR / USDC",
+            "share": 0.02123
+          }
+        ]
+      }
+    }
+  ],
+  "nexusStudy": {
+    "at": "2026-12-04T23:49:35.405Z",
+    "pools": 189,
+    "listed": 1001,
+    "minShare": 0.01,
+    "complete": true
+  },
+  "notes": [
+    "First seen means first seen in the reads this server keeps of the pool, not when the wallet first deposited.",
+    "Other pools are listed from the wallet's Meteora DLMM positions and limit orders now; how much it holds in each is not read.",
+    "One address in several pools means one decision could move several exits at once. Whether one party controls it is not established: an address can be a program's vault acting for many depositors."
+  ]
+}

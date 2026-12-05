@@ -3,13 +3,16 @@
  *
  *   - AnatomyTab: the pool page's tab (live or recorded, same scenario as the page);
  *   - AnatomyView: the census, the wallets every failing coalition shares, D(H), the explainer;
+ *   - WalletLinksTable: who those wallets are (src/wallet-links.ts): when our reads first see them here,
+ *     the other DLMM pools they hold liquidity in now, their account kind and Nexus study entry;
  *   - RecordedAnatomy: the same view for a recording, used on a discovery page;
  *   - ProtectionPanel: the hypothetical "keep existing liquidity in place" option on the Strengthen tab.
  *
  * Wording: counts are fractions of modeled coalitions, never probabilities; protection is hypothetical.
  */
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, type Anatomy, type AnatomyLevel, type AnatomyWallet } from "./api";
+import { api, type Anatomy, type AnatomyLevel, type AnatomyWallet, type WalletLinks, type WalletLink } from "./api";
+import { linkWallets } from "../../src/wallet-pick";
 import { SnapshotStamp } from "./SnapshotStamp";
 import { pct, quorumText, short, touchedBefore, usd } from "./format";
 import "./anatomy.css";
@@ -179,6 +182,8 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
         </>
       )}
 
+      {!compact && <WalletLinksTable r={r} />}
+
       <h3 className="subhead">Coalitions that stop the sale, by size</h3>
       <p className="sub">Exit Quorum keeps only the smallest size that fails. Below it nothing fails; from it on, this counts every coalition that does.</p>
       <CensusTable r={r} />
@@ -197,6 +202,86 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
       <p className="faint small ax-foot">Exact integer arithmetic on the exported bin model ({r.conditions.total} failure conditions, {n} wallets); not a prediction.{r.census ? ` Census: ${r.census.nodes.toLocaleString("en-US")} search nodes, ${r.census.ms} ms.` : ""}{touched ? " Touched: how long before this read the DLMM program last updated one of the wallet's positions (lastUpdatedAt)." : ""}</p>
     </div>
     </Touched.Provider>
+  );
+}
+
+/* ---------------- who these wallets are ---------------- */
+
+const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }) + " UTC";
+const linkCache = new Map<string, Promise<WalletLinks>>();
+
+/** where this pool's reads first see the wallet, and whether its positions moved since */
+function hereText(w: WalletLink): { text: string; title: string } {
+  const reads = w.here;
+  const title = reads.map((r) => `${when(r.at)} (${r.source}): ${r.present ? (r.positions === null ? "present" : `${r.positions} position${r.positions === 1 ? "" : "s"}${r.limitOrders ? `, ${r.limitOrders} limit order${r.limitOrders === 1 ? "" : "s"}` : ""}${r.bins ? `, bins ${r.bins[0]}…${r.bins[1]}` : ""}`) : "absent"}${r.changed ? ", positions changed" : ""}`).join("\n");
+  if (!w.firstSeen) return { text: "not in our reads", title };
+  const first = reads.findIndex((r) => r.present);
+  const changes = reads.filter((r) => r.present && r.changed).length;
+  const base = first === 0 ? `Since our first read, ${when(reads[0].at)}` : `Arrived between ${when(reads[first - 1].at)} and ${when(reads[first].at)}`;
+  return { text: `${base}${changes ? `; positions changed in ${changes} later read${changes === 1 ? "" : "s"}` : ""}`, title };
+}
+
+/**
+ * Who the wallets the exit depends on are: when this pool's kept reads first see them, what else
+ * they hold now, whether they are plain wallets, and the Nexus study's view of them.
+ */
+function WalletLinksTable({ r }: { r: Anatomy }) {
+  const ids = linkWallets(r);
+  const key = ids.length ? `${r.pool}|${r.fetchedAt}|${ids.join(",")}` : null;
+  const [st, setSt] = useState<{ key: string | null; v: WalletLinks | null; err: string | null }>({ key: null, v: null, err: null });
+  useEffect(() => {
+    if (!key) return;
+    let cancel = false;
+    let p = linkCache.get(key);
+    if (!p) { p = api.walletLinks(r.pool, ids); linkCache.set(key, p); p.catch(() => linkCache.delete(key)); }
+    p.then((v) => { if (!cancel) setSt({ key, v, err: null }); }).catch((e) => { if (!cancel) setSt({ key, v: null, err: (e as Error).message }); });
+    return () => { cancel = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  if (!key) return null;
+  const v = st.key === key ? st.v : null;
+  const lq = r.census?.levels.find((l) => l.k === r.quorum.Q);
+  const allNeed = !!lq?.common?.length;
+  const shared = v ? v.wallets.filter((w) => (w.elsewhere?.pools.length ?? 0) > 0).length : 0;
+  return (
+    <div className="ax-links">
+      <h3 className="subhead">Who {allNeed ? "these wallets are" : r.quorum.Q === 1 ? `the wallets that stop the sale alone are${(lq?.participants?.length ?? 0) > ids.length ? ` (${ids.length} of ${lq!.participants!.length})` : ""}` : `the wallets in the most failing ${r.quorum.Q}-wallet coalitions are`}</h3>
+      <p className="sub">{v ? <>{shared} of {v.wallets.length} also hold liquidity in other Meteora pools right now.{" "}</> : null}An address that holds up several exits is one decision away from moving all of them. Whether one party controls an address is not established: it can be a program's vault acting for many depositors.</p>
+      {st.key === key && st.err && <p className="note">Could not read these wallets: {st.err}</p>}
+      {!v && !(st.key === key && st.err) && <div className="busy"><span className="spinner" />Reading these wallets' other positions…</div>}
+      {v && (
+        <div className="table-card"><div className="table-wrap">
+          <table className="vtable ax-links-table">
+            <thead><tr>
+              <th>Wallet</th>
+              <th title="Plain wallet (system account) or an account owned by a program">Account</th>
+              <th title="This pool's kept reads: the committed baselines, the server's own history and the current read">In this pool, by our reads</th>
+              <th title="Every other Meteora DLMM pool the address holds a position or limit order in now (how much is not read)">Other Meteora pools now</th>
+              <th title={v.nexusStudy ? `Nexus study (${v.nexusStudy.pools ?? "?"} pools, ${v.nexusStudy.at ? when(v.nexusStudy.at) : "one read"}): the pools where this owner, withdrawing alone, removes at least ${pct(v.nexusStudy.minShare ?? 0.01, 0)} of the 5% depth; ${v.nexusStudy.listed.toLocaleString("en-US")} owners listed` : "Nexus study"}>Nexus study</th>
+            </tr></thead>
+            <tbody>{v.wallets.map((w) => {
+              const h = hereText(w);
+              const pools = w.elsewhere?.pools ?? [];
+              return (
+                <tr key={w.id}>
+                  <td><Wallet w={{ id: w.id, index: -1 }} /></td>
+                  <td>{w.account ? (w.account.kind === "wallet" ? "Wallet" : w.account.kind === "program" ? <span title={w.account.owner && w.account.owner !== "11111111111111111111111111111111" ? `Its account is owned by program ${w.account.owner}` : "A program-derived address (off the ed25519 curve): it has no private key, so only a program can sign for it"}>Program-controlled</span> : "No account") : "—"}</td>
+                  <td title={h.title}>{h.text}</td>
+                  <td>{!w.elsewhere ? "not read" : pools.length === 0 ? <span className="faint">none</span> : (
+                    <span title={pools.map((p) => `${p.name ?? p.pool}: ${p.positions} position${p.positions === 1 ? "" : "s"}${p.limitOrders ? `, ${p.limitOrders} limit order${p.limitOrders === 1 ? "" : "s"}` : ""}`).join("\n")}>
+                      <b>{pools.length}</b>{": "}{pools.slice(0, 3).map((p, i) => <span key={p.pool}>{i ? ", " : ""}<a href={`#/pool/${p.pool}`}>{p.name ?? short(p.pool, 4)}</a></span>)}{pools.length > 3 ? `, +${pools.length - 3} more` : ""}
+                    </span>
+                  )}</td>
+                  <td>{w.nexus ? <>Matters in <b>{w.nexus.poolsTouched}</b> pool{w.nexus.poolsTouched === 1 ? "" : "s"}{w.nexus.poolsAbove25 ? <>, ≥ 25% of the depth in <b>{w.nexus.poolsAbove25}</b></> : null}{w.nexus.largest[0] ? <span className="faint"> (most: {w.nexus.largest[0].name} {pct(w.nexus.largest[0].share, 0)})</span> : null}</>
+                    : <span className="faint">{v.nexusStudy?.complete ? `under ${pct(v.nexusStudy.minShare ?? 0.01, 0)} of the depth in every pool studied` : "not among the owners it lists"}</span>}</td>
+                </tr>
+              );
+            })}</tbody>
+          </table>
+        </div></div>
+      )}
+      {v && <p className="faint small">{v.source === "recorded" ? "Recorded: " : ""}other pools and account kinds read from Solana {v.wallets[0]?.elsewhere ? when(v.wallets[0].elsewhere.at) : ""}{v.wallets[0]?.elsewhere ? `, slot ${v.wallets[0].elsewhere.slot.toLocaleString("en-US")}` : ""}. First seen means first seen in the reads this server keeps, not when the wallet first deposited.</p>}
+    </div>
   );
 }
 

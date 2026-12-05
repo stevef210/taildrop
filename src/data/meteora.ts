@@ -125,6 +125,36 @@ export async function gpaWithContext(conn: Connection, programId: PublicKey, fil
   return { slot: res.result.context.slot as number, accounts };
 }
 
+/**
+ * Every Meteora DLMM position and limit order owned by one wallet, across all pools: one
+ * getProgramAccounts call with the owner filter (both account types keep the owner at byte 40,
+ * after the discriminator and the pool), returning only the discriminator and the pool (40 bytes
+ * per account). For linking a pool's critical wallets to the other pools they hold liquidity in.
+ */
+export async function walletDlmmAccounts(conn: Connection, owner: string): Promise<{ slot: number; accounts: Array<{ address: string; pool: string; kind: "position" | "limit-order" }> }> {
+  const ownerKey = new PublicKey(owner); // throws on a malformed address
+  const res: any = await (conn as any)._rpcRequest("getProgramAccounts", [DLMM_PROGRAM_ID, {
+    encoding: "base64", commitment: "confirmed", withContext: true,
+    dataSlice: { offset: 0, length: 40 },
+    filters: [{ memcmp: { offset: 40, bytes: ownerKey.toBase58() } }],
+  }]);
+  if (res.error) throw new Error(`failed to list the DLMM accounts of ${owner}: ${res.error.message ?? JSON.stringify(res.error)}`);
+  const value = res.result?.value;
+  if (!Array.isArray(value) || typeof res.result?.context?.slot !== "number") throw new Error(`unexpected getProgramAccounts response for owner ${owner}`);
+  const pos = discHex("positionV2"), lo = discHex("limitOrder");
+  const accounts: Array<{ address: string; pool: string; kind: "position" | "limit-order" }> = [];
+  for (const a of value) {
+    const data = a?.account?.data;
+    if (typeof a?.pubkey !== "string" || !Array.isArray(data) || data[1] !== "base64") continue;
+    const buf = Buffer.from(data[0], "base64");
+    if (buf.length < 40) continue;
+    const d = buf.subarray(0, 8).toString("hex");
+    const kind = d === pos ? "position" : d === lo ? "limit-order" : null;
+    if (kind) accounts.push({ address: a.pubkey, pool: new PublicKey(buf.subarray(8, 40)).toBase58(), kind });
+  }
+  return { slot: res.result.context.slot as number, accounts };
+}
+
 function limitOrderSide(bin: any, supportLimitOrder: boolean) {
   if (!supportLimitOrder) return { x: 0n, y: 0n };
   const total = BigInt(bin.openOrderAmount.toString()) + BigInt(bin.processedOrderRemainingAmount.toString());

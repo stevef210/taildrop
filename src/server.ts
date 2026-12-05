@@ -15,6 +15,7 @@ import { parseDiscoveryPath, resolveDiscovery } from "./discovery-id.js";
 import { QueryCheck, RateBudget, InflightDedupe, checked, dedupeKey, scenario, KMAX_RANGE, MAX_SIZE_USD } from "./api-guard.js";
 import { HttpError, PoolTooLargeError } from "./errors.js";
 import { anatomyInputFromCertificate, type ExitAnatomy } from "./anatomy.js";
+import { MAX_LINK_WALLETS } from "./wallet-links.js";
 
 const svc = new ExitQuorumService();
 const app = express();
@@ -55,7 +56,7 @@ const recordedFile = (r: Recording, name: string): string | null => {
   }
   return r.files.get(name)!;
 };
-const RECORDED = new Set(["pool", "architect", "changes", "context", "venues", "token", "passport", "certificate"]);
+const RECORDED = new Set(["pool", "architect", "changes", "context", "venues", "token", "passport", "certificate", "wallets"]);
 const notRecorded = (what: string) => ({ error: `${what} is not recorded. Use "Analyze live" to compute it from Solana now.` });
 /** every recording's manifest, for the homepage's demo pools */
 app.get("/api/recorded/manifests", (_req, res) => {
@@ -180,7 +181,7 @@ const limit = (budget: RateBudget, costOf: (req: express.Request) => number, mes
     res.status(429).json({ error: message, code: "rate_limited", retryAfterSec: r.retryAfterSec });
   };
 app.use("/api", limit(apiBudget,
-  (req) => (/^\/(compare|discover(?!-facts|ies)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes|anatomy)/.test(req.path) ? 3 : 1),
+  (req) => (/^\/(compare|discover(?!-facts|ies)|token|certificate|route|passport)/.test(req.path) ? 10 : /^\/(architect|changes|anatomy|wallets)/.test(req.path) ? 3 : 1),
   "Too many requests: this public demo allows a limited number of analyses per minute. Please retry shortly."));
 app.use(["/og", "/p", "/x/preview"], limit(shareBudget, (req) => (req.baseUrl === "/x/preview" ? 5 : 1), "Too many share-card requests from this address. Please retry shortly."));
 
@@ -253,6 +254,13 @@ app.get("/api/architect/:address", guarded("architect", (c, req) => ({
   // capacity buffer on the sale for the target budgets ("0.05" = +5%), re-optimised; at most +50%
   buffer: c.num("buffer", { gt: 0, max: 0.5 }),
 }), (p) => svc.architect(p)));
+
+// Wallet links: for wallets of this pool (the anatomy's common wallets), their kept reads here, their other DLMM pools now, account kind and Nexus entry
+app.get("/api/wallets/:address", guarded("wallets", (c, req) => {
+  const wallets = c.addressList("ids", MAX_LINK_WALLETS);
+  if (!wallets && req.query.ids === undefined) c.fail("ids", `ids: give up to ${MAX_LINK_WALLETS} wallet addresses, comma-separated.`);
+  return { pool: pool(req), wallets: wallets ?? [] };
+}, (p) => svc.walletLinks(p)));
 
 // Exit Anatomy: how many coalitions stop the sale, the wallets every failure shares, D(H), protection (src/anatomy.ts)
 app.get("/api/anatomy/:address", guarded("anatomy", (c, req) => {
