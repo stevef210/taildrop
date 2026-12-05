@@ -86,3 +86,7 @@ npx tsx research/lp-wallets/wallets.ts && npx tsx research/lp-wallets/crosspool.
 ```
 
 The profit study (`profit-fetch.ts`, then `profit.ts`) also reads Meteora's data API, so unlike the rest of this folder it does not use committed data only.
+
+## quant/
+
+This folder holds anomaly detectors, walk-forward predictive tests and ranking-architecture prototypes for a possible opportunity ranking. They run on the collector history and on full panel reads. Results and verdicts are in [`docs/research/QUANT-ANOMALIES.md`](../docs/research/QUANT-ANOMALIES.md), and the scripts are listed in [`quant/README.md`](quant/README.md). The Python code uses numpy, scipy, pandas and scikit-learn. Raw inputs stay in the gitignored `data/`.

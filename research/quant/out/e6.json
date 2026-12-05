@@ -1,0 +1,178 @@
+{
+ "a_change_points": {
+  "depth_series": 382,
+  "depth_cps": 82,
+  "pools_with_depth_cp": 76,
+  "vol_series": 198,
+  "vol_cps": 764,
+  "depth_cps_with_vol_data": 72,
+  "share_vol_cp_within_2h_after_depth_cp": 0.125,
+  "share_vol_cp_within_2h_before_depth_cp": 0.194444,
+  "placebo_after_mean": 0.108403,
+  "placebo_after_q95": 0.208333,
+  "placebo_before_mean": 0.122708,
+  "placebo_before_q95": 0.222222
+ },
+ "b_mdl_Q_regimes": {
+  "pools": 191,
+  "share_1_regime": 0.52356,
+  "share_2_regimes": 0.151832,
+  "share_3plus": 0.324607,
+  "max": 8
+ },
+ "c_sequential_warning": {
+  "cusum_selected_on_train": {
+   "k": 0.1,
+   "h": 0.3,
+   "train_f1": 0.142857,
+   "test": {
+    "alarms": 123,
+    "precision": 0.097561,
+    "recall": 0.141176,
+    "base_rate": 0.042714
+   }
+  },
+  "rule_Q_le_1": {
+   "test": {
+    "alarms": 736,
+    "precision": 0.088315,
+    "recall": 0.764706,
+    "base_rate": 0.042714
+   }
+  },
+  "rule_depth_lt_1.5x_sale": {
+   "test": {
+    "alarms": 174,
+    "precision": 0.293103,
+    "recall": 0.6,
+    "base_rate": 0.042714
+   }
+  },
+  "rule_Q_le_1_and_cusum": {
+   "test": {
+    "alarms": 40,
+    "precision": 0.225,
+    "recall": 0.105882,
+    "base_rate": 0.042714
+   }
+  }
+ },
+ "d_decay": {
+  "large_move": {
+   "events": 402,
+   "h": [
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "depth_mean": [
+    0.0,
+    0.0008,
+    0.028,
+    0.0783,
+    0.0712,
+    0.1464,
+    0.0814,
+    0.0643
+   ],
+   "depth_placebo": [
+    0.0,
+    0.0016,
+    0.011,
+    -0.02,
+    -0.0082,
+    -0.0298,
+    -0.0346,
+    -0.0524
+   ],
+   "depth_ci95_h6": [
+    -0.0439,
+    0.1818
+   ],
+   "logQ_mean": [
+    0.0,
+    -0.0033,
+    0.0045,
+    0.0364,
+    0.0303,
+    0.0424,
+    0.0174,
+    0.0213
+   ],
+   "logQ_placebo": [
+    0.0,
+    -0.0187,
+    -0.0009,
+    -0.0162,
+    -0.0011,
+    -0.0188,
+    -0.0158,
+    -0.0364
+   ],
+   "share_recovered_half_by_h6": null
+  },
+  "crunch25": {
+   "events": 299,
+   "h": [
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "depth_mean": [
+    0.0,
+    -0.7583,
+    -0.5162,
+    -0.5457,
+    -0.5225,
+    -0.4654,
+    -0.4818,
+    -0.5471
+   ],
+   "depth_placebo": [
+    0.0,
+    0.0598,
+    0.0574,
+    0.0358,
+    0.0262,
+    -0.025,
+    -0.0101,
+    -0.0224
+   ],
+   "depth_ci95_h6": [
+    -0.7168,
+    -0.3887
+   ],
+   "logQ_mean": [
+    0.0,
+    -0.2282,
+    -0.1453,
+    -0.134,
+    -0.1443,
+    -0.1424,
+    -0.1565,
+    -0.1463
+   ],
+   "logQ_placebo": [
+    0.0,
+    0.0107,
+    0.0143,
+    0.0153,
+    0.0016,
+    0.0081,
+    -0.0139,
+    0.0002
+   ],
+   "share_recovered_half_by_h6": 0.488294
+  }
+ }
+}

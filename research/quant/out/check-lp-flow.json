@@ -1,0 +1,22 @@
+{
+ "pools": 191,
+ "noShareChange": {
+  "pools": 87,
+  "withAnyFlowWritten": 0,
+  "maxRelativeInPlusOut": 0,
+  "detail": []
+ },
+ "shareChange": {
+  "pools": 104,
+  "withFlowWritten": 99
+ },
+ "spearman_W1_vs_abs_lps1_over_R0": 0.8643862965437646,
+ "pairs": 189,
+ "rowBytes": {
+  "flowOnlyMeanPerPool": 1215,
+  "anchorMeanPerPool": 8764,
+  "flowCyclePanelKB": 227,
+  "anchorCyclePanelKB": 1635
+ },
+ "binsWrittenPerCycle": 14376
+}
