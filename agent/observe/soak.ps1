@@ -13,6 +13,11 @@
   Logs: agent\data\soak\watchdog.log (one line per start and exit) and agent\data\soak\observe-<stamp>.log/.err
   (each observer process). agent\data\soak\observer.pid holds the current observer's PID.
   It does not keep the machine awake: a sleeping PC observes nothing.
+
+  One observer at a time: a second watchdog for the same store exits at once (a named mutex, released by Windows when
+  the holder dies), and a watchdog that finds the observer of an earlier watchdog still running (observer.pid names a
+  live agent/observe/cli.ts process, e.g. after the task's PowerShell was ended but its child was not) waits for that
+  one instead of starting another. Two observers on one store would read every slot twice and double the RPC load.
 #>
 param(
   [Parameter(Mandatory = $true)][string]$PoolsFile,
@@ -33,7 +38,20 @@ $logFile = Join-Path $dir "watchdog.log"
 $killFile = Join-Path $repo "agent\data\KILL"
 function Write-WatchLog([string]$msg) {
   $line = "{0} {1}" -f (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"), $msg
-  Add-Content -LiteralPath $logFile -Value $line -Encoding UTF8
+  # a log file held open by a reader must not end the watchdog (its observer would be orphaned)
+  try { Add-Content -LiteralPath $logFile -Value $line -Encoding UTF8 } catch { }
+}
+$pidFile = Join-Path $dir "observer.pid"
+# the observer an earlier watchdog started, if it is still running (the PID must still be an observer, not a reused id)
+function Get-LiveObserver {
+  try {
+    if (-not (Test-Path -LiteralPath $pidFile)) { return $null }
+    $id = 0
+    if (-not [int]::TryParse((Get-Content -LiteralPath $pidFile -Raw).Trim(), [ref]$id)) { return $null }
+    $w = Get-CimInstance Win32_Process -Filter "ProcessId = $id"
+    if ($w -and $w.CommandLine -match 'observe[\\/]cli\.ts') { return Get-Process -Id $id }
+  } catch { }
+  return $null
 }
 
 $untilUtc = [DateTime]::Parse($Until, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AdjustToUniversal -bor [Globalization.DateTimeStyles]::AssumeUniversal)
@@ -59,16 +77,31 @@ $argList = @(('"' + $tsx + '"'), "agent/observe/cli.ts", "--pools-file", ('"' + 
   "--max-minutes", "$runMinutes", "--max-rpc", "300000", "--max-cg", "3000", "--day-gpa", "$DayGpa")
 if ($Store) { $argList += @("--db", ('"' + $Store + '"')) }
 
+# one watchdog per store (or per checkout without -Store): a second one, e.g. a manual start next to the task, exits
+$storeKey = if ($Store) { [IO.Path]::GetFullPath($Store).ToLowerInvariant() } else { $repo.ToLowerInvariant() }
+$keyHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($storeKey))).Replace("-", "").Substring(0, 16)
+$mutex = New-Object System.Threading.Mutex($false, "Global\UndertowSoakWatchdog-$keyHash")
+$owned = $false
+try { $owned = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $owned = $true }
+if (-not $owned) { Write-WatchLog "watchdog pid $PID not started: another watchdog for this store is running"; exit 0 }
+
 Write-WatchLog ("watchdog pid $PID started: until " + $untilUtc.ToString("o") + ", pools " + $PoolsFile)
 while ($true) {
   if (Test-Path -LiteralPath $killFile) { Write-WatchLog "kill file present: stopping"; break }
   if ((Get-Date).ToUniversalTime() -ge $untilUtc) { Write-WatchLog "end time reached: stopping"; break }
-  $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
-  $out = Join-Path $dir "observe-$stamp.log"
-  $err = Join-Path $dir "observe-$stamp.err"
-  $p = Start-Process -PassThru -WindowStyle Hidden -WorkingDirectory $repo -FilePath $Node -ArgumentList $argList -RedirectStandardOutput $out -RedirectStandardError $err
-  Set-Content -LiteralPath (Join-Path $dir "observer.pid") -Value $p.Id -Encoding ASCII
-  Write-WatchLog ("observer pid " + $p.Id + " started; log " + $out)
+  $p = Get-LiveObserver
+  if ($p) {
+    Write-WatchLog ("observer pid " + $p.Id + " from an earlier watchdog is still running: waiting for it, not starting another")
+  } else {
+    $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
+    $out = Join-Path $dir "observe-$stamp.log"
+    $err = Join-Path $dir "observe-$stamp.err"
+    $p = Start-Process -PassThru -WindowStyle Hidden -WorkingDirectory $repo -FilePath $Node -ArgumentList $argList -RedirectStandardOutput $out -RedirectStandardError $err
+    # keep a handle open, or ExitCode reads empty after the process exits
+    $null = $p.Handle
+    Set-Content -LiteralPath $pidFile -Value $p.Id -Encoding ASCII
+    Write-WatchLog ("observer pid " + $p.Id + " started; log " + $out)
+  }
   $p.WaitForExit()
   Write-WatchLog ("observer pid " + $p.Id + " exited with code " + $p.ExitCode)
   if ((Get-Date).ToUniversalTime() -ge $untilUtc -or (Test-Path -LiteralPath $killFile)) { continue }

@@ -111,9 +111,12 @@ and a run with another schedule starts a new campaign with its own verdict. So t
 | delta reconstruction 100 % | the script rebuilds every stored delta of the campaign from the store through its chain to the keyframe and compares the sha256 with the stored content hash; the observer's own per-day counters are shown beside it |
 | median delta size | from the campaign's snapshot summaries (and the full-snapshot median, for scale) |
 | gPA within the cap every day | the per-day ledger against the run's `dailyCaps.gpa` |
-| no-signing scan, proxy test, purge test | `--run-tests` runs `safety.test.ts` and `retention.test.ts` as they were at each run's own commit (`git archive` into a temporary folder under `agent/data`, deleted afterwards), so the evidence is about the code that ran; a run with uncommitted code stays pending. The store must also hold nothing CoinGecko-derived past 24 h + one cycle |
+| no-signing scan, proxy test, purge test | `--run-tests` runs `safety.test.ts` and `retention.test.ts` as they were at each run's own commit (`git archive` into a temporary folder under `agent/data`, deleted afterwards), so the evidence is about the code that ran; a run with uncommitted code stays pending. The store must also hold nothing CoinGecko-derived past 24 h + one cycle, and the campaign's runs must never have purged a payload later than that (a PC that slept past an expiry fails here); a test file that did not load at that commit fails its criteria |
 
-Statuses are pass, fail, pending (a running campaign, not yet decided) or not checked. Also reported: compression
+Statuses are pass, fail, pending (a running campaign, not yet decided) or not checked. A run with no end recorded
+is treated as alive only while it writes: with nothing written for two cadences + 15 min its campaign is **stalled**
+(verdict STALLED unless something already failed), and its slots keep coming due, as missed ones, until `--until`;
+followed by another campaign, it ends where that one started. Also reported: compression
 (blob raw / stored bytes), gaps, restarts and causes, and the values `agent/corrections/` excludes for the campaign's
 runs. The store is read through a `VACUUM INTO` copy, so the command is safe on the live soak store.
 

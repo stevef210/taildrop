@@ -139,6 +139,28 @@ describe("audit hash chain", () => {
     t.db.prepare("DELETE FROM audit_log WHERE id = 2").run();
     expect(t.verifyAudit().problems.join("\n")).toMatch(/prev_hash does not match/);
   });
+  test("INSERT OR REPLACE cannot rewrite an append-only row or an audit link past the no-delete guards", () => {
+    const s = filled();
+    // REPLACE deletes the conflicting row first; SQLite fires delete triggers on it only with recursive_triggers on
+    expect(() => s.db.exec(`INSERT OR REPLACE INTO observations (id, kind, pool, observed_at, available_at, key, content_hash, payload_json, source, code_commit, ingested_at)
+      SELECT id, kind, pool, observed_at, available_at, key, content_hash, '{"i":99}', source, code_commit, ingested_at FROM observations WHERE id = 1`)).toThrow(/append-only/);
+    expect(() => s.db.exec(`REPLACE INTO audit_log (id, at, tbl, row_key, action, code_commit, prev_hash, hash)
+      SELECT id, at, tbl, row_key, 'rewritten', code_commit, NULL, NULL FROM audit_log WHERE id = (SELECT max(id) FROM audit_log)`)).toThrow(/append-only/);
+    const sha = s.putBlob({ big: "payload" });
+    expect(() => s.db.prepare("REPLACE INTO blobs (sha256, encoding, bytes, size, created_at) SELECT sha256, encoding, x'00', size, created_at FROM blobs WHERE sha256 = ?").run(sha)).toThrow(/append-only/);
+    expect(s.getBlob(sha)).toEqual({ big: "payload" });
+    expect(s.verifyAudit().ok).toBe(true);
+  });
+  test("a link stripped of its hash after the chain started is a problem, not a legacy row (it would hide the head)", () => {
+    const s = filled();
+    const head = s.verifyAudit().head;
+    s.db.exec("DROP TRIGGER audit_log_no_update");
+    s.db.prepare("UPDATE audit_log SET hash = NULL, prev_hash = NULL WHERE id = (SELECT max(id) FROM audit_log)").run();
+    const v = s.verifyAudit();
+    expect(v.head).not.toBe(head);
+    expect(v.ok).toBe(false);
+    expect(v.problems.join("\n")).toMatch(/link without a hash after the chain started/);
+  });
   test("rows written after the last batch are reported as uncovered", () => {
     const s = filled();
     s.insertObservation({ ...P, kind: "k", pool: "P", observed_at: iso(T0 + 9), available_at: iso(T0 + 9), payload: { i: 9 } });
