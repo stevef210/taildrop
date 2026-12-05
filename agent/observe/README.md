@@ -222,12 +222,35 @@ counted as `retention`, never as a match.
 npx tsx agent/observe/replay-cli.ts replay  --db <store>          # every value recomputed; mismatches and leaks
 npx tsx agent/observe/replay-cli.ts leakage --db <store> [--every-hours 12] [--max-cutoffs 6]
 npx tsx agent/observe/replay-cli.ts hash    --db <store>          # value hash: compare two runs
+npx tsx agent/observe/replay-cli.ts exclusions --db <store> --out <file.json> [--legacy-lineage]
 ```
 
 `leakage` deletes, in a copy, every observation and value knowable after each cutoff, recomputes what is left and
 checks it equals the full store as of the cutoff. The CLI never writes the store it is given: it opens it read-only and
 works on `VACUUM INTO` copies, so it is safe on a store a running observer is writing. `--legacy-lineage` is for stores
 written before Phase 2 (only the snapshot in `input_obs_json`): the previous read is inferred by the loop's own rule.
+
+### Exclusions (values analysis must skip)
+
+The store is append-only, so a stored value found wrong is not changed or deleted. It is listed instead:
+
+```sh
+npx tsx agent/observe/replay-cli.ts exclusions --legacy-lineage --db <store> --out agent/corrections/<name>.json
+```
+
+The file lists every value that does not recompute bit for bit (`exclusions`), the same feature at the same read
+pair with other parameters (`siblings`, e.g. the CoinGecko-sized variant, which cannot be replayed once its input is
+purged), the observer runs and restarts, and any leaks. Analysis of a store must drop the listed `featureId`s.
+
+`agent/corrections/phase1-soak-exclusions.json` is the list for the Phase 1 soak store so far (regenerate it when the
+soak ends). The soak runs the Phase 1 code, which computed features on the live read. All listed values are
+`chg.attribution`, and only their owner classification differs (`ownersChanged`, `ownerChangeKinds`); the depth change,
+its Shapley split and the quorums replay identically. Two causes:
+- after each observer restart (the watchdog restarts it after any exit), the first cycle compares a live read with a
+  stored one, and `src/attribution.ts` compares limit-order bins as JSON, which depends on key order;
+- within a run, an owner whose sale-side capacity falls to about zero is classed `reduced` on the live read and
+  `left-sale-side` on the stored form (or the reverse).
+Phase 2 code computes features on the stored form, so both are gone there by construction.
 
 The golden test (`golden.test.ts`) compares stored values with `agent/checks/golden/features-golden.json`, a copy of
 the file `agent/checks/golden-features.ts` writes on `claude/undertow-architecture-1e033d` (2a83669). That script checks
