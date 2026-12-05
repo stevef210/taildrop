@@ -17,7 +17,7 @@
  *  - the variable fee per bin, restated from the DLMM formula
  *  - transfer fees and their inverse; network fees
  *  - the impact envelope: ρ = 0 is the reset; proceeds never rise with ρ (to rounding); the adverse case is below ρ = 1;
- *    every ρ off the grid lies inside [V⁻, V⁺]
+ *    every ρ off the grid lies inside the slack-widened bounds [V⁻ − slack, V⁺ + slack]
  *  - the ledger: what the evaluator reads (branch outcome, sim_json fill) agrees with the per-slice fills and hashes
  */
 import { describe, it, expect } from "vitest";
@@ -33,7 +33,7 @@ import { fromSnapshot, snapshotSec, type SimPool, type TokenInfo } from "./pool.
 import { swapExactIn, applySwap, transferFee, inverseTransferFee, type SwapResult } from "./swap.js";
 import { networkCost, WSOL_MINT } from "./costs.js";
 import { exitUnderWithdrawals, simulateEntry, type Position } from "./index.js";
-import { poolStateIssues, poolTotals, simulateSchedule, splitSlices, executionEnvelope, scaleRaw, persistence } from "./impact.js";
+import { poolStateIssues, poolTotals, simulateSchedule, splitSlices, executionEnvelope, envelopeBounds, scaleRaw, persistence, OFF_GRID_SLACK } from "./impact.js";
 import { branches, toStoreRows, fillHash, canonicalJson } from "./branches.js";
 import { longTailBase, sizeAt } from "./pins.js";
 
@@ -325,6 +325,28 @@ describe("market-impact envelope", () => {
     }
   });
 
+  it("envelopeBounds widens the grid envelope by max(minimum slack, largest rise between adjacent ρ); the verdict uses the widened bounds", () => {
+    const pts = (adv: number[], adverse?: number) => [...adv.map((a, i) => ({ rho: i / (adv.length - 1), lpFlight: false, advantage: a })), ...(adverse === undefined ? [] : [{ rho: 1, lpFlight: true, advantage: adverse }])];
+    // monotone grid: the minimum slack
+    const m = envelopeBounds(pts([0.03, 0.02, 0.01]));
+    expect([m.vMinus, m.vPlus, m.slack]).toEqual([0.01, 0.03, OFF_GRID_SLACK]);
+    expect(m.bounds).toEqual([0.01 - OFF_GRID_SLACK, 0.03 + OFF_GRID_SLACK]);
+    expect(m.verdict).toBe("advantage");
+    // a grid that rises with ρ: the rise is the slack; points listed out of ρ order are sorted; the adverse point is not part of the rise
+    const r = envelopeBounds([{ rho: 1, lpFlight: false, advantage: 0.0105 }, { rho: 0.5, lpFlight: false, advantage: 0.01 }, { rho: 0, lpFlight: false, advantage: 0.02 }, { rho: 1, lpFlight: true, advantage: 0.5 }]);
+    expect(r.slack).toBeCloseTo(0.0005, 15);
+    // an envelope within the slack of zero is not robust, on either side
+    expect(envelopeBounds(pts([0.00005, 0.00002])).verdict).toBe("not robust");
+    expect(envelopeBounds(pts([-0.00002, -0.00005])).verdict).toBe("not robust");
+    expect(envelopeBounds(pts([-0.01, -0.02], -0.03)).verdict).toBe("disadvantage");
+    expect(envelopeBounds(pts([0.01, 0.005]), 0).bounds).toEqual([0.005, 0.01]);
+    // the control did not fill: NaN advantages are never a verdict
+    const n = envelopeBounds(pts([NaN, NaN]));
+    expect(Number.isNaN(n.bounds[0]) && Number.isNaN(n.bounds[1])).toBe(true);
+    expect(n.verdict).toBe("not robust");
+    expect(() => envelopeBounds(pts([0, 0]), -1)).toThrow();
+  });
+
   for (const [name, a] of pick) {
     it(`${name}: proceeds fall with ρ (to rounding), adverse ≤ ρ = 1, off-grid ρ inside [V⁻, V⁺]`, () => {
       const base = longTailBase(a);
@@ -346,10 +368,11 @@ describe("market-impact envelope", () => {
           const env = executionEnvelope(input, { adverse: true });
           const p1 = env.points.find((p) => p.case === "rho=1")!, adv = env.points.find((p) => p.case === "adverse")!;
           if (adv.receivedRaw > p1.receivedRaw) bad.push(`${id} ${frac}: adverse ${adv.receivedRaw} > ρ = 1 ${p1.receivedRaw}`);
+          // the widened bounds cover every ρ, off the grid too, with no further allowance
+          expect(env.slack).toBeGreaterThanOrEqual(OFF_GRID_SLACK);
           if (env.control.receivedRaw > 0n) for (const [i, r] of rs.entries()) {
             const adv_ = (Number(r.receivedRaw) - Number(env.control.receivedRaw)) / Number(env.control.receivedRaw);
-            const slack = 1e-4;
-            if (adv_ < env.vMinus - slack || adv_ > env.vPlus + slack) bad.push(`${id} ${frac}: ρ = ${RHOS[i]} advantage ${adv_} outside [${env.vMinus}, ${env.vPlus}]`);
+            if (adv_ < env.bounds[0] || adv_ > env.bounds[1]) bad.push(`${id} ${frac}: ρ = ${RHOS[i]} advantage ${adv_} outside [${env.bounds[0]}, ${env.bounds[1]}]`);
           }
         }
       }

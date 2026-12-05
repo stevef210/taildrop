@@ -1175,8 +1175,8 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 8,
-   "notRobustAdverse": 17
+   "notRobustGrid": 13,
+   "notRobustAdverse": 22
   },
   {
    "schedule": "split-3",
@@ -1192,8 +1192,8 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 24,
-   "notRobustAdverse": 47
+   "notRobustGrid": 26,
+   "notRobustAdverse": 48
   },
   {
    "schedule": "split-3",
@@ -1209,8 +1209,8 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 39,
-   "notRobustAdverse": 74
+   "notRobustGrid": 44,
+   "notRobustAdverse": 75
   },
   {
    "schedule": "wait-one",
@@ -1226,8 +1226,8 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 11,
-   "notRobustAdverse": 23
+   "notRobustGrid": 16,
+   "notRobustAdverse": 26
   },
   {
    "schedule": "wait-one",
@@ -1243,8 +1243,8 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 24,
-   "notRobustAdverse": 49
+   "notRobustGrid": 27,
+   "notRobustAdverse": 51
   },
   {
    "schedule": "wait-one",
@@ -1260,8 +1260,8 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 43,
-   "notRobustAdverse": 88
+   "notRobustGrid": 51,
+   "notRobustAdverse": 92
   },
   {
    "schedule": "cf-delay split-3",
@@ -1277,8 +1277,8 @@
    },
    "verdictGrid": "advantage",
    "verdictAdverse": "advantage",
-   "notRobustGrid": 0,
-   "notRobustAdverse": 0
+   "notRobustGrid": 3,
+   "notRobustAdverse": 3
   },
   {
    "schedule": "cf-delay split-3",
@@ -1294,8 +1294,8 @@
    },
    "verdictGrid": "advantage",
    "verdictAdverse": "advantage",
-   "notRobustGrid": 2,
-   "notRobustAdverse": 2
+   "notRobustGrid": 3,
+   "notRobustAdverse": 3
   },
   {
    "schedule": "cf-delay split-3",
@@ -1311,7 +1311,7 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 1,
+   "notRobustGrid": 2,
    "notRobustAdverse": 3
   },
   {
@@ -1328,8 +1328,8 @@
    },
    "verdictGrid": "disadvantage",
    "verdictAdverse": "disadvantage",
-   "notRobustGrid": 2,
-   "notRobustAdverse": 9
+   "notRobustGrid": 6,
+   "notRobustAdverse": 13
   },
   {
    "schedule": "cf-delay split-3, no limit",
@@ -1345,8 +1345,8 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 14,
-   "notRobustAdverse": 26
+   "notRobustGrid": 15,
+   "notRobustAdverse": 27
   },
   {
    "schedule": "cf-delay split-3, no limit",
@@ -1362,7 +1362,7 @@
    },
    "verdictGrid": "not robust",
    "verdictAdverse": "not robust",
-   "notRobustGrid": 31,
+   "notRobustGrid": 32,
    "notRobustAdverse": 54
   }
  ],
