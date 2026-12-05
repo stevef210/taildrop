@@ -226,11 +226,14 @@ export class ExitQuorumService {
       soldSymbol: a.tokens.sold.symbol, quoteSymbol: a.tokens.quote.symbol, poolName: out.cgName,
     };
     const snap = out.snap!;
-    const cert = await this.offThread<ReturnType<typeof certificateFor>>(
+    const fresh = await this.offThread<ReturnType<typeof certificateFor>>(
       { kind: "certificate", snap: toWire(snap), analysis: a, ctx } satisfies CertificateJob,
       () => certificateFor(snap, a, ctx),
     );
-    this.certs.put(cert.digest, cert.pool.address, JSON.stringify(cert));
+    // the same read and scenario get the same file (and digest), so the page's certificate download and
+    // the certificate its passport names agree; see CertificateStore.settle
+    const key = JSON.stringify([req.pool, snap.fetchedAt, a.tokens.sold.mint, req.eps, a.params.size, req.reference ?? "pool", req.epsBasis ?? "all-in"]);
+    const { cert } = this.certs.settle(key, fresh.pool.address, fresh);
     return { cert, a, snap };
   }
 
