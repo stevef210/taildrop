@@ -1,7 +1,7 @@
 /**
  * Phase 2 golden values for Undertow's chain features, checked three ways.
  *
- * For every committed snapshot (the 4 recorded examples' certificates and the 9 baselines) this script computes,
+ * For every committed snapshot (the 4 example certificates and the 10 baselines of 9 pools) this script computes,
  * with the same rules as agent/observe/features (long-tail side, partition by address, unknown = fixed, fee
  * reference time = read time, τ = spot·(1−ε), k ≤ 10):
  *   - state values: spot, active fee, positions, limit orders, controllers, HHI, top-1/top-3 share, attributed fraction;
@@ -21,49 +21,13 @@
  *   npx tsx agent/checks/golden-features.ts
  */
 import fs from "node:fs";
-import path from "node:path";
-import zlib from "node:zlib";
-import { decodeSnapshot } from "../../src/fixture.js";
-import { buildMarket, type Side } from "../../src/model/build.js";
-import { MAJOR_MINTS } from "../../src/data/coingecko.js";
-import { dualCurve, hhi, quorumFromCurve, type Market } from "../../src/engine/quorum.js";
-import { exactCurve, bruteForce, type PlainMarket } from "../../src/verify/independent.js";
-import type { PoolSnapshot } from "../../src/data/meteora.js";
+import { dualCurve, hhi, quorumFromCurve } from "../../src/engine/quorum.js";
+import { exactCurve, bruteForce } from "../../src/verify/independent.js";
+import { sources, buildForFeatures, plain, rel } from "./snapshots.js";
 
 const EPS = [0.02, 0.05, 0.1];
 const KMAX = 10;
 const TOL_CURVE = 1e-9, TOL_TAIL = 1e-8, TOL_MARKET = 1e-12, BRUTE_MAX_CONTROLLERS = 120;
-
-/** Same rule as agent/observe/features/types.ts longTailSide. */
-function longTailSide(snap: PoolSnapshot): Side {
-  const xMajor = MAJOR_MINTS.has(snap.tokenX.mint), yMajor = MAJOR_MINTS.has(snap.tokenY.mint);
-  return xMajor && !yMajor ? "sellY" : "sellX";
-}
-const plain = (m: Market): PlainMarket => ({
-  prices: Array.from(m.prices), fixed: Array.from(m.fixed),
-  controllers: m.controllers.map((c) => ({ id: c.id, bins: Array.from(c.alloc.bins), caps: Array.from(c.alloc.caps) })),
-});
-/** relative difference with an absolute floor scaled to the curve (R_0), so values near 0 compare sensibly */
-const rel = (a: number, b: number, scale: number) => Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b), scale * 1e-6, 1e-300);
-
-interface Source { id: string; kind: "certificate" | "baseline"; snap: PoolSnapshot; cert?: any }
-function sources(): Source[] {
-  const out: Source[] = [];
-  for (const d of fs.readdirSync("examples").sort()) {
-    const f = path.join("examples", d, "certificate.json");
-    if (!fs.existsSync(f)) continue;
-    const cert = JSON.parse(fs.readFileSync(f, "utf8"));
-    out.push({ id: `examples/${d}`, kind: "certificate", snap: decodeSnapshot(cert.snapshot), cert });
-  }
-  for (const pool of fs.readdirSync("baselines").sort()) {
-    for (const f of fs.readdirSync(path.join("baselines", pool)).sort()) {
-      if (!f.endsWith(".json.gz")) continue;
-      const file = path.join("baselines", pool, f);
-      out.push({ id: file.replace(/\\/g, "/"), kind: "baseline", snap: decodeSnapshot(JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString("utf8"))) });
-    }
-  }
-  return out;
-}
 
 const failures: string[] = [];
 const fail = (msg: string) => { failures.push(msg); };
@@ -71,8 +35,7 @@ let worstC1 = 0, worstC1tail = 0, worstC2 = 0, worstC3 = 0, bruteChecks = 0;
 const rows: any[] = [];
 
 for (const s of sources()) {
-  const snap = s.snap, side = longTailSide(snap);
-  const b = buildMarket(snap, { side, partition: "address", unknown: "fixed", nowSec: Date.parse(snap.fetchedAt) / 1000 });
+  const snap = s.snap, { side, built: b } = buildForFeatures(snap);
   const vals = b.controllers.filter((c) => c.kind !== "unattributed").map((c) => c.quoteValue).sort((x, y) => y - x);
   const tot = vals.reduce((a, v) => a + v, 0);
   const pm = plain(b.market);
