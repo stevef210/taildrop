@@ -13,14 +13,14 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  binom, census, censusLevel, compileFailure, exactQuorum, fails, largestInventoryCoalition, minProtection, protectionSweep, substitutionDistance,
-  type FailureSystem, type PlainBinMarket,
+  binom, BudgetExceeded, census, censusLevel, commonDependenciesAt, compileFailure, essentialThrough, exactQuorum, fails, largestInventoryCoalition, minProtection,
+  protectionSweep, relevantAt, substitutionDistance, suffixCells, type FailureSystem, type PlainBinMarket,
 } from "../src/engine/failure-compiler.js";
 import { baseSurvives, certifyDeltaNaive, certifyTransition, sparseExtremeSum, streamBase } from "../src/engine/stream-cert.js";
 import { conditionBlocks, conditionCounts, karpLuby, mulberry32 } from "../src/engine/union-estimator.js";
 import { buildEnvelope, envelopeDepth, worstProceeds } from "../src/engine/envelope.js";
 import { dualCurve, quorumFromCurve, type Market } from "../src/engine/quorum.js";
-import { anatomyFromCertificate } from "../src/anatomy.js";
+import { anatomyFromCertificate, exitAnatomy } from "../src/anatomy.js";
 
 /* ---------------- random integer markets (values in hundredths, so every decision has an exact answer) ---------------- */
 
@@ -493,13 +493,220 @@ describe("Karp–Luby union estimator (fallback only)", () => {
     }
   });
 
-  it("the anatomy labels an over-budget level as unresolved, with proven bounds and a separate estimate", () => {
-    const a = anatomyFromCertificate(cert("kled-sol"), { maxNodes: 300 });
+  it("on request, the anatomy labels an over-budget level as unresolved, with proven bounds and a separate estimate", () => {
+    const a = anatomyFromCertificate(cert("kled-sol"), { maxNodes: 300, maxMs: 120_000, estimate: {} });
     const l9 = a.census!.levels.find((l) => l.k === 9)!;
     expect(l9.status).toBe("unresolved");
     expect(l9.failing).toBeNull();
     expect(BigInt(l9.lower) <= 1647n && 1647n <= BigInt(l9.upper)).toBe(true);
     expect(l9.estimate && "value" in l9.estimate && l9.estimate.method).toMatch(/Karp/);
+  });
+});
+
+/* ---------------- R2 audit: dependency persistence, one budget, the honest denominator ---------------- */
+
+describe("dependencies certified from the protection sweep (no census)", () => {
+  it("on random markets, commonDependenciesAt(k) is exactly the brute-force intersection of the failing k-coalitions, for every Q ≤ k ≤ n", () => {
+    let levels = 0, endpoint = 0, nonEmpty = 0;
+    for (const seed of Array.from({ length: 400 }, (_, i) => 1000 + i)) {
+      const m = randomIntMarket(seed);
+      const sys = sys0(m);
+      const n = m.A.length;
+      const Q = exactQuorum(sys).Q;
+      const sweep = protectionSweep(sys);
+      for (let k = 0; k <= n; k++) {
+        const failing = subsetsOfSize(n, k).filter((S) => primalFails(m, new Set(S)));
+        const got = commonDependenciesAt(sweep, Q, k);
+        if (Q === null || k < Q) { expect(got, `seed ${seed} k=${k}`).toBeNull(); expect(failing.length).toBe(0); continue; }
+        expect(failing.length, `seed ${seed} k=${k}: monotone failure means some k-coalition fails for k ≥ Q`).toBeGreaterThan(0);
+        const brute = Array.from({ length: n }, (_, i) => i).filter((i) => failing.every((S) => S.includes(i)));
+        expect([...got!].sort((a, b) => a - b), `seed ${seed} k=${k}`).toEqual(brute);
+        levels++; if (k === n) endpoint++; if (brute.length) nonEmpty++;
+      }
+    }
+    expect(levels).toBeGreaterThan(800);
+    expect(endpoint).toBeGreaterThan(100); // k = n: everyone is in the one coalition, whatever the sweep says
+    expect(nonEmpty).toBeGreaterThan(200);
+  });
+
+  it("essentialThrough is Q⁺ − 1, and null (every size) when no coalition of the others stops the sale", () => {
+    expect(essentialThrough(9)).toBe(8);
+    expect(essentialThrough(null)).toBeNull();
+  });
+
+  const census16: Record<string, number> = { "btc-sol": 4, "kled-sol": 4, "openai-usdc": 4, "wnear-usdc": 4 };
+  it.each(Object.keys(census16))("recorded %s: the sweep's common wallets equal the census's at every resolved level", (d) => {
+    const c = cert(d);
+    const sys = compileFailure(c.market, c.claim.saleSize, c.claim.tau);
+    const cen = census(sys, { extra: 3, maxNodes: 5_000_000, maxMs: 120_000 });
+    const sweep = protectionSweep(sys);
+    expect(cen.levels.length).toBe(census16[d]);
+    for (const l of cen.levels) {
+      expect(l.status).toBe("exact");
+      expect([...commonDependenciesAt(sweep, cen.Q, l.k)!].sort((a, b) => a - b), `${d} k=${l.k}`).toEqual([...l.common!].sort((a, b) => a - b));
+    }
+    const a = anatomyFromCertificate(c, { maxMs: 120_000 });
+    expect(a.census!.levels.map((l) => l.commonCheck)).toEqual(cen.levels.map(() => "agrees"));
+  });
+
+  it("KLED: the 5 common wallets stay essential through k = 8, 9, 10, 12 and at every size", () => {
+    const a = anatomyFromCertificate(cert("kled-sol"), { maxMs: 120_000 });
+    expect(a.dependencies!.k).toBe(8);
+    expect(a.dependencies!.wallets.map((w) => w.essentialThrough)).toEqual([null, 12, 10, 9, 8]);
+    expect(a.dependencies!.wallets.map((w) => w.protectedQ)).toEqual([null, 13, 11, 10, 9]);
+    expect(a.dependencies!.wallets.map((w) => w.id).sort()).toEqual(a.census!.levels[0].common!.map((w) => w.id).sort());
+    // the census agrees level by level: 5, 4, 3, 2 common wallets at k = 8 … 11
+    expect(a.census!.levels.map((l) => l.common!.length)).toEqual([5, 4, 3, 2]);
+  });
+
+  it("wNEAR: 4 common wallets at Q = 4, one through k = 5, three at every size; BTC and OPENAI have none", () => {
+    const a = anatomyFromCertificate(cert("wnear-usdc"), { maxMs: 120_000 });
+    expect(a.dependencies!.wallets.map((w) => w.essentialThrough)).toEqual([null, null, null, 5]);
+    for (const d of ["btc-sol", "openai-usdc"]) expect(anatomyFromCertificate(cert(d), { maxMs: 120_000 }).dependencies!.wallets).toEqual([]);
+  });
+
+  it("an unresolved level still gets its common wallets, from the sweep, and tighter proven bounds", () => {
+    const a = anatomyFromCertificate(cert("kled-sol"), { maxNodes: 300, maxMs: 120_000 });
+    const l9 = a.census!.levels.find((l) => l.k === 9)!;
+    expect(l9.status).toBe("unresolved");
+    expect(l9.commonSource).toBe("protection sweep");
+    expect(l9.common!.length).toBe(4);
+    expect(l9.estimate).toBeNull(); // Karp–Luby is opt-in
+    // 1,647 is the exact count; the bounds hold it, and every failing 9-coalition holds the 4 common wallets
+    expect(BigInt(l9.lower) <= 1647n && 1647n <= BigInt(l9.upper)).toBe(true);
+    expect(BigInt(l9.upper) <= binom(60 - 4, 9 - 4)).toBe(true);
+    expect(BigInt(l9.lower) >= binom(60 - 8, 9 - 8)).toBe(true);
+  });
+});
+
+describe("one shared budget for every stage", () => {
+  /** an audit-sized market: 500 bin prices, 576 providers on 1–3 bins each, Q in the dozens or hundreds */
+  function pathological(qFrac: number, tauFrac: number) {
+    const rnd = mulberry32(7);
+    const nb = 500, n = 576;
+    const prices = Array.from({ length: nb }, (_, j) => Number((1 - j * 0.001).toFixed(3)));
+    const controllers = Array.from({ length: n }, (_, i) => {
+      const bins = [...new Set(Array.from({ length: 3 }, () => Math.floor(rnd() * nb)))].sort((a, b) => a - b);
+      return { id: `p${i}`, bins, caps: bins.map(() => Number((0.5 + rnd()).toFixed(3))) };
+    });
+    const cap = new Array(nb).fill(0); controllers.forEach((c) => c.bins.forEach((b, t) => (cap[b] += c.caps[t])));
+    const q = Number((cap.reduce((a, x) => a + x, 0) * qFrac).toFixed(2));
+    let rem = q, pr = 0; for (let j = 0; j < nb && rem > 0; j++) { const x = Math.min(rem, cap[j]); pr += x * prices[j]; rem -= x; }
+    const tau = Number(((pr / q) * tauFrac).toFixed(4));
+    return { market: { prices, fixed: new Array(nb).fill(0), controllers }, q, tau, refPrice: 1, soldUsd: null, quoteUsd: null, soldSymbol: "X", quoteSymbol: "Y", sizeUsd: null, eps: 0.05 };
+  }
+
+  it("Q = 130 of 576: the suffix tables are refused before allocating, and the rest comes back within the budget", () => {
+    const input = pathological(0.6, 0.9);
+    const sys = compileFailure(input.market, input.q, input.tau);
+    const Q = exactQuorum(sys).Q!;
+    expect(Q).toBeGreaterThan(100);
+    expect(suffixCells(relevantAt(sys, Q).liveConditions, 576, Q)).toBeGreaterThan(2_000_000);
+    const t = Date.now();
+    const a = exitAnatomy(input, { maxMs: 3000 });
+    expect(Date.now() - t).toBeLessThan(3000 + 1000);
+    expect(a.status).toBe("partial");
+    expect(a.quorum).toMatchObject({ Q, exact: true });
+    for (const l of a.census!.levels) {
+      expect(l).toMatchObject({ status: "unresolved", reason: "memory", nodes: 0, failing: null });
+      expect(BigInt(l.lower) >= 1n && BigInt(l.lower) <= BigInt(l.upper) && BigInt(l.upper) <= BigInt(l.total)).toBe(true);
+    }
+    // the sweep still certifies the wallets every minimum failure needs, and the bound uses them
+    const lq = a.census!.levels[0];
+    expect(lq.commonSource).toBe("protection sweep");
+    expect(lq.common!.length).toBe(a.dependencies!.wallets.length);
+    if (lq.common!.length) expect(BigInt(lq.upper) < BigInt(lq.total)).toBe(true);
+    expect(a.relevance!.of).toBe(576);
+    expect(a.budget.stages.find((s) => s.stage === "census")!.status).toBe("partial");
+  });
+
+  it("a market whose census runs out of time: every stage stops at the one deadline, with partial results", () => {
+    const input = pathological(0.9, 0.97);
+    const t = Date.now();
+    const a = exitAnatomy(input, { maxMs: 1500 });
+    expect(Date.now() - t).toBeLessThan(1500 + 1000);
+    expect(a.status).toBe("partial");
+    expect(a.quorum.exact).toBe(true);
+    expect(a.census!.levels.some((l) => l.status === "unresolved" && (l.reason === "time" || l.reason === "nodes"))).toBe(true);
+    for (const l of a.census!.levels) expect(BigInt(l.lower) <= BigInt(l.upper)).toBe(true);
+    expect(a.budget.ms).toBeLessThan(1500 + 1000);
+  });
+
+  it("the allocation guard refuses a table above the cap, for the census and for the compiler", () => {
+    const c = cert("kled-sol");
+    // the census's tables (13,176 cells at k = 8) are refused above the cap, with nothing visited
+    const sys = compileFailure(c.market, c.claim.saleSize, c.claim.tau);
+    const lv = censusLevel(sys, 8, { nodesLeft: 1e6, deadline: Date.now() + 60_000, maxCells: 13_000 });
+    expect(lv).toMatchObject({ status: "unresolved", reason: "memory", nodes: 0 });
+    expect(censusLevel(sys, 8, { nodesLeft: 1e6, deadline: Date.now() + 60_000, maxCells: 13_176 }).failing).toBe(29n);
+    // the compiler's weights (one per condition and wallet) too: then only the float engine's Q is left, labelled as such
+    const b = anatomyFromCertificate(c, { maxMs: 120_000, maxCells: 100 });
+    expect(b.status).toBe("partial");
+    expect(b.quorum).toMatchObject({ Q: null, exact: false, engineQ: 8, agrees: null, neverFails: false });
+    expect(b.census).toBeNull();
+    expect(b.budget.stages[0]).toMatchObject({ stage: "compile", status: "partial" });
+    expect(() => compileFailure(c.market, c.claim.saleSize, c.claim.tau, { maxCells: 100 })).toThrow(BudgetExceeded);
+    expect(() => compileFailure(c.market, c.claim.saleSize, c.claim.tau, { deadline: Date.now() - 1 })).toThrow(BudgetExceeded);
+  });
+
+  it("Karp–Luby is off by default and skipped once the budget is spent", () => {
+    const c = cert("kled-sol");
+    const sys = compileFailure(c.market, c.claim.saleSize, c.claim.tau);
+    expect(karpLuby(sys, 9, { deadline: Date.now() - 1 })).toMatchObject({ status: "unavailable", reason: "the shared budget was already spent" });
+    const a = anatomyFromCertificate(c, { maxNodes: 300, maxMs: 120_000 });
+    expect(a.census!.levels.filter((l) => l.status === "unresolved").every((l) => l.estimate === null)).toBe(true);
+  });
+
+  it("a spent budget skips the later stages and says so", () => {
+    const a = anatomyFromCertificate(cert("kled-sol"), { maxMs: 0 });
+    expect(a.status).toBe("partial");
+    expect(a.budget.stages.some((s) => s.status === "skipped")).toBe(true);
+  });
+
+  it("the census honours a shared budget's deadline and node pool", () => {
+    const c = cert("kled-sol");
+    const sys = compileFailure(c.market, c.claim.saleSize, c.claim.tau);
+    expect(censusLevel(sys, 9, { nodesLeft: 1e6, deadline: Date.now() - 1 }).reason).toBe("time");
+    expect(censusLevel(sys, 9, { nodesLeft: 0, deadline: Date.now() + 60_000 }).reason).toBe("nodes");
+    expect(censusLevel(sys, 9, { nodesLeft: 1e6, deadline: Date.now() + 60_000, maxCells: 1000 }).reason).toBe("memory");
+  });
+});
+
+describe("the honest denominator: controllers that can matter at Q", () => {
+  it("on random markets, every failing Q-coalition lies among the relevant controllers, and irrelevant ones never change a Q-coalition's verdict", () => {
+    let checked = 0;
+    for (const seed of Array.from({ length: 300 }, (_, i) => 1000 + i)) {
+      const m = randomIntMarket(seed);
+      const sys = sys0(m);
+      const n = m.A.length;
+      const Q = exactQuorum(sys).Q;
+      if (Q === null || Q === 0) continue;
+      const R = new Set(relevantAt(sys, Q).relevant);
+      for (const S of subsetsOfSize(n, Q)) {
+        const f = primalFails(m, new Set(S));
+        if (f) expect(S.every((i) => R.has(i)), `seed ${seed} S=${S}`).toBe(true);
+        // swapping an irrelevant member for another irrelevant outsider keeps the verdict
+        const out = Array.from({ length: n }, (_, i) => i).filter((i) => !R.has(i) && !S.includes(i));
+        for (const i of S.filter((x) => !R.has(x))) for (const j of out) {
+          expect(primalFails(m, new Set(S.map((x) => (x === i ? j : x))))).toBe(f);
+        }
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(500);
+  });
+
+  it("recordings: 70 of 74, 48 of 60, 17 of 18, 16 of 16; KLED 29 of 377,348,994 (1 in 13.0 million)", () => {
+    const want: Record<string, [number, number]> = { "btc-sol": [70, 74], "kled-sol": [48, 60], "openai-usdc": [17, 18], "wnear-usdc": [16, 16] };
+    for (const [d, [r, n]] of Object.entries(want)) {
+      const a = anatomyFromCertificate(cert(d), { maxMs: 120_000 });
+      expect(a.relevance, d).toMatchObject({ relevant: r, of: n, k: a.quorum.Q });
+    }
+    const k = anatomyFromCertificate(cert("kled-sol"), { maxMs: 120_000 }).relevance!;
+    expect(k.reducedTotal).toBe("377348994");
+    expect(k.total).toBe("2558620845");
+    expect((1 / k.reducedFraction!) / 1e6).toBeCloseTo(13.0, 1);
+    expect(k.note).toMatch(/not comparable across pools/);
   });
 });
 

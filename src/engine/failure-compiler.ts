@@ -121,7 +121,37 @@ export interface CompileOptions {
   keepAll?: boolean;
   /** use these decimal scales instead of the smallest exact ones (throws if a number needs more places) */
   scale?: { price: number; cap: number };
+  /** stop with a BudgetExceeded error past this time (ms since epoch) */
+  deadline?: number;
+  /** refuse (BudgetExceeded "memory") when the conditions would hold more than this many weights */
+  maxCells?: number;
 }
+
+/* ---------------- one shared budget ---------------- */
+
+/**
+ * The work budget every stage of an anatomy shares: one wall-clock deadline, one pool of search nodes
+ * and one cap on the BigInt cells any single table may allocate. A stage that cannot finish within it
+ * stops (or refuses before allocating) and reports what it has proven so far.
+ */
+export interface Budget {
+  nodesLeft: number;
+  deadline: number;
+  /** largest table (BigInt cells) one stage may allocate; default DEFAULT_MAX_CELLS */
+  maxCells?: number;
+}
+
+/** ~2M BigInt cells is on the order of 64 MB; the four recordings need at most 76k. */
+export const DEFAULT_MAX_CELLS = 2_000_000;
+
+export class BudgetExceeded extends Error {
+  constructor(readonly reason: "time" | "nodes" | "memory", readonly stage: string, detail = "") {
+    super(`${stage}: ${reason === "memory" ? "refused before allocating" : reason === "time" ? "out of time" : "out of search nodes"}${detail ? ` (${detail})` : ""}`);
+  }
+}
+
+/** BigInt cells the census suffix bounds of one level need: two tables of (n+1)(k+1) per live condition. */
+export const suffixCells = (live: number, n: number, k: number) => 2 * live * (n + 1) * (k + 1);
 
 export function compileFailure(market: PlainBinMarket, q: number, tau: number, opts: CompileOptions = {}): FailureSystem {
   if (!(q >= 0) || !Number.isFinite(q)) throw new Error("compileFailure: q must be finite and non-negative");
@@ -142,6 +172,8 @@ export function compileFailure(market: PlainBinMarket, q: number, tau: number, o
   for (const c of caps) for (const x of c) if (x < 0n) throw new Error("compileFailure: negative capacity");
 
   const conditions: FailureCondition[] = [];
+  const zCount = new Set(P.filter((p) => p < tauS).map((p) => p.toString())).size;
+  if (opts.maxCells !== undefined && (zCount + 1) * n > opts.maxCells) throw new BudgetExceeded("memory", "compile", `${zCount + 1} conditions × ${n} wallets > ${opts.maxCells.toLocaleString("en-US")} cells`);
   // capacity condition
   {
     const w = caps.map((c) => c.reduce((a, x) => a + x, 0n));
@@ -153,6 +185,7 @@ export function compileFailure(market: PlainBinMarket, q: number, tau: number, o
   const zs = [...new Set(P.filter((p) => p < tauS).map((p) => p.toString()))].map((s) => BigInt(s)).sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
   const seen = new Set<string>();
   for (const z of zs) {
+    if (opts.deadline !== undefined && Date.now() > opts.deadline) throw new BudgetExceeded("time", "compile", `${conditions.length} of ${zs.length + 1} conditions compiled`);
     const w = market.controllers.map((c, i) => {
       let s = 0n;
       const cp = caps[i];
@@ -283,9 +316,9 @@ export interface CensusLevel {
   /** nodes this level visited */
   nodes: number;
   ms: number;
+  /** why an unresolved level stopped: out of search nodes, out of time, or refused before allocating its tables */
+  reason: null | "nodes" | "time" | "memory";
 }
-
-interface Budget { nodesLeft: number; deadline: number }
 
 /**
  * Count the failing k-coalitions exactly by branch-and-bound. At a node (prefix chosen, the remaining
@@ -302,9 +335,12 @@ export function censusLevel(sys: FailureSystem, k: number, budget: Budget, listL
   const total = binom(n, k);
   const empty = (status: CensusLevel["status"], count: bigint): CensusLevel => ({
     k, total, status, failing: status === "exact" ? count : null, lower: count, upper: status === "exact" ? count : total,
-    participation: status === "exact" ? new Array(n).fill(0n) : null, common: status === "exact" ? [] : null, coalitions: status === "exact" && listLimit > 0 ? [] : null, nodes: 0, ms: Date.now() - t0,
+    participation: status === "exact" ? new Array(n).fill(0n) : null, common: status === "exact" ? [] : null, coalitions: status === "exact" && listLimit > 0 ? [] : null, nodes: 0, ms: Date.now() - t0, reason: null,
   });
   if (k < 0 || k > n) return { ...empty("exact", 0n), total: 0n };
+  const refuse = (reason: "nodes" | "time" | "memory"): CensusLevel => ({ ...empty("unresolved", 0n), reason });
+  if (Date.now() > budget.deadline) return refuse("time");
+  if (budget.nodesLeft <= 0) return refuse("nodes");
 
   // conditions that can fire at budget k
   const liveIdx: number[] = [];
@@ -315,6 +351,8 @@ export function censusLevel(sys: FailureSystem, k: number, budget: Budget, listL
   }
   if (!liveIdx.length) return empty("exact", 0n);
   const L = liveIdx.length;
+  // allocation guard: the suffix tables below hold 2L(n+1)(k+1) BigInts before the first node is visited
+  if (suffixCells(L, n, k) > (budget.maxCells ?? DEFAULT_MAX_CELLS)) return refuse("memory");
   const W = liveIdx.map((l) => sys.conditions[l].w);
   const B = liveIdx.map((l) => sys.conditions[l].b);
 
@@ -327,6 +365,7 @@ export function censusLevel(sys: FailureSystem, k: number, budget: Budget, listL
   const K1 = k + 1;
   const TOP: bigint[][] = [], BOT: bigint[][] = [];
   for (let a = 0; a < L; a++) {
+    if (Date.now() > budget.deadline) return refuse("time");
     const w = W[a];
     const top = new Array<bigint>((n + 1) * K1).fill(0n), bot = new Array<bigint>((n + 1) * K1).fill(0n);
     const suf: bigint[] = []; // descending
@@ -348,7 +387,7 @@ export function censusLevel(sys: FailureSystem, k: number, budget: Budget, listL
 
   const sums = new Array<bigint>(L).fill(0n);
   const chosen: number[] = [];
-  let count = 0n, undecided = 0n, nodes = 0, over = false;
+  let count = 0n, undecided = 0n, nodes = 0, over: false | "nodes" | "time" = false;
   const partPrefix = new Array<bigint>(n).fill(0n); // by original index
   const partSuffix = new Array<bigint>(n + 1).fill(0n); // by order position, difference array
   const listing: number[][] | null = listLimit > 0 ? [] : null;
@@ -374,8 +413,8 @@ export function censusLevel(sys: FailureSystem, k: number, budget: Budget, listL
 
   const visit = (t: number, r: number, active: number[]) => {
     nodes++;
-    if ((nodes & 1023) === 0 && Date.now() > budget.deadline) over = true;
-    if (nodes > budget.nodesLeft) over = true;
+    if (!over && (nodes & 1023) === 0 && Date.now() > budget.deadline) over = "time";
+    if (!over && nodes > budget.nodesLeft) over = "nodes";
     const off = t * K1 + r;
     const next: number[] = [];
     for (const a of active) {
@@ -398,7 +437,7 @@ export function censusLevel(sys: FailureSystem, k: number, budget: Budget, listL
 
   const ms = Date.now() - t0;
   if (undecided > 0n) {
-    return { k, total, status: "unresolved", failing: null, lower: count, upper: count + undecided, participation: null, common: null, coalitions: null, nodes, ms };
+    return { k, total, status: "unresolved", failing: null, lower: count, upper: count + undecided, participation: null, common: null, coalitions: null, nodes, ms, reason: over || "nodes" };
   }
   const participation = partPrefix.slice();
   let acc = 0n;
@@ -407,7 +446,7 @@ export function censusLevel(sys: FailureSystem, k: number, budget: Budget, listL
   return {
     k, total, status: "exact", failing: count, lower: count, upper: count, participation, common,
     coalitions: listing && !listOverflow ? listing.sort((x, y) => { for (let u = 0; u < x.length; u++) if (x[u] !== y[u]) return x[u] - y[u]; return 0; }) : null,
-    nodes, ms,
+    nodes, ms, reason: null,
   };
 }
 
@@ -424,10 +463,11 @@ export interface Census {
  * The census for k = Q .. Q + extra (capped at n), under one shared budget, smallest k first.
  * Below Q nothing fails (N_k = 0) by definition of Q.
  */
-export function census(sys: FailureSystem, opts: CensusOptions & { extra?: number; ks?: number[] } = {}): Census {
+export function census(sys: FailureSystem, opts: CensusOptions & { extra?: number; ks?: number[]; budget?: Budget } = {}): Census {
   const t0 = Date.now();
   const maxNodes = opts.maxNodes ?? 2_000_000, maxMs = opts.maxMs ?? 4000;
-  const budget: Budget = { nodesLeft: maxNodes, deadline: t0 + maxMs };
+  // a caller's shared budget (one deadline for every stage), or one of the census's own
+  const budget: Budget = opts.budget ?? { nodesLeft: maxNodes, deadline: t0 + maxMs };
   const { Q } = exactQuorum(sys);
   const ks = opts.ks ?? (Q === null ? [] : Array.from({ length: (opts.extra ?? 3) + 1 }, (_, d) => Q + d).filter((k) => k <= sys.n));
   const levels = ks.map((k) => censusLevel(sys, k, budget, opts.listLimit ?? 0));
@@ -502,11 +542,12 @@ export interface ProtectionSweepRow {
  * protecting the one at sorted position p shifts the prefix sums past p, and the least r with a prefix
  * above b is found by binary search (prefix sums of non-negative weights only grow). O(m n log n).
  */
-export function protectionSweep(sys: FailureSystem): ProtectionSweepRow[] {
+export function protectionSweep(sys: FailureSystem, deadline = Infinity): ProtectionSweepRow[] {
   const n = sys.n;
   const best: Array<number | null> = new Array(n).fill(null);
   const better = (i: number, r: number) => { if (best[i] === null || r < (best[i] as number)) best[i] = r; };
   for (const c of sys.conditions) {
+    if (Date.now() > deadline) throw new BudgetExceeded("time", "protection sweep");
     if (c.b < 0n) { for (let i = 0; i < n; i++) better(i, 0); continue; }
     const o = Array.from({ length: n }, (_, i) => i).sort((x, y) => cmpDesc(c.w[x], c.w[y]) || x - y);
     const pre = new Array<bigint>(n + 1).fill(0n);
@@ -540,11 +581,12 @@ export interface MinProtection {
  * Fewest elements hitting every set (exact: iterative deepening, pruned by a greedy packing of pairwise
  * disjoint open sets, each of which needs its own element); ties broken by `rank` order.
  */
-function minHittingSet(sets: number[][], rank: (i: number) => number, maxNodes = 2_000_000): number[] | null {
+function minHittingSet(sets: number[][], rank: (i: number) => number, maxNodes = 2_000_000, deadline = Infinity): number[] | null {
   let nodes = 0;
   const chosen = new Set<number>();
   const search = (depth: number): boolean => {
-    if (++nodes > maxNodes) throw new Error("hitting-set budget");
+    if (++nodes > maxNodes) throw new BudgetExceeded("nodes", "hitting set");
+    if ((nodes & 15) === 0 && Date.now() > deadline) throw new BudgetExceeded("time", "hitting set");
     const open = sets.filter((s) => !s.some((i) => chosen.has(i)));
     if (!open.length) return true;
     if (depth === 0) return false;
@@ -578,15 +620,17 @@ function minHittingSet(sets: number[][], rank: (i: number) => number, maxNodes =
  * coalitions found so far, ask the exact worst-coalition oracle for a failing k-coalition of the
  * unprotected, add it as a cut, repeat. Optimal when the oracle finds none.
  */
-export function minProtection(sys: FailureSystem, k: number, opts: { maxIterations?: number; rank?: (i: number) => number; maxNodes?: number } = {}): MinProtection {
+export function minProtection(sys: FailureSystem, k: number, opts: { maxIterations?: number; rank?: (i: number) => number; maxNodes?: number; deadline?: number } = {}): MinProtection {
   const cuts: number[][] = [];
   const rank = opts.rank ?? ((i: number) => i);
   const maxIt = opts.maxIterations ?? 200;
   // each condition's controllers by weight, heaviest first (sorted once)
   const sorted = sys.conditions.map((c) => Array.from({ length: sys.n }, (_, i) => i).filter((i) => c.w[i] > 0n).sort((x, y) => cmpDesc(c.w[x], c.w[y]) || x - y));
+  const deadline = opts.deadline ?? Infinity;
   for (let it = 1; it <= maxIt; it++) {
+    if (Date.now() > deadline) return { k, status: "budget", protect: [], cuts, iterations: it, quorumAfter: null };
     let P: number[] | null;
-    try { P = minHittingSet(cuts, rank, opts.maxNodes); } catch { return { k, status: "budget", protect: [], cuts, iterations: it, quorumAfter: null }; }
+    try { P = minHittingSet(cuts, rank, opts.maxNodes, deadline); } catch (e) { if (e instanceof BudgetExceeded) return { k, status: "budget", protect: [], cuts, iterations: it, quorumAfter: null }; throw e; }
     if (P === null) return { k, status: "infeasible", protect: [], cuts, iterations: it, quorumAfter: null };
     const prot = new Set(P);
     // oracle: every condition whose k heaviest unprotected controllers exceed b gives a failing coalition
@@ -608,4 +652,50 @@ export function minProtection(sys: FailureSystem, k: number, opts: { maxIteratio
     cuts.push(...found.values());
   }
   return { k, status: "budget", protect: [], cuts, iterations: maxIt, quorumAfter: null };
+}
+
+/* ---------------- dependencies and relevance, certified from the sweep ---------------- */
+
+/**
+ * The wallets in every failing k-coalition, from the protection sweep alone (no census).
+ *
+ * Let Q_i⁺ be Q with controller i protected (protectionSweep; null when no coalition of the others
+ * stops the sale). Failure is monotone, so for Q ≤ k ≤ n − 1:
+ *   i is in every failing k-coalition ⟺ no failing k-coalition avoids i ⟺ no coalition of the others
+ *   of size ≤ k fails (a failing smaller one extends to size k inside the n − 1 others) ⟺ Q_i⁺ > k,
+ * with Q_i⁺ = null counting as ∞. At k = n the only k-coalition is everyone, so every wallet is in it.
+ * For k < Q no k-coalition fails and "in every failing one" is vacuous: null. Also null when Q is null.
+ */
+export function commonDependenciesAt(sweep: ProtectionSweepRow[], Q: number | null, k: number): number[] | null {
+  const n = sweep.length;
+  if (Q === null || k < Q || k > n || k < 0) return null;
+  if (k === n) return sweep.map((r) => r.index);
+  return sweep.filter((r) => r.Q === null || r.Q > k).map((r) => r.index);
+}
+
+/**
+ * The largest coalition size at which controller i is still in every failing coalition: Q_i⁺ − 1, or
+ * null when it stays essential at every size (Q_i⁺ = null). Only meaningful when Q_i⁺ > Q (i is
+ * essential at Q at all); otherwise returns a value below Q.
+ */
+export const essentialThrough = (protectedQ: number | null): number | null => (protectedQ === null ? null : protectedQ - 1);
+
+/**
+ * Controllers that can matter at budget k: positive weight in some condition that k withdrawals can
+ * trip (TopSum_k(w_ℓ) > b_ℓ). Whether any k-coalition fails depends only on those conditions, so a
+ * controller outside this set never changes a k-coalition's verdict. At k = Q every failing
+ * Q-coalition lies inside the set (a failing one with an irrelevant member would fail without it, with
+ * Q − 1 members), so N_Q is also the count among C(|R|, Q) coalitions of relevant controllers.
+ */
+export function relevantAt(sys: FailureSystem, k: number, deadline = Infinity): { relevant: number[]; liveConditions: number } {
+  const rel = new Array<boolean>(sys.n).fill(false);
+  let live = 0;
+  for (const c of sys.conditions) {
+    if (Date.now() > deadline) throw new BudgetExceeded("time", "relevance");
+    const top = c.w.slice().sort(cmpDesc).slice(0, Math.max(0, k)).reduce((a, x) => a + x, 0n);
+    if (top <= c.b) continue;
+    live++;
+    for (let i = 0; i < sys.n; i++) if (c.w[i] > 0n) rel[i] = true;
+  }
+  return { relevant: rel.flatMap((x, i) => (x ? [i] : [])), liveConditions: live };
 }

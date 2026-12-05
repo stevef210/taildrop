@@ -23,7 +23,7 @@ export interface ConditionCount { status: "exact" | "budget"; count: bigint; blo
 const desc = (a: bigint, b: bigint) => (a < b ? 1 : a > b ? -1 : 0);
 
 /** Exact |{S : |S| = k, Σ_{i∈S} w_i > b}| as disjoint blocks. */
-export function conditionBlocks(w: bigint[], b: bigint, k: number, maxNodes = 1_000_000): ConditionCount {
+export function conditionBlocks(w: bigint[], b: bigint, k: number, maxNodes = 1_000_000, deadline = Infinity): ConditionCount {
   const n = w.length;
   const order = Array.from({ length: n }, (_, i) => i).sort((x, y) => desc(w[x], w[y]) || x - y);
   const pre = new Array<bigint>(n + 1).fill(0n);
@@ -33,7 +33,7 @@ export function conditionBlocks(w: bigint[], b: bigint, k: number, maxNodes = 1_
   let count = 0n, nodes = 0, over = false;
   const visit = (t: number, r: number, s: bigint) => {
     if (over) return;
-    if (++nodes > maxNodes) { over = true; return; }
+    if (++nodes > maxNodes || ((nodes & 1023) === 0 && Date.now() > deadline)) { over = true; return; }
     if (r > n - t) return;
     const top = s + pre[t + r] - pre[t];
     if (top <= b) return;
@@ -115,22 +115,25 @@ export type UnionEstimate =
   | { status: "unavailable"; k: number; reason: string };
 
 /** Per-condition exact counts for budget k (only conditions that can fire). */
-export function conditionCounts(sys: FailureSystem, k: number, maxNodes = 1_000_000): { status: "exact" | "budget"; counts: Array<{ l: number; cc: ConditionCount }> } {
+export function conditionCounts(sys: FailureSystem, k: number, maxNodes = 1_000_000, deadline = Infinity): { status: "exact" | "budget"; counts: Array<{ l: number; cc: ConditionCount }>; nodes: number } {
   const counts: Array<{ l: number; cc: ConditionCount }> = [];
   let left = maxNodes;
   for (let l = 0; l < sys.conditions.length; l++) {
     const c = sys.conditions[l];
-    const cc = conditionBlocks(c.w, c.b, k, left);
+    if (Date.now() > deadline) return { status: "budget", counts, nodes: maxNodes - left };
+    const cc = conditionBlocks(c.w, c.b, k, left, deadline);
     left -= cc.nodes;
-    if (cc.status === "budget") return { status: "budget", counts };
+    if (cc.status === "budget") return { status: "budget", counts, nodes: maxNodes - left };
     if (cc.count > 0n) counts.push({ l, cc });
   }
-  return { status: "exact", counts };
+  return { status: "exact", counts, nodes: maxNodes - left };
 }
 
-export function karpLuby(sys: FailureSystem, k: number, opts: { samples?: number; seed?: number; maxNodes?: number } = {}): UnionEstimate {
+export function karpLuby(sys: FailureSystem, k: number, opts: { samples?: number; seed?: number; maxNodes?: number; deadline?: number } = {}): UnionEstimate {
   const samples = opts.samples ?? 10_000, seed = opts.seed ?? 1;
-  const cc = conditionCounts(sys, k, opts.maxNodes ?? 1_000_000);
+  const deadline = opts.deadline ?? Infinity;
+  if (Date.now() > deadline) return { status: "unavailable", k, reason: "the shared budget was already spent" };
+  const cc = conditionCounts(sys, k, opts.maxNodes ?? 1_000_000, deadline);
   if (cc.status === "budget") return { status: "unavailable", k, reason: "a single condition could not be counted within the budget" };
   const list = cc.counts;
   const W = list.reduce((a, x) => a + x.cc.count, 0n);
@@ -140,6 +143,7 @@ export function karpLuby(sys: FailureSystem, k: number, opts: { samples?: number
   const Wn = Number(W);
   let sum = 0, sumSq = 0;
   for (let s = 0; s < samples; s++) {
+    if ((s & 255) === 255 && Date.now() > deadline) return { status: "unavailable", k, reason: "out of time while sampling" };
     let x = randBelow(W, rnd);
     let pick = list[list.length - 1];
     for (const e of list) { if (x < e.cc.count) { pick = e; break; } x -= e.cc.count; }
