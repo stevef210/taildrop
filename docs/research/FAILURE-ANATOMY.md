@@ -324,4 +324,4 @@ This rests on the searches behind NOVELTY.md and on the sources above. It is evi
   - The pool page's **Exit anatomy** tab shows Q with the engine cross-check, counts for k = Q … Q+3 as fractions of modeled coalitions, the common wallets, D(H) with its swap, and a "How to read this" explainer.
   - The KLED discovery has the same section.
   - **Strengthen** has the hypothetical "keep existing liquidity in place" panel with its three caveats.
-- **Format.** `taildrop-exit-anatomy/1`: big integers are decimal strings.
+- **Format.** `taildrop-exit-anatomy/2`: big integers are decimal strings.
