@@ -130,7 +130,7 @@ Let N(w, θ) be the fewest entities, taken largest first, whose weights sum to m
 
 ## 4. Strong baseline: what exactness adds and what it does not
 
-The panel study (`reports/panel-study.md`) is the evidence. At $2,000 within 5 %, over 7 cycles with full curves, greedy removal matched the exact Q in 99.6 % of 787 snapshots. Every difference was an overstatement, in 9 snapshots across all cells. On the Dec 2 audit cohort it matched in 97.1 % of cases. The earlier outside audit found that in-band capacity and single-wallet depth loss recover Q on all four recorded pools.
+The panel study (`reports/panel-study.md`) is the evidence. At $2,000 within 5 %, over 31 cycles with full curves, greedy removal matched the exact Q in 99.8 % of 3,585 snapshots. Every difference was an overstatement, in 38 snapshots across all cells. On the Dec 2 audit cohort it matched in 97.1 % of cases. The earlier outside audit found that in-band capacity and single-wallet depth loss recover Q on all four recorded pools.
 
 **Exactness adds:**
 1. **A guarantee, and the right direction of error.** Greedy picks one feasible coalition, so its depth is ≥ R_k and its Q is ≥ the exact Q. When it is wrong, it says a sale is safer than it is.

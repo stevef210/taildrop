@@ -16,10 +16,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { MANIFEST_FILE, MANIFEST_FORMAT, summarizeVitest, lockedVersions, type ReleaseManifest, type BuildSummary, type TestSummary } from "../src/release-manifest.js";
+import { MANIFEST_FILE, MANIFEST_FORMAT, summarizeVitest, lockedVersions, lockfileSha256, type ReleaseManifest, type BuildSummary, type TestSummary } from "../src/release-manifest.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
@@ -52,7 +51,7 @@ function lockfile(): ReleaseManifest["lockfile"] {
   try {
     const raw = fs.readFileSync(path.join(ROOT, file));
     const v = JSON.parse(raw.toString("utf8")).lockfileVersion;
-    return { file, sha256: createHash("sha256").update(raw).digest("hex"), lockfileVersion: typeof v === "number" ? v : null };
+    return { file, sha256: lockfileSha256(raw), lockfileVersion: typeof v === "number" ? v : null };
   } catch { return { file, sha256: null, lockfileVersion: null }; }
 }
 
