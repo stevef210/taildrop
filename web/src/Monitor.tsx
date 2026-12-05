@@ -123,6 +123,8 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
   /* -------- adding -------- */
   const prefill = query.get("add");
   const [fromLink, setFromLink] = useState(!!prefill);
+  /** the form stays where the visit found it, so adding does not make it jump below the Ask panel */
+  const [formFirst] = useState(!!prefill);
   const [form, setForm] = useState(() => ({
     pool: prefill ?? "", name: query.get("name") ?? "", sell: query.get("sell") ?? undefined,
     sizeUsd: String(Number(query.get("sizeUsd")) || 2000), epsPct: String(+((Number(query.get("eps")) || 0.05) * 100).toFixed(2)),
@@ -130,6 +132,14 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
     ref: query.get("ref") === "market" ? "market" : "pool", basis: query.get("basis") === "impact" ? "impact" : "all-in",
   }));
   const [formErr, setFormErr] = useState<string | null>(null);
+  // arriving from a pool page's "Watch this sale": the prefilled form is the point, so show it first and focus the k field
+  const kInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!fromLink) return;
+    kInput.current?.scrollIntoView({ block: "center" });
+    kInput.current?.focus({ preventScroll: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const addWatch = () => {
     const spec = normaliseSpec({ pool: form.pool, name: form.name || null, sell: form.sell, sizeUsd: Number(form.sizeUsd), eps: Number(form.epsPct) / 100, k: Number(form.k), ref: form.ref as "pool", basis: form.basis as "all-in" });
     if (typeof spec === "string") { setFormErr(spec); return; }
@@ -141,6 +151,8 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
     update((s) => ({ ...s, watches: [...s.watches, w] }));
     if (fromLink) { window.history.replaceState(null, "", "#/monitor"); setFromLink(false); }
     void runCycle(w);
+    // the new watch is at the end of the list, below the fold: take the reader to it
+    window.setTimeout(() => document.getElementById(`watch-${w.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   };
   const remove = (w: Watch) => update((s) => {
     const drop = <T,>(o: Record<string, T>) => { const c = { ...o }; delete c[w.id]; return c; };
@@ -155,33 +167,37 @@ export default function Monitor({ query }: { query: URLSearchParams }) {
   };
 
   const st = store.settings;
+  const addCard = (
+    <section className="mon-card mon-add" aria-labelledby="mon-add-h">
+      <h2 id="mon-add-h">{fromLink ? "Watch this sale" : "Add a watch"}</h2>
+      {fromLink && <p className="note">From the pool page{form.name ? <> of <b>{form.name}</b></> : null}. Choose how many LP withdrawals the sale must survive, then press <b>Add watch</b>.</p>}
+      <div className="mon-form">
+        <label className="field mon-pool">Meteora DLMM pool address<input value={form.pool} onChange={(e) => setForm({ ...form, pool: e.target.value.trim(), name: "", sell: undefined })} placeholder="Pool address" spellCheck={false} /></label>
+        <label className="field">Sale size (USD)<input type="number" {...SIZE_INPUT} value={form.sizeUsd} onChange={(e) => setForm({ ...form, sizeUsd: e.target.value })} /></label>
+        <label className="field">Max average discount (%)<input type="number" {...EPS_INPUT} value={form.epsPct} onChange={(e) => setForm({ ...form, epsPct: e.target.value })} /></label>
+        <label className="field" title="How many LP wallets may withdraw while the sale must still fit">LP withdrawals to survive<input ref={kInput} type="number" min={0} max={25} step={1} value={form.k} onChange={(e) => setForm({ ...form, k: e.target.value })} /></label>
+        <button onClick={addWatch}>Add watch</button>
+      </div>
+      {formErr && <p className="mon-err" role="alert">{formErr}</p>}
+      <p className="note"><b>Met</b> means no group of that many LP wallets can stop the sale by withdrawing (its Exit Quorum is larger). 0 asks only that the sale fits now.</p>
+    </section>
+  );
   return (
     <div className="stack monitor">
       <div className="crumbs"><a href="#/">TailDrop</a><span aria-hidden>›</span><span className="here">Exit Monitor</span></div>
       <div className="mon-head">
         <h1>Exit Monitor</h1>
-        <p className="mon-lede">Watch an execution requirement, not a price: <b>sell this much, within this discount, even after any k LP withdrawals</b>. Each watch shows whether it holds now, by how much, and who it depends on, and can tell you when that changes.</p>
+        <p className="mon-lede">Watch an execution requirement, not a price: <b>sell this much, within this discount, even after a chosen number of LP wallets withdraw</b>. Each watch shows whether it holds now, by how much, and who it depends on, and can tell you when that changes.</p>
         <p className="mon-scope" role="note">
           Checks run only while this page is open in your browser: when it opens, then every {st.intervalMin} min. Watches are stored in this browser only, with no account.
           Every status is a modelled worst case on the latest Solana read of the pool, not a forecast of what LPs will do.
         </p>
       </div>
 
+      {formFirst && addCard}
       <AskPanel />
 
-      <section className="mon-card mon-add" aria-labelledby="mon-add-h">
-        <h2 id="mon-add-h">{fromLink ? "Watch this sale" : "Add a watch"}</h2>
-        {fromLink && <p className="note">From the pool page{form.name ? <> of <b>{form.name}</b></> : null}. Choose how many withdrawals the sale must survive, then add it.</p>}
-        <div className="mon-form">
-          <label className="field mon-pool">Meteora DLMM pool address<input value={form.pool} onChange={(e) => setForm({ ...form, pool: e.target.value.trim(), name: "", sell: undefined })} placeholder="Pool address" spellCheck={false} /></label>
-          <label className="field">Sale size (USD)<input type="number" {...SIZE_INPUT} value={form.sizeUsd} onChange={(e) => setForm({ ...form, sizeUsd: e.target.value })} /></label>
-          <label className="field">Max average discount (%)<input type="number" {...EPS_INPUT} value={form.epsPct} onChange={(e) => setForm({ ...form, epsPct: e.target.value })} /></label>
-          <label className="field">Must survive any k withdrawals<input type="number" min={0} max={25} step={1} value={form.k} onChange={(e) => setForm({ ...form, k: e.target.value })} /></label>
-          <button onClick={addWatch}>Add watch</button>
-        </div>
-        {formErr && <p className="mon-err" role="alert">{formErr}</p>}
-        <p className="note">Met means the Exit Quorum for this sale is larger than k: no set of k wallets withdrawing can stop it. k = 0 asks only that it fits now.</p>
-      </section>
+      {!formFirst && addCard}
 
       <section className="mon-card mon-controls" aria-label="Monitor settings">
         <div className="mon-ctl">
@@ -258,7 +274,7 @@ function WatchCard({ w, r, err, now, store, busy, onCheck, onRemove }: { w: Watc
   const nextLock = r?.locks.find((l) => l.atSec * 1000 > now.getTime()) ?? null;
   const q = r?.quorum;
   return (
-    <article className={`mon-watch ${s.verdict}${s.stale ? " stale" : ""}`} aria-label={`${name}: ${label}`}>
+    <article id={`watch-${w.id}`} className={`mon-watch ${s.verdict}${s.stale ? " stale" : ""}`} aria-label={`${name}: ${label}`}>
       <div className="mw-head">
         <span className={`mw-verdict ${s.verdict}`}>{label}</span>
         <h3><a href={watchHref(w)} title="Open the pool page with this scenario">{name}</a></h3>
@@ -315,17 +331,21 @@ function AskPanel() {
   const parsed = useMemo(() => parseScenario(text, panel ? { sizeUsd: panel.sizeUsd, eps: panel.eps } : undefined), [text, panel]);
   const ans = useMemo(() => (panel ? answerFromPanel(parsed, panel) : null), [parsed, panel]);
   const [showAll, setShowAll] = useState(false);
+  // a recorded panel over 24 h old carries no CoinGecko reserves (src/cg-retention.ts): a reserve filter would empty every answer
+  const reserveWithheld = !!panel?.reserveWithheld && !panel.pools.some((p) => (p.reserveUsd ?? 0) > 0);
+  const hasReserveFilter = (x: { reserveMin: number | null; reserveMax: number | null }) => x.reserveMin !== null || x.reserveMax !== null;
+  const examples = reserveWithheld ? EXAMPLES.filter((x) => !hasReserveFilter(parseScenario(x))) : EXAMPLES;
   const live = (m: PanelMatch) => `#/pool/${m.row.pool}?sizeUsd=${parsed.sizeUsd}&eps=${parsed.eps}`;
   const panelScenario = panel ? `${usd(panel.sizeUsd)} / ${pct(panel.eps, 0)}` : "";
   const settledNo = ans ? ans.total - ans.matches.length - ans.undetermined.length - ans.errors - ans.filteredOut : 0;
   return (
     <section className="mon-card mon-ask" id="ask" aria-labelledby="mon-ask-h">
       <h2 id="mon-ask-h">Ask the panel</h2>
-      <p className="note">Describe a sale in plain words. The parser is deterministic: it shows how it read every phrase, and lists every word it did not use.</p>
+      <p className="note">Describe a sale in plain words and get the matching pools from the 191-pool panel. No AI guessing: it shows how it read each phrase and which words it skipped.</p>
       <form className="mon-ask-form" onSubmit={(e) => e.preventDefault()}>
         <input aria-label="Describe a sale scenario" value={text} onChange={(e) => setText(e.target.value)} placeholder="sell $5k within 3% surviving 2 withdrawals" />
       </form>
-      <div className="mon-examples">{EXAMPLES.map((x) => <button key={x} type="button" onClick={() => setText(x)}>{x}</button>)}</div>
+      <div className="mon-examples">{examples.map((x) => <button key={x} type="button" onClick={() => setText(x)}>{x}</button>)}</div>
 
       <div className="mon-read" aria-live="polite">
         <div className="mon-read-row"><span className="mon-read-k">Read as</span>
@@ -339,7 +359,7 @@ function AskPanel() {
         {parsed.notRead && <div className="mon-read-row"><span className="mon-read-k">Not read</span><span><span className="mon-token ignored">{parsed.notRead}</span></span></div>}
         {parsed.defaults.length > 0 && <div className="mon-read-row"><span className="mon-read-k">Assumed</span><span>{parsed.defaults.map((d, i) => <span key={i} className="mon-token">{d}</span>)}</span></div>}
         {parsed.ignored.length > 0 && <div className="mon-read-row"><span className="mon-read-k">Ignored</span><span>{parsed.ignored.map((d, i) => <span key={i} className="mon-token ignored">{d}</span>)} <span className="faint">not understood, so they change nothing</span></span></div>}
-        {parsed.filler.length > 0 && <div className="mon-read-row"><span className="mon-read-k">Filler</span><span className="faint">{parsed.filler.join(", ")}</span></div>}
+        {parsed.filler.length > 0 && <div className="mon-read-row"><span className="mon-read-k">Skipped</span><span className="faint">{parsed.filler.join(", ")}</span></div>}
         {parsed.warnings.map((w, i) => <p key={i} className="mon-err">{w}</p>)}
         <p className="mon-query"><b>Query:</b> sell {usd(parsed.sizeUsd)} within {pct(parsed.eps, 2)} average discount, and it {modeText(parsed.mode)}
           {parsed.reserveMin !== null && <>; reserve ≥ {usd(parsed.reserveMin)}</>}{parsed.reserveMax !== null && <>; reserve ≤ {usd(parsed.reserveMax)}</>}
@@ -347,6 +367,9 @@ function AskPanel() {
       </div>
 
       {err && <p className="mon-err">Could not load the panel: {err}</p>}
+      {reserveWithheld && hasReserveFilter(parsed) && (
+        <p className="mon-err" role="status" title={panel?.reserveWithheld}>This panel's CoinGecko reserves are more than 24 h old, so they are withheld under CoinGecko's API terms and a liquidity condition cannot be checked: every pool falls outside it. Remove the liquidity condition, or open a pool live for its current reserve.</p>
+      )}
       {panel && ans && (
         <>
           <p className="note mon-panel-scope">
@@ -362,13 +385,13 @@ function AskPanel() {
             {ans.filteredOut > 0 && <span><b>{ans.filteredOut}</b> outside the filters</span>}
             {ans.errors > 0 && <span><b>{ans.errors}</b> had no read in this cycle</span>}
           </div>
-          {ans.matches.length > 0 && <PanelTable rows={showAll ? ans.matches : ans.matches.slice(0, 15)} live={live} kind="match" scenario={panelScenario} />}
+          {ans.matches.length > 0 && <PanelTable rows={showAll ? ans.matches : ans.matches.slice(0, 15)} live={live} kind="match" scenario={panelScenario} reserve={!reserveWithheld} />}
           {ans.matches.length > 15 && <button className="small ghost" onClick={() => setShowAll(!showAll)}>{showAll ? "Show fewer" : `Show all ${ans.matches.length}`}</button>}
           {ans.undetermined.length > 0 && (
             <details className="mon-undet">
               <summary>{ans.undetermined.length} pools the panel cannot settle for this scenario</summary>
-              <PanelTable rows={ans.undetermined.slice(0, 50)} live={live} kind="undetermined" scenario={panelScenario} />
-              {ans.undetermined.length > 50 && <p className="note">First 50 by reported reserve.</p>}
+              <PanelTable rows={ans.undetermined.slice(0, 50)} live={live} kind="undetermined" scenario={panelScenario} reserve={!reserveWithheld} />
+              {ans.undetermined.length > 50 && <p className="note">First 50{reserveWithheld ? "" : " by reported reserve"}.</p>}
             </details>
           )}
         </>
@@ -377,16 +400,16 @@ function AskPanel() {
   );
 }
 
-/** scenario: the panel's own sale (its Q column is for that sale, whatever the query asks) */
-function PanelTable({ rows, live, kind, scenario }: { rows: PanelMatch[]; live: (m: PanelMatch) => string; kind: "match" | "undetermined"; scenario: string }) {
+/** scenario: the panel's own sale (its Q column is for that sale, whatever the query asks); reserve: false when CoinGecko's reserves are withheld */
+function PanelTable({ rows, live, kind, scenario, reserve }: { rows: PanelMatch[]; live: (m: PanelMatch) => string; kind: "match" | "undetermined"; scenario: string; reserve: boolean }) {
   return (
     <div className="table-card"><div className="table-wrap">
       <table className="mon-table">
-        <thead><tr><th>Pool</th><th className="r">Reported reserve</th><th className="r">Q at {scenario}</th><th className="r">Depth</th><th className="r">After worst 1</th><th className="r">LPs</th><th /></tr></thead>
+        <thead><tr><th>Pool</th>{reserve && <th className="r" title="Pool reserve as CoinGecko reported it in the panel's cycle">CoinGecko reserve</th>}<th className="r">Q at {scenario}</th><th className="r" title="Largest sale within the discount with every LP present">Sellable now</th><th className="r" title="Largest sale within the discount after the worst single LP wallet withdraws">After worst 1 withdrawal</th><th className="r">LP wallets</th><th /></tr></thead>
         <tbody>{rows.map((m) => (
           <tr key={m.row.pool}>
             <td>{m.row.name}</td>
-            <td className="r">{usd(m.row.reserveUsd)}</td>
+            {reserve && <td className="r">{usd(m.row.reserveUsd)}</td>}
             <td className="r"><b>{quorumText(m.row.q)}</b></td>
             <td className="r">{usd(m.row.depthUsd)}</td>
             <td className="r">{usd(m.row.worst1Usd)}</td>
