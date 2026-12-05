@@ -1,0 +1,215 @@
+{
+ "simVersion": "undertow-sim@1",
+ "note": "sha256 of canonical toJSONSafe(fill) per branch slice; see agent/sim/version.ts",
+ "cases": [
+  {
+   "id": "diy8bj-pair-0.01",
+   "files": [
+    "baselines/Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv/2026-12-03T16-46-04-029Z.json.gz",
+    "baselines/Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv/2026-12-04T00-52-10-773Z.json.gz"
+   ],
+   "frac": 0.01,
+   "exitRule": "all-at-once",
+   "hashes": {
+    "taken": [
+     "1bc0704d79871b1d6275e3ba7beb49421ebd47b310b8db91feffb9ea551c473c"
+    ],
+    "no-trade-control": [
+     "1bc0704d79871b1d6275e3ba7beb49421ebd47b310b8db91feffb9ea551c473c"
+    ],
+    "cf-size:0.5x": [
+     "d9961f8827089cbb240c55bfd4f33aafb620dec34e54def7132aa1c95251acee"
+    ],
+    "cf-size:2x": [
+     "5fd9a4f1e4d10650b419a346553357fd772f9930003e1b0c945afd0b8f4e2e1e"
+    ],
+    "cf-delay": [
+     "8cd5a82c852d00b36ab32d744c93608709f6f97195352f4915f51855d1d6e028"
+    ],
+    "cf-exit-rule:split-3": [],
+    "cf-worst-k:k=1": [
+     "7979973888d61f51cb303a2eadb4c27ee5832a212aa088d9289f0182d87774a9"
+    ],
+    "cf-worst-k:k=Q-1": [
+     "364ef093bc9bbdc831d624b4360d162e171f0bc0c2c2f38efc4b0a8630d7d0b0"
+    ]
+   }
+  },
+  {
+   "id": "diy8bj-pair-0.25",
+   "files": [
+    "baselines/Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv/2026-12-03T16-46-04-029Z.json.gz",
+    "baselines/Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv/2026-12-04T00-52-10-773Z.json.gz"
+   ],
+   "frac": 0.25,
+   "exitRule": "all-at-once",
+   "hashes": {
+    "taken": [
+     "ed0b64ba2aa0b49d5bd22f0362c1656512e78c5b701f5d410afcd22d7ffba4da"
+    ],
+    "no-trade-control": [
+     "ed0b64ba2aa0b49d5bd22f0362c1656512e78c5b701f5d410afcd22d7ffba4da"
+    ],
+    "cf-size:0.5x": [
+     "7fde5f6c6bfae03436292e0e0e77defb76b6f6c92587fc4daf20ab55807f96b6"
+    ],
+    "cf-size:2x": [
+     "6696219cc322c2d58f6c00048c6646ba9939a11c4b05407e3e6c062ae7d581d1"
+    ],
+    "cf-delay": [
+     "d13127b8df59834d4e6948ec1b2f2bbc383982252758a535d6ca077374e35669"
+    ],
+    "cf-exit-rule:split-3": [],
+    "cf-worst-k:k=1": [
+     "16eb20d88bf3a194c3cbdaccc17ffa5bf3810107af369047d7eab706d924a464"
+    ],
+    "cf-worst-k:k=Q-1": []
+   }
+  },
+  {
+   "id": "diy8bj-pair-0.9",
+   "files": [
+    "baselines/Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv/2026-12-03T16-46-04-029Z.json.gz",
+    "baselines/Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv/2026-12-04T00-52-10-773Z.json.gz"
+   ],
+   "frac": 0.9,
+   "exitRule": "all-at-once",
+   "hashes": {
+    "taken": [
+     "3cc170db906be253a232552156c3f840bc0756484e3910817f052fa13cd030f0"
+    ],
+    "no-trade-control": [
+     "3cc170db906be253a232552156c3f840bc0756484e3910817f052fa13cd030f0"
+    ],
+    "cf-size:0.5x": [
+     "509e2cdf3f53c0d4fbcc6c76638901383a102e7112994e54d02fdbdfb3438f6f"
+    ],
+    "cf-size:2x": [
+     "e58fa94e9b55c63d5e3bdf37d93afe61009943259e46a80cf341d1e6a9ad251d"
+    ],
+    "cf-delay": [
+     "6d3e0b211e4766c9fc90839ac84f7bf1d387b79725fa376ea86f1a059ab14f25"
+    ],
+    "cf-exit-rule:split-3": [],
+    "cf-worst-k:k=1": [
+     "470b7dfeab5aac17fbb4ba4bef6a28e106c482aac1d81ac9451433749cf61574"
+    ],
+    "cf-worst-k:k=Q-1": []
+   }
+  },
+  {
+   "id": "examples/btc-sol",
+   "files": [
+    "examples/btc-sol/certificate.json"
+   ],
+   "frac": 0.1,
+   "exitRule": "all-at-once",
+   "hashes": {
+    "taken": [
+     "72a2deafb16336ac6f9e10aced802899d35dda928bc80f67b52301196c3f4190"
+    ],
+    "no-trade-control": [
+     "72a2deafb16336ac6f9e10aced802899d35dda928bc80f67b52301196c3f4190"
+    ],
+    "cf-size:0.5x": [
+     "d05067ba1fc7546d20a079c491c3f28cf78cf5b07747b38cc5538167d575020e"
+    ],
+    "cf-size:2x": [
+     "728675e2051aa7b3e8a15108137e89a4313632a225e3e7464e1e764d0079971e"
+    ],
+    "cf-delay": [],
+    "cf-exit-rule:split-3": [],
+    "cf-worst-k:k=1": [
+     "601d523483c193765a8dc81027929ebc2745b01ff2675cad07dc27d8089a4afb"
+    ],
+    "cf-worst-k:k=Q-1": []
+   }
+  },
+  {
+   "id": "examples/kled-sol",
+   "files": [
+    "examples/kled-sol/certificate.json"
+   ],
+   "frac": 0.1,
+   "exitRule": "all-at-once",
+   "hashes": {
+    "taken": [
+     "e66d0899d9804f8be7e1d0183232db29da9131d5604f8f292001fdbdbec34e12"
+    ],
+    "no-trade-control": [
+     "e66d0899d9804f8be7e1d0183232db29da9131d5604f8f292001fdbdbec34e12"
+    ],
+    "cf-size:0.5x": [
+     "96f67b62e969edd0f9e977fb2e548670f9afe3077ca646877a3fd8ed271dad76"
+    ],
+    "cf-size:2x": [
+     "5e7b771b4e6e3736b3c6ff281bf6911e20867eeaf5bd8aab9453791dc600b167"
+    ],
+    "cf-delay": [],
+    "cf-exit-rule:split-3": [],
+    "cf-worst-k:k=1": [
+     "7acde1ff2967e830ec0f29afef406c1a745b1da0e963df5556726d28e63bee3f"
+    ],
+    "cf-worst-k:k=Q-1": []
+   }
+  },
+  {
+   "id": "examples/openai-usdc",
+   "files": [
+    "examples/openai-usdc/certificate.json"
+   ],
+   "frac": 0.1,
+   "exitRule": "all-at-once",
+   "hashes": {
+    "taken": [
+     "981a6fa5d9eae2048653d6176b5e075fbe8a2c8f94acb4e5b00c95fab19f7274"
+    ],
+    "no-trade-control": [
+     "981a6fa5d9eae2048653d6176b5e075fbe8a2c8f94acb4e5b00c95fab19f7274"
+    ],
+    "cf-size:0.5x": [
+     "53ba383462249c712134ead8e31ceeabedfd47b311f1880c1197545ac560eba3"
+    ],
+    "cf-size:2x": [
+     "e84387dfa03ffe8775710e3c4ceaaae912b9886600c73b871571517457af1df7"
+    ],
+    "cf-delay": [],
+    "cf-exit-rule:split-3": [],
+    "cf-worst-k:k=1": [
+     "92c6e3b73c2a5e7bbba95458cedd1ac70e882c5bd8c0c2e8ebd19b7eb78528f0"
+    ],
+    "cf-worst-k:k=Q-1": [
+     "f4b9d38efb76dd5d0bedb3dc0ac4710f96353c6159a73c09a0cc95911ab8fa28"
+    ]
+   }
+  },
+  {
+   "id": "examples/wnear-usdc",
+   "files": [
+    "examples/wnear-usdc/certificate.json"
+   ],
+   "frac": 0.1,
+   "exitRule": "all-at-once",
+   "hashes": {
+    "taken": [
+     "0d46edec3b2c82f6549dae002548e701a28258d250050aaf78929bdaaf1ff6c1"
+    ],
+    "no-trade-control": [
+     "0d46edec3b2c82f6549dae002548e701a28258d250050aaf78929bdaaf1ff6c1"
+    ],
+    "cf-size:0.5x": [
+     "be4459cc71d456043ed42c8c04dd9be318a77d7e93b1505b1f2cc2f52ab667bc"
+    ],
+    "cf-size:2x": [
+     "a3495377ce75b8adafa15eab17f01840f7cb3534442f4e5fd8fd165f70369e43"
+    ],
+    "cf-delay": [],
+    "cf-exit-rule:split-3": [],
+    "cf-worst-k:k=1": [
+     "0e5a61afc7961fa763780af7bca9511cf06757384e23c784a412f112cc9e7b3c"
+    ],
+    "cf-worst-k:k=Q-1": []
+   }
+  }
+ ]
+}
