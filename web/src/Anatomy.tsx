@@ -10,11 +10,11 @@
  *
  * Wording: counts are fractions of modeled coalitions, never probabilities; protection is hypothetical.
  */
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { api, type Anatomy, type AnatomyLevel, type AnatomyWallet, type WalletLinks, type WalletLink } from "./api";
 import { linkWallets } from "../../src/wallet-pick";
 import { SnapshotStamp } from "./SnapshotStamp";
-import { pct, quorumText, short, usd } from "./format";
+import { pct, quorumText, short, touchedBefore, usd } from "./format";
 import "./anatomy.css";
 
 type Req = Record<string, string | number | undefined>;
@@ -36,8 +36,25 @@ export function Wallet({ w }: { w: AnatomyWallet }) {
   return <a href={`https://solscan.io/account/${w.id}`} target="_blank" rel="noreferrer" className="mono" title={`${w.id} on Solscan`}>{short(w.id, 4)}</a>;
 }
 
+/** When each wallet last touched one of its positions, and the read it is measured against (live reads only). */
+const Touched = createContext<{ map: Record<string, number>; readAt: string } | null>(null);
+
+function TouchedNote({ id }: { id: string }) {
+  const tc = useContext(Touched);
+  const t = tc ? touchedBefore(tc.map[id], tc.readAt) : null;
+  return t ? <span className="ax-touched faint" title={t.title}> (touched {t.text} before)</span> : null;
+}
+
 function WalletList({ xs }: { xs: AnatomyWallet[] }) {
-  return <ul className="ax-wallets">{xs.map((w) => <li key={w.id}><Wallet w={w} /></li>)}</ul>;
+  const tc = useContext(Touched);
+  return (
+    <ul className="ax-wallets">
+      {xs.map((w) => {
+        const t = tc ? touchedBefore(tc.map[w.id], tc.readAt) : null;
+        return <li key={w.id}><Wallet w={w} />{t && <span className="ax-touched faint" title={t.title}> · touched {t.text} before</span>}</li>;
+      })}
+    </ul>
+  );
 }
 
 /* ---------------- fetching (one request per scenario, shared by the tabs) ---------------- */
@@ -140,7 +157,9 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
   if (Q === 0) return <p>This sale does not fit even with every LP present, so every coalition, including the empty one, fails. There is nothing to count.</p>;
   if (Q === null) return <p>No set of withdrawals by these {n} wallets stops this sale, so no coalition fails. There is nothing to count.</p>;
   const partial = lq?.participants?.filter((p) => p.share < 1) ?? [];
+  const touched = r.lastTouched && Object.keys(r.lastTouched).length ? { map: r.lastTouched, readAt: r.fetchedAt } : null;
   return (
+    <Touched.Provider value={touched}>
     <div className="ax">
       <p className="faint small ax-sale">For selling {r.sale.sizeUsd != null ? <>{usd(r.sale.sizeUsd)} (</> : null}{Number(r.sale.q.toPrecision(4)).toLocaleString("en-US")} {r.sale.sold}{r.sale.sizeUsd != null ? ")" : ""} within {pct(r.sale.eps, 0)}. Another size or another read can give different counts and different common wallets.</p>
       <div className="stat-cards ax-cards">
@@ -158,7 +177,7 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
           <p className="sub">{lq.common.length === 1 ? "This wallet is" : "Each of these wallets is"} in all {big(lq.failing!)} coalitions of {Q} that stop the sale: if {lq.common.length === 1 ? "it stays" : "any one of them stays"}, no {Q} withdrawals stop it.</p>
           <WalletList xs={lq.common} />
           {partial.length > 0 && !compact && (
-            <p className="note ax-partial">Also often involved: {partial.slice(0, 6).map((p, i) => <span key={p.id}>{i ? ", " : ""}<Wallet w={p} /> in {big(p.count)} of {big(lq.failing!)}</span>)}.</p>
+            <p className="note ax-partial">Also often involved: {partial.slice(0, 6).map((p, i) => <span key={p.id}>{i ? ", " : ""}<Wallet w={p} /> in {big(p.count)} of {big(lq.failing!)}<TouchedNote id={p.id} /></span>)}.</p>
           )}
         </>
       )}
@@ -180,8 +199,9 @@ export function AnatomyView({ r, compact = false }: { r: Anatomy; compact?: bool
           <li><b>Not a prediction</b>: nothing here says anyone will withdraw. Wallets are addresses, not identities.</li>
         </ul>
       </details>
-      <p className="faint small ax-foot">Exact integer arithmetic on the exported bin model ({r.conditions.total} failure conditions, {n} wallets); not a prediction.{r.census ? ` Census: ${r.census.nodes.toLocaleString("en-US")} search nodes, ${r.census.ms} ms.` : ""}</p>
+      <p className="faint small ax-foot">Exact integer arithmetic on the exported bin model ({r.conditions.total} failure conditions, {n} wallets); not a prediction.{r.census ? ` Census: ${r.census.nodes.toLocaleString("en-US")} search nodes, ${r.census.ms} ms.` : ""}{touched ? " Touched: how long before this read the DLMM program last updated one of the wallet's positions (lastUpdatedAt)." : ""}</p>
     </div>
+    </Touched.Provider>
   );
 }
 
@@ -315,7 +335,9 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
   const st = useAnatomy(key, load);
   const p = st.r?.protection;
   const Q = st.r?.quorum.Q ?? null;
+  const touched = st.r?.lastTouched && Object.keys(st.r.lastTouched).length ? { map: st.r.lastTouched, readAt: st.r.fetchedAt } : null;
   return (
+    <Touched.Provider value={touched}>
     <section className="panel ax-protect">
       <h2>A different lever: keep existing liquidity in place <span className="tag">hypothetical</span></h2>
       <p className="sub">Instead of adding new liquidity, some of the liquidity already in the pool could be kept from leaving. This is a separate option, not a cheaper version of the one above: it needs the provider's consent, it costs that provider the use of the funds, and whether a given Meteora position can be locked this way is not verified here.</p>
@@ -329,11 +351,12 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
           {p.rows.length > 0 && (
             <div className="table-card"><div className="table-wrap">
               <table className="vtable">
-                <thead><tr><th>Provider</th><th className="r">Its sell-side liquidity</th><th className="r">Exit Quorum</th><th>With everyone else gone</th></tr></thead>
+                <thead><tr><th>Provider</th>{touched && <th className="r" title="How long before this read the DLMM program last updated one of this provider's positions (the position account's lastUpdatedAt)">Last touched</th>}<th className="r">Its sell-side liquidity</th><th className="r">Exit Quorum</th><th>With everyone else gone</th></tr></thead>
                 <tbody>
                   {p.rows.map((x) => (
                     <tr key={x.id}>
                       <td><Wallet w={x} /></td>
+                      {touched && <td className="r small">{(() => { const t = touchedBefore(touched.map[x.id], touched.readAt); return t ? <span title={t.title}>{t.text} before</span> : "—"; })()}</td>}
                       <td className="r">{x.inventoryUsd !== null ? usd(x.inventoryUsd) : `${x.inventoryQuote.toPrecision(4)} ${qsym}`}</td>
                       <td className="r"><b>{quorumText(Q)} → {quorumText(x.quorumAfter)}</b></td>
                       <td className="small">{x.quorumAfter === null && x.aloneAfterOthersLeave
@@ -349,7 +372,7 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
           <ul className="ax-min">
             {p.minimal.map((m) => (
               <li key={m.k}>Survive any {m.k} withdrawal{m.k === 1 ? "" : "s"}: {m.status === "optimal"
-                ? <><b>{m.protect.length} provider{m.protect.length === 1 ? "" : "s"}</b> ({m.protect.map((w, i) => <span key={w.id}>{i ? ", " : ""}<Wallet w={w} /></span>)}{m.inventoryUsd !== null ? `, holding ${usd(m.inventoryUsd)}` : ""}), Exit Quorum {quorumText(Q)} → {quorumText(m.quorumAfter)}</>
+                ? <><b>{m.protect.length} provider{m.protect.length === 1 ? "" : "s"}</b> ({m.protect.map((w, i) => <span key={w.id}>{i ? ", " : ""}<Wallet w={w} /><TouchedNote id={w.id} /></span>)}{m.inventoryUsd !== null ? `, holding ${usd(m.inventoryUsd)}` : ""}), Exit Quorum {quorumText(Q)} → {quorumText(m.quorumAfter)}</>
                 : m.status === "infeasible" ? "no set of providers is enough" : "not resolved within the search budget"}</li>
             ))}
           </ul>
@@ -358,5 +381,6 @@ export function ProtectionPanel({ address, q, at, qsym }: { address: string; q: 
         </>
       )}
     </section>
+    </Touched.Provider>
   );
 }

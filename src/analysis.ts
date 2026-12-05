@@ -232,7 +232,7 @@ export function analyzeSnapshot(snap: PoolSnapshot, p: AnalyzeParams) {
     worstDepth: prim.dual.worstDepth[i + 1],
     members: idx.map((j) => {
       const m = metaById.get(primary.market.controllers[j].id)!;
-      return { id: m.id, quoteValue: m.quoteValue, capacity: m.capacity, programOwned: m.programOwned, kind: m.kind, positions: m.positions };
+      return { id: m.id, quoteValue: m.quoteValue, capacity: m.capacity, programOwned: m.programOwned, kind: m.kind, positions: m.positions, lastUpdatedAt: m.lastUpdatedAt };
     }),
   }));
 
@@ -410,7 +410,7 @@ function holdersOf(snap: PoolSnapshot, primary: BuiltMarket, dual: DualResult, Q
     }
     const bk = [...perBucket.keys()].sort((x, y) => x - y);
     return {
-      id: ids[i], positions: meta.positions, limitOrders: meta.limitOrders, programOwned: meta.programOwned, kind: meta.kind,
+      id: ids[i], positions: meta.positions, limitOrders: meta.limitOrders, programOwned: meta.programOwned, kind: meta.kind, lastUpdatedAt: meta.lastUpdatedAt,
       lockedPositions: meta.addresses.reduce((s, ad) => s + (lockedByOwner.get(ad) ?? 0), 0),
       quoteValue: meta.quoteValue, capacity: meta.capacity,
       inventoryShare: sideQuote > 0 ? meta.quoteValue / sideQuote : 0,
